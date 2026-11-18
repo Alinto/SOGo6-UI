@@ -5,13 +5,12 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { PasswordInput } from '@/components/ui/inputs/input-password'
 import { Label } from '@/components/ui/label'
 import { useLoginMutation } from '@/features/auth/components/store/auth.api'
-import { setCredentials } from '@/features/auth/components/store/auth.slice'
+import { setMfaPending } from '@/features/auth/components/store/auth.slice'
+import { useCompleteLogin } from '@/features/auth/hooks/use-complete-login'
 import {
   isSsoErrorCode,
   useSsoErrorMessage,
 } from '@/features/auth/sso-error-message'
-import { decodeJwtPayload } from '@/features/auth/utils'
-import { waitForLogoutWipe } from '@/features/offline/auth/logout-wipe'
 import LoginOfflineBanner from '@/features/offline/components/login-offline-banner'
 import { useLazyGetUserPreferencesQuery } from '@/features/user-settings/store/user-preferences-api'
 import { useEnvVars } from '@/lib/env-service'
@@ -22,7 +21,6 @@ import {
   getErrorStatus,
 } from '@/lib/redux/api/error-handlers'
 import { useAppDispatch } from '@/lib/redux/hooks'
-import { clearAuthenticatedApiCache } from '@/lib/redux/listeners/reset-cache-on-logout'
 import { cn } from '@/lib/utils'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft } from 'lucide-react'
@@ -59,6 +57,7 @@ export function LoginAuthForm({
 
   const dispatch = useAppDispatch()
   const [login] = useLoginMutation()
+  const completeLogin = useCompleteLogin()
   const { envVars } = useEnvVars()
 
   const [isLoading, setIsLoading] = React.useState(false)
@@ -112,32 +111,30 @@ export function LoginAuthForm({
         password: data.password,
       }).unwrap()
 
-      if (!result.data?.jwt_token) {
+      const loginData = result.data
+
+      // Second factor: no user session yet, only an MFA token
+      if (loginData && 'mfa_token' in loginData && loginData.mfa_token) {
+        const isVerify = 'mfa_required' in loginData
+        dispatch(
+          setMfaPending({
+            token: loginData.mfa_token,
+            stage: isVerify ? 'verify' : 'enroll',
+            provider: isVerify ? loginData.provider : null,
+            allowedMethods: isVerify ? [] : loginData.allowed_methods,
+            email,
+            rememberMe: data.rememberMe,
+          })
+        )
+        push(isVerify ? '/auth/login/mfa' : '/auth/login/mfa/enroll')
+        return
+      }
+
+      if (!loginData || !('jwt_token' in loginData) || !loginData.jwt_token) {
         throw new Error(t('error.invalid_credentials.string'))
       }
 
-      const payload = decodeJwtPayload(result.data.jwt_token)
-
-      // A logout may still be deleting this user's offline database.
-      await waitForLogoutWipe()
-
-      // Cache keys do not include the user. The login page has no mailbox
-      // subscriptions, so this drops the previous account before the new one.
-      clearAuthenticatedApiCache(dispatch)
-
-      dispatch(
-        setCredentials({
-          token: result.data.jwt_token,
-          user: {
-            uid: payload.uid,
-            cn: payload.cn,
-            email: payload.email,
-          },
-          rememberMe: data.rememberMe,
-        })
-      )
-
-      push('/u/0/INBOX')
+      await completeLogin(loginData.jwt_token, data.rememberMe)
     } catch (error: unknown) {
       const status = getErrorStatus(error)
       const code = getErrorCode(error)
