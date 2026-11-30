@@ -1,5 +1,10 @@
 import { redirect } from 'next/navigation'
 
-export default function RootPage() {
-  redirect('/en/user_settings/profile')
+export default async function RootPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}) {
+  const { locale } = await params
+  redirect(`/${locale}/user_settings/profile`)
 }

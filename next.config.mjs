@@ -1,5 +1,6 @@
-import createNextIntlPlugin from 'next-intl/plugin'
 import { withSerwist } from '@serwist/turbopack'
+import createNextIntlPlugin from 'next-intl/plugin'
+import { translationProgress } from './src/lib/i18n/translation-progress.mjs'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -8,6 +9,10 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   output: 'standalone',
+  env: {
+    // Shown in the language list of the preferences.
+    TRANSLATION_PROGRESS: JSON.stringify(translationProgress()),
+  },
   compress: true,
   productionBrowserSourceMaps: false,
   poweredByHeader: false,

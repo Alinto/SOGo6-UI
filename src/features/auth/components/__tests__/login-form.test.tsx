@@ -20,18 +20,20 @@ jest.mock('next-intl', () => ({
 }))
 
 jest.mock('@/lib/i18n/config', () => ({
-  getLocales: () => ['en'],
+  getLocales: () => ['en', 'fr'],
+  routing: { locales: ['en', 'fr'] },
 }))
 
 const mockPush = jest.fn()
-const mockPathname = '/en/auth/login'
+const mockReplace = jest.fn()
+const mockPathname = '/auth/login'
 
 jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
 jest.mock('@/lib/i18n/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
   usePathname: () => mockPathname,
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
@@ -116,6 +118,17 @@ describe('LoginForm - Step 1 (Email + Language)', () => {
     render(<LoginForm />)
     const languageLabel = screen.getByText(/language.label.string/i)
     expect(languageLabel).toBeInTheDocument()
+  })
+
+  it('reloads the login page in the selected language', async () => {
+    // Radix Select needs these, jsdom has none of them.
+    Element.prototype.hasPointerCapture = () => false
+    Element.prototype.scrollIntoView = () => {}
+    const user = userEvent.setup()
+    render(<LoginForm />)
+    await user.click(screen.getByRole('combobox'))
+    await user.click(screen.getByRole('option', { name: 'Français' }))
+    expect(mockReplace).toHaveBeenCalledWith('/auth/login', { locale: 'fr' })
   })
 
   it('shows the email error on a light background', async () => {

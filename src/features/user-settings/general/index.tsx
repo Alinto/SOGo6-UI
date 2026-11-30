@@ -15,11 +15,25 @@ import {
   useGetUserPreferencesQuery,
   useUpdateUserPreferencesGeneralMutation,
 } from '@/features/user-settings/store/user-preferences-api'
+import type { UserGeneral } from '@/features/user-settings/store/user-preferences-api-types'
+import { useSwitchLocale } from '@/lib/i18n/use-switch-locale'
 
 const GeneralSettings: React.FC = () => {
   const t = useTranslations('US_GENERAL')
   const { data, error, isFetching } = useGetUserPreferencesQuery()
   const [updateData] = useUpdateUserPreferencesGeneralMutation()
+  const switchLocale = useSwitchLocale()
+
+  // Once the new language is saved, show the app in it: the UI language
+  // comes from the URL prefix, not from the preference.
+  const saveSettings = async (settings: UserGeneral) => {
+    try {
+      await updateData(settings).unwrap()
+    } catch {
+      return // handled by the notification handler
+    }
+    switchLocale(settings.SOGO_U_LANGUAGE)
+  }
 
   if (error) {
     return 'ERROR'
@@ -31,7 +45,7 @@ const GeneralSettings: React.FC = () => {
       {isFetching ? (
         <PageLoader />
       ) : (
-        <GeneralSettingsForm data={data?.data} update={updateData} />
+        <GeneralSettingsForm data={data?.data} update={saveSettings} />
       )}
     </div>
   )
