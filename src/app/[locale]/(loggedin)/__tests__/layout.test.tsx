@@ -51,6 +51,14 @@ jest.mock('@/features/user-profile', () => ({
   })),
 }))
 
+jest.mock(
+  '@/features/user-profile/hooks/use-apply-language-preference',
+  () => ({
+    resetAppliedLanguagePreference: jest.fn(),
+    useApplyLanguagePreference: jest.fn(),
+  })
+)
+
 jest.mock('@/components/sidebar/app-sidebar', () => ({
   AppSidebar: () => <div data-testid="app-sidebar">App Sidebar</div>,
 }))

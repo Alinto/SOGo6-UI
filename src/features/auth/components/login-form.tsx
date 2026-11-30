@@ -26,7 +26,9 @@ import {
 import LoginOfflineBanner from '@/features/offline/components/login-offline-banner'
 import { useEnvVars } from '@/lib/env-service'
 import { getLocales } from '@/lib/i18n/config'
-import { usePathname, useRouter } from '@/lib/i18n/navigation'
+import { LOCALE_NAMES } from '@/lib/i18n/locales'
+import { useRouter } from '@/lib/i18n/navigation'
+import { useSwitchLocale } from '@/lib/i18n/use-switch-locale'
 import { getErrorCode, getErrorMessage } from '@/lib/redux/api/error-handlers'
 import { cn } from '@/lib/utils'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -40,16 +42,6 @@ import LoginErrorNotice, {
   loginFieldErrorClassName,
   loginInvalidControlClassName,
 } from './login-error-notice'
-
-const localeLabels: Record<string, string> = {
-  en: 'English',
-  de: 'Deutsch',
-  fr: 'Français',
-  es: 'Español',
-}
-
-// Languages available in the demo
-const availableLocales = ['en']
 
 const SYSTEM_LOAD_TIMEOUT_MS = 15_000
 
@@ -70,7 +62,7 @@ export function LoginForm({
   const t = useTranslations('AUTH')
   const ssoErrorMessage = useSsoErrorMessage()
   const { push } = useRouter()
-  const pathname = usePathname()
+  const switchLocale = useSwitchLocale()
   const locale = useLocale()
   const locales = getLocales()
   const [isLoading, setIsLoading] = React.useState(false)
@@ -125,11 +117,6 @@ export function LoginForm({
 
     return () => window.clearTimeout(timer)
   }, [systemLoading])
-
-  const handleLocaleChange = (newLocale: string) => {
-    const newPathname = pathname.replace(`/${locale}`, `/${newLocale}`)
-    push(newPathname)
-  }
 
   const onSubmit = async (data: LoginFormData) => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
@@ -241,22 +228,20 @@ export function LoginForm({
           <Languages size={16} className="text-primary-foreground/70" />
           {t('language.label.string')}
         </Label>
-        <Select value={locale} onValueChange={handleLocaleChange}>
+        <Select value={locale} onValueChange={switchLocale}>
           <SelectTrigger
             id="language"
             className="border-primary-foreground/60 text-primary-foreground focus-visible:ring-ring bg-transparent focus-visible:ring-2"
-            disabled={isLoading}
+            disabled={isLoading || isOffline}
           >
-            <SelectValue placeholder={localeLabels[locale] || locale} />
+            <SelectValue placeholder={LOCALE_NAMES[locale] || locale} />
           </SelectTrigger>
           <SelectContent>
-            {locales
-              .filter((loc) => availableLocales.includes(loc))
-              .map((loc) => (
-                <SelectItem key={loc} value={loc}>
-                  {localeLabels[loc] || loc}
-                </SelectItem>
-              ))}
+            {locales.map((loc) => (
+              <SelectItem key={loc} value={loc}>
+                {LOCALE_NAMES[loc] || loc}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

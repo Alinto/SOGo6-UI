@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE, LOCALES } from '../lib/i18n/locales'
+
 /** Navigation reloads sometimes have an empty `destination` in the SW. */
 export function isNavigationRequest(
   request: Pick<Request, 'mode' | 'destination'>
@@ -5,9 +7,9 @@ export function isNavigationRequest(
   return request.mode === 'navigate' || request.destination === 'document'
 }
 
-/** Keep in sync with `getLocales()` / `getDefaultLocale()` — do not import next-intl into the SW. */
-export const OFFLINE_FALLBACK_LOCALES = ['en'] as const
-export const DEFAULT_OFFLINE_LOCALE = 'en'
+/** Same languages as `getLocales()` — do not import next-intl into the SW. */
+export const OFFLINE_FALLBACK_LOCALES = LOCALES
+export const DEFAULT_OFFLINE_LOCALE = DEFAULT_LOCALE
 
 function localeFromRequestUrl(requestUrl: string): string | undefined {
   try {
@@ -23,10 +25,8 @@ function localeFromRequestUrl(requestUrl: string): string | undefined {
   return undefined
 }
 
-export function isOfflineLocale(
-  value: string
-): value is (typeof OFFLINE_FALLBACK_LOCALES)[number] {
-  return (OFFLINE_FALLBACK_LOCALES as readonly string[]).includes(value)
+export function isOfflineLocale(value: string): boolean {
+  return OFFLINE_FALLBACK_LOCALES.includes(value)
 }
 
 /** Locale prefix for share redirects; unknown segments fall back to English. */

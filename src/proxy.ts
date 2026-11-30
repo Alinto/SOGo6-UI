@@ -1,4 +1,5 @@
-import { getDefaultLocale, getLocales, routing } from '@/lib/i18n/config'
+import { getLocales, routing } from '@/lib/i18n/config'
+import { detectLocale, LOCALE_COOKIE } from '@/lib/i18n/locales'
 import createMiddleware from 'next-intl/middleware'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -98,7 +99,6 @@ export default async function proxy(req: NextRequest) {
   const hostname = req.headers.get('host') || ''
   const pathname = req.nextUrl.pathname
   const locales = getLocales()
-  const defaultLocale = getDefaultLocale()
   const localeRegex = generateLocaleRegex(locales)
 
   if (isFakeApiPath(pathname)) {
@@ -119,9 +119,14 @@ export default async function proxy(req: NextRequest) {
 
   // Check if the pathname matches the locale regex
   if (!localeRegex.test(pathname)) {
-    // Redirect to the default locale
+    // Redirect to the user's language: last displayed, else the browser's
+    const locale = detectLocale(
+      req.cookies?.get(LOCALE_COOKIE)?.value,
+      req.headers.get('accept-language'),
+      locales
+    )
     const queryParams = req.nextUrl.search
-    const url = new URL(`/${defaultLocale}${pathname}${queryParams}`, req.url)
+    const url = new URL(`/${locale}${pathname}${queryParams}`, req.url)
     return NextResponse.redirect(url)
   }
 
@@ -153,7 +158,8 @@ export default async function proxy(req: NextRequest) {
     // Allow admin routes in development mode
     if (process.env.NODE_ENV !== 'development') {
       // Redirect to home page if trying to access admin routes from user domain
-      const url = new URL(`/${defaultLocale}`, req.url)
+      const locale = pathname.split('/')[1]
+      const url = new URL(`/${locale}`, req.url)
       return NextResponse.redirect(url)
     }
   }

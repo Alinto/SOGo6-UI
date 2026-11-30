@@ -66,6 +66,11 @@ jest.mock('next/server', () => {
   }
 })
 
+jest.mock('@/lib/i18n/locales', () => ({
+  ...jest.requireActual('@/lib/i18n/locales'),
+  LOCALES: ['en', 'fr'],
+}))
+
 import type { NextRequest } from 'next/server'
 import proxy, {
   generateLocaleRegex,
@@ -134,7 +139,8 @@ describe('proxy helpers', () => {
   describe('isAdminPanelPath', () => {
     it('matches admin panel routes for supported locales', () => {
       expect(isAdminPanelPath('/en/admin_panel')).toBe(true)
-      expect(isAdminPanelPath('/fr/admin_panel/users')).toBe(false)
+      expect(isAdminPanelPath('/fr/admin_panel/users')).toBe(true)
+      expect(isAdminPanelPath('/de/admin_panel/users')).toBe(false)
       expect(isAdminPanelPath('/en/mails')).toBe(false)
     })
   })
@@ -142,7 +148,8 @@ describe('proxy helpers', () => {
   describe('isLocaleRootPath', () => {
     it('matches locale root paths only', () => {
       expect(isLocaleRootPath('/en')).toBe(true)
-      expect(isLocaleRootPath('/fr/')).toBe(false)
+      expect(isLocaleRootPath('/fr/')).toBe(true)
+      expect(isLocaleRootPath('/de/')).toBe(false)
       expect(isLocaleRootPath('/en/mails')).toBe(false)
     })
   })
@@ -208,6 +215,15 @@ describe('proxy handler', () => {
     expect(response.status).toBe(307)
     expect(response.headers.get('location')).toBe(
       'http://mail.example.com/en/mails'
+    )
+  })
+
+  it('redirects paths without a locale to the last displayed language', async () => {
+    const request = createRequest('/mails')
+    Object.assign(request, { cookies: { get: () => ({ value: 'fr' }) } })
+    const response = await proxy(request)
+    expect(response.headers.get('location')).toBe(
+      'http://mail.example.com/fr/mails'
     )
   })
 

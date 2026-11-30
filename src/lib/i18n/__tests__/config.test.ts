@@ -12,9 +12,9 @@ describe('i18n config', () => {
       expect(Array.isArray(locales)).toBe(true)
     })
 
-    it('should expose only English until other translations exist', () => {
+    it('should expose English and French', () => {
       const locales = getLocales()
-      expect(locales).toEqual(['en'])
+      expect(locales).toEqual(['en', 'fr'])
     })
 
     it('should include English locale', () => {
@@ -30,7 +30,7 @@ describe('i18n config', () => {
 
     it('should return locales in expected order', () => {
       const locales = getLocales()
-      expect(locales).toEqual(['en'])
+      expect(locales).toEqual(['en', 'fr'])
     })
   })
 
@@ -105,7 +105,7 @@ describe('i18n config', () => {
     })
 
     it('should have exactly the exposed locales in routing config', () => {
-      expect(routing.locales).toEqual(['en'])
+      expect(routing.locales).toEqual(['en', 'fr'])
     })
   })
 

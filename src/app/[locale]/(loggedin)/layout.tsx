@@ -37,6 +37,10 @@ import { shouldSkipDocumentNav } from '@/features/offline/network/skip-document-
 import { useInboxPrefetch } from '@/features/offline/prefetch/use-inbox-prefetch'
 import TaskFormHost from '@/features/tasks/components/task-form-host'
 import { useGetUserProfileQuery, useProfile } from '@/features/user-profile'
+import {
+  resetAppliedLanguagePreference,
+  useApplyLanguagePreference,
+} from '@/features/user-profile/hooks/use-apply-language-preference'
 import { fetchEnvVars } from '@/lib/env-service'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { clearAuthenticatedApiCache } from '@/lib/redux/listeners/reset-cache-on-logout'
@@ -71,6 +75,11 @@ function MailCachePrefetch() {
   return null
 }
 
+function LanguagePreference() {
+  useApplyLanguagePreference()
+  return null
+}
+
 function ProfilePrefetch() {
   const { mainAccount, identitiesEnabled } = useProfile()
   const userId = useAppSelector((s) => s.auth.user?.uid)
@@ -101,6 +110,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     // Children unsubscribe their queries during this commit, before this
     // effect. Clearing earlier would refetch the previous account.
     clearAuthenticatedApiCache(dispatch)
+    resetAppliedLanguagePreference()
     if (shouldSkipDocumentNav(navigator.onLine, false)) return
     redirectAfterLogout((href) => router.push(href))
   }, [isHydrated, token, dispatch, router])
@@ -190,6 +200,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <OfflineProvider>
       <ProfilePrefetch />
+      <LanguagePreference />
       <MailCachePrefetch />
       <ComposeDeepLink />
       <DemoWarningToast />

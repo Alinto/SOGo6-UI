@@ -1,3 +1,8 @@
+jest.mock('@/lib/i18n/locales', () => ({
+  ...jest.requireActual('@/lib/i18n/locales'),
+  LOCALES: ['en', 'fr'],
+}))
+
 import {
   filterPrecacheEntries,
   isAuthLoginPath,
@@ -71,7 +76,7 @@ describe('offlineFallbackPath', () => {
       '/en/~offline'
     )
     expect(offlineFallbackPath('https://sogo.example/fr/u/0/INBOX')).toBe(
-      '/~offline'
+      '/fr/~offline'
     )
     expect(offlineFallbackPath('https://sogo.example/de/calendars')).toBe(
       '/~offline'
@@ -90,7 +95,7 @@ describe('offlineFallbackPath', () => {
 describe('isAuthLoginPath', () => {
   it('matches locale-prefixed login documents', () => {
     expect(isAuthLoginPath('/en/auth/login')).toBe(true)
-    expect(isAuthLoginPath('/fr/auth/login/')).toBe(false)
+    expect(isAuthLoginPath('/fr/auth/login/')).toBe(true)
     expect(isAuthLoginPath('/en/auth/login/pwd')).toBe(false)
     expect(isAuthLoginPath('/en/~offline')).toBe(false)
   })
@@ -109,7 +114,7 @@ describe('isPrecachedDocumentPath', () => {
 describe('offlineLoginPath', () => {
   it('uses the locale-prefixed login page', () => {
     expect(offlineLoginPath('https://sogo.example/fr/u/0/INBOX')).toBe(
-      '/en/auth/login'
+      '/fr/auth/login'
     )
     expect(offlineLoginPath('https://sogo.example/de/calendars')).toBe(
       '/en/auth/login'
@@ -126,7 +131,7 @@ describe('offlineLoginPath', () => {
 
 describe('shareLocaleFromPathname', () => {
   it('keeps known locales and falls back to English', () => {
-    expect(shareLocaleFromPathname('/fr/share')).toBe('en')
+    expect(shareLocaleFromPathname('/fr/share')).toBe('fr')
     expect(shareLocaleFromPathname('/share')).toBe('en')
     expect(shareLocaleFromPathname('/xx/share')).toBe('en')
   })
