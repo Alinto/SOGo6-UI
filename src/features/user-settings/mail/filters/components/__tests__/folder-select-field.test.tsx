@@ -1,7 +1,7 @@
+import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
 import '@testing-library/jest-dom'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -12,7 +12,7 @@ jest.mock('@/features/mails/store/mails-api', () => ({
 }))
 
 jest.mock('@/features/mails/components/utils', () => ({
-  iconSelector: () => 'inbox',
+  iconSelectorByType: () => 'inbox',
 }))
 
 jest.mock('lucide-react/dynamic', () => ({
@@ -36,20 +36,30 @@ jest.mock('@/components/ui/popover', () => ({
       </button>
     </div>
   ),
-  PopoverTrigger: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  PopoverTrigger: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
   PopoverContent: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="popover-content">{children}</div>
   ),
 }))
 
 jest.mock('@/components/ui/command', () => ({
-  Command: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Command: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
   CommandInput: ({ placeholder }: { placeholder?: string }) => (
     <input placeholder={placeholder} />
   ),
-  CommandList: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  CommandEmpty: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  CommandGroup: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  CommandList: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
+  CommandEmpty: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
+  CommandGroup: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
   CommandItem: ({
     children,
     onSelect,
@@ -71,8 +81,10 @@ const mockFolders = [
   {
     name: 'INBOX',
     path: 'INBOX',
-    subfolders: [{ name: 'Work', path: 'INBOX/Work' }],
+    type: 'INBOX',
+    subfolders: [{ name: 'Work', path: 'INBOX/Work', type: 'NORMAL' }],
   },
+  { name: 'Corbeille', path: 'Corbeille', type: 'TRASH' },
 ]
 
 describe('FolderSelectField', () => {
@@ -93,17 +105,26 @@ describe('FolderSelectField', () => {
     ).toHaveTextContent('folder_select.placeholder.string')
   })
 
-  it('displays selected folder path', () => {
-    render(
-      <FolderSelectField value="INBOX/Work" onChange={mockOnChange} />
+  it('displays the selected folder with special folders translated', () => {
+    render(<FolderSelectField value="INBOX/Work" onChange={mockOnChange} />)
+    expect(screen.getByRole('combobox')).toHaveTextContent(
+      'folders.inbox.string / Work'
     )
-    expect(screen.getByRole('combobox')).toHaveTextContent('INBOX/Work')
+  })
+
+  it('lists special folders under their translated name', () => {
+    render(<FolderSelectField value="" onChange={mockOnChange} />)
+    expect(
+      screen.getByRole('button', { name: 'folders.trash.string' })
+    ).toHaveAttribute('data-value', 'Corbeille')
   })
 
   it('calls onChange when a folder is selected', async () => {
     const user = userEvent.setup()
     render(<FolderSelectField value="" onChange={mockOnChange} />)
-    await user.click(screen.getByRole('button', { name: /INBOX\/Work/i }))
+    await user.click(
+      screen.getByRole('button', { name: 'folders.inbox.string / Work' })
+    )
     await waitFor(() => {
       expect(mockOnChange).toHaveBeenCalledWith('INBOX/Work')
     })

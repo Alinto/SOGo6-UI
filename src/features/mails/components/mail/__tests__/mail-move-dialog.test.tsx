@@ -127,7 +127,7 @@ describe('MailMoveDialog', () => {
     render(<MailMoveDialog {...defaultProps} />)
     expect(screen.queryByText('INBOX')).not.toBeInTheDocument()
     expect(screen.getByText('Archive')).toBeInTheDocument()
-    expect(screen.getByText('INBOX / Work')).toBeInTheDocument()
+    expect(screen.getByText('folders.inbox.string / Work')).toBeInTheDocument()
   })
 
   it('disables the confirm button until a folder name is entered', () => {

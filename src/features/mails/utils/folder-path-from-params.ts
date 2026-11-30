@@ -1,5 +1,6 @@
 import { nameSelector, nameSelectorByType } from '../components/utils'
-import type { ImapFolderType } from '../mails-types'
+import type { ImapFolder, ImapFolderType } from '../mails-types'
+import { getFolderTranslationKey } from './folder-type-helpers'
 
 function decodeFolderSegment(segment: string): string {
   try {
@@ -37,4 +38,17 @@ export function getFolderDisplayName(
   }
 
   return folderPath
+}
+
+/**
+ * Label of a folder from the folder list: the translated name of a special
+ * folder (Inbox, Sent, Drafts, Trash, Junk, Templates — by IMAP type), its
+ * own name otherwise.
+ */
+export function getFolderLabel(
+  folder: Pick<ImapFolder, 'name' | 'type'>,
+  translateCommons: (key: string) => string
+): string {
+  const translationKey = getFolderTranslationKey(folder.type)
+  return translationKey ? translateCommons(translationKey) : folder.name
 }
