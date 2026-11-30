@@ -118,7 +118,24 @@ describe('SearchFolders', () => {
     )
 
     expect(screen.getByText('Work')).toBeInTheDocument()
-    expect(screen.getByText('INBOX')).toBeInTheDocument()
+    // The parent stays listed, under its translated name.
+    expect(screen.getByText('folders.inbox.string')).toBeInTheDocument()
+    expect(screen.queryByText('Archive')).not.toBeInTheDocument()
+  })
+
+  it('finds a special folder by its translated name', async () => {
+    const user = userEvent.setup()
+    render(<SearchFolders value="all" onValueChange={jest.fn()} />)
+
+    await user.click(
+      screen.getByRole('button', { name: 'search.others.string' })
+    )
+    await user.type(
+      screen.getByPlaceholderText('search.folders.string'),
+      'folders.inbox'
+    )
+
+    expect(screen.getByText('folders.inbox.string')).toBeInTheDocument()
     expect(screen.queryByText('Archive')).not.toBeInTheDocument()
   })
 

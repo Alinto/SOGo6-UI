@@ -12,8 +12,8 @@ import {
 } from '@/features/mails/hooks/use-breadcrumb-fit'
 import type { ImapFolder } from '@/features/mails/mails-types'
 import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
+import { getFolderLabel } from '@/features/mails/utils/folder-path-from-params'
 import { canOpenFolder } from '@/features/mails/utils/folder-permissions'
-import { getFolderTranslationKey } from '@/features/mails/utils/folder-type-helpers'
 import {
   collapseBreadcrumb,
   getFolderBreadcrumb,
@@ -307,10 +307,7 @@ const ListBreadcrumb: React.FC<ListBreadcrumbProps> = ({
     [folders, folderPath]
   )
   const labelOf = useCallback(
-    (folder: ImapFolder): string => {
-      const translationKey = getFolderTranslationKey(folder.type)
-      return translationKey ? tCommons(translationKey) : folder.name
-    },
+    (folder: ImapFolder): string => getFolderLabel(folder, tCommons),
     [tCommons]
   )
   const labels = useMemo(() => chain.map(labelOf), [chain, labelOf])

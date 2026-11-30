@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { ImapFolder } from '@/features/mails/mails-types'
 import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
+import { getFolderLabel } from '@/features/mails/utils/folder-path-from-params'
 import { getPermissionsForFolder } from '@/features/mails/utils/folder-permissions'
 import { Copy, FolderInput, FolderPlus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -19,12 +20,14 @@ export type MailMoveCopyMenuMode = 'move' | 'copy'
 export function flattenSelectableFolders(
   folders: ImapFolder[],
   excludePath: string,
+  translate: (key: string) => string,
   prefix = ''
 ): { path: string; label: string }[] {
   const result: { path: string; label: string }[] = []
 
   for (const folder of folders) {
-    const label = prefix ? `${prefix} / ${folder.name}` : folder.name
+    const name = getFolderLabel(folder, translate)
+    const label = prefix ? `${prefix} / ${name}` : name
     if (
       folder.selectable !== false &&
       folder.path !== excludePath &&
@@ -35,7 +38,9 @@ export function flattenSelectableFolders(
 
     const nested = folder.subfolders ?? folder.children ?? []
     if (nested.length > 0) {
-      result.push(...flattenSelectableFolders(nested, excludePath, label))
+      result.push(
+        ...flattenSelectableFolders(nested, excludePath, translate, label)
+      )
     }
   }
 
@@ -48,10 +53,11 @@ export function useMailMoveCopyDestinations(
   skip: boolean
 ) {
   const { data: folders } = useGetFoldersQuery({ accountId }, { skip })
+  const tCommons = useTranslations('MAILS_COMMONS')
 
   return useMemo(
-    () => flattenSelectableFolders(folders ?? [], currentFolder),
-    [folders, currentFolder]
+    () => flattenSelectableFolders(folders ?? [], currentFolder, tCommons),
+    [folders, currentFolder, tCommons]
   )
 }
 

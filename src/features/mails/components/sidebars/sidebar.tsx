@@ -20,20 +20,20 @@ import { useCallback, useEffect, useState } from 'react'
 import { ImapFolder } from '../../mails-types'
 import { useGetFoldersQuery } from '../../store/mails-api'
 import { flattenSpecialFolders } from '../../utils/flatten-special-folders'
-import { folderPathFromParams } from '../../utils/folder-path-from-params'
+import {
+  folderPathFromParams,
+  getFolderLabel,
+} from '../../utils/folder-path-from-params'
 import {
   canOpenFolder,
   getPermissionsForFolder,
 } from '../../utils/folder-permissions'
-import {
-  getFolderTranslationKey,
-  isVirtualFolder,
-} from '../../utils/folder-type-helpers'
+import { isVirtualFolder } from '../../utils/folder-type-helpers'
 import {
   insertOutboxInFolderList,
   isOutboxListSentinel,
 } from '../../utils/insert-outbox-in-folder-list'
-import { iconSelectorByType, nameSelectorByType } from '../utils'
+import { iconSelectorByType } from '../utils'
 import { AccountSwitcher } from './account-switcher'
 import ComposeOpener from './compose-opener'
 import FolderDroppable from './folder-droppable'
@@ -55,9 +55,7 @@ function useFolderNavigation(folder: ImapFolder) {
   // A folder the user can see (`l`) but not read (`r`) is listed, but can't be opened.
   const isOpenable = canOpenFolder(folder)
 
-  const typeTranslationKey =
-    getFolderTranslationKey(folder.type) ?? nameSelectorByType(folder.type)
-  const displayName = typeTranslationKey ? t(typeTranslationKey) : folder.name
+  const displayName = getFolderLabel(folder, t)
 
   const navigateToFolder = () => {
     if (!isOpenable) return

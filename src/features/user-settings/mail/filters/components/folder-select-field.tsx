@@ -14,9 +14,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { iconSelector } from '@/features/mails/components/utils'
-import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
+import { iconSelectorByType } from '@/features/mails/components/utils'
 import type { ImapFolder } from '@/features/mails/mails-types'
+import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
+import { getFolderLabel } from '@/features/mails/utils/folder-path-from-params'
 import { cn } from '@/lib/utils'
 import { Check, ChevronsUpDown } from 'lucide-react'
 import { DynamicIcon } from 'lucide-react/dynamic'
@@ -26,20 +27,32 @@ import { memo, useMemo, useState } from 'react'
 interface FlattenedFolder extends ImapFolder {
   level: number
   key: string
+  /** Folder chain with special folders translated, e.g. "Inbox / Work". */
+  label: string
 }
 
 function flattenFolders(
   folders: ImapFolder[],
+  translate: (key: string) => string,
   level = 0,
-  parentPath = ''
+  parentPath = '',
+  parentLabel = ''
 ): FlattenedFolder[] {
   let result: FlattenedFolder[] = []
   for (const folder of folders) {
     const key = folder.path || `${parentPath}/${folder.name}`
-    result.push({ ...folder, level, key })
+    const name = getFolderLabel(folder, translate)
+    const label = parentLabel ? `${parentLabel} / ${name}` : name
+    result.push({ ...folder, level, key, label })
     if (folder.subfolders?.length) {
       result = result.concat(
-        flattenFolders(folder.subfolders, level + 1, folder.path || folder.name)
+        flattenFolders(
+          folder.subfolders,
+          translate,
+          level + 1,
+          folder.path || folder.name,
+          label
+        )
       )
     }
   }
@@ -62,20 +75,21 @@ function FolderSelectField({
   className,
 }: FolderSelectFieldProps) {
   const t = useTranslations('US_MAIL_FILTERS')
+  const tMailsCommons = useTranslations('MAILS_COMMONS')
   const [open, setOpen] = useState(false)
   const { data, isLoading } = useGetFoldersQuery({ accountId })
 
   const folders = useMemo(() => {
     if (!data) return []
     const roots = Array.isArray(data) ? data : [data]
-    return flattenFolders(roots)
-  }, [data])
+    return flattenFolders(roots, tMailsCommons)
+  }, [data, tMailsCommons])
 
   const selectedFolder = folders.find(
     (folder) => (folder.path || folder.name) === value
   )
   const displayLabel =
-    selectedFolder?.path || selectedFolder?.name || value || t('folder_select.placeholder.string')
+    selectedFolder?.label || value || t('folder_select.placeholder.string')
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -114,6 +128,7 @@ function FolderSelectField({
                   <CommandItem
                     key={folder.key}
                     value={folderPath}
+                    keywords={[folder.label]}
                     onSelect={() => {
                       onChange(folderPath)
                       setOpen(false)
@@ -122,10 +137,10 @@ function FolderSelectField({
                     style={{ paddingLeft: 8 + folder.level * 12 }}
                   >
                     <DynamicIcon
-                      name={iconSelector(folderPath)}
+                      name={iconSelectorByType(folder.type)}
                       className="h-4 w-4 shrink-0 opacity-70"
                     />
-                    <span className="truncate">{folderPath}</span>
+                    <span className="truncate">{folder.label}</span>
                     <Check
                       className={cn(
                         'ml-auto h-4 w-4 shrink-0',

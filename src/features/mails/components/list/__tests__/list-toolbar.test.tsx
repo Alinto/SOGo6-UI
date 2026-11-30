@@ -45,6 +45,13 @@ jest.mock('@/features/mails/hooks/use-mail-batch-actions', () => ({
   useMailBatchActions: () => mockUseMailBatchActions(),
 }))
 
+const mockUseCurrentFolder = jest.fn(
+  (..._args: unknown[]): { folderType?: string } => ({ folderType: undefined })
+)
+jest.mock('@/features/mails/hooks/use-current-folder', () => ({
+  useCurrentFolder: (...args: unknown[]) => mockUseCurrentFolder(...args),
+}))
+
 jest.mock('@/features/mails/hooks/use-folder-messages', () => ({
   useFolderMessages: jest.fn(() => ({
     data: {
@@ -589,6 +596,19 @@ describe('ListToolbar', () => {
       useParams.mockReturnValue({ folder: 'INBOX%2Fnewsub', account: '0' })
       render(<ListToolbar />)
       expect(screen.getByText('newsub')).toBeInTheDocument()
+    })
+
+    it('translates a special folder by its IMAP type, whatever its name', () => {
+      const { useParams } = require('next/navigation')
+      useParams.mockReturnValue({ folder: 'Sent Items', account: '0' })
+      mockUseCurrentFolder.mockReturnValue({ folderType: 'SENT' })
+      try {
+        render(<ListToolbar />)
+        expect(screen.getByText('folders.sent.string')).toBeInTheDocument()
+        expect(screen.queryByText('Sent Items')).not.toBeInTheDocument()
+      } finally {
+        mockUseCurrentFolder.mockReturnValue({ folderType: undefined })
+      }
     })
 
     it('shows the advanced-search label as the title on the advanced-search pseudo-folder', () => {

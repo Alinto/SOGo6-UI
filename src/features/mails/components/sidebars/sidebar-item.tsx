@@ -230,7 +230,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 onOpenChange={(open) => !open && closeAction()}
                 accountId={accountId}
                 folderPath={folderPath}
-                folderName={folderName}
+                folderName={name}
                 hasSubfolders={hasSubfolders ?? false}
               />
             )}
@@ -243,7 +243,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 onOpenChange={(open) => !open && closeAction()}
                 accountId={accountId}
                 folderPath={folderPath}
-                folderName={folderName}
+                folderName={name}
               />
             )}
           {activeAction === 'empty_folder' &&
@@ -255,7 +255,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 onOpenChange={(open) => !open && closeAction()}
                 accountId={accountId}
                 folderPath={folderPath}
-                folderName={folderName}
+                folderName={name}
               />
             )}
           {activeAction === 'expunge' &&
@@ -267,7 +267,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 onOpenChange={(open) => !open && closeAction()}
                 accountId={accountId}
                 folderPath={folderPath}
-                folderName={folderName}
+                folderName={name}
               />
             )}
           {activeAction === 'sharing' &&
@@ -279,7 +279,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 onOpenChange={(open) => !open && closeAction()}
                 accountId={accountId}
                 folderPath={folderPath}
-                folderName={folderName}
+                folderName={name}
               />
             )}
           {activeAction === 'delete' &&
@@ -291,7 +291,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 onOpenChange={(open) => !open && closeAction()}
                 accountId={accountId}
                 folderPath={folderPath}
-                folderName={folderName}
+                folderName={name}
               />
             )}
           {activeAction === 'new_subfolder' && folderPath && accountId && (
@@ -325,6 +325,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 accountId={accountId}
                 folderPath={folderPath}
                 folderName={folderName}
+                folderDisplayName={name}
                 folderDelimiter={folderDelimiter}
               />
             )}
@@ -337,7 +338,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 onOpenChange={(open) => !open && closeAction()}
                 accountId={accountId}
                 folderPath={folderPath}
-                folderName={folderName}
+                folderName={name}
               />
             )}
         </>

@@ -25,6 +25,7 @@ import {
   useGetFoldersQuery,
   useMoveFolderMutation,
 } from '../../store/mails-api'
+import { getFolderLabel } from '../../utils/folder-path-from-params'
 import { getPermissionsForFolder } from '../../utils/folder-permissions'
 
 export interface MoveFolderDialogProps {
@@ -33,12 +34,15 @@ export interface MoveFolderDialogProps {
   accountId: string
   folderPath: string
   folderName: string
+  /** Translated label shown to the user (special folders); defaults to folderName. */
+  folderDisplayName?: string
   folderDelimiter: string
 }
 
 function flattenFolderPaths(
   folders: ImapFolder[],
   excludePath: string,
+  translate: (key: string) => string,
   prefix = ''
 ): { path: string; label: string }[] {
   const result: { path: string; label: string }[] = []
@@ -47,7 +51,8 @@ function flattenFolderPaths(
     if (folder.path === excludePath) continue
     if (folder.path.startsWith(`${excludePath}/`)) continue
 
-    const label = prefix ? `${prefix} / ${folder.name}` : folder.name
+    const name = getFolderLabel(folder, translate)
+    const label = prefix ? `${prefix} / ${name}` : name
     // Moving under a folder creates a subfolder there: needs the `k` right.
     if (
       folder.selectable !== false &&
@@ -58,7 +63,7 @@ function flattenFolderPaths(
 
     const nested = folder.subfolders ?? folder.children ?? []
     if (nested.length > 0) {
-      result.push(...flattenFolderPaths(nested, excludePath, label))
+      result.push(...flattenFolderPaths(nested, excludePath, translate, label))
     }
   }
 
@@ -71,6 +76,7 @@ export function MoveFolderDialog({
   accountId,
   folderPath,
   folderName,
+  folderDisplayName,
   folderDelimiter,
 }: MoveFolderDialogProps) {
   const t = useTranslations('MAILS_COMMONS')
@@ -81,7 +87,7 @@ export function MoveFolderDialog({
   const parentOptions = useMemo(
     () => [
       { path: '', label: t('folders.actions.move_to_dialog.root.string') },
-      ...flattenFolderPaths(folders, folderPath),
+      ...flattenFolderPaths(folders, folderPath, t),
     ],
     [folders, folderPath, t]
   )
@@ -112,7 +118,7 @@ export function MoveFolderDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {t('folders.actions.move_to_dialog.description.string', {
-              folder: folderName,
+              folder: folderDisplayName ?? folderName,
             })}
           </AlertDialogDescription>
         </AlertDialogHeader>

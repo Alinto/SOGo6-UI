@@ -1,6 +1,7 @@
 import {
   folderPathFromParams,
   getFolderDisplayName,
+  getFolderLabel,
 } from '../folder-path-from-params'
 
 describe('folderPathFromParams', () => {
@@ -21,7 +22,9 @@ describe('getFolderDisplayName', () => {
   const t = (key: string) => `translated:${key}`
 
   it('translates system folders', () => {
-    expect(getFolderDisplayName('INBOX', t)).toBe('translated:folders.inbox.string')
+    expect(getFolderDisplayName('INBOX', t)).toBe(
+      'translated:folders.inbox.string'
+    )
   })
 
   it('shows leaf name for subfolders', () => {
@@ -30,5 +33,26 @@ describe('getFolderDisplayName', () => {
 
   it('shows custom top-level folder name as-is', () => {
     expect(getFolderDisplayName('My Projects', t)).toBe('My Projects')
+  })
+})
+
+describe('getFolderLabel', () => {
+  const t = (key: string) => `translated:${key}`
+
+  it('translates special folders by type, whatever their IMAP name', () => {
+    expect(getFolderLabel({ name: 'Sent Items', type: 'SENT' }, t)).toBe(
+      'translated:folders.sent.string'
+    )
+    expect(getFolderLabel({ name: 'Brouillons', type: 'DRAFTS' }, t)).toBe(
+      'translated:folders.drafts.string'
+    )
+    expect(getFolderLabel({ name: 'Modèles', type: 'TEMPLATE' }, t)).toBe(
+      'translated:folders.template.string'
+    )
+  })
+
+  it('keeps the name of a normal folder, even when it looks special', () => {
+    expect(getFolderLabel({ name: 'Trash', type: 'NORMAL' }, t)).toBe('Trash')
+    expect(getFolderLabel({ name: 'Work' }, t)).toBe('Work')
   })
 })

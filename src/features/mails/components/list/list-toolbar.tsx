@@ -20,6 +20,7 @@ import MailMoveCopyMenu, {
 } from '@/features/mails/components/mail/mail-move-copy-menu'
 import MailMoveDialog from '@/features/mails/components/mail/mail-move-dialog'
 import { useFastAccess } from '@/features/mails/components/sidebars/fast-access/context'
+import { useCurrentFolder } from '@/features/mails/hooks/use-current-folder'
 import { useFolderMessages } from '@/features/mails/hooks/use-folder-messages'
 import { useListToolbarMode } from '@/features/mails/hooks/use-list-toolbar-mode'
 import { useMailBatchActions } from '@/features/mails/hooks/use-mail-batch-actions'
@@ -65,6 +66,10 @@ const ListToolbar: React.FC = () => {
     folder as string | string[] | undefined
   )
   const accountString = Array.isArray(account) ? account[0] : (account ?? '0')
+  const { folderType: currentFolderType } = useCurrentFolder(
+    folderPath,
+    accountString
+  )
   const searchParams = useSearchParams()
   const activeFilter = searchParams.get('filter') ?? 'all'
 
@@ -115,8 +120,8 @@ const ListToolbar: React.FC = () => {
     () =>
       folderPath === ADVANCED_SEARCH_ROUTE_SEGMENT
         ? tCommons('search.advanced.string')
-        : getFolderDisplayName(folderPath, tCommons),
-    [folderPath, tCommons]
+        : getFolderDisplayName(folderPath, tCommons, currentFolderType),
+    [folderPath, tCommons, currentFolderType]
   )
 
   const handleSelectAll = (checked: boolean | 'indeterminate') => {
