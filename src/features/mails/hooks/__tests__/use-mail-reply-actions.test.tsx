@@ -12,8 +12,12 @@ const mockCreateDraft = jest.fn((payload: unknown) => ({
   payload,
 }))
 const mockApiDataToMailComposeDraft = jest.fn()
-const mockBuildForwardedBody = jest.fn(() => '<div>forwarded</div>')
-const mockBuildQuotedReplyBody = jest.fn(() => '<div>quoted</div>')
+const mockBuildForwardedBody = jest.fn(
+  (..._args: unknown[]) => '<div>forwarded</div>'
+)
+const mockBuildQuotedReplyBody = jest.fn(
+  (..._args: unknown[]) => '<div>quoted</div>'
+)
 
 jest.mock('@/lib/redux/hooks', () => ({
   useAppDispatch: jest.fn(() => mockDispatch),
@@ -67,6 +71,7 @@ const mockMail: ImapMessages = {
   id: '1',
   uid: '1',
   attachments: { count: 0, parts: [] },
+  size: 0,
   seen: true,
   answered: false,
   deleted: false,
@@ -157,7 +162,7 @@ describe('useMailReplyActions', () => {
   })
 
   describe('forward action', () => {
-    it('fetches the edit message and dispatches createDraft with the forwarded body', async () => {
+    it('builds the draft from the loaded mail without calling /edit (OP#3238)', () => {
       const { result } = renderHook(() =>
         useMailReplyActions({
           mail: mockMail,
@@ -169,23 +174,21 @@ describe('useMailReplyActions', () => {
 
       result.current.handleMailAction(0, { id: ActionId.FORWARD, icon: null })
 
-      await waitFor(() => expect(mockDispatch).toHaveBeenCalled())
-
-      expect(mockTriggerGetEditMessage).toHaveBeenCalledWith({
-        folder: 'INBOX',
-        mailId: '1',
-        accountId: '0',
-      })
+      expect(mockTriggerGetEditMessage).not.toHaveBeenCalled()
       expect(mockApiDataToMailComposeDraft).toHaveBeenCalledWith(
         expect.any(String),
-        expect.objectContaining({ ...mockMail, subject: 'Fwd: Hello' })
+        mockMail
       )
-      expect(mockBuildForwardedBody).toHaveBeenCalled()
+      expect(mockBuildForwardedBody).toHaveBeenCalledWith(mockMail, '<p>Hi</p>')
       expect(mockCreateDraft).toHaveBeenCalledWith(
         expect.objectContaining({
           forwardOf: '1',
           initialData: expect.objectContaining({
+            mailKey: null,
             to: [],
+            cc: [],
+            bcc: [],
+            attachments: [],
             body: '<div>forwarded</div>',
           }),
         })
@@ -279,31 +282,27 @@ describe('useMailReplyActions', () => {
   })
 
   describe('server failure', () => {
-    it.each([
-      [ActionId.REPLY, mockTriggerGetReplyMessage],
-      [ActionId.FORWARD, mockTriggerGetEditMessage],
-    ])(
-      'shows an error and opens no draft when %s cannot be prepared',
-      async (actionId, trigger) => {
-        trigger.mockResolvedValueOnce({ error: { status: 500 } })
-        const { result } = renderHook(() =>
-          useMailReplyActions({
-            mail: mockMail,
-            mailId: '1',
-            folder: 'INBOX',
-            accountId: '0',
-          })
-        )
+    it('shows an error and opens no draft when the reply cannot be prepared', async () => {
+      mockTriggerGetReplyMessage.mockResolvedValueOnce({
+        error: { status: 500 },
+      })
+      const { result } = renderHook(() =>
+        useMailReplyActions({
+          mail: mockMail,
+          mailId: '1',
+          folder: 'INBOX',
+          accountId: '0',
+        })
+      )
 
-        result.current.handleMailAction(0, { id: actionId, icon: null })
+      result.current.handleMailAction(0, { id: ActionId.REPLY, icon: null })
 
-        await waitFor(() =>
-          expect(mockToastError).toHaveBeenCalledWith(
-            'mail_display.compose_load_error.string'
-          )
+      await waitFor(() =>
+        expect(mockToastError).toHaveBeenCalledWith(
+          'mail_display.compose_load_error.string'
         )
-        expect(mockDispatch).not.toHaveBeenCalled()
-      }
-    )
+      )
+      expect(mockDispatch).not.toHaveBeenCalled()
+    })
   })
 })

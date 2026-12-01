@@ -8,7 +8,6 @@ import { ActionId } from '@/features/mails/components/mail/types'
 import type { ImapMessages } from '@/features/mails/mails-types'
 import {
   createDraft,
-  useLazyGetEditMessageQuery,
   useLazyGetReplyMessageQuery,
 } from '@/features/mails/store'
 import {
@@ -46,7 +45,6 @@ export function useMailReplyActions({
 }: UseMailReplyActionsOptions) {
   const t = useTranslations('MAILS_COMMONS')
   const dispatch = useAppDispatch()
-  const [triggerGetEditMessage] = useLazyGetEditMessageQuery()
   const [triggerGetReplyMessage] = useLazyGetReplyMessageQuery()
   const { allMailboxes, user } = useProfile()
 
@@ -84,32 +82,27 @@ export function useMailReplyActions({
     if (!mail || !mailId || !folder) return
 
     if (action.id === ActionId.FORWARD) {
+      // Built from the loaded message, without /edit: the server /edit moves
+      // the message into Drafts and deletes the original (OP#3238). The draft
+      // is created by POST /save on the first save. The original attachments
+      // are not listed: they are not on the new draft and would not be sent.
       const draftId = createClientId()
-
-      void (async () => {
-        const result = await triggerGetEditMessage({
-          folder,
-          mailId,
-          accountId,
+      const draftData = apiDataToMailComposeDraft(draftId, mail)
+      dispatch(
+        createDraft({
+          draftId,
+          forwardOf: mailId,
+          initialData: {
+            ...draftData,
+            mailKey: null,
+            to: [],
+            cc: [],
+            bcc: [],
+            attachments: [],
+            body: buildForwardedBody(mail, draftData.body),
+          },
         })
-        if (result.error || !result.data) {
-          notifyComposeLoadError()
-          return
-        }
-        const mailData = { ...mail, ...result.data }
-        const draftData = apiDataToMailComposeDraft(draftId, mailData)
-        dispatch(
-          createDraft({
-            draftId,
-            forwardOf: mailId,
-            initialData: {
-              ...draftData,
-              to: [],
-              body: buildForwardedBody(mailData, draftData.body),
-            },
-          })
-        )
-      })()
+      )
     } else if (
       action.id === ActionId.REPLY ||
       action.id === ActionId.REPLY_ALL

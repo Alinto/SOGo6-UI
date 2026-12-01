@@ -275,17 +275,14 @@ describe('MailHeader', () => {
     expect(screen.getByText('To')).toBeInTheDocument()
   })
 
-  it('should dispatch createDraft with the mail data when Forward is clicked', async () => {
+  it('should build the forwarded draft from the loaded mail without calling /edit (OP#3238)', async () => {
     const { store } = renderWithRedux(<MailHeader {...mockProps} />)
 
     const forwardButton = screen.getByText('Forward').closest('button')!
     fireEvent.click(forwardButton)
 
-    expect(mockTriggerGetEditMessage).toHaveBeenCalledWith({
-      folder: 'INBOX',
-      mailId: 'mail-1',
-      accountId: '0',
-    })
+    // /edit deletes the original message on the server: never used to forward
+    expect(mockTriggerGetEditMessage).not.toHaveBeenCalled()
 
     await waitFor(() => {
       expect(Object.values(selectAllDrafts(store.getState()))).toHaveLength(1)
@@ -296,38 +293,16 @@ describe('MailHeader', () => {
 
     expect(draft).toMatchObject({
       forwardOf: 'mail-1',
-      mailKey: expected.mailKey,
+      mailKey: null,
       to: [],
-      cc: expected.cc,
-      bcc: expected.bcc,
+      cc: [],
+      bcc: [],
       subject: expected.subject,
       body: buildForwardedBody(mockMail, expected.body),
-      attachments: expected.attachments,
+      attachments: [],
       priority: expected.priority,
       requestReadReceipt: expected.requestReadReceipt,
     })
-  })
-
-  it('should use the data from the edit message query to build the forwarded draft', async () => {
-    const editMail = {
-      ...mockMail,
-      subject: 'Edited subject',
-      body: '<p>Edited body</p>',
-    }
-    mockTriggerGetEditMessage.mockResolvedValue({ data: editMail })
-
-    const { store } = renderWithRedux(<MailHeader {...mockProps} />)
-
-    fireEvent.click(screen.getByText('Forward').closest('button')!)
-
-    await waitFor(() => {
-      expect(Object.values(selectAllDrafts(store.getState()))).toHaveLength(1)
-    })
-
-    const draft = Object.values(selectAllDrafts(store.getState()))[0]!
-
-    expect(draft.subject).toBe('Edited subject')
-    expect(draft.body).toBe(buildForwardedBody(editMail, '<p>Edited body</p>'))
   })
 
   it('should dispatch createDraft with empty cc and bcc when Reply is clicked', async () => {

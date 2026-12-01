@@ -1,4 +1,4 @@
-import { renderHook, act } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 
 const mockDispatch = jest.fn()
 const mockTriggerGetEditMessage = jest.fn()
@@ -26,8 +26,9 @@ jest.mock('@/features/mails/store/mail-compose-slice', () => ({
 jest.mock('@/features/mails/store/mail-compose-selectors', () => ({
   selectOpenDraftIds: (state: { mailCompose: { openDraftIds: string[] } }) =>
     state.mailCompose.openDraftIds,
-  selectAllDrafts: (state: { mailCompose: { drafts: Record<string, unknown> } }) =>
-    state.mailCompose.drafts,
+  selectAllDrafts: (state: {
+    mailCompose: { drafts: Record<string, unknown> }
+  }) => state.mailCompose.drafts,
 }))
 
 jest.mock('@/features/mails/store/mails-api', () => ({
@@ -64,7 +65,9 @@ describe('useMailDetailFolderActions', () => {
     )
 
     expect(result.current.folderSpecificActions).toHaveLength(1)
-    expect(result.current.folderSpecificActions[0]?.id).toBe(ActionId.EDIT_DRAFT)
+    expect(result.current.folderSpecificActions[0]?.id).toBe(
+      ActionId.EDIT_DRAFT
+    )
     expect(result.current.hideReplyActions).toBe(true)
   })
 
@@ -78,7 +81,9 @@ describe('useMailDetailFolderActions', () => {
       })
     )
 
-    expect(result.current.folderSpecificActions[0]?.id).toBe(ActionId.USE_TEMPLATE)
+    expect(result.current.folderSpecificActions[0]?.id).toBe(
+      ActionId.USE_TEMPLATE
+    )
     expect(result.current.hideReplyActions).toBe(true)
   })
 
@@ -101,5 +106,60 @@ describe('useMailDetailFolderActions', () => {
 
     expect(mockTriggerGetEditMessage).toHaveBeenCalled()
     expect(createDraft).toHaveBeenCalled()
+  })
+
+  it('creates a draft from the loaded template without calling /edit (OP#3238)', async () => {
+    const template = {
+      subject: 'Template',
+      key: 'server-key',
+      attachments: [{ filename: 'a.pdf' }],
+    }
+    const { result } = renderHook(() =>
+      useMailDetailFolderActions({
+        folderType: 'TEMPLATE',
+        folder: 'Templates',
+        accountId: '0',
+        mailId: 'tpl-1',
+        mail: template as never,
+      })
+    )
+
+    await act(async () => {
+      result.current.handleFolderSpecificAction(
+        result.current.folderSpecificActions[0]!
+      )
+    })
+
+    expect(mockTriggerGetEditMessage).not.toHaveBeenCalled()
+    expect(createDraft).toHaveBeenCalledWith({
+      draftId: 'draft-from-detail',
+      initialData: expect.objectContaining({
+        subject: 'Template',
+        mailKey: null,
+        attachments: [],
+      }),
+    })
+  })
+
+  it('never calls /edit outside a draft folder (OP#3238)', async () => {
+    const { result } = renderHook(() =>
+      useMailDetailFolderActions({
+        folderType: 'INBOX' as never,
+        folder: 'INBOX',
+        accountId: '0',
+        mailId: 'mail-1',
+        mail: { subject: 'Hello' } as never,
+      })
+    )
+
+    await act(async () => {
+      result.current.handleFolderSpecificAction({
+        id: ActionId.EDIT_DRAFT,
+        icon: null,
+      } as never)
+    })
+
+    expect(mockTriggerGetEditMessage).not.toHaveBeenCalled()
+    expect(createDraft).not.toHaveBeenCalled()
   })
 })
