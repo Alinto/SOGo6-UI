@@ -47,6 +47,16 @@ describe('Email Validations', () => {
       expect(isValidEmail('user name@example.com')).toBe(false)
       expect(isValidEmail('user@exam ple.com')).toBe(false)
     })
+
+    it.each(['a!b@x.com', 'a#b@x.com', 'a=b@x.com', 'a.b@x.com', 'a@x.y.co'])(
+      'accepts %s, like the server',
+      (email) => expect(isValidEmail(email)).toBe(true)
+    )
+
+    it.each(['.a@x.com', 'a.@x.com', 'a..b@x.com', 'a@x.c', 'a@x-.com'])(
+      'rejects %s, like the server',
+      (email) => expect(isValidEmail(email)).toBe(false)
+    )
   })
 
   describe('normalizeEmail', () => {
@@ -97,7 +107,9 @@ describe('Email Validations', () => {
     })
 
     it('trims whitespace around emails', () => {
-      const result = extractEmails('  user1@example.com  ,  user2@example.com  ')
+      const result = extractEmails(
+        '  user1@example.com  ,  user2@example.com  '
+      )
       expect(result).toEqual(['user1@example.com', 'user2@example.com'])
     })
 
@@ -148,4 +160,3 @@ describe('Email Validations', () => {
     })
   })
 })
-
