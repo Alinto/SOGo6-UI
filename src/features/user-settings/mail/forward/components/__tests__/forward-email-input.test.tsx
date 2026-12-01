@@ -2,6 +2,19 @@ import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
 import ForwardEmailInput from '../forward-email-input'
 
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}))
+
+jest.mock(
+  '@/features/address_books/hooks/use-contact-search-min-length',
+  () => ({ useContactSearchMinLength: () => 2 })
+)
+
+jest.mock('@/features/address_books/hooks/use-recipient-suggestions', () => ({
+  useRecipientSuggestions: () => ({ suggestions: [], isFetching: false }),
+}))
+
 jest.mock('@/features/user-settings/components/tagged-email-input', () => ({
   __esModule: true,
   default: ({

@@ -28,6 +28,18 @@ describe('useRecipientSuggestions', () => {
       )
     })
 
+    it.each([
+      ['a', 1, false],
+      ['abc', 4, true],
+      ['', 0, true],
+    ])('honours a custom minimum length (%p, %i)', (query, minLength, skip) => {
+      renderHook(() => useRecipientSuggestions(query, false, minLength))
+      expect(mockUseSearchContactsAutocompleteQuery).toHaveBeenCalledWith(
+        { q: query },
+        { skip }
+      )
+    })
+
     it('returns contact suggestions from the autocomplete API', () => {
       mockUseSearchContactsAutocompleteQuery.mockReturnValue({
         data: [

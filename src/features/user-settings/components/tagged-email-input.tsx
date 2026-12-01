@@ -5,8 +5,21 @@ import Tag from '@/components/ui/tag'
 import { cn } from '@/lib/utils'
 import { extractEmails, isValidEmail } from '@/lib/validations'
 import { useTranslations } from 'next-intl'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { FieldErrors } from 'react-hook-form'
+import EmailSuggestionList, {
+  getSuggestionOptionId,
+  type EmailSuggestion,
+} from './email-suggestion-list'
+
+const NO_SUGGESTIONS: EmailSuggestion[] = []
 
 interface TaggedEmailInputProps {
   translationNamespace: string
@@ -18,9 +31,16 @@ interface TaggedEmailInputProps {
   maxTags?: number
   disabled?: boolean
   value?: string
-  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void
+  onChange?: (value: string) => void
   placeholder?: string
   testId?: string
+  // Offers addresses while typing. Any other valid address can still be added.
+  autocomplete?: {
+    suggestions: EmailSuggestion[]
+    listLabel: string
+    // Shown in place of the list, e.g. while searching or after a failure.
+    status?: string
+  }
 }
 
 function TaggedEmailInput({
@@ -36,6 +56,7 @@ function TaggedEmailInput({
   onChange: propOnChange,
   placeholder,
   testId = 'tagged-email-input',
+  autocomplete,
 }: TaggedEmailInputProps) {
   const t = useTranslations(translationNamespace)
   const [pendingValue, setPendingValue] = useState((propValue as string) || '')
@@ -46,7 +67,12 @@ function TaggedEmailInput({
     null
   )
   const [newTagIds, setNewTagIds] = useState<Set<string>>(new Set())
-  const inputRef = useRef<HTMLInputElement>(null)
+  const [listOpen, setListOpen] = useState(false)
+  const [focused, setFocused] = useState(false)
+  // Tied to the text it was picked for, so it resets when the text changes.
+  const [active, setActive] = useState({ text: '', index: -1 })
+  const listId = useId()
+  const pastingRef = useRef(false)
   const prevTagsLengthRef = useRef(tags.length)
 
   const errorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -138,6 +164,37 @@ function TaggedEmailInput({
     [isDuplicate, tags.length, maxTags, handleAdd, setTemporaryError]
   )
 
+  const suggestions = useMemo(
+    () =>
+      autocomplete?.suggestions.filter(
+        ({ email }) => isDuplicate(email) === null
+      ) ?? NO_SUGGESTIONS,
+    [autocomplete, isDuplicate]
+  )
+  const canSuggest = listOpen && !disabled && tags.length < maxTags
+  const showList = canSuggest && suggestions.length > 0
+  const status = canSuggest && !showList ? autocomplete?.status : undefined
+  const activeIndex =
+    showList &&
+    active.text === pendingValue &&
+    active.index < suggestions.length
+      ? active.index
+      : -1
+
+  const setActiveIndex = useCallback(
+    (index: number) => setActive({ text: pendingValue, index }),
+    [pendingValue]
+  )
+
+  const pickOption = useCallback(
+    (index: number) => {
+      const suggestion = suggestions[index]
+      if (suggestion) addEmail(suggestion.email)
+      setListOpen(false)
+    },
+    [addEmail, suggestions]
+  )
+
   const memoizedRemove = useCallback(
     (index: number) => {
       if (!disabled) remove(index)
@@ -169,6 +226,36 @@ function TaggedEmailInput({
         setSelectedForDeletion(null)
       }
 
+      if (autocomplete && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        e.preventDefault()
+        if (!showList) {
+          setListOpen(true)
+        } else if (e.key === 'ArrowDown') {
+          setActiveIndex((activeIndex + 1) % suggestions.length)
+        } else {
+          setActiveIndex(
+            activeIndex <= 0 ? suggestions.length - 1 : activeIndex - 1
+          )
+        }
+        return
+      }
+
+      if (e.key === 'Escape' && (showList || status)) {
+        e.preventDefault()
+        e.stopPropagation()
+        setListOpen(false)
+        return
+      }
+
+      const isTab = e.key === 'Tab' && !e.shiftKey
+
+      if ((e.key === 'Enter' || isTab) && activeIndex >= 0) {
+        e.preventDefault()
+        e.stopPropagation()
+        pickOption(activeIndex)
+        return
+      }
+
       if (e.key === 'Enter') {
         e.preventDefault()
         e.stopPropagation()
@@ -179,31 +266,62 @@ function TaggedEmailInput({
         return
       }
 
-      if ((e.key === 'Tab' || e.key === ',' || e.key === ';') && value.length) {
+      if ((e.key === ',' || e.key === ';') && value.length) {
         e.preventDefault()
         e.stopPropagation()
 
-        if (e.key === ',' || e.key === ';') {
-          const beforeSeparator = value.substring(0, value.length - 1)
-          if (beforeSeparator.trim()) {
-            addEmail(beforeSeparator)
-          }
-          return
-        }
-
+        // On keydown, the separator is not in the value yet.
         addEmail(value)
+        return
+      }
+
+      // When nothing can be added, Tab leaves the input (no keyboard trap).
+      if (isTab && isValidEmail(value.trim()) && addEmail(value)) {
+        e.preventDefault()
+        e.stopPropagation()
       }
     },
-    [disabled, tags.length, selectedForDeletion, memoizedRemove, addEmail]
+    [
+      disabled,
+      tags.length,
+      selectedForDeletion,
+      memoizedRemove,
+      addEmail,
+      autocomplete,
+      showList,
+      status,
+      activeIndex,
+      suggestions.length,
+      setActiveIndex,
+      pickOption,
+    ]
+  )
+
+  const changeValue = useCallback(
+    (value: string) => {
+      setPendingValue(value)
+      propOnChange?.(value)
+      setListOpen(value !== '')
+      setShowBlurHint(false)
+      setShowInvalidError(false)
+      setSelectedForDeletion(null)
+    },
+    [propOnChange]
   )
 
   const handlePaste = useCallback(
     (e: React.ClipboardEvent<HTMLInputElement>) => {
       if (disabled) return
 
+      const emails = extractEmails(e.clipboardData.getData('text'))
+
+      // The browser pastes a single email itself: it keeps the typed text.
+      if (emails.length === 1) {
+        pastingRef.current = true
+        return
+      }
+
       e.preventDefault()
-      const pastedText = e.clipboardData.getData('text')
-      const emails = extractEmails(pastedText)
 
       if (emails.length > 1) {
         // tags does not update during the loop, so track additions locally
@@ -234,20 +352,22 @@ function TaggedEmailInput({
             }
           }
         })
-        setPendingValue(rejected.join(', '))
-      } else if (emails.length === 1) {
-        setPendingValue(emails[0])
-        inputRef.current?.focus()
+        // Keeps the typed text, unless it is an address that was just added.
+        const typed = e.currentTarget.value.trim()
+        const keepTyped = typed && !added.has(typed.toLowerCase())
+        changeValue([...(keepTyped ? [typed] : []), ...rejected].join(', '))
       }
     },
-    [disabled, isDuplicate, tags.length, maxTags, handleAdd]
+    [disabled, isDuplicate, tags.length, maxTags, handleAdd, changeValue]
   )
 
   const handleBlur = useCallback(
     (e: React.FocusEvent<HTMLInputElement>) => {
+      setFocused(false)
       if (disabled) return
 
       setSelectedForDeletion(null)
+      setListOpen(false)
       const value = e.currentTarget.value.trim()
       if (value && isValidEmail(value)) {
         addEmail(value)
@@ -261,15 +381,13 @@ function TaggedEmailInput({
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const value = e.currentTarget.value
-      setPendingValue(value)
-      setShowBlurHint(false)
-      setShowInvalidError(false)
-      setSelectedForDeletion(null)
-      if (propOnChange) {
-        propOnChange(e)
-      }
+      // Drops the separators around a pasted email.
+      changeValue(
+        pastingRef.current ? value.replace(/^[\s,;]+|[\s,;]+$/g, '') : value
+      )
+      pastingRef.current = false
     },
-    [propOnChange]
+    [changeValue]
   )
 
   useEffect(() => {
@@ -306,51 +424,87 @@ function TaggedEmailInput({
         {t('aria.tags_count.string', { count: tags.length, max: maxTags })}
       </span>
 
-      <div
-        className="input-with-tag flex flex-wrap items-center gap-2 rounded-md border border-gray-300 px-2 py-2"
-        role="group"
-        aria-label={t('aria.email_input_group.string')}
-        data-tags-count={tags.length}
-        data-max-reached={tags.length >= maxTags}
-      >
-        <div role="list" className="contents">
-          {tags.map((tag, i) => (
-            <Tag
-              key={tag.id}
-              value={tag.value}
-              icon={'trash-2'}
-              action={() => memoizedRemove(i)}
-              aria-label={t('aria.remove_email.string', { email: tag.value })}
-              data-testid={`email-tag-${i}`}
-              className={cn(
-                highlightedTag === i &&
-                  'animate-shake border-destructive ring-destructive/20 border-2 ring-2',
-                newTagIds.has(tag.id) &&
-                  'animate-fade-in bg-primary/10 ring-primary/30 ring-2',
-                selectedForDeletion === i &&
-                  'ring-destructive/50 bg-destructive/10 ring-2'
-              )}
+      <div className="relative">
+        <div
+          className="input-with-tag flex flex-wrap items-center gap-2 rounded-md border border-gray-300 px-2 py-2"
+          role="group"
+          aria-label={t('aria.email_input_group.string')}
+          data-tags-count={tags.length}
+          data-max-reached={tags.length >= maxTags}
+        >
+          <div role="list" className="contents">
+            {tags.map((tag, i) => (
+              <Tag
+                key={tag.id}
+                value={tag.value}
+                icon={'trash-2'}
+                action={() => memoizedRemove(i)}
+                aria-label={t('aria.remove_email.string', { email: tag.value })}
+                data-testid={`email-tag-${i}`}
+                className={cn(
+                  highlightedTag === i &&
+                    'animate-shake border-destructive ring-destructive/20 border-2 ring-2',
+                  newTagIds.has(tag.id) &&
+                    'animate-fade-in bg-primary/10 ring-primary/30 ring-2',
+                  selectedForDeletion === i &&
+                    'ring-destructive/50 bg-destructive/10 ring-2'
+                )}
+              />
+            ))}
+          </div>
+          <div className="min-w-48 flex-1">
+            <Input
+              type="email"
+              autoComplete={autocomplete ? 'off' : 'email'}
+              {...(autocomplete && {
+                role: 'combobox',
+                'aria-autocomplete': 'list' as const,
+                'aria-expanded': showList,
+                'aria-controls': showList ? listId : undefined,
+                'aria-activedescendant':
+                  activeIndex >= 0
+                    ? getSuggestionOptionId(listId, activeIndex)
+                    : undefined,
+              })}
+              onKeyDown={handleKeyDown}
+              onPaste={handlePaste}
+              onFocus={() => setFocused(true)}
+              onBlur={handleBlur}
+              onChange={handleChange}
+              value={pendingValue}
+              disabled={disabled}
+              placeholder={placeholder}
+              // Text being typed is not an error yet.
+              aria-invalid={showInvalidError || (!focused && !!errors?.[name])}
+              aria-describedby={errorIds || undefined}
+              data-testid="email-input-field"
+              className="border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
             />
-          ))}
+          </div>
         </div>
-        <div className="min-w-48 flex-1">
-          <Input
-            ref={inputRef}
-            type="email"
-            autoComplete="email"
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            onBlur={handleBlur}
-            onChange={handleChange}
-            value={pendingValue}
-            disabled={disabled}
-            placeholder={placeholder}
-            aria-invalid={showInvalidError || !!errors?.[name]}
-            aria-describedby={errorIds || undefined}
-            data-testid="email-input-field"
-            className="border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+        {autocomplete && showList && (
+          <EmailSuggestionList
+            id={listId}
+            label={autocomplete.listLabel}
+            suggestions={suggestions}
+            activeIndex={activeIndex}
+            onPick={pickOption}
           />
-        </div>
+        )}
+        {status && (
+          <div
+            aria-hidden="true"
+            className="border-border bg-popover text-muted-foreground absolute top-full z-50 mt-1 w-full rounded-lg border px-3 py-2 text-sm shadow-lg"
+          >
+            {status}
+          </div>
+        )}
+        {/* Always rendered: screen readers only announce changes. */}
+        {autocomplete && (
+          <span role="status" className="sr-only">
+            {status}
+          </span>
+        )}
       </div>
 
       {showInvalidError && (
