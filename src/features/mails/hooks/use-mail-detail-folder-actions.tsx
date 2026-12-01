@@ -1,20 +1,20 @@
 'use client'
 
-import {
-  createDraft,
-  setActiveDraft,
-} from '@/features/mails/store/mail-compose-slice'
+import type { ImapFolderType, ImapMessages } from '@/features/mails/mails-types'
 import {
   selectAllDrafts,
   selectOpenDraftIds,
 } from '@/features/mails/store/mail-compose-selectors'
+import {
+  createDraft,
+  setActiveDraft,
+} from '@/features/mails/store/mail-compose-slice'
 import { useLazyGetEditMessageQuery } from '@/features/mails/store/mails-api'
-import type { ImapMessages, ImapFolderType } from '@/features/mails/mails-types'
-import { apiDataToMailComposeDraft } from '@/features/mails/utils/mail-compose-from-api'
 import {
   isDraftFolderType,
   isTemplateFolderType,
 } from '@/features/mails/utils/folder-type-helpers'
+import { apiDataToMailComposeDraft } from '@/features/mails/utils/mail-compose-from-api'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { createClientId } from '@/lib/utils/create-client-id'
 import { FilePen, LayoutTemplate } from 'lucide-react'
@@ -45,6 +45,10 @@ export function useMailDetailFolderActions({
   const [triggerGetEditMessage] = useLazyGetEditMessageQuery()
 
   const openDraftEditor = useCallback(async () => {
+    // /edit moves the message into Drafts and deletes the source: only for
+    // a message that already is a draft (OP#3238).
+    if (!isDraftFolderType(folderType)) return
+
     const existingDraftId = openDraftIds.find(
       (draftId) => allDrafts[draftId]?.mailKey === mailId
     )
@@ -73,27 +77,31 @@ export function useMailDetailFolderActions({
     allDrafts,
     dispatch,
     folder,
+    folderType,
     mail,
     mailId,
     openDraftIds,
     triggerGetEditMessage,
   ])
 
-  const createDraftFromTemplate = useCallback(async () => {
-    const result = await triggerGetEditMessage({
-      folder,
-      mailId,
-      accountId,
-    })
+  // Built from the loaded template, without /edit, which would delete the
+  // template from its folder (OP#3238). The draft is created by POST /save on
+  // the first save. The template attachments are not listed: they are not on
+  // the new draft and would not be sent.
+  const createDraftFromTemplate = useCallback(() => {
+    if (!mail) return
     const draftId = createClientId()
-    const mailData = { ...mail, ...result.data }
     dispatch(
       createDraft({
         draftId,
-        initialData: apiDataToMailComposeDraft(draftId, mailData),
+        initialData: {
+          ...apiDataToMailComposeDraft(draftId, mail),
+          mailKey: null,
+          attachments: [],
+        },
       })
     )
-  }, [accountId, dispatch, folder, mail, mailId, triggerGetEditMessage])
+  }, [dispatch, mail])
 
   const folderSpecificActions: Action[] = []
 
@@ -120,7 +128,7 @@ export function useMailDetailFolderActions({
         return true
       }
       if (action.id === ActionId.USE_TEMPLATE) {
-        void createDraftFromTemplate()
+        createDraftFromTemplate()
         return true
       }
       return false
