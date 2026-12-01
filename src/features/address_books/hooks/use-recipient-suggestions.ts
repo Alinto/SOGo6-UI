@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { DEFAULT_CONTACT_SEARCH_MIN_LENGTH } from '../address-books-constants'
 import { useSearchContactsAutocompleteQuery } from '../store/address-books-api'
 
 export type RecipientSuggestionItem = {
@@ -10,12 +11,19 @@ export type RecipientSuggestionItem = {
   uid?: string
 }
 
-export function useRecipientSuggestions(query: string, skip = false) {
+export function useRecipientSuggestions(
+  query: string,
+  skip = false,
+  minLength = DEFAULT_CONTACT_SEARCH_MIN_LENGTH
+) {
   const trimmed = query.trim()
-  const enabled = !skip && trimmed.length >= 2
+  const enabled = !skip && trimmed.length > 0 && trimmed.length >= minLength
 
-  const { data: contacts = [], isFetching } =
-    useSearchContactsAutocompleteQuery({ q: trimmed }, { skip: !enabled })
+  const {
+    data: contacts = [],
+    isFetching,
+    isError,
+  } = useSearchContactsAutocompleteQuery({ q: trimmed }, { skip: !enabled })
 
   const suggestions = useMemo(() => {
     const seen = new Set<string>()
@@ -60,5 +68,5 @@ export function useRecipientSuggestions(query: string, skip = false) {
     return merged
   }, [contacts])
 
-  return { suggestions, isFetching }
+  return { suggestions, isFetching, isError }
 }

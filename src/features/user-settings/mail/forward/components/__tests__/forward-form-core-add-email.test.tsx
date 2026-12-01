@@ -1,8 +1,17 @@
 import '@testing-library/jest-dom'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type React from 'react'
 import MailForwardSettingsForm from '../forward-form-core'
+
+jest.mock(
+  '@/features/address_books/hooks/use-contact-search-min-length',
+  () => ({ useContactSearchMinLength: () => 2 })
+)
+
+jest.mock('@/features/address_books/hooks/use-recipient-suggestions', () => ({
+  useRecipientSuggestions: () => ({ suggestions: [], isFetching: false }),
+}))
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -99,6 +108,43 @@ describe('MailForwardSettingsForm (adding emails)', () => {
     expect(input).toHaveValue(
       'p9@example.com, p10@example.com, p11@example.com'
     )
+  })
+
+  it('saves an address accepted by the input', async () => {
+    const user = userEvent.setup()
+    const update = jest.fn((_: unknown) => ({
+      unwrap: () => Promise.resolve(defaultProps.data),
+    }))
+    render(
+      <MailForwardSettingsForm
+        {...defaultProps}
+        update={update as unknown as Props['update']}
+      />
+    )
+
+    const input = screen.getByTestId('email-input-field')
+    await user.type(input, 'a!b@x.com{Enter}')
+    await screen.findByTestId('email-tag-1')
+    fireEvent.submit(input.closest('form')!)
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
+    expect(update.mock.calls[0][0]).toMatchObject({
+      forward: { addresses: ['first@example.com', 'a!b@x.com'] },
+    })
+  })
+
+  it('keeps the typed text when several emails are pasted', async () => {
+    const user = userEvent.setup()
+    render(<MailForwardSettingsForm {...defaultProps} />)
+
+    const input = screen.getByTestId('email-input-field')
+    await user.type(input, 'jan')
+    await user.paste('a@example.com, b@example.com')
+
+    await waitFor(() =>
+      expect(screen.getAllByTestId(/^email-tag-/)).toHaveLength(3)
+    )
+    expect(input).toHaveValue('jan')
   })
 })
 
