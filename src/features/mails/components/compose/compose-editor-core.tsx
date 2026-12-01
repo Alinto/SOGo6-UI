@@ -1,14 +1,20 @@
 // compose-editor-core.tsx — full file
 'use client'
 
+import {
+  collectIdentitySignatures,
+  isKnownSignatureContent,
+  SIGNATURE_WIDGET_CONFIG_KEY,
+  type SignatureWidgetConfig,
+} from '@/features/mails/utils/signature-widget-content'
 import { useProfile } from '@/features/user-profile'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { CKEditor } from '@ckeditor/ckeditor5-react'
 import {
   Alignment,
+  Autoformat,
   AutoImage,
   AutoLink,
-  Autoformat,
   Base64UploadAdapter,
   BlockQuote,
   Bold,
@@ -144,7 +150,7 @@ export const ComposeEditorCore = ({
   const editorRef = useRef<ClassicEditor | null>(null)
   const dispatch = useAppDispatch()
 
-  const { preferences } = useProfile()
+  const { preferences, mainAccount, externalAccounts } = useProfile()
 
   const USER_MAIL_GENERAL_SETTINGS = preferences?.USER_MAIL_GENERAL_SETTINGS
   const isHtmlMode =
@@ -179,6 +185,22 @@ export const ComposeEditorCore = ({
     draftIdRef.current = draftId
     isHtmlModeRef.current = isHtmlMode
   }, [selectedIdentity, selectedSignatureKey, draftId, isHtmlMode])
+
+  // Signatures of every identity of the user (plus the draft's own identity,
+  // for an offline start): the only contents the signature widget may upcast.
+  const knownSignatures = useMemo(
+    () =>
+      collectIdentitySignatures([
+        ...(mainAccount?.identities ?? []),
+        ...externalAccounts.flatMap((account) => account.identities),
+        selectedIdentity,
+      ]),
+    [mainAccount?.identities, externalAccounts, selectedIdentity]
+  )
+  const knownSignaturesRef = useRef(knownSignatures)
+  useEffect(() => {
+    knownSignaturesRef.current = knownSignatures
+  }, [knownSignatures])
 
   // ── Stable ref that always points to the latest applySignature function ────
   // useCallback deps: only dispatch (stable). All other values are read through
@@ -323,6 +345,10 @@ export const ComposeEditorCore = ({
     () => ({
       licenseKey: 'GPL',
       plugins: EDITOR_PLUGINS,
+      [SIGNATURE_WIDGET_CONFIG_KEY]: {
+        isKnownSignature: (content: string) =>
+          isKnownSignatureContent(content, knownSignaturesRef.current),
+      } satisfies SignatureWidgetConfig,
       image: {
         toolbar: [
           'imageTextAlternative',
