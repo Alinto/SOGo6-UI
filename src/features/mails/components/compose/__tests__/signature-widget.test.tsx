@@ -163,8 +163,11 @@ describe('SignatureWidget (signature-widget.ts)', () => {
       expect(fileContent).toContain('signature-widget__content')
     })
 
-    it('should set innerHTML on content wrapper', () => {
-      expect(fileContent).toContain('domElement.innerHTML = content')
+    it('should sanitize the content before setting innerHTML (OP#3239)', () => {
+      expect(fileContent).toContain(
+        'domElement.innerHTML = sanitizeSignatureHtml(content)'
+      )
+      expect(fileContent).not.toContain('domElement.innerHTML = content')
     })
 
     it('should use createRawElement for content wrapper', () => {
@@ -230,6 +233,12 @@ describe('SignatureWidget (signature-widget.ts)', () => {
     it('should match section elements with signature-widget class on upcast', () => {
       expect(fileContent).toContain("name: 'section'")
       expect(fileContent).toContain("classes: 'signature-widget'")
+    })
+
+    it('should only upcast the user own signatures (OP#3239)', () => {
+      expect(fileContent).toContain(
+        'if (!widgetConfig?.isKnownSignature(content)) return null'
+      )
     })
 
     it('should read data-content from view element on upcast', () => {

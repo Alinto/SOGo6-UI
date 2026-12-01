@@ -1,6 +1,12 @@
 // signature-widget.ts — add non-selectable styles to the widget
 
+import {
+  sanitizeSignatureHtml,
+  SIGNATURE_WIDGET_CONFIG_KEY,
+  type SignatureWidgetConfig,
+} from '@/features/mails/utils/signature-widget-content'
 import { Command, Plugin, toWidget, ViewDowncastWriter } from 'ckeditor5'
+
 class SetSignatureCommand extends Command {
   execute({
     key,
@@ -84,7 +90,9 @@ export class SignatureWidget extends Plugin {
           style: 'pointer-events: none; user-select: none;',
         },
         (domElement: HTMLElement) => {
-          domElement.innerHTML = content
+          // The content may come from outside (quoted mail, draft): never
+          // inject it unsanitized in the application origin.
+          domElement.innerHTML = sanitizeSignatureHtml(content)
         }
       )
       writer.insert(writer.createPositionAt(section, 'end'), contentWrapper)
@@ -123,11 +131,18 @@ export class SignatureWidget extends Plugin {
       },
     })
 
-    // Upcast
+    const widgetConfig = editor.config.get(SIGNATURE_WIDGET_CONFIG_KEY) as
+      | SignatureWidgetConfig
+      | undefined
+
+    // Upcast: only the user's own signatures become a widget. A section coming
+    // from a quoted or forwarded mail is left to the regular converters, so its
+    // data-content is dropped.
     conversion.for('upcast').elementToElement({
       view: { name: 'section', classes: 'signature-widget' },
       model: (viewElement, { writer }) => {
         const content = viewElement.getAttribute('data-content') || ''
+        if (!widgetConfig?.isKnownSignature(content)) return null
         const signaturesJson =
           viewElement.getAttribute('data-signatures') || '{}'
         const selectedKey = viewElement.getAttribute('data-selected-key') || ''
