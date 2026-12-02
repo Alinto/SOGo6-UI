@@ -39,6 +39,28 @@ describe('profile-schema', () => {
       expect(() => schema.parse(invalidData)).toThrow()
     })
 
+    it('rejects a signature without name with the translated message', () => {
+      const result = schema.safeParse({
+        profilePictureSource: PP_DEFAULT,
+        identities: [
+          {
+            mail: 'john@example.com',
+            name: 'John',
+            replyTo: 'john@example.com',
+            isDefault: true,
+            signatures: [{ name: '', content: '', isDefault: false }],
+          },
+        ],
+      })
+      expect(result.success).toBe(false)
+      expect(result.error?.issues).toContainEqual(
+        expect.objectContaining({
+          path: ['identities', 0, 'signatures', 0, 'name'],
+          message: 'validation.required',
+        })
+      )
+    })
+
     it('should require at least one identity', () => {
       const missingIdentities = {
         profilePictureSource: PP_DEFAULT,

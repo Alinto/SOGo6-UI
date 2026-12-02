@@ -1,8 +1,8 @@
+import { useAppSelector } from '@/lib/redux/hooks'
 import '@testing-library/jest-dom'
 import { renderHook } from '@testing-library/react'
-import { useAppSelector } from '@/lib/redux/hooks'
-import { useGetUserProfileQuery } from '../../store/profile-api'
 import { useProfile } from '../../hooks/use-profile'
+import { useGetUserProfileQuery } from '../../store/profile-api'
 
 jest.mock('@/lib/redux/hooks', () => ({
   useAppSelector: jest.fn(),
@@ -147,14 +147,14 @@ describe('useProfile', () => {
                 name: 'John Doe',
                 replyTo: 'user@sogo.nu',
                 isDefault: false,
-                signatures: {},
+                signatures: [],
               },
               {
                 mail: 'john.doe@sogo.nu',
                 name: 'John Doe',
                 replyTo: 'john.doe@sogo.nu',
                 isDefault: true,
-                signatures: {},
+                signatures: [],
               },
             ],
             receipts: {},

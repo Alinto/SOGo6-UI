@@ -48,7 +48,7 @@ describe('mailboxes-form-types', () => {
         name: 'Test User',
         replyTo: 'reply@example.com',
         isDefault: true,
-        signatures: {},
+        signatures: [],
       }
       expect(identity.mail).toBe('test@example.com')
       expect(identity.name).toBe('Test User')
@@ -60,12 +60,12 @@ describe('mailboxes-form-types', () => {
         name: 'Test User',
         replyTo: 'reply@example.com',
         isDefault: false,
-        signatures: {
-          'en-US': 'English sig',
-          'fr-FR': 'French sig',
-        },
+        signatures: [
+          { name: 'en-US', content: 'English sig', isDefault: false },
+          { name: 'fr-FR', content: 'French sig', isDefault: false },
+        ],
       }
-      expect(Object.keys(identity.signatures)).toHaveLength(2)
+      expect(identity.signatures).toHaveLength(2)
     })
   })
 
@@ -137,7 +137,7 @@ describe('mailboxes-form-types', () => {
             name: 'Primary',
             replyTo: 'reply@example.com',
             isDefault: true,
-            signatures: {},
+            signatures: [],
           },
         ],
         receipts: {
@@ -237,7 +237,7 @@ describe('mailboxes-form-types', () => {
             name: 'Name',
             replyTo: 'reply@example.com',
             isDefault: true,
-            signatures: {},
+            signatures: [],
           },
         ],
         receipts: {

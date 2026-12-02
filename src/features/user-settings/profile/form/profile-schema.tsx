@@ -59,7 +59,17 @@ export const createProfileSchema = (
             .min(1, { message: t_commons('validation.required') }),
           replyTo: z.email({ message: t_commons('validation.email') }),
           isDefault: z.boolean().default(false),
-          signatures: z.record(z.string(), z.string()).default({}),
+          signatures: z
+            .array(
+              z.object({
+                name: z
+                  .string()
+                  .min(1, { message: t_commons('validation.required') }),
+                content: z.string(),
+                isDefault: z.boolean(),
+              })
+            )
+            .default([]),
         })
       )
       .min(1, { message: t_commons('validation.required') })

@@ -96,7 +96,7 @@ describe('external-accounts-utils', () => {
             name: 'Main',
             replyTo: 'reply@example.com',
             isDefault: true,
-            signatures: {},
+            signatures: [],
           },
         ],
         receipts: {
@@ -306,14 +306,14 @@ describe('external-accounts-utils', () => {
           name: 'Main',
           replyTo: 'reply@example.com',
           isDefault: true,
-          signatures: { 'en-US': 'Sig 1' },
+          signatures: [{ name: 'en-US', content: 'Sig 1', isDefault: false }],
         },
         {
           mail: 'secondary@example.com',
           name: 'Secondary',
           replyTo: 'reply2@example.com',
           isDefault: false,
-          signatures: { 'en-US': 'Sig 2' },
+          signatures: [{ name: 'en-US', content: 'Sig 2', isDefault: false }],
         },
       ]
       const value = createTestValue({

@@ -58,7 +58,15 @@ const schema = (
         name: z.string().min(1, { message: t_commons('validation.required') }),
         replyTo: z.email(),
         isDefault: z.boolean(),
-        signatures: z.record(z.string(), z.string()),
+        signatures: z.array(
+          z.object({
+            name: z
+              .string()
+              .min(1, { message: t_commons('validation.required') }),
+            content: z.string(),
+            isDefault: z.boolean(),
+          })
+        ),
       })
     ),
     receipts: z.object({

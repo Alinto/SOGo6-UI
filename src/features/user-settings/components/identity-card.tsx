@@ -4,15 +4,16 @@ import { Button } from '@/components/ui/button'
 import { FormDescription, FormLabel } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { CustomEditorCore } from '@/features/mails/components/compose/editor-core'
+import type { Signature } from '@/features/user-profile/profile-types'
+import { setDefaultSignature } from '@/features/user-profile/utils/signatures'
 import { cn } from '@/lib/utils'
-import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Plus, Star, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, ReactNode, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import { IdentityFields } from './identity-fields'
 
 interface IdentityCardProps {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: UseFormReturn<any>
   index: number
   identityCount: number
@@ -91,6 +92,9 @@ export const IdentityCard = memo(function IdentityCard({
   primaryBadgeClassName,
   t: tProp,
 }: IdentityCardProps) {
+  // Same namespace as the identity fields below
+  const tDefault = useTranslations(translationNamespace)
+  const t = tProp ?? tDefault
   const identityName = form.watch(`identities.${index}.name`) as string
 
   const identityMail = form.watch(`identities.${index}.mail`) as string
@@ -131,8 +135,7 @@ export const IdentityCard = memo(function IdentityCard({
           </div>
           <div className="flex flex-col">
             <span className="text-sm font-semibold">
-              {identityName ||
-                (tProp ? tProp('labels.newIdentity') : 'New Identity')}
+              {identityName || t('labels.newIdentity')}
             </span>
             <span className="text-muted-foreground text-xs">
               {identityMail || '—'}
@@ -145,7 +148,7 @@ export const IdentityCard = memo(function IdentityCard({
                 primaryBadgeClassName
               )}
             >
-              {tProp ? tProp('labels.default') : 'Default'}
+              {t('labels.default')}
             </span>
           )}
         </div>
@@ -156,7 +159,11 @@ export const IdentityCard = memo(function IdentityCard({
             size="icon"
             className="h-6 w-6"
             onClick={onToggleCollapse}
-            aria-label={isCollapsed ? 'Expand' : 'Collapse'}
+            aria-label={
+              isCollapsed
+                ? t('accessibility.expandIdentity')
+                : t('accessibility.collapseIdentity')
+            }
           >
             {isCollapsed ? (
               <ChevronDown className="text-muted-foreground h-4 w-4" />
@@ -175,9 +182,8 @@ export const IdentityCard = memo(function IdentityCard({
               title={
                 identityCount === 1
                   ? removeButtonDisabledTooltip ||
-                    (tProp ? tProp('labels.atLeastOneIdentity') : undefined)
-                  : removeButtonTooltip ||
-                    (tProp ? tProp('labels.removeIdentity') : undefined)
+                    t('labels.atLeastOneIdentity')
+                  : removeButtonTooltip || t('labels.removeIdentity')
               }
             >
               <Trash2 className="text-destructive h-4 w-4" />
@@ -222,7 +228,6 @@ export function SignaturesSection({
   form,
   identityIndex,
 }: {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: UseFormReturn<any>
   identityIndex: number
 }) {
@@ -232,27 +237,45 @@ export function SignaturesSection({
   >({})
   const [newSignatureName, setNewSignatureName] = useState('')
 
-  const signatures = form.watch(`identities.${identityIndex}.signatures`) || {}
+  const signatures: Signature[] =
+    form.watch(`identities.${identityIndex}.signatures`) || []
+  const signatureNameExists = (name: string) =>
+    signatures.some((signature) => signature.name === name)
 
-  const handleAddSignature = () => {
-    const trimmed = newSignatureName.trim()
-    if (!trimmed || trimmed in signatures) return
-
-    form.setValue(
-      `identities.${identityIndex}.signatures`,
-      { ...signatures, [trimmed]: '' },
-      { shouldDirty: true }
-    )
-    setNewSignatureName('')
-  }
-
-  const handleRemoveSignature = (name: string) => {
-    const updated = { ...signatures }
-    delete updated[name]
+  const setSignatures = (updated: Signature[]) => {
     form.setValue(`identities.${identityIndex}.signatures`, updated, {
       shouldDirty: true,
     })
   }
+
+  const handleAddSignature = () => {
+    const trimmed = newSignatureName.trim()
+    if (!trimmed || signatureNameExists(trimmed)) return
+
+    setSignatures([
+      ...signatures,
+      { name: trimmed, content: '', isDefault: false },
+    ])
+    setNewSignatureName('')
+  }
+
+  const handleRemoveSignature = (name: string) => {
+    setSignatures(signatures.filter((signature) => signature.name !== name))
+  }
+
+  const handleToggleDefault = (signature: Signature) => {
+    setSignatures(
+      setDefaultSignature(
+        signatures,
+        signature.isDefault ? null : signature.name
+      )
+    )
+  }
+
+  const toggleDefaultLabel = (signature: Signature) =>
+    signature.isDefault
+      ? t('labels.unsetDefaultSignature')
+      : t('labels.setDefaultSignature')
 
   const toggleCollapse = (name: string) => {
     setCollapsedSignatures((prev) => ({ ...prev, [name]: !prev[name] }))
@@ -266,20 +289,47 @@ export function SignaturesSection({
       </div>
 
       {/* Existing Signatures */}
-      {Object.entries(signatures).length > 0 && (
+      {signatures.length > 0 && (
         <div className="space-y-2">
-          {Object.entries(signatures).map(([name, content]) => (
+          {signatures.map((signature, signatureIndex) => (
             <div
-              key={name}
+              key={signature.name}
               className="border-border overflow-hidden rounded-lg border"
             >
               <div
                 className="bg-muted/30 hover:bg-muted/50 flex cursor-pointer items-center justify-between p-2"
-                onClick={() => toggleCollapse(name)}
+                onClick={() => toggleCollapse(signature.name)}
               >
-                <span className="text-sm font-medium">{name}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">{signature.name}</span>
+                  {signature.isDefault && (
+                    <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
+                      {t('labels.default')}
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-1">
-                  {collapsedSignatures[name] ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6"
+                    aria-pressed={signature.isDefault}
+                    aria-label={toggleDefaultLabel(signature)}
+                    title={toggleDefaultLabel(signature)}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleToggleDefault(signature)
+                    }}
+                  >
+                    <Star
+                      className={cn(
+                        'h-4 w-4',
+                        signature.isDefault && 'fill-primary text-primary'
+                      )}
+                    />
+                  </Button>
+                  {collapsedSignatures[signature.name] ? (
                     <ChevronDown className="h-4 w-4" />
                   ) : (
                     <ChevronUp className="h-4 w-4" />
@@ -291,20 +341,20 @@ export function SignaturesSection({
                     className="h-6 w-6"
                     onClick={(e) => {
                       e.stopPropagation()
-                      handleRemoveSignature(name)
+                      handleRemoveSignature(signature.name)
                     }}
                   >
                     <Trash2 className="text-destructive h-4 w-4" />
                   </Button>
                 </div>
               </div>
-              {!collapsedSignatures[name] && (
+              {!collapsedSignatures[signature.name] && (
                 <div className="border-t p-3">
                   <CustomEditorCore
-                    data={content as string}
+                    data={signature.content}
                     onChange={(value) => {
                       form.setValue(
-                        `identities.${identityIndex}.signatures.${name}`,
+                        `identities.${identityIndex}.signatures.${signatureIndex}.content`,
                         value,
                         { shouldDirty: true }
                       )
@@ -336,7 +386,10 @@ export function SignaturesSection({
           variant="outline"
           size="sm"
           onClick={handleAddSignature}
-          disabled={!newSignatureName.trim() || newSignatureName in signatures}
+          disabled={
+            !newSignatureName.trim() ||
+            signatureNameExists(newSignatureName.trim())
+          }
         >
           <Plus className="h-4 w-4" />
         </Button>

@@ -31,12 +31,18 @@ export interface Mailbox {
   mail_outgoing?: MailServerConfig
 }
 
+export interface Signature {
+  name: string
+  content: string
+  isDefault: boolean
+}
+
 export interface Identity {
   mail: string
   name: string
   replyTo: string
   isDefault: boolean
-  signatures: Record<string, string>
+  signatures: Signature[]
 }
 
 export interface MailServerConfig {

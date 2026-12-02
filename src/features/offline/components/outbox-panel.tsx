@@ -49,7 +49,7 @@ function identityStubFromOutbox(item: OutboxRecord): Identity {
     name: '',
     replyTo: item.replyTo ?? '',
     isDefault: false,
-    signatures: {},
+    signatures: [],
   }
 }
 

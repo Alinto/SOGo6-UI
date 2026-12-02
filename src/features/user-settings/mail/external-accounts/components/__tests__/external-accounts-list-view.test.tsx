@@ -122,7 +122,7 @@ function mockMailbox(overrides = {}): MailboxSettings {
         name: 'Main Account',
         replyTo: 'reply@example.com',
         isDefault: true,
-        signatures: {},
+        signatures: [],
       },
     ],
     receipts: {

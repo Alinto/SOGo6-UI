@@ -99,7 +99,7 @@ const LOADED_PROFILE = {
         name: 'John Doe',
         replyTo: 'john@example.com',
         isDefault: true,
-        signatures: {},
+        signatures: [],
       },
     ],
   },

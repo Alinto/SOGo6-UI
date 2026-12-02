@@ -117,17 +117,10 @@ const mailComposeSlice = createSlice({
         createdAt: now,
         updatedAt: now,
         selectedIdentity: initialData?.selectedIdentity,
-        // Explicit key wins (restored drafts / outbox edits); otherwise
-        // default to the first signature of the initial identity.
-        selectedSignatureKey:
-          initialData?.selectedSignatureKey ??
-          Object.keys(
-            (initialData?.selectedIdentity?.signatures as Record<
-              string,
-              string
-            >) ?? {}
-          )[0] ??
-          null,
+        // Explicit key wins (restored drafts / outbox edits). Otherwise the
+        // compose header picks the identity's default signature once the
+        // user's signature preferences are known.
+        selectedSignatureKey: initialData?.selectedSignatureKey ?? null,
         sourceOutboxId: initialData?.sourceOutboxId ?? null,
       }
       state.openDraftIds.push(draftId)

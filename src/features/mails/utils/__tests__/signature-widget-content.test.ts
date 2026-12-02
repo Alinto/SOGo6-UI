@@ -1,3 +1,4 @@
+import type { Signature } from '@/features/user-profile/profile-types'
 import {
   collectIdentitySignatures,
   isKnownSignatureContent,
@@ -37,19 +38,42 @@ describe('signature-widget-content', () => {
   describe('collectIdentitySignatures', () => {
     it('gathers the non-empty signatures of every identity', () => {
       const signatures = collectIdentitySignatures([
-        { signatures: { work: '<p>Work</p>', empty: ' ' } },
-        { signatures: { home: '<p>Home</p>' } },
+        {
+          signatures: [
+            { name: 'work', content: '<p>Work</p>', isDefault: true },
+            { name: 'empty', content: ' ', isDefault: false },
+          ],
+        },
+        {
+          signatures: [
+            { name: 'home', content: '<p>Home</p>', isDefault: false },
+          ],
+        },
         null,
         undefined,
       ])
 
       expect([...signatures]).toEqual(['<p>Work</p>', '<p>Home</p>'])
     })
+
+    it('reads signatures still stored in the legacy { name: content } format', () => {
+      const signatures = collectIdentitySignatures([
+        {
+          signatures: { work: '<p>Work</p>' } as unknown as Signature[],
+        },
+      ])
+
+      expect([...signatures]).toEqual(['<p>Work</p>'])
+    })
   })
 
   describe('isKnownSignatureContent', () => {
     const known = collectIdentitySignatures([
-      { signatures: { work: '<p>Work</p>' } },
+      {
+        signatures: [
+          { name: 'work', content: '<p>Work</p>', isDefault: false },
+        ],
+      },
     ])
 
     it('accepts one of the user signatures', () => {

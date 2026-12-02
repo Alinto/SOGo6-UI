@@ -38,7 +38,9 @@ function createMockMailbox(overrides = {}): Mailbox {
         name: 'Test User',
         replyTo: 'reply@example.com',
         isDefault: true,
-        signatures: { 'en-US': 'Best regards' },
+        signatures: [
+          { name: 'en-US', content: 'Best regards', isDefault: false },
+        ],
       },
     ],
     receipts: {
@@ -145,7 +147,7 @@ describe('mailboxes-utils', () => {
       })
       const result = mapApiToMailboxSettings(mailbox)
 
-      expect(result.identities[0].signatures).toEqual({})
+      expect(result.identities[0].signatures).toEqual([])
     })
   })
 
@@ -304,7 +306,7 @@ describe('mailboxes-utils', () => {
             name: 'User',
             replyTo: 'reply@example.com',
             isDefault: true,
-            signatures: {},
+            signatures: [],
           },
         ],
         receipts: {

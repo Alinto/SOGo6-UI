@@ -1,3 +1,4 @@
+import { normalizeSignatures } from '@/features/user-profile/utils/signatures'
 import { FAKE_PASSWORD_SENTINEL } from '../external-accounts-utils'
 import { IMAP, Mailbox, MailboxPOST, SMTP } from './mailboxes-api-types'
 
@@ -31,7 +32,7 @@ export function mapApiToMailboxSettings(mailbox: Mailbox): MailboxSettings {
       name: identity.name,
       replyTo: identity.replyTo,
       isDefault: identity.isDefault,
-      signatures: identity.signatures ?? {},
+      signatures: normalizeSignatures(identity.signatures),
     })),
     // certificates: mailbox.certificates ?? {},
     receipts: {
@@ -74,7 +75,7 @@ function mapMailboxSettingsToApiBase(
       name: identity.name,
       replyTo: identity.replyTo,
       isDefault: identity.isDefault,
-      signatures: identity.signatures ?? {},
+      signatures: normalizeSignatures(identity.signatures),
     })),
     // certificates: values.certificates ?? {},
     receipts: {

@@ -35,6 +35,29 @@ jest.mock('@/components/ui/select', () => ({
   ),
 }))
 
+// The menu content is always rendered, an item is a plain button
+jest.mock('@/components/ui/dropdown-menu', () => ({
+  DropdownMenu: ({ children }: any) => <div>{children}</div>,
+  DropdownMenuTrigger: ({ children }: any) => <div>{children}</div>,
+  DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
+  DropdownMenuGroup: ({ children }: any) => <div>{children}</div>,
+  DropdownMenuSeparator: () => <hr />,
+  DropdownMenuItem: ({ children, onSelect }: any) => (
+    <button onClick={onSelect}>{children}</button>
+  ),
+}))
+
+const mockNavigateApp = jest.fn()
+let mockIsMobile = false
+
+jest.mock('@/hooks/use-mobile', () => ({
+  useIsMobile: () => mockIsMobile,
+}))
+
+jest.mock('@/features/offline/offline-nav-context', () => ({
+  useOfflineNav: () => ({ navigateApp: mockNavigateApp }),
+}))
+
 jest.mock('lucide-react/dynamic', () => ({
   DynamicIcon: ({ name }: { name: string }) => <span>{name}</span>,
   iconNames: [],
@@ -114,6 +137,25 @@ jest.mock('@/features/offline/hooks/use-offline-identities', () => ({
   useOfflineIdentities: () => null,
 }))
 
+// SOGO_U_USE_SIGNATURE of the user, undefined while the preferences load
+let mockUseSignatureOn: string[] | undefined = ['new', 'reply', 'forward']
+let mockPreferencesLoaded = true
+
+jest.mock('@/features/user-settings/store/user-preferences-api', () => ({
+  useGetUserPreferencesQuery: () => ({
+    data: mockPreferencesLoaded
+      ? {
+          data: {
+            USER_MAIL_GENERAL_SETTINGS: {
+              SOGO_U_USE_SIGNATURE: mockUseSignatureOn,
+            },
+          },
+        }
+      : undefined,
+    isError: false,
+  }),
+}))
+
 // --- Imports après les mocks ---
 
 import { updateSelectedSignatureKey } from '@/features/mails/store/mail-compose-slice'
@@ -149,6 +191,9 @@ describe('ComposeHeader', () => {
       delete mockDraft[key]
     })
     mockDraft.subject = ''
+    mockUseSignatureOn = ['new', 'reply', 'forward']
+    mockPreferencesLoaded = true
+    mockIsMobile = false
   })
 
   describe('Render de base', () => {
@@ -258,14 +303,191 @@ describe('ComposeHeader', () => {
             {
               mail: 'jdoe@sogo.nu',
               name: 'John',
-              signatures: { work: '<p>Work</p>', home: '<p>Home</p>' },
+              signatures: [
+                { name: 'work', content: '<p>Work</p>', isDefault: false },
+                { name: 'home', content: '<p>Home</p>', isDefault: true },
+              ],
             },
-            { mail: 'alias@sogo.nu', name: 'Alias', signatures: {} },
+            { mail: 'alias@sogo.nu', name: 'Alias', signatures: [] },
           ],
         },
       })
       renderHeader()
       expect(updateSelectedSignatureKey).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('Default signature', () => {
+    const mockProfileWithSignatures = (
+      signatures: Array<{ name: string; content: string; isDefault: boolean }>
+    ) =>
+      mockProfile({
+        mainAccount: {
+          identities: [{ mail: 'jdoe@sogo.nu', name: 'John', signatures }],
+        },
+      })
+
+    const SIGNATURES = [
+      { name: 'work', content: '<p>Work</p>', isDefault: false },
+      { name: 'home', content: '<p>Home</p>', isDefault: true },
+    ]
+
+    it('selects the default signature of the identity for a new message', () => {
+      mockProfileWithSignatures(SIGNATURES)
+      renderHeader()
+      expect(updateSelectedSignatureKey).toHaveBeenCalledWith({
+        draftId: 'draft-1',
+        key: 'home',
+      })
+    })
+
+    it('selects no signature when the identity has no default one', () => {
+      mockProfileWithSignatures(
+        SIGNATURES.map((signature) => ({ ...signature, isDefault: false }))
+      )
+      renderHeader()
+      expect(updateSelectedSignatureKey).toHaveBeenCalledWith({
+        draftId: 'draft-1',
+        key: null,
+      })
+    })
+
+    it('selects no signature when the user does not sign new messages', () => {
+      mockUseSignatureOn = ['reply', 'forward']
+      mockProfileWithSignatures(SIGNATURES)
+      renderHeader()
+      expect(updateSelectedSignatureKey).toHaveBeenCalledWith({
+        draftId: 'draft-1',
+        key: null,
+      })
+    })
+
+    it('follows the reply preference for a reply', () => {
+      mockDraft.inReplyTo = 'mail-1'
+      mockUseSignatureOn = ['new']
+      mockProfileWithSignatures(SIGNATURES)
+      renderHeader()
+      expect(updateSelectedSignatureKey).toHaveBeenCalledWith({
+        draftId: 'draft-1',
+        key: null,
+      })
+    })
+
+    it('follows the forward preference for a forward', () => {
+      mockDraft.forwardOf = 'mail-1'
+      mockUseSignatureOn = ['forward']
+      mockProfileWithSignatures(SIGNATURES)
+      renderHeader()
+      expect(updateSelectedSignatureKey).toHaveBeenCalledWith({
+        draftId: 'draft-1',
+        key: 'home',
+      })
+    })
+
+    it('waits for the preferences before choosing the signature', () => {
+      mockPreferencesLoaded = false
+      mockProfileWithSignatures(SIGNATURES)
+      renderHeader()
+      expect(updateSelectedSignatureKey).not.toHaveBeenCalled()
+    })
+
+    it('reads signatures still stored in the legacy { name: content } format', () => {
+      mockProfile({
+        mainAccount: {
+          identities: [
+            { mail: 'jdoe@sogo.nu', name: 'John', signatures: { work: 'a' } },
+          ],
+        },
+      })
+      renderHeader()
+      expect(updateSelectedSignatureKey).toHaveBeenCalledWith({
+        draftId: 'draft-1',
+        key: null,
+      })
+    })
+  })
+
+  describe('Edit signatures', () => {
+    it('opens the profile settings for an identity of the main account', () => {
+      mockProfile({
+        mainAccount: {
+          identities: [
+            {
+              mail: 'jdoe@sogo.nu',
+              name: 'John',
+              signatures: [
+                { name: 'work', content: '<p>Work</p>', isDefault: true },
+              ],
+            },
+          ],
+        },
+      })
+      renderHeader()
+      fireEvent.click(screen.getByText('edit_signatures.string'))
+      expect(mockNavigateApp).toHaveBeenCalledWith('/user_settings/profile')
+    })
+
+    it('opens the external accounts settings for an external identity', () => {
+      mockProfile({
+        defaultIdentity: { mail: 'gustave@ext.org' },
+        user: { email: 'gustave@ext.org' },
+        mainAccount: { identities: [{ mail: 'jdoe@sogo.nu', name: 'John' }] },
+        externalAccounts: [
+          {
+            identities: [
+              { mail: 'gustave@ext.org', name: 'Gustave', signatures: [] },
+            ],
+          },
+        ],
+      })
+      renderHeader()
+      fireEvent.click(screen.getByText('edit_signatures.string'))
+      expect(mockNavigateApp).toHaveBeenCalledWith(
+        '/user_settings/mail/external_accounts'
+      )
+    })
+
+    it('is offered when the identity has no signature yet', () => {
+      mockProfile({
+        mainAccount: {
+          identities: [{ mail: 'jdoe@sogo.nu', name: 'John', signatures: [] }],
+        },
+      })
+      renderHeader()
+      expect(screen.getByText('edit_signatures.string')).toBeInTheDocument()
+    })
+
+    it('is not offered on mobile, where compose covers the settings page', () => {
+      mockIsMobile = true
+      mockProfile({
+        mainAccount: {
+          identities: [
+            {
+              mail: 'jdoe@sogo.nu',
+              name: 'John',
+              signatures: [
+                { name: 'work', content: '<p>Work</p>', isDefault: true },
+              ],
+            },
+          ],
+        },
+      })
+      renderHeader()
+      expect(screen.getByText('work')).toBeInTheDocument()
+      expect(
+        screen.queryByText('edit_signatures.string')
+      ).not.toBeInTheDocument()
+    })
+
+    it('hides the signature menu on mobile when the identity has no signature', () => {
+      mockIsMobile = true
+      mockProfile({
+        mainAccount: {
+          identities: [{ mail: 'jdoe@sogo.nu', name: 'John', signatures: [] }],
+        },
+      })
+      renderHeader()
+      expect(screen.queryByText('no_signature.string')).not.toBeInTheDocument()
     })
   })
 

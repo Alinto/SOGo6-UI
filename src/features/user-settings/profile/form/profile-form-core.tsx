@@ -64,7 +64,7 @@ const ProfileFormCore = () => {
         name: '',
         replyTo: '',
         isDefault: true,
-        signatures: {},
+        signatures: [],
       },
     ],
   }

@@ -1,3 +1,5 @@
+import type { Signature } from '@/features/user-profile/profile-types'
+
 export const SOCKET_ENC_PLAIN = 'None'
 export const SOCKET_ENC_IMPLICIT_TLS = 'SSL/TLS'
 export const SOCKET_ENC_EXPLICIT_TLS = 'StartTLS'
@@ -30,7 +32,7 @@ export interface MailBoxIdentity {
   name: string
   replyTo: string
   isDefault: boolean
-  signatures: Record<string, string>
+  signatures: Signature[]
 }
 
 export interface MailServerSchema extends MailServer {

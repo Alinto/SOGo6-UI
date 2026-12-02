@@ -17,7 +17,7 @@ const DEFAULT_IDENTITY = {
   mail: 'john@example.com',
   replyTo: 'reply@example.com',
   isDefault: false,
-  signatures: {},
+  signatures: [],
 }
 
 interface WrapperProps extends Partial<
@@ -55,7 +55,7 @@ describe('emptyIdentity', () => {
       mail: '',
       replyTo: '',
       isDefault: false,
-      signatures: {},
+      signatures: [],
     })
   })
 })
