@@ -8,7 +8,7 @@ import { useCurrentFolder } from '@/features/mails/hooks/use-current-folder'
 import { useMailFolderLabel } from '@/features/mails/hooks/use-mail-folder-label'
 import { MAIL_PRIORITY_HIGHEST } from '@/features/mails/store/mail-compose-slice'
 import { folderPathFromParams } from '@/features/mails/utils/folder-path-from-params'
-import { getPermissionsForFolder } from '@/features/mails/utils/folder-permissions'
+import { getMailPermissions } from '@/features/mails/utils/folder-permissions'
 import { getListDisplayContact } from '@/features/mails/utils/folder-type-helpers'
 import { cn } from '@/lib/utils'
 import {
@@ -63,7 +63,10 @@ const ListItemMobile: React.FC<ListItemMobileProps> = ({
     mailFolderPath,
     accountString
   )
-  const { canMarkRead, canWriteFlags } = getPermissionsForFolder(mailFolder)
+  const { canMarkRead, canWriteFlags } = getMailPermissions(
+    data.rights,
+    mailFolder
+  )
   const folderLabel = useMailFolderLabel(data, mailFolderPath, folderType)
   const { id, from, flagged, hasAttachment } = data
   const showHighPriority = data.priority <= 2

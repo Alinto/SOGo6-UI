@@ -199,6 +199,7 @@ export function MailDetailPage({
           accountId={accountId}
           folder={Array.isArray(folder) ? folder.join('/') : folder}
           mailId={mail_id}
+          mail={data}
           seen={data.seen}
           flagged={data.flagged}
           flags={data.flags}

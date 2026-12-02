@@ -121,6 +121,21 @@ export function getPermissionsForFolder(
 }
 
 /**
+ * Permissions on the folder of a mail. The rights sent with the mail win;
+ * otherwise those of its folder node. While the folder tree is not loaded,
+ * or when the folder is not in it, no right is granted: showing an action
+ * the IMAP server would refuse is worse than waiting for the tree.
+ */
+export function getMailPermissions(
+  mailRights: FolderShareRights | null | undefined,
+  folder: Pick<ImapFolder, 'rights'> | null | undefined
+): FolderPermissions {
+  if (mailRights) return getFolderPermissions(mailRights)
+  if (!folder) return NO_FOLDER_PERMISSIONS
+  return getFolderPermissions(folder.rights)
+}
+
+/**
  * Permissions common to several folders: an action is allowed only if it is
  * allowed on every one of them (e.g. a selection spanning search results).
  * No folder means no restriction.

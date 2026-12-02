@@ -311,6 +311,26 @@ describe('MessagesList', () => {
     expect(screen.queryByTestId('offline-unavailable')).not.toBeInTheDocument()
   })
 
+  it('judges a row on the rights sent with the mail first', () => {
+    const readOnly = {
+      ...items[0],
+      id: '5',
+      rights: { userCanViewFolder: 1, userCanReadMails: 1 } as const,
+    }
+    render(<MessagesList {...defaultProps} items={[readOnly]} />)
+    const row = screen.getByTestId('list-item')
+
+    expect(within(row).queryByText('delete')).not.toBeInTheDocument()
+    expect(within(row).queryByText('archive')).not.toBeInTheDocument()
+    expect(within(row).queryByText('spam')).not.toBeInTheDocument()
+    expect(within(row).queryByText('read')).not.toBeInTheDocument()
+    expect(within(row).queryByText('flag')).not.toBeInTheDocument()
+    expect(screen.getByTestId('draggable')).toHaveAttribute(
+      'data-sources',
+      expect.stringContaining('"canMoveOut":false')
+    )
+  })
+
   describe('cross-folder search results', () => {
     const searchItems = [
       { ...items[0], id: '7', folder: 'INBOX/Projets' },
