@@ -21,6 +21,17 @@ jest.mock('@/lib/redux/hooks', () => ({
   }),
 }))
 
+const mockGetUserPreferences = jest.fn()
+jest.mock('@/features/user-settings/store/user-preferences-api', () => ({
+  useLazyGetUserPreferencesQuery: () => [mockGetUserPreferences],
+}))
+const preferencesWithFirstModule = (firstModule: string) => ({
+  unwrap: () =>
+    Promise.resolve({
+      data: { USER_GENERAL: { SOGO_U_FIRST_MODULE: firstModule } },
+    }),
+})
+
 const mockWaitForLogoutWipe = jest.fn(() => Promise.resolve())
 jest.mock('@/features/offline/auth/logout-wipe', () => ({
   waitForLogoutWipe: () => mockWaitForLogoutWipe(),
@@ -53,6 +64,7 @@ const credentialsAction = (token: string, user: object) =>
 describe('LoginSsoCallback', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockGetUserPreferences.mockReturnValue(preferencesWithFirstModule('mail'))
     mockAuthenticated = false
     sessionStorage.setItem(NONCE_STORAGE_KEY, NONCE)
   })
@@ -106,6 +118,36 @@ describe('LoginSsoCallback', () => {
       1,
       expect.objectContaining({ type: 'auth/logout' })
     )
+  })
+
+  it.each([
+    ['calendar', '/calendars'],
+    ['contact', '/address_books'],
+    ['last', '/u/0/INBOX'],
+  ])(
+    'opens the default view "%s" chosen in the settings',
+    async (firstModule, path) => {
+      mockGetUserPreferences.mockReturnValue(
+        preferencesWithFirstModule(firstModule)
+      )
+      setUrl(`#token=${encodeURIComponent(TOKEN)}`)
+
+      render(<LoginSsoCallback />)
+
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith(path))
+      expect(mockPush).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it('falls back to the inbox when the preferences are unavailable', async () => {
+    mockGetUserPreferences.mockReturnValue({
+      unwrap: () => Promise.reject(new Error('preferences unavailable')),
+    })
+    setUrl(`#token=${encodeURIComponent(TOKEN)}`)
+
+    render(<LoginSsoCallback />)
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX'))
   })
 
   it('removes the token and the nonce from the url', () => {

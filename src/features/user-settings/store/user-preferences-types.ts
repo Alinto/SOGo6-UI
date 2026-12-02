@@ -3,6 +3,7 @@ import {
   ATTACHMENT,
   BELOW,
   CONFIDENTIAL,
+  type FirstModule,
   HTML,
   INLINE,
   POPUP,
@@ -21,7 +22,7 @@ export interface GeneralSettings {
   shortDateStyle: string
   longDateStyle: string
   timeStyle: string
-  defaultView: string
+  defaultView: FirstModule
   enableNotifications: boolean
   avatarEnabled: boolean
   profilePictureSource:

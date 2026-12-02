@@ -1,4 +1,5 @@
 'use client'
+import { FIRST_MODULES } from '@/features/user-settings/store/user-preferences-api-types'
 import { z, ZodObject, ZodType } from 'zod'
 import { GeneralSettings } from '../../store/user-preferences-types'
 
@@ -14,7 +15,7 @@ const schema = z.object({
   shortDateStyle: z.string(),
   longDateStyle: z.string(),
   timeStyle: z.string(),
-  defaultView: z.string(),
+  defaultView: z.enum(FIRST_MODULES),
   enableNotifications: z.boolean(),
   avatarEnabled: z.boolean(),
 }) satisfies GeneralSettingsSchema

@@ -20,6 +20,10 @@ export const NEW = 'new'
 export const REPLY = 'reply'
 export const FORWARD = 'forward'
 
+// Values accepted by the server for SOGO_U_FIRST_MODULE (default view after login)
+export const FIRST_MODULES = ['mail', 'calendar', 'contact', 'last'] as const
+export type FirstModule = (typeof FIRST_MODULES)[number]
+
 export const PP_DEFAULT = 'default'
 export const PP_GRAVATAR = 'gravatar'
 export const PP_LIBRAVATAR = 'libravatar'
@@ -28,7 +32,7 @@ export const PP_USERSOURCE = 'usersource'
 export interface UserGeneral extends SkipNotification {
   SOGO_U_LANGUAGE: string
   SOGO_U_TIME_FORMAT: string
-  SOGO_U_FIRST_MODULE: string
+  SOGO_U_FIRST_MODULE: FirstModule
   SOGO_U_BROWSER_NOTIF: boolean
   SOGO_U_EXT_AVATAR_ENABLED: boolean
   SOGO_U_PROFILE_PICTURE:

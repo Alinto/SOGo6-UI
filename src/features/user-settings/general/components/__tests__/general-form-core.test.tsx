@@ -241,6 +241,24 @@ describe('GeneralSettingsForm', () => {
     })
   })
 
+  it('should save the "Contacts" default view with the value the server accepts', async () => {
+    const user = userEvent.setup()
+    render(<GeneralSettingsForm data={mockData} update={mockUpdate} />)
+
+    const defaultViewSelect = screen
+      .getAllByTestId('select-form')
+      .find((el) => el.textContent?.includes('labels.contacts.string'))
+    expect(defaultViewSelect).toBeDefined()
+    await user.selectOptions(defaultViewSelect!, 'labels.contacts.string')
+    await user.click(screen.getByTestId('submit-btn'))
+
+    await waitFor(() => {
+      expect(mockUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ SOGO_U_FIRST_MODULE: 'contact' })
+      )
+    })
+  })
+
   it('should use correct translation namespace', () => {
     render(<GeneralSettingsForm data={mockData} update={mockUpdate} />)
 
