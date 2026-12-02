@@ -43,7 +43,7 @@ const EMPTY_ACCOUNT: schemaType = {
     password: '',
   },
   identities: [
-    { name: '', mail: '', replyTo: '', isDefault: true, signatures: {} },
+    { name: '', mail: '', replyTo: '', isDefault: true, signatures: [] },
   ],
   receipts: {
     enabled: false,

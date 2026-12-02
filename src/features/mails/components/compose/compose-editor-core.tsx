@@ -8,6 +8,10 @@ import {
   type SignatureWidgetConfig,
 } from '@/features/mails/utils/signature-widget-content'
 import { useProfile } from '@/features/user-profile'
+import {
+  getSignatureContent,
+  normalizeSignatures,
+} from '@/features/user-profile/utils/signatures'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { CKEditor } from '@ckeditor/ckeditor5-react'
 import {
@@ -215,8 +219,7 @@ export const ComposeEditorCore = ({
 
       if (!identity) return
 
-      const signatures = identity.signatures as Record<string, string>
-      if (!signatures) return
+      const signatures = normalizeSignatures(identity.signatures)
 
       let plainTextPlugin: PlainTextModePlugin | null = null
       try {
@@ -228,8 +231,7 @@ export const ComposeEditorCore = ({
       }
 
       const isPlainText = plainTextPlugin?.isPlainText ?? !isHtmlModeRef.current
-      const rawContent =
-        signatureKey !== null ? (signatures[signatureKey] ?? '') : ''
+      const rawContent = getSignatureContent(signatures, signatureKey)
       const content =
         isPlainText && plainTextPlugin
           ? plainTextPlugin.stripHtml(rawContent)

@@ -72,7 +72,7 @@ describe('Profile Types', () => {
       name: 'John Doe',
       replyTo: 'user@sogo.nu',
       isDefault: true,
-      signatures: {},
+      signatures: [],
     }
     expect(identity.isDefault).toBe(true)
   })
@@ -121,7 +121,7 @@ describe('Profile Types', () => {
                 name: 'John Doe',
                 replyTo: 'user@sogo.nu',
                 isDefault: true,
-                signatures: {},
+                signatures: [],
               },
             ],
             receipts: {},

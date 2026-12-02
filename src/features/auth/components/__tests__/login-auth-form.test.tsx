@@ -173,7 +173,7 @@ describe('LoginAuthForm - Step 2 (Password)', () => {
                 name: 'Centre Maltraitance',
                 replyTo: '',
                 isDefault: true,
-                signatures: {},
+                signatures: [],
               },
             ],
             receipts: {},

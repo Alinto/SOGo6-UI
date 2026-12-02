@@ -161,6 +161,10 @@
             "string": "No signature",
             "context": "Label for the option to have no signature in the signature picker"
         },
+        "edit_signatures": {
+            "string": "Edit signatures",
+            "context": "Signature picker option that opens the settings page where the signatures of the identity are edited"
+        },
         "attachment": {
             "string": "Insert attachment",
             "context": "Button to insert an attachment into the message body",

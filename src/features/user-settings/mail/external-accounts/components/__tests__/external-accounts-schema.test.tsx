@@ -50,7 +50,7 @@ function validMailbox(overrides = {}) {
         name: 'John Doe',
         replyTo: 'reply@example.com',
         isDefault: true,
-        signatures: {},
+        signatures: [],
       },
     ],
     receipts: {
@@ -112,14 +112,18 @@ describe('external-accounts-schema', () => {
               name: 'Primary',
               replyTo: 'reply@example.com',
               isDefault: true,
-              signatures: { 'en-US': 'Signature 1' },
+              signatures: [
+                { name: 'en-US', content: 'Signature 1', isDefault: false },
+              ],
             },
             {
               mail: 'user2@example.com',
               name: 'Secondary',
               replyTo: 'reply2@example.com',
               isDefault: false,
-              signatures: { 'en-US': 'Signature 2' },
+              signatures: [
+                { name: 'en-US', content: 'Signature 2', isDefault: false },
+              ],
             },
           ],
         })
@@ -194,6 +198,29 @@ describe('external-accounts-schema', () => {
     it('rejects missing name', () => {
       const result = testSchema.safeParse(validMailbox({ name: '' }))
       expect(result.success).toBe(false)
+    })
+
+    it('rejects a signature without name with the translated message', () => {
+      const result = testSchema.safeParse(
+        validMailbox({
+          identities: [
+            {
+              mail: 'user@example.com',
+              name: 'John Doe',
+              replyTo: 'reply@example.com',
+              isDefault: true,
+              signatures: [{ name: '', content: '', isDefault: false }],
+            },
+          ],
+        })
+      )
+      expect(result.success).toBe(false)
+      expect(result.error?.issues).toContainEqual(
+        expect.objectContaining({
+          path: ['identities', 0, 'signatures', 0, 'name'],
+          message: 'validation.required',
+        })
+      )
     })
 
     it('rejects invalid mail server', () => {
@@ -285,7 +312,7 @@ describe('external-accounts-schema', () => {
               name: 'John Doe',
               replyTo: 'reply@example.com',
               isDefault: true,
-              signatures: {},
+              signatures: [],
             },
           ],
         })
@@ -302,7 +329,7 @@ describe('external-accounts-schema', () => {
               name: '',
               replyTo: 'reply@example.com',
               isDefault: true,
-              signatures: {},
+              signatures: [],
             },
           ],
         })

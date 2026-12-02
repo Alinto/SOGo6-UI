@@ -43,7 +43,7 @@ const account: MailboxSettings = {
       mail: 'me@example.com',
       replyTo: 'me@example.com',
       isDefault: true,
-      signatures: {},
+      signatures: [],
     },
   ],
   receipts: {

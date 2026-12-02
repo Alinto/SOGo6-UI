@@ -143,7 +143,7 @@ export function IdentitiesTab({ form, uiConfig }: IdentitiesTabProps) {
 
   const handleAddIdentity = () => {
     setAddedIndex(identityFields.length)
-    appendIdentity({ ...emptyIdentity, signatures: {} })
+    appendIdentity({ ...emptyIdentity, signatures: [] })
   }
 
   // A row is open when the user opened it, else when it was just added

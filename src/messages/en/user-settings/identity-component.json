@@ -27,6 +27,14 @@
                 "string": "Remove signature",
                 "context": "Accessible name of the trash button of a signature"
             },
+            "setDefaultSignature": {
+                "string": "Use as default signature",
+                "context": "Accessible name of the star button of a signature that is not the default one"
+            },
+            "unsetDefaultSignature": {
+                "string": "Stop using as default signature",
+                "context": "Accessible name of the star button of the default signature"
+            },
             "editIdentity": {
                 "string": "Edit identity",
                 "context": "Accessible name of the pencil button of an identity row: shows or hides its fields"
