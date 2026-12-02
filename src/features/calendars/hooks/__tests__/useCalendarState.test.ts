@@ -345,4 +345,45 @@ describe('useCalendarState', () => {
       expect(refetchEvents).toHaveBeenCalledTimes(1)
     })
   })
+
+  describe('day by calendar view', () => {
+    const selectDayByCalendar = (
+      result: { current: ReturnType<typeof useCalendarState> },
+      date: Date
+    ) => {
+      act(() => {
+        result.current.handleViewChange('day_by_calendar')
+        result.current.handleNavigate(date)
+      })
+    }
+
+    it('moves one day at a time like the day view', () => {
+      const { result } = renderHook(() => useCalendarState())
+      selectDayByCalendar(result, new Date(2026, 11, 2, 12))
+
+      act(() => {
+        result.current.navigateToNext()
+      })
+      expect(result.current.date.getDate()).toBe(3)
+
+      act(() => {
+        result.current.navigateToPrevious()
+      })
+      act(() => {
+        result.current.navigateToPrevious()
+      })
+      expect(result.current.date.getDate()).toBe(1)
+    })
+
+    it('loads the same three-day range as the day view', () => {
+      const { result } = renderHook(() => useCalendarState())
+      selectDayByCalendar(result, new Date(2026, 11, 2, 12))
+
+      const lastArgs = mockUseGetEventsQuery.mock.calls.at(-1)?.[0]
+      expect(new Date(lastArgs.startDate)).toEqual(new Date(2026, 11, 1))
+      expect(new Date(lastArgs.endDate)).toEqual(
+        new Date(2026, 11, 3, 23, 59, 59, 999)
+      )
+    })
+  })
 })

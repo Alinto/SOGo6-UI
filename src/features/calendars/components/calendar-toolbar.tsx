@@ -9,6 +9,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  DAY_BY_CALENDAR_VIEW,
+  isSingleDayView,
+  type CalendarViewMode,
+} from '@/features/calendars/utils/calendar-view-mode'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
@@ -16,14 +21,14 @@ import { addDays, format, isSameMonth, startOfWeek } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo } from 'react'
-import { View, Views } from 'react-big-calendar'
+import { Views } from 'react-big-calendar'
 
 import { CalendarDayDatePicker } from './calendar-day-date-picker'
 
 export interface CalendarToolbarProps {
-  view: View
+  view: CalendarViewMode
   date: Date
-  onViewChange: (view: View) => void
+  onViewChange: (view: CalendarViewMode) => void
   onNavigatePrevious: () => void
   onNavigateToday: () => void
   onNavigateNext: () => void
@@ -112,7 +117,7 @@ export function CalendarToolbar({
             {view === Views.WEEK && (
               <div className="font-bold">{weekMonthDisplay}</div>
             )}
-            {view === Views.DAY && (
+            {isSingleDayView(view) && (
               <CalendarDayDatePicker
                 date={date}
                 onDateSelect={onNavigateDate}
@@ -129,9 +134,14 @@ export function CalendarToolbar({
       <div className={cn('flex items-center gap-2', isMobile && 'flex-wrap')}>
         <Select
           value={view}
-          onValueChange={(value) => onViewChange(value as View)}
+          onValueChange={(value) => onViewChange(value as CalendarViewMode)}
         >
-          <SelectTrigger className={cn(isMobile ? 'w-[90px]' : 'w-[100px]')}>
+          <SelectTrigger
+            className={cn(
+              'w-auto',
+              isMobile ? 'min-w-[90px]' : 'min-w-[100px]'
+            )}
+          >
             <SelectValue placeholder={t('selectView.string')} />
           </SelectTrigger>
           <SelectContent>
@@ -140,6 +150,9 @@ export function CalendarToolbar({
             </SelectItem>
             <SelectItem value={Views.WEEK}>{t('views.week.string')}</SelectItem>
             <SelectItem value={Views.DAY}>{t('views.day.string')}</SelectItem>
+            <SelectItem value={DAY_BY_CALENDAR_VIEW}>
+              {t('views.dayByCalendar.string')}
+            </SelectItem>
             <SelectItem value={Views.AGENDA}>
               {t('views.schedule.string')}
             </SelectItem>
@@ -158,7 +171,7 @@ export function CalendarToolbar({
       {isMobile && (
         <div className="flex w-full items-center justify-center text-sm font-bold">
           {view === Views.WEEK && <span>{weekMonthDisplay}</span>}
-          {view === Views.DAY && (
+          {isSingleDayView(view) && (
             <CalendarDayDatePicker
               date={date}
               onDateSelect={onNavigateDate}

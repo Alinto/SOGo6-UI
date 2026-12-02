@@ -30,6 +30,22 @@
                 "string": "A reminder is due."
             }
         },
+        "calendar_event_other_calendar_drop": {
+            "title": {
+                "string": "Event not moved"
+            },
+            "message": {
+                "string": "An event cannot be moved to another calendar. Drag it within its own column to change its time."
+            }
+        },
+        "calendar_event_read_only_calendar": {
+            "title": {
+                "string": "Read-only calendar"
+            },
+            "message": {
+                "string": "You cannot create events in this calendar. Pick a column without a lock."
+            }
+        },
         "mail_action": {
             "bulk_partial": {
                 "title": {

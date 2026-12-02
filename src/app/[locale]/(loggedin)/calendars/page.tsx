@@ -40,6 +40,11 @@ import Visualization from '@/features/calendars/components/visualization'
 import { useCalendarState } from '@/features/calendars/hooks/useCalendarState'
 import { useCalendarVisibility } from '@/features/calendars/hooks/useCalendarVisibility'
 import {
+  getCalendarColumns,
+  isDropInOtherCalendar,
+} from '@/features/calendars/utils/calendar-columns'
+import { DAY_BY_CALENDAR_VIEW } from '@/features/calendars/utils/calendar-view-mode'
+import {
   findCalendarByRef,
   getEventPermissions,
 } from '@/features/calendars/utils/event-permissions'
@@ -49,6 +54,8 @@ import {
   pickNonEmptyCalendarRef,
 } from '@/features/calendars/utils/merge-event-detail'
 import { planRecurringDelete } from '@/features/calendars/utils/recurring-event-delete'
+import { useNotification } from '@/features/notifications/useNotification'
+import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
 import { cn } from '@/lib/utils'
 import {
   formDialogContentClassName,
@@ -60,6 +67,13 @@ import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import type { SlotInfo } from 'react-big-calendar'
+import type { EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
+
+type CalendarGridEvent = CalendarEvent & {
+  start: Date
+  end: Date
+  allDay: boolean
+}
 
 const CalendarPage = () => {
   const t = useTranslations('CALENDARS')
@@ -68,6 +82,8 @@ const CalendarPage = () => {
   const deepLinkEventKey = searchParams.get('event')
   const calendarState = useCalendarState()
   const { isCalendarVisible } = useCalendarVisibility()
+  const isOtherOwner = useIsOtherOwner()
+  const notification = useNotification()
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
   const [dialogMode, setDialogMode] = useState<'view' | 'edit'>('view')
   const [deleteScopeDialogOpen, setDeleteScopeDialogOpen] = useState(false)
@@ -123,12 +139,62 @@ const CalendarPage = () => {
     searchParams,
   ])
 
+  const calendarColumns = useMemo(
+    () =>
+      getCalendarColumns(
+        calendarState.calendarsData,
+        isOtherOwner,
+        isCalendarVisible
+      ),
+    [calendarState.calendarsData, isCalendarVisible, isOtherOwner]
+  )
+
   const handleSelectSlot = useCallback(
     (slotInfo: SlotInfo) => {
-      if (!isCalendarWritable(calendarState.defaultCalendar)) return
+      // In the day-by-calendar view the slot's column is the target calendar.
+      const inColumn =
+        slotInfo.resourceId !== undefined && slotInfo.resourceId !== null
+      const targetCalendar = inColumn
+        ? findCalendarByRef(
+            calendarState.calendarsData,
+            String(slotInfo.resourceId)
+          )
+        : calendarState.defaultCalendar
+      if (!isCalendarWritable(targetCalendar)) {
+        // Tell why nothing opens when the user picked a read-only column.
+        if (inColumn) {
+          notification.info(
+            'calendar_event_read_only_calendar.title.string',
+            'calendar_event_read_only_calendar.message.string'
+          )
+        }
+        return
+      }
       calendarState.handleSelectSlot(slotInfo)
     },
-    [calendarState]
+    [calendarState, notification]
+  )
+
+  const handleEventDrop = useCallback(
+    (args: EventInteractionArgs<CalendarGridEvent>) => {
+      if (
+        calendarState.view === DAY_BY_CALENDAR_VIEW &&
+        isDropInOtherCalendar(
+          args.event,
+          args.resourceId,
+          calendarState.calendarsData
+        )
+      ) {
+        // NOTIFICATIONS keys, translated by the notification toaster.
+        notification.info(
+          'calendar_event_other_calendar_drop.title.string',
+          'calendar_event_other_calendar_drop.message.string'
+        )
+        return
+      }
+      calendarState.handleEventDrop(args)
+    },
+    [calendarState, notification]
   )
 
   const visibleEvents = useMemo(() => {
@@ -249,6 +315,7 @@ const CalendarPage = () => {
           calendarColorMap={calendarState.calendarColorMap}
           defaultColor={calendarState.defaultColor}
           calendars={calendarState.calendarsData ?? []}
+          calendarColumns={calendarColumns}
           defaultCalendarId={
             calendarState.defaultCalendar?.key ??
             calendarState.defaultCalendar?.id
@@ -259,7 +326,7 @@ const CalendarPage = () => {
           onSelectedSlotClose={() => calendarState.setSelectedSlot(null)}
           onSelectEvent={handleSelectEvent}
           onDeleteEvent={calendarState.handleDeleteEvent}
-          onEventDrop={calendarState.handleEventDrop}
+          onEventDrop={handleEventDrop}
           onEventResize={calendarState.handleEventResize}
         />
       </div>

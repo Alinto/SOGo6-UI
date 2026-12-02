@@ -5,6 +5,20 @@ import userEvent from '@testing-library/user-event'
 const mockDispatch = jest.fn()
 let mockLoadError: 'calendars' | 'events' | null = null
 const mockRetryLoad = jest.fn()
+let mockView = 'month'
+const mockHandleEventDrop = jest.fn()
+const mockHandleSelectSlot = jest.fn()
+const mockCalendars = [
+  { key: 'personal', name: 'Personal', description: null },
+  {
+    key: 'weather',
+    name: 'Weather',
+    description: null,
+    source_type: 'subscription',
+  },
+]
+// Last props received by the calendar view mock.
+let lastCalendarViewProps: Record<string, any> = {}
 
 // Mock next-intl
 jest.mock('next-intl', () => ({
@@ -22,17 +36,19 @@ jest.mock('@/lib/redux/hooks', () => ({
   useAppSelector: (
     selector: (state: {
       calendarUi: { createEventRequested: boolean }
+      auth: { user: null }
     }) => unknown
   ) =>
     selector({
       calendarUi: { createEventRequested: false },
+      auth: { user: null },
     }),
 }))
 
 // Mock calendar hooks
 jest.mock('@/features/calendars/hooks/useCalendarState', () => ({
   useCalendarState: () => ({
-    view: 'month',
+    view: mockView,
     date: new Date('2026-01-19'),
     events: [],
     selectedSlot: null,
@@ -45,14 +61,14 @@ jest.mock('@/features/calendars/hooks/useCalendarState', () => ({
     navigateToNext: jest.fn(),
     setSelectedSlot: jest.fn(),
     handleNavigate: jest.fn(),
-    handleSelectSlot: jest.fn(),
+    handleSelectSlot: mockHandleSelectSlot,
     handleCreateEvent: jest.fn(),
     handleDeleteEvent: jest.fn(),
-    handleEventDrop: jest.fn(),
+    handleEventDrop: mockHandleEventDrop,
     handleEventResize: jest.fn(),
     setTimezone: jest.fn(),
-    calendarsData: [],
-    defaultCalendar: undefined,
+    calendarsData: mockCalendars,
+    defaultCalendar: mockCalendars[0],
     loadError: mockLoadError,
     retryLoad: mockRetryLoad,
   }),
@@ -76,7 +92,10 @@ jest.mock('@/features/calendars/components/calendar-toolbar', () => ({
 
 // Mock lazy calendar view (page imports calendar-view-lazy, not calendar-view directly)
 jest.mock('@/features/calendars/components/calendar-view-lazy', () => ({
-  LazyCalendarView: () => <div data-testid="calendar-view">Calendar View</div>,
+  LazyCalendarView: (props: Record<string, any>) => {
+    lastCalendarViewProps = props
+    return <div data-testid="calendar-view">Calendar View</div>
+  },
 }))
 
 const mockDeleteCalendarEventUnwrap = jest.fn().mockResolvedValue(undefined)
@@ -112,6 +131,8 @@ describe('CalendarPage', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockLoadError = null
+    mockView = 'month'
+    lastCalendarViewProps = {}
   })
   it('should render without crashing', () => {
     const { container } = render(<CalendarPage />)
@@ -178,5 +199,86 @@ describe('CalendarPage', () => {
       screen.getByRole('button', { name: 'load_error.retry.string' })
     )
     expect(mockRetryLoad).toHaveBeenCalledTimes(1)
+  })
+
+  describe('day by calendar view', () => {
+    const event = { id: 'e1', calendar_id: 'personal', title: 'Standup' }
+    const slotIn = (resourceId?: string) => ({
+      start: new Date('2026-01-19T09:00:00Z'),
+      end: new Date('2026-01-19T10:00:00Z'),
+      slots: [],
+      action: 'select',
+      resourceId,
+    })
+
+    beforeEach(() => {
+      mockView = 'day_by_calendar'
+    })
+
+    it('passes one column per displayed calendar', () => {
+      render(<CalendarPage />)
+
+      expect(
+        lastCalendarViewProps.calendarColumns.map(
+          (column: { id: string }) => column.id
+        )
+      ).toEqual(['personal', 'weather'])
+    })
+
+    it('refuses a drop in another calendar column with a notification', () => {
+      render(<CalendarPage />)
+      lastCalendarViewProps.onEventDrop({ event, resourceId: 'weather' })
+
+      expect(mockHandleEventDrop).not.toHaveBeenCalled()
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload: expect.objectContaining({
+            type: 'info',
+            title: 'calendar_event_other_calendar_drop.title.string',
+          }),
+        })
+      )
+    })
+
+    it('moves an event within its own column', () => {
+      render(<CalendarPage />)
+      const args = { event, resourceId: 'personal' }
+      lastCalendarViewProps.onEventDrop(args)
+
+      expect(mockHandleEventDrop).toHaveBeenCalledWith(args)
+      expect(mockDispatch).not.toHaveBeenCalled()
+    })
+
+    it('creates an event from a writable calendar column', () => {
+      render(<CalendarPage />)
+      const slot = slotIn('personal')
+      lastCalendarViewProps.onSelectSlot(slot)
+
+      expect(mockHandleSelectSlot).toHaveBeenCalledWith(slot)
+    })
+
+    it('explains why a slot in a read-only calendar column creates nothing', () => {
+      render(<CalendarPage />)
+      lastCalendarViewProps.onSelectSlot(slotIn('weather'))
+
+      expect(mockHandleSelectSlot).not.toHaveBeenCalled()
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload: expect.objectContaining({
+            type: 'info',
+            title: 'calendar_event_read_only_calendar.title.string',
+          }),
+        })
+      )
+    })
+
+    it('does not notify for a read-only default calendar outside columns', () => {
+      mockView = 'month'
+      render(<CalendarPage />)
+      lastCalendarViewProps.onSelectSlot(slotIn())
+
+      expect(mockHandleSelectSlot).toHaveBeenCalled()
+      expect(mockDispatch).not.toHaveBeenCalled()
+    })
   })
 })

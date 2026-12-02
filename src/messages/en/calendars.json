@@ -103,6 +103,9 @@
         "day": {
           "string": "Day"
         },
+        "dayByCalendar": {
+          "string": "Day by calendar"
+        },
         "schedule": {
           "string": "Schedule"
         }
@@ -1176,6 +1179,11 @@
         "cancel": {
           "string": "Cancel"
         }
+      }
+    },
+    "dayByCalendar": {
+      "noCalendars": {
+        "string": "No calendar displayed. Check a calendar in the sidebar to show its column."
       }
     }
   }
