@@ -19,6 +19,8 @@
             "signatures": "Signatures",
             "signaturesDescription": "Create and manage email signatures for this identity",
             "signaturePlaceholder": "Enter signature name",
+            "setDefaultSignature": "Use as default signature",
+            "unsetDefaultSignature": "Stop using as default signature",
             "addIdentity": "Add an identity",
             "allowsCustom": "You can add and manage additional identities"
         },

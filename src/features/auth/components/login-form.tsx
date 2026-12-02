@@ -14,29 +14,34 @@ import {
   useGetSystemQuery,
   useLazyGetAuthModeQuery,
 } from '@/features/auth/components/store/auth.api'
+import {
+  isSsoErrorCode,
+  useSsoErrorMessage,
+} from '@/features/auth/sso-error-message'
+import {
+  buildSsoRedirectUrl,
+  isAbsoluteHttpUrl,
+  redirectToExternalLogin,
+} from '@/features/auth/utils'
 import LoginOfflineBanner from '@/features/offline/components/login-offline-banner'
 import { useEnvVars } from '@/lib/env-service'
 import { getLocales } from '@/lib/i18n/config'
-import { usePathname, useRouter } from '@/lib/i18n/navigation'
-import { getErrorMessage } from '@/lib/redux/api/error-handlers'
+import { LOCALE_NAMES } from '@/lib/i18n/locales'
+import { useRouter } from '@/lib/i18n/navigation'
+import { useSwitchLocale } from '@/lib/i18n/use-switch-locale'
+import { getErrorCode, getErrorMessage } from '@/lib/redux/api/error-handlers'
 import { cn } from '@/lib/utils'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, Languages, Loader2 } from 'lucide-react'
+import { Languages, Loader2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import React from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-
-const localeLabels: Record<string, string> = {
-  en: 'English',
-  de: 'Deutsch',
-  fr: 'Français',
-  es: 'Español',
-}
-
-// Languages available in the demo
-const availableLocales = ['en']
+import LoginErrorNotice, {
+  loginFieldErrorClassName,
+  loginInvalidControlClassName,
+} from './login-error-notice'
 
 const SYSTEM_LOAD_TIMEOUT_MS = 15_000
 
@@ -55,8 +60,9 @@ export function LoginForm({
   ...props
 }: React.ComponentPropsWithoutRef<'form'>) {
   const t = useTranslations('AUTH')
+  const ssoErrorMessage = useSsoErrorMessage()
   const { push } = useRouter()
-  const pathname = usePathname()
+  const switchLocale = useSwitchLocale()
   const locale = useLocale()
   const locales = getLocales()
   const [isLoading, setIsLoading] = React.useState(false)
@@ -65,7 +71,6 @@ export function LoginForm({
   const searchParams = useSearchParams()
 
   const {
-    data: systemData,
     isLoading: systemLoading,
     isError: systemError,
     refetch: refetchSystem,
@@ -113,44 +118,34 @@ export function LoginForm({
     return () => window.clearTimeout(timer)
   }, [systemLoading])
 
-  // If SOGO_S_DIRECT_LOGIN → skip email step, go directly to password
-  React.useEffect(() => {
-    if (systemData?.data?.system?.SOGO_S_DIRECT_LOGIN) {
-      push('/auth/login/pwd')
-    }
-  }, [systemData, push])
-
-  const handleLocaleChange = (newLocale: string) => {
-    const newPathname = pathname.replace(`/${locale}`, `/${newLocale}`)
-    push(newPathname)
-  }
-
   const onSubmit = async (data: LoginFormData) => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
     setIsLoading(true)
     setServerError(null)
 
     try {
-      const result = await getAuthMode({ username: data.email }).unwrap()
+      const result = await getAuthMode({
+        username: data.email,
+        redirect: buildSsoRedirectUrl(window.location.origin, locale),
+      }).unwrap()
       const { kind, location } = result.data
 
-      switch (kind) {
-        case 'plain':
-          push(`/auth/login/pwd?email=${encodeURIComponent(data.email)}`)
-          break
-        case 'ldap':
-          push(
-            `/auth/login/pwd?email=${encodeURIComponent(data.email)}&mode=ldap`
-          )
-          break
-        case 'sso':
-          window.location.href = location
-          break
-        default:
-          setServerError(t('error.unknown_provider.string'))
+      if (isAbsoluteHttpUrl(location)) {
+        redirectToExternalLogin(location)
+        return
       }
+      if (kind === 'plain') {
+        push(`/auth/login/pwd?email=${encodeURIComponent(data.email)}`)
+        return
+      }
+      setServerError(t('error.unknown_provider.string'))
     } catch (error) {
-      setServerError(getErrorMessage(error) || t('error.generic.string'))
+      const code = getErrorCode(error)
+      setServerError(
+        isSsoErrorCode(code)
+          ? ssoErrorMessage(code)
+          : getErrorMessage(error) || t('error.generic.string')
+      )
     } finally {
       setIsLoading(false)
     }
@@ -177,10 +172,7 @@ export function LoginForm({
   if (systemTimedOut || (systemError && !isOffline)) {
     return (
       <div className="mx-auto flex w-full max-w-xs flex-col gap-4 py-4">
-        <div className="border-destructive/50 bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg border p-3 text-sm">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>{t('error.system_timeout.string')}</p>
-        </div>
+        <LoginErrorNotice>{t('error.system_timeout.string')}</LoginErrorNotice>
         <Button type="button" variant="outline" onClick={handleRetrySystem}>
           {t('system_retry.string')}
         </Button>
@@ -196,10 +188,7 @@ export function LoginForm({
     >
       {isOffline && <LoginOfflineBanner />}
       {serverError && (
-        <div className="border-destructive/50 bg-destructive/10 text-destructive mb-4 flex items-start gap-2 rounded-lg border p-3 text-sm">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>{serverError}</p>
-        </div>
+        <LoginErrorNotice className="mb-4">{serverError}</LoginErrorNotice>
       )}
       {/* Email field group */}
       <div className="mb-6 grid gap-2">
@@ -215,15 +204,16 @@ export function LoginForm({
           placeholder={t('email.placeholder.string')}
           className={cn(
             'border-primary-foreground/60 text-primary-foreground placeholder:text-primary-foreground/70 focus-visible:ring-ring autofill:text-primary-foreground bg-transparent autofill:bg-transparent focus-visible:ring-2',
-            errors.email && 'border-destructive focus-visible:ring-destructive'
+            errors.email && loginInvalidControlClassName
           )}
           disabled={isLoading}
           aria-invalid={errors.email ? 'true' : 'false'}
           aria-describedby={errors.email ? 'email-error' : undefined}
           {...register('email')}
+          autoComplete="username"
         />
         {errors.email && (
-          <p id="email-error" className="text-destructive text-sm">
+          <p id="email-error" className={loginFieldErrorClassName}>
             {errors.email.message}
           </p>
         )}
@@ -238,22 +228,20 @@ export function LoginForm({
           <Languages size={16} className="text-primary-foreground/70" />
           {t('language.label.string')}
         </Label>
-        <Select value={locale} onValueChange={handleLocaleChange}>
+        <Select value={locale} onValueChange={switchLocale}>
           <SelectTrigger
             id="language"
             className="border-primary-foreground/60 text-primary-foreground focus-visible:ring-ring bg-transparent focus-visible:ring-2"
-            disabled={isLoading}
+            disabled={isLoading || isOffline}
           >
-            <SelectValue placeholder={localeLabels[locale] || locale} />
+            <SelectValue placeholder={LOCALE_NAMES[locale] || locale} />
           </SelectTrigger>
           <SelectContent>
-            {locales
-              .filter((loc) => availableLocales.includes(loc))
-              .map((loc) => (
-                <SelectItem key={loc} value={loc}>
-                  {localeLabels[loc] || loc}
-                </SelectItem>
-              ))}
+            {locales.map((loc) => (
+              <SelectItem key={loc} value={loc}>
+                {LOCALE_NAMES[loc] || loc}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

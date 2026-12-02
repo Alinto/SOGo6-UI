@@ -1,6 +1,18 @@
+import { redirectToExternalLogin } from '@/features/auth/utils'
 import '@testing-library/jest-dom'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { LoginForm } from '../login-form'
+
+jest.mock('@/features/auth/utils', () => {
+  const actual = jest.requireActual<typeof import('@/features/auth/utils')>(
+    '@/features/auth/utils'
+  )
+  return {
+    ...actual,
+    redirectToExternalLogin: jest.fn(),
+  }
+})
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -8,31 +20,36 @@ jest.mock('next-intl', () => ({
 }))
 
 jest.mock('@/lib/i18n/config', () => ({
-  getLocales: () => ['en', 'fr', 'de', 'es'],
+  getLocales: () => ['en', 'fr'],
+  routing: { locales: ['en', 'fr'] },
 }))
 
 const mockPush = jest.fn()
-const mockPathname = '/en/auth/login'
+const mockReplace = jest.fn()
+const mockPathname = '/auth/login'
 
 jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
 jest.mock('@/lib/i18n/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
   usePathname: () => mockPathname,
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
   ),
 }))
 
+const mockGetAuthMode = jest.fn()
+
 jest.mock('@/features/auth/components/store/auth.api', () => ({
   useGetSystemQuery: () => ({
     data: { data: { system: { SOGO_S_DIRECT_LOGIN: false } } },
     isLoading: false,
     isError: false,
+    refetch: jest.fn(),
   }),
-  useLazyGetAuthModeQuery: () => [jest.fn()],
+  useLazyGetAuthModeQuery: () => [mockGetAuthMode],
 }))
 
 describe('LoginForm - Step 1 (Email + Language)', () => {
@@ -58,6 +75,7 @@ describe('LoginForm - Step 1 (Email + Language)', () => {
     const emailInput = screen.getByLabelText(/email.label.string/i)
     expect(emailInput).toBeInTheDocument()
     expect(emailInput).toHaveAttribute('type', 'email')
+    expect(emailInput).toHaveAttribute('autoComplete', 'username')
   })
 
   it('renders language selector', () => {
@@ -102,6 +120,24 @@ describe('LoginForm - Step 1 (Email + Language)', () => {
     expect(languageLabel).toBeInTheDocument()
   })
 
+  it('reloads the login page in the selected language', async () => {
+    // Radix Select needs these, jsdom has none of them.
+    Element.prototype.hasPointerCapture = () => false
+    Element.prototype.scrollIntoView = () => {}
+    const user = userEvent.setup()
+    render(<LoginForm />)
+    await user.click(screen.getByRole('combobox'))
+    await user.click(screen.getByRole('option', { name: 'Français' }))
+    expect(mockReplace).toHaveBeenCalledWith('/auth/login', { locale: 'fr' })
+  })
+
+  it('shows the email error on a light background', async () => {
+    render(<LoginForm />)
+    fireEvent.click(screen.getByRole('button', { name: /next.string/i }))
+    const error = await screen.findByText('email.error.required.string')
+    expect(error).toHaveClass('bg-white', 'text-red-900')
+  })
+
   it('shows an offline banner and disables submit while offline', () => {
     Object.defineProperty(navigator, 'onLine', {
       configurable: true,
@@ -110,5 +146,126 @@ describe('LoginForm - Step 1 (Email + Language)', () => {
     render(<LoginForm />)
     expect(screen.getByTestId('login-offline-banner')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /next.string/i })).toBeDisabled()
+  })
+})
+
+describe('LoginForm auth mode', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: true,
+    })
+  })
+
+  async function submit(email = 'user@example.com') {
+    const user = userEvent.setup()
+    render(<LoginForm />)
+    await user.type(screen.getByLabelText(/email.label.string/i), email)
+    await user.click(screen.getByRole('button', { name: /next.string/i }))
+  }
+
+  it('assigns an absolute openid location', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          data: { kind: 'openid', location: 'https://idp.example/auth' },
+        }),
+    })
+
+    await submit()
+
+    expect(redirectToExternalLogin).toHaveBeenCalledWith(
+      'https://idp.example/auth'
+    )
+    expect(mockPush).not.toHaveBeenCalled()
+  })
+
+  it('asks the API to come back to the SSO page with a nonce', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          data: { kind: 'openid', location: 'https://idp.example/auth' },
+        }),
+    })
+
+    await submit()
+
+    const { redirect } = mockGetAuthMode.mock.calls[0][0]
+    const url = new URL(redirect)
+    expect(url.pathname).toMatch(/\/auth\/login\/sso$/)
+    expect(url.searchParams.get('nonce')).toBe(
+      sessionStorage.getItem('sogo.sso_nonce')
+    )
+  })
+
+  it('stays on the form when the openid location is missing or relative', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          data: { kind: 'openid', location: '/relative' },
+        }),
+    })
+
+    await submit()
+
+    expect(redirectToExternalLogin).not.toHaveBeenCalled()
+    expect(
+      screen.getByText('error.unknown_provider.string')
+    ).toBeInTheDocument()
+  })
+
+  it('goes to the password step for a plain login', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          data: { kind: 'plain', location: '' },
+        }),
+    })
+
+    await submit('ada@example.com')
+
+    expect(mockPush).toHaveBeenCalledWith(
+      '/auth/login/pwd?email=ada%40example.com'
+    )
+    expect(redirectToExternalLogin).not.toHaveBeenCalled()
+  })
+
+  it('shows an unknown provider when cas has no location', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          data: { kind: 'cas', location: '' },
+        }),
+    })
+
+    await submit()
+
+    expect(redirectToExternalLogin).not.toHaveBeenCalled()
+    expect(
+      screen.getByText('error.unknown_provider.string')
+    ).toBeInTheDocument()
+  })
+
+  it('shows the translated redirect error', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () =>
+        Promise.reject({
+          status: 400,
+          data: {
+            error_code: 'S000215',
+            error_msg: 'SSO Redirect Url Not Allowed',
+          },
+        }),
+    })
+
+    await submit()
+
+    expect(
+      screen.getByText('error.sso_redirect_not_allowed.string')
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText('SSO Redirect Url Not Allowed')
+    ).not.toBeInTheDocument()
   })
 })

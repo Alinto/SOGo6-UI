@@ -17,7 +17,7 @@ export const emptyIdentity = {
   mail: '',
   replyTo: '',
   isDefault: false,
-  signatures: {},
+  signatures: [],
 }
 
 interface IdentityFieldsProps<T extends FieldValues> {

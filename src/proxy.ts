@@ -1,4 +1,5 @@
-import { getDefaultLocale, getLocales, routing } from '@/lib/i18n/config'
+import { getLocales, routing } from '@/lib/i18n/config'
+import { detectLocale, LOCALE_COOKIE } from '@/lib/i18n/locales'
 import createMiddleware from 'next-intl/middleware'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -6,7 +7,23 @@ export const config = {
   matcher: [
     // Exclude api, fakeApi, env, PWA assets (manifest / serwist / offline fallback), and static files
     '/((?!_next|api|fakeApi|env|serwist|~offline|manifest\\.webmanifest|.*\\.(?:js|css|png|jpg|jpeg|svg|gif|ico|webp|woff|woff2|ttf|eot|webmanifest)$).*)',
+    // Mock API: only reached to be blocked in production (see isFakeApiEnabled)
+    '/fakeApi/:path*',
   ],
+}
+
+export function isFakeApiPath(pathname: string): boolean {
+  return pathname === '/fakeApi' || pathname.startsWith('/fakeApi/')
+}
+
+/** Mock routes are served outside production, or when FAKE_API_ENABLED=true. */
+export function isFakeApiEnabled(
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  if (env.FAKE_API_ENABLED === 'true' || env.FAKE_API_ENABLED === '1') {
+    return true
+  }
+  return env.NODE_ENV !== 'production'
 }
 
 // Function to generate a dynamic regex to test if pathname begins with one of the locales
@@ -82,8 +99,13 @@ export default async function proxy(req: NextRequest) {
   const hostname = req.headers.get('host') || ''
   const pathname = req.nextUrl.pathname
   const locales = getLocales()
-  const defaultLocale = getDefaultLocale()
   const localeRegex = generateLocaleRegex(locales)
+
+  if (isFakeApiPath(pathname)) {
+    return isFakeApiEnabled()
+      ? NextResponse.next()
+      : new NextResponse(null, { status: 404 })
+  }
 
   const isAdmin = isAdminDomain(hostname)
   const isAdminPanelRoute = isAdminPanelPath(pathname)
@@ -97,9 +119,14 @@ export default async function proxy(req: NextRequest) {
 
   // Check if the pathname matches the locale regex
   if (!localeRegex.test(pathname)) {
-    // Redirect to the default locale
+    // Redirect to the user's language: last displayed, else the browser's
+    const locale = detectLocale(
+      req.cookies?.get(LOCALE_COOKIE)?.value,
+      req.headers.get('accept-language'),
+      locales
+    )
     const queryParams = req.nextUrl.search
-    const url = new URL(`/${defaultLocale}${pathname}${queryParams}`, req.url)
+    const url = new URL(`/${locale}${pathname}${queryParams}`, req.url)
     return NextResponse.redirect(url)
   }
 
@@ -131,7 +158,8 @@ export default async function proxy(req: NextRequest) {
     // Allow admin routes in development mode
     if (process.env.NODE_ENV !== 'development') {
       // Redirect to home page if trying to access admin routes from user domain
-      const url = new URL(`/${defaultLocale}`, req.url)
+      const locale = pathname.split('/')[1]
+      const url = new URL(`/${locale}`, req.url)
       return NextResponse.redirect(url)
     }
   }

@@ -27,6 +27,16 @@ jest.mock('@/features/user-profile', () => ({
   useProfile: () => mockUseProfile(),
 }))
 
+const mockUpdateSubscription = jest.fn()
+jest.mock('@/features/calendars/store/calendars-api', () => ({
+  useGetSyncStatusQuery: () => ({ data: undefined }),
+  useTriggerSyncMutation: () => [jest.fn(), { isLoading: false }],
+  useUpdateSharedCalendarSubscriptionMutation: () => [
+    mockUpdateSubscription,
+    { isLoading: false },
+  ],
+}))
+
 // Mock UI components
 jest.mock('@/components/ui/checkbox', () => ({
   Checkbox: ({ checked, onCheckedChange, ...props }: any) => (
@@ -117,9 +127,14 @@ jest.mock('../actions/delete', () => ({
 
 jest.mock('../actions/link', () => ({
   __esModule: true,
-  default: ({ id }: any) => (
-    <div data-testid="link-action">Link Action for {id}</div>
+  default: ({ calendarKey }: any) => (
+    <div data-testid="link-action">Link Action for {calendarKey}</div>
   ),
+}))
+
+jest.mock('../actions/import', () => ({
+  __esModule: true,
+  default: () => <div data-testid="import-action">Import Action</div>,
 }))
 
 jest.mock('../actions/share', () => ({
@@ -141,6 +156,9 @@ describe('SidebarItem', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockUpdateSubscription.mockReturnValue({
+      unwrap: jest.fn().mockResolvedValue(undefined),
+    })
     mockIsCalendarVisible.mockReturnValue(true)
     mockUseProfile.mockReturnValue({ folderSharingDisabled: [] })
   })
@@ -168,14 +186,21 @@ describe('SidebarItem', () => {
     expect(mockSetCalendarVisibility).toHaveBeenCalledWith('cal-123', false)
   })
 
-  it('should toggle calendar visibility when item is clicked', () => {
+  it('names the checkbox with the visible calendar name', () => {
+    render(<SidebarItem {...defaultProps} />)
+
+    expect(
+      screen.getByRole('checkbox', { name: 'Test Calendar' })
+    ).toBeInTheDocument()
+  })
+
+  it('does not toggle calendar visibility when the name is clicked', () => {
     mockIsCalendarVisible.mockReturnValue(true)
-    const { container } = render(<SidebarItem {...defaultProps} />)
+    render(<SidebarItem {...defaultProps} />)
 
-    const clickableDiv = container.querySelector('.cursor-pointer')
-    fireEvent.click(clickableDiv!)
+    fireEvent.click(screen.getByText('Test Calendar'))
 
-    expect(mockSetCalendarVisibility).toHaveBeenCalledWith('cal-123', false)
+    expect(mockSetCalendarVisibility).not.toHaveBeenCalled()
   })
 
   it('should apply color to checkbox when calendar is visible', () => {
@@ -214,16 +239,24 @@ describe('SidebarItem', () => {
     render(<SidebarItem {...defaultProps} isDefault={false} />)
 
     const menuItems = screen.getAllByTestId('dropdown-menu-item')
-    // Edit, Delete, Link, Sharing, Export
-    expect(menuItems.length).toBeGreaterThanOrEqual(5)
+    // Edit, Delete, Link, Sharing, Export, Import
+    expect(menuItems.length).toBeGreaterThanOrEqual(6)
   })
 
   it('should not render delete option for default calendar', () => {
     render(<SidebarItem {...defaultProps} isDefault={true} />)
 
     const menuItems = screen.getAllByTestId('dropdown-menu-item')
-    // Edit, Link, Sharing, Export (no Delete)
-    expect(menuItems.length).toBeLessThan(5)
+    expect(
+      menuItems.find((item) =>
+        item.textContent?.includes('sidebar.delete.string')
+      )
+    ).toBeUndefined()
+    expect(
+      menuItems.find((item) =>
+        item.textContent?.includes('sidebar.import.string')
+      )
+    ).toBeDefined()
   })
 
   it('should use translations from CALENDARS namespace', () => {
@@ -303,17 +336,27 @@ describe('SidebarItem', () => {
       const { container } = render(
         <SidebarItem {...defaultProps} isShared owner="test@tutu.fr" />
       )
-      const row = container.querySelector('.cursor-pointer')
+      const row = screen.getByRole('checkbox', { name: /Test Calendar/ })
+        .parentElement?.parentElement
       expect(row).toHaveClass('items-center', 'min-h-10')
       expect(row).not.toHaveClass('items-start')
       expect(row).not.toHaveClass('items-end')
     })
 
     it('should keep the checkbox vertically centered without an owner', () => {
-      const { container } = render(<SidebarItem {...defaultProps} />)
-      expect(container.querySelector('.cursor-pointer')).toHaveClass(
-        'items-center'
-      )
+      render(<SidebarItem {...defaultProps} />)
+      expect(
+        screen.getByRole('checkbox', { name: 'Test Calendar' }).parentElement
+          ?.parentElement
+      ).toHaveClass('items-center')
+    })
+
+    it('centers the checkbox in the collapsed sidebar despite the actions room', () => {
+      render(<SidebarItem {...defaultProps} />)
+      expect(
+        screen.getByRole('checkbox', { name: 'Test Calendar' }).parentElement
+          ?.parentElement
+      ).toHaveClass('pr-8', 'group-data-[collapsible=icon]:px-0')
     })
 
     it('should not display the owner when the calendar is not shared', () => {
@@ -334,6 +377,50 @@ describe('SidebarItem', () => {
         .getAllByTestId('dropdown-menu-item')
         .find((item) => item.textContent?.includes('sidebar.sharing.string'))
       expect(sharingItem).toBeUndefined()
+    })
+
+    const menuItemWithText = (text: string) =>
+      screen
+        .queryAllByTestId('dropdown-menu-item')
+        .find((item) => item.textContent?.includes(text))
+
+    it('should replace Delete with Unsubscribe for a shared calendar', () => {
+      render(
+        <SidebarItem
+          {...defaultProps}
+          calendarKey="shared-key"
+          isShared
+          owner="test@tutu.fr"
+        />
+      )
+
+      expect(menuItemWithText('sidebar.delete.string')).toBeUndefined()
+      expect(menuItemWithText('sidebar.unsubscribe.string')).toBeDefined()
+    })
+
+    it('should unsubscribe from the shared calendar on click', () => {
+      render(
+        <SidebarItem
+          {...defaultProps}
+          calendarKey="shared-key"
+          isShared
+          owner="test@tutu.fr"
+        />
+      )
+
+      fireEvent.click(menuItemWithText('sidebar.unsubscribe.string')!)
+
+      expect(mockUpdateSubscription).toHaveBeenCalledWith({
+        key: 'shared-key',
+        subscribe: false,
+      })
+    })
+
+    it('should not offer Unsubscribe for a personal calendar', () => {
+      render(<SidebarItem {...defaultProps} />)
+
+      expect(menuItemWithText('sidebar.unsubscribe.string')).toBeUndefined()
+      expect(menuItemWithText('sidebar.delete.string')).toBeDefined()
     })
   })
 
@@ -356,6 +443,16 @@ describe('SidebarItem', () => {
         item.textContent?.includes('sidebar.sharing.string')
       )
       expect(sharingItem).toBeUndefined()
+    })
+
+    it('should hide the import menu item for a subscription calendar', () => {
+      render(<SidebarItem {...defaultProps} sourceType="subscription" />)
+
+      const menuItems = screen.getAllByTestId('dropdown-menu-item')
+      const importItem = menuItems.find((item) =>
+        item.textContent?.includes('sidebar.import.string')
+      )
+      expect(importItem).toBeUndefined()
     })
 
     it('should hide the Sharing menu item for a subscription calendar', () => {

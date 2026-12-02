@@ -1,13 +1,17 @@
+import { Form } from '@/components/ui/form'
+import type { Signature } from '@/features/user-profile/profile-types'
+import { normalizeSignatures } from '@/features/user-profile/utils/signatures'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useForm } from 'react-hook-form'
+import { useEffect } from 'react'
+import { useForm, UseFormReturn } from 'react-hook-form'
 import { IdentityCard, SignaturesSection } from '../identity-card'
-import { Form } from '@/components/ui/form'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
 jest.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: (namespace?: string) => (key: string) =>
+    namespace === 'IDENTITY_COMPONENT' ? key : `${namespace}:${key}`,
 }))
 
 jest.mock('@/features/mails/components/compose/editor-core', () => ({
@@ -37,7 +41,7 @@ const DEFAULT_IDENTITY = {
   mail: 'john@example.com',
   replyTo: 'john@example.com',
   isDefault: true,
-  signatures: {},
+  signatures: [],
 }
 
 /**
@@ -66,17 +70,29 @@ function IdentityCardWrapper(
   )
 }
 
+type SignaturesForm = { identities: Array<{ signatures: Signature[] }> }
+
 function SignaturesSectionWrapper(
   props: Partial<React.ComponentProps<typeof SignaturesSection>> & {
-    initialSignatures?: Record<string, string>
+    // A { name: content } record is a shortcut for signatures without default
+    initialSignatures?: Signature[] | Record<string, string>
+    formRef?: { current: UseFormReturn<SignaturesForm> | null }
   }
 ) {
-  const { initialSignatures = {}, ...rest } = props
-  const form = useForm({
+  const { initialSignatures = [], formRef, ...rest } = props
+  const form = useForm<SignaturesForm>({
     defaultValues: {
-      identities: [{ ...DEFAULT_IDENTITY, signatures: initialSignatures }],
+      identities: [
+        {
+          ...DEFAULT_IDENTITY,
+          signatures: normalizeSignatures(initialSignatures),
+        },
+      ],
     },
   })
+  useEffect(() => {
+    if (formRef) formRef.current = form
+  }, [formRef, form])
 
   return (
     <Form {...form}>
@@ -95,7 +111,7 @@ describe('IdentityCard', () => {
       expect(screen.getByText('john@example.com')).toBeInTheDocument()
     })
 
-    it('shows "New Identity" when name is empty', () => {
+    it('shows the new identity label when name is empty', () => {
       const form = () => {
         // eslint-disable-next-line react-hooks/rules-of-hooks
         return useForm({
@@ -120,7 +136,7 @@ describe('IdentityCard', () => {
         )
       }
       render(<Wrapper />)
-      expect(screen.getByText('New Identity')).toBeInTheDocument()
+      expect(screen.getByText('labels.newIdentity')).toBeInTheDocument()
     })
 
     it('shows "—" when email is empty', () => {
@@ -146,18 +162,25 @@ describe('IdentityCard', () => {
 
     it('renders the default badge when isDefault is true and showDefaultBadge is true', () => {
       render(<IdentityCardWrapper showDefaultBadge />)
-      expect(screen.getByText('Default')).toBeInTheDocument()
+      expect(screen.getByText('labels.default')).toBeInTheDocument()
     })
 
     it('hides the default badge when showDefaultBadge is false', () => {
       render(<IdentityCardWrapper showDefaultBadge={false} />)
-      expect(screen.queryByText('Default')).not.toBeInTheDocument()
+      expect(screen.queryByText('labels.default')).not.toBeInTheDocument()
     })
 
     it('uses tProp for labels when provided', () => {
       const t = (key: string) => `translated:${key}`
       render(<IdentityCardWrapper t={t} showDefaultBadge />)
       expect(screen.getByText('translated:labels.default')).toBeInTheDocument()
+    })
+
+    it('reads its labels from the translation namespace of the card', () => {
+      render(
+        <IdentityCardWrapper translationNamespace="OTHER" showDefaultBadge />
+      )
+      expect(screen.getByText('OTHER:labels.default')).toBeInTheDocument()
     })
   })
 
@@ -177,7 +200,9 @@ describe('IdentityCard', () => {
     it('calls onToggleCollapse when the chevron button is clicked', async () => {
       const onToggleCollapse = jest.fn()
       render(<IdentityCardWrapper onToggleCollapse={onToggleCollapse} />)
-      await userEvent.click(screen.getByRole('button', { name: /collapse/i }))
+      await userEvent.click(
+        screen.getByRole('button', { name: 'accessibility.collapseIdentity' })
+      )
       expect(onToggleCollapse).toHaveBeenCalledTimes(1)
     })
 
@@ -190,14 +215,36 @@ describe('IdentityCard', () => {
       render(<IdentityCardWrapper isCollapsed />)
       expect(screen.queryByTestId('identity-fields')).not.toBeInTheDocument()
     })
+
+    it('labels the chevron button with the translated expand label when collapsed', () => {
+      render(<IdentityCardWrapper isCollapsed />)
+      expect(
+        screen.getByRole('button', { name: 'accessibility.expandIdentity' })
+      ).toBeInTheDocument()
+    })
   })
 
   describe('remove button', () => {
     it('renders the remove button by default', () => {
       render(<IdentityCardWrapper />)
-      expect(screen.getByRole('button', { name: '' })).toBeDefined()
       // Trash icon button exists
       expect(document.querySelector('svg.text-destructive')).toBeInTheDocument()
+    })
+
+    it('explains why the last identity cannot be removed', () => {
+      render(<IdentityCardWrapper identityCount={1} />)
+      expect(screen.getAllByRole('button')[1]).toHaveAttribute(
+        'title',
+        'labels.atLeastOneIdentity'
+      )
+    })
+
+    it('shows the translated remove tooltip when the identity can be removed', () => {
+      render(<IdentityCardWrapper identityCount={2} />)
+      expect(screen.getAllByRole('button')[1]).toHaveAttribute(
+        'title',
+        'labels.removeIdentity'
+      )
     })
 
     it('hides the remove button when showRemoveButton is false', () => {
@@ -351,6 +398,97 @@ describe('SignaturesSection', () => {
       )!
       await userEvent.click(trashBtn)
       expect(screen.queryByText('Work')).not.toBeInTheDocument()
+    })
+
+    it('saves the edited content in the signature', async () => {
+      const formRef: { current: UseFormReturn<SignaturesForm> | null } = {
+        current: null,
+      }
+      render(
+        <SignaturesSectionWrapper
+          initialSignatures={{ Work: '' }}
+          formRef={formRef}
+        />
+      )
+      await userEvent.type(
+        screen.getByRole('textbox', { name: 'editor' }),
+        'Hi'
+      )
+      expect(formRef.current?.getValues('identities.0.signatures')).toEqual([
+        { name: 'Work', content: 'Hi', isDefault: false },
+      ])
+    })
+  })
+
+  describe('default signature', () => {
+    const SIGNATURES: Signature[] = [
+      { name: 'Work', content: 'Hello', isDefault: true },
+      { name: 'Personal', content: 'Hi', isDefault: false },
+    ]
+
+    it('shows the default badge on the default signature only', () => {
+      render(<SignaturesSectionWrapper initialSignatures={SIGNATURES} />)
+      expect(screen.getAllByText('labels.default')).toHaveLength(1)
+      expect(
+        screen.getByRole('button', { name: 'labels.unsetDefaultSignature' })
+      ).toHaveAttribute('aria-pressed', 'true')
+      expect(
+        screen.getByRole('button', { name: 'labels.setDefaultSignature' })
+      ).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it('makes another signature the only default one', async () => {
+      const formRef: { current: UseFormReturn<SignaturesForm> | null } = {
+        current: null,
+      }
+      render(
+        <SignaturesSectionWrapper
+          initialSignatures={SIGNATURES}
+          formRef={formRef}
+        />
+      )
+      await userEvent.click(
+        screen.getByRole('button', { name: 'labels.setDefaultSignature' })
+      )
+      expect(formRef.current?.getValues('identities.0.signatures')).toEqual([
+        { name: 'Work', content: 'Hello', isDefault: false },
+        { name: 'Personal', content: 'Hi', isDefault: true },
+      ])
+    })
+
+    it('leaves the identity without default signature when the default one is unset', async () => {
+      const formRef: { current: UseFormReturn<SignaturesForm> | null } = {
+        current: null,
+      }
+      render(
+        <SignaturesSectionWrapper
+          initialSignatures={SIGNATURES}
+          formRef={formRef}
+        />
+      )
+      await userEvent.click(
+        screen.getByRole('button', { name: 'labels.unsetDefaultSignature' })
+      )
+      expect(
+        formRef.current
+          ?.getValues('identities.0.signatures')
+          .some((signature) => signature.isDefault)
+      ).toBe(false)
+      expect(screen.queryByText('labels.default')).not.toBeInTheDocument()
+    })
+
+    it('adds new signatures without making them default', async () => {
+      const formRef: { current: UseFormReturn<SignaturesForm> | null } = {
+        current: null,
+      }
+      render(<SignaturesSectionWrapper formRef={formRef} />)
+      await userEvent.type(
+        screen.getByPlaceholderText('labels.signaturePlaceholder'),
+        'Work{Enter}'
+      )
+      expect(formRef.current?.getValues('identities.0.signatures')).toEqual([
+        { name: 'Work', content: '', isDefault: false },
+      ])
     })
   })
 })

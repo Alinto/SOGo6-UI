@@ -46,6 +46,10 @@ jest.mock('@/features/mails/components/folder-messages-error-fallback', () => ({
   ),
 }))
 
+jest.mock('@/features/mails/components/virtual-folder-empty-state', () => ({
+  VirtualFolderEmptyState: () => <div data-testid="virtual-folder-empty" />,
+}))
+
 jest.mock('@/features/mails/components/list', () => ({
   __esModule: true,
   default: () => <div data-testid="messages-list" />,
@@ -59,6 +63,7 @@ describe('@classic/default', () => {
   describe('basic rendering', () => {
     it('shows skeleton while loading', () => {
       mockUseFolderMessages.mockReturnValue({
+        clientLabels: [],
         data: undefined,
         isLoading: true,
         isFetching: false,
@@ -69,8 +74,55 @@ describe('@classic/default', () => {
       expect(screen.getByTestId('mail-list-skeleton')).toBeInTheDocument()
     })
 
+    it('shows skeleton instead of the previous page while a new page loads', () => {
+      mockUseFolderMessages.mockReturnValue({
+        clientLabels: [],
+        data: { mails: [{ id: '1' }], page: 1, total: 1, totalPages: 2 },
+        isLoading: false,
+        isFetching: true,
+        isUserFetching: true,
+        error: undefined,
+        refetch: jest.fn(),
+      })
+      render(<ClassicMailFolderDefault />)
+      expect(screen.getByTestId('mail-list-skeleton')).toBeInTheDocument()
+      expect(screen.queryByTestId('messages-list')).not.toBeInTheDocument()
+    })
+
+    it('shows skeleton, not an empty list, while no response has arrived', () => {
+      mockUseFolderMessages.mockReturnValue({
+        clientLabels: [],
+        data: undefined,
+        isLoading: false,
+        isFetching: false,
+        isUserFetching: false,
+        error: undefined,
+        refetch: jest.fn(),
+      })
+      render(<ClassicMailFolderDefault />)
+      expect(screen.getByTestId('mail-list-skeleton')).toBeInTheDocument()
+      expect(screen.queryByTestId('messages-list')).not.toBeInTheDocument()
+    })
+
+    it('shows the virtual folder state, not a skeleton, for a virtual folder', () => {
+      mockUseFolderMessages.mockReturnValue({
+        clientLabels: [],
+        data: undefined,
+        isLoading: false,
+        isFetching: false,
+        error: undefined,
+        isVirtualFolder: true,
+        isSearchActive: false,
+        refetch: jest.fn(),
+      })
+      render(<ClassicMailFolderDefault />)
+      expect(screen.getByTestId('virtual-folder-empty')).toBeInTheDocument()
+      expect(screen.queryByTestId('mail-list-skeleton')).not.toBeInTheDocument()
+    })
+
     it('shows error fallback when query errors', () => {
       mockUseFolderMessages.mockReturnValue({
+        clientLabels: [],
         data: undefined,
         isLoading: false,
         isFetching: false,
@@ -83,6 +135,7 @@ describe('@classic/default', () => {
 
     it('shows messages list when loaded', () => {
       mockUseFolderMessages.mockReturnValue({
+        clientLabels: [],
         data: {
           mails: [{ id: '1' }],
           page: 1,
@@ -104,6 +157,7 @@ describe('@classic/default', () => {
   describe('configuration', () => {
     it('passes folder and account to useFolderMessages', () => {
       mockUseFolderMessages.mockReturnValue({
+        clientLabels: [],
         data: {
           mails: [],
           page: 1,
@@ -121,6 +175,7 @@ describe('@classic/default', () => {
       expect(mockUseFolderMessages).toHaveBeenCalledWith({
         folder: 'INBOX',
         accountId: '0',
+        reloadOnFolderSwitch: true,
       })
     })
   })

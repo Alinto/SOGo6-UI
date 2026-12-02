@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE, LOCALES } from '../lib/i18n/locales'
+
 /** Navigation reloads sometimes have an empty `destination` in the SW. */
 export function isNavigationRequest(
   request: Pick<Request, 'mode' | 'destination'>
@@ -5,9 +7,9 @@ export function isNavigationRequest(
   return request.mode === 'navigate' || request.destination === 'document'
 }
 
-/** Keep in sync with `getLocales()` / `getDefaultLocale()` — do not import next-intl into the SW. */
-export const OFFLINE_FALLBACK_LOCALES = ['en', 'de', 'fr', 'es'] as const
-export const DEFAULT_OFFLINE_LOCALE = 'en'
+/** Same languages as `getLocales()` — do not import next-intl into the SW. */
+export const OFFLINE_FALLBACK_LOCALES = LOCALES
+export const DEFAULT_OFFLINE_LOCALE = DEFAULT_LOCALE
 
 function localeFromRequestUrl(requestUrl: string): string | undefined {
   try {
@@ -23,10 +25,8 @@ function localeFromRequestUrl(requestUrl: string): string | undefined {
   return undefined
 }
 
-export function isOfflineLocale(
-  value: string
-): value is (typeof OFFLINE_FALLBACK_LOCALES)[number] {
-  return (OFFLINE_FALLBACK_LOCALES as readonly string[]).includes(value)
+export function isOfflineLocale(value: string): boolean {
+  return OFFLINE_FALLBACK_LOCALES.includes(value)
 }
 
 /** Locale prefix for share redirects; unknown segments fall back to English. */
@@ -45,7 +45,8 @@ export function pathnameFromRequestUrl(requestUrl: string): string {
 
 /** `/{locale}/auth/login` — precached so logout can land here while offline. */
 export function isAuthLoginPath(pathname: string): boolean {
-  return /^\/(?:en|de|fr|es)\/auth\/login\/?$/.test(pathname)
+  const localePattern = OFFLINE_FALLBACK_LOCALES.join('|')
+  return new RegExp(`^/(?:${localePattern})/auth/login/?$`).test(pathname)
 }
 
 /** Login or `~offline` documents — the only navigations safe to CacheFirst. */
@@ -83,4 +84,30 @@ export function filterPrecacheEntries<T extends string | { url: string }>(
     const url = typeof entry === 'string' ? entry : entry.url
     return !isBrokenPrecacheUrl(url)
   })
+}
+
+/** Runtime caches created by `sw.ts` (precache lives under `serwist-precache-*`). */
+export const SW_RUNTIME_CACHES = {
+  ckeditor: 'ckeditor-assets',
+  nextStatic: 'next-static',
+  images: 'static-images',
+  manifest: 'manifest',
+  env: 'env',
+} as const
+
+/** Removed runtime cache (login HTML was CacheFirst for 7 days, unversioned). */
+export const LEGACY_PAGES_CACHE = 'pages'
+
+/** `/env` fields that must never be written to Cache Storage. */
+const ENV_SECRET_KEYS = ['LOGIN_PREFILL_PASSWORD'] as const
+
+/**
+ * Copy of the `/env` payload safe to persist for offline cold boot:
+ * the staging login prefill password stays network-only.
+ */
+export function stripEnvSecrets(data: unknown): Record<string, unknown> | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null
+  const copy: Record<string, unknown> = { ...(data as Record<string, unknown>) }
+  for (const key of ENV_SECRET_KEYS) delete copy[key]
+  return copy
 }

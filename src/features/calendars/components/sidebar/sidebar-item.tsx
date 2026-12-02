@@ -17,10 +17,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import WorkInProgress from '@/components/work-in-progress'
 import {
   useGetSyncStatusQuery,
   useTriggerSyncMutation,
+  useUpdateSharedCalendarSubscriptionMutation,
 } from '@/features/calendars/store/calendars-api'
 import { useProfile } from '@/features/user-profile'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -41,6 +41,8 @@ import {
   isSubscriptionCalendar,
 } from '../../utils/calendar-source-type'
 import DeleteAction from './actions/delete'
+import ExportAction from './actions/export'
+import ImportAction from './actions/import'
 import LinkAction from './actions/link'
 import ShareCalendarAction from './actions/share'
 import EditForm from './forms/edit'
@@ -58,6 +60,8 @@ interface SidebarItemProps {
   owner?: string
   /** Calendar owned by someone else and shared with the connected user. */
   isShared?: boolean
+  /** Public read-only URL already published for this calendar. */
+  publicUrl?: string | null
   onClick: () => void
 }
 
@@ -119,6 +123,27 @@ const SyncNowItem = ({
   )
 }
 
+const UnsubscribeItem = ({ calendarKey }: { calendarKey: string }) => {
+  const t = useTranslations('CALENDARS')
+  const [updateSubscription, { isLoading }] =
+    useUpdateSharedCalendarSubscriptionMutation()
+
+  return (
+    <DropdownMenuItem
+      disabled={isLoading}
+      onClick={(e) => {
+        e.stopPropagation()
+        // Errors are notified by RTK Query onQueryStarted.
+        updateSubscription({ key: calendarKey, subscribe: false })
+          .unwrap()
+          .catch(() => undefined)
+      }}
+    >
+      <span>{t('sidebar.unsubscribe.string')}</span>
+    </DropdownMenuItem>
+  )
+}
+
 const InlineSyncStatusIcon = ({
   calendarKey,
   sourceType,
@@ -144,6 +169,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
   calendarKey,
   owner,
   isShared,
+  publicUrl,
 }) => {
   const [type, setType] = React.useState('')
   const [dialogOpen, setDialogOpen] = React.useState(false)
@@ -159,8 +185,12 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
     !isShared &&
     isPersonalCalendar({ source_type: sourceType }) &&
     !folderSharingDisabled.includes('calendar')
+  const canImportCalendar =
+    !isShared && !isReadOnly && isPersonalCalendar({ source_type: sourceType })
   const sharedOwner = isShared && owner ? owner : null
   const fullLabel = sharedOwner ? `${name} - ${sharedOwner}` : name
+  const labelId = `calendar-${id}-label`
+  const collapsed = sidebarState === 'collapsed'
 
   const handleCheckboxChange = (checked: boolean) => {
     setCalendarVisibility(id, checked)
@@ -176,10 +206,9 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
       <Tooltip>
         <TooltipTrigger asChild>
           <div
-            onClick={() => handleCheckboxChange(!isVisible)}
-            title={sidebarState === 'collapsed' ? undefined : fullLabel}
+            title={collapsed ? undefined : fullLabel}
             className={cn(
-              'hover:bg-sidebar-foreground/10 hover:text-sidebar-accent-foreground flex w-full cursor-pointer gap-2.5 rounded-md px-2 align-middle transition-colors group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-none',
+              'hover:bg-sidebar-foreground/10 hover:text-sidebar-accent-foreground flex w-full gap-2.5 rounded-md px-2 align-middle transition-colors group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-none group-data-[collapsible=icon]:px-0',
               // With an owner line, the row grows and the checkbox stays
               // centered on the whole text block
               sharedOwner
@@ -188,14 +217,13 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
               !disableActions && 'pr-8'
             )}
           >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="flex items-center"
-            >
+            <div className="flex items-center">
               <Checkbox
                 checked={isVisible}
                 onCheckedChange={handleCheckboxChange}
                 className="cursor-pointer"
+                aria-labelledby={collapsed ? undefined : labelId}
+                aria-label={collapsed ? fullLabel : undefined}
                 style={
                   isVisible && color
                     ? { backgroundColor: color, borderColor: color }
@@ -207,7 +235,11 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
             </div>
             <div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
               <div className="flex min-w-0 items-center gap-1.5">
-                <span className="min-w-0 truncate text-sm" title={name}>
+                <span
+                  id={labelId}
+                  className="min-w-0 truncate text-sm"
+                  title={name}
+                >
                   {name}
                 </span>
                 {isReadOnly && (
@@ -275,7 +307,11 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 </DropdownMenuItem>
               </DialogTrigger>
 
-              {!isDefault && (
+              {isShared && (
+                <UnsubscribeItem calendarKey={resolvedCalendarKey} />
+              )}
+
+              {!isDefault && !isShared && (
                 <DialogTrigger asChild>
                   <DropdownMenuItem
                     onClick={() => {
@@ -326,6 +362,18 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                   <span>{t('sidebar.export.string')}</span>
                 </DropdownMenuItem>
               </DialogTrigger>
+              {canImportCalendar && (
+                <DialogTrigger asChild>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setType('import')
+                      setDialogOpen(true)
+                    }}
+                  >
+                    <span>{t('sidebar.import.string')}</span>
+                  </DropdownMenuItem>
+                </DialogTrigger>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
           <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-2xl">
@@ -344,7 +392,12 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 onClose={() => setDialogOpen(false)}
               />
             )}
-            {type === 'link' && <LinkAction id={id} />}
+            {type === 'link' && (
+              <LinkAction
+                calendarKey={resolvedCalendarKey}
+                publicUrl={publicUrl}
+              />
+            )}
             {type === 'sharing' && (
               <ShareCalendarAction
                 id={id}
@@ -354,7 +407,18 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
               />
             )}
             {type === 'export' && (
-              <WorkInProgress title={t('sidebar.export.string')} />
+              <ExportAction
+                calendarKey={resolvedCalendarKey}
+                name={name}
+                onClose={() => setDialogOpen(false)}
+              />
+            )}
+            {type === 'import' && (
+              <ImportAction
+                calendarKey={resolvedCalendarKey}
+                name={name}
+                onClose={() => setDialogOpen(false)}
+              />
             )}
           </DialogContent>
         </Dialog>

@@ -119,6 +119,24 @@ describe('Mail Folder Page', () => {
     expect(screen.getByTestId('list-skeleton')).toBeInTheDocument()
   })
 
+  it('should show loading skeleton instead of the previous page while a new page loads', () => {
+    ;(useGetFolderMessagesQuery as jest.Mock).mockReturnValue({
+      data: { mails: [{ id: '1' }], page: 1, total: 1, totalPages: 2 },
+      currentData: undefined,
+      isLoading: false,
+      isFetching: true,
+      refetch: jest.fn(),
+    })
+
+    render(
+      <Provider store={createTestStore()}>
+        <Page />
+      </Provider>
+    )
+    expect(screen.getByTestId('list-skeleton')).toBeInTheDocument()
+    expect(screen.queryByTestId('messages-list')).not.toBeInTheDocument()
+  })
+
   it('should render messages list with data', async () => {
     const mockMessages = [
       { id: '1', subject: 'Test 1', from: 'sender1@example.com' },
@@ -300,10 +318,12 @@ describe('Mail Folder Page', () => {
     expect(screen.getByTestId('items-count')).toHaveTextContent('0')
   })
 
-  it('should handle undefined data gracefully', () => {
+  it('should show the skeleton, not an empty list, while no response has arrived', () => {
+    // Query skipped while the folder tree loads: not loading, data undefined
     ;(useGetFolderMessagesQuery as jest.Mock).mockReturnValue({
       data: undefined,
       isLoading: false,
+      isFetching: false,
       refetch: jest.fn(),
     })
 
@@ -313,9 +333,8 @@ describe('Mail Folder Page', () => {
       </Provider>
     )
 
-    expect(screen.getByTestId('items-count')).toHaveTextContent('0')
-    expect(screen.getByTestId('current-page')).toHaveTextContent('1')
-    expect(screen.getByTestId('total')).toHaveTextContent('0')
+    expect(screen.getByTestId('list-skeleton')).toBeInTheDocument()
+    expect(screen.queryByTestId('messages-list')).not.toBeInTheDocument()
   })
 
   it('should call useGetFolderMessagesQuery with new folder when folder changes', async () => {

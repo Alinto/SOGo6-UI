@@ -1,3 +1,8 @@
+jest.mock('@/lib/i18n/locales', () => ({
+  ...jest.requireActual('@/lib/i18n/locales'),
+  LOCALES: ['en', 'fr'],
+}))
+
 import {
   filterPrecacheEntries,
   isAuthLoginPath,
@@ -7,6 +12,7 @@ import {
   offlineFallbackPath,
   offlineLoginPath,
   shareLocaleFromPathname,
+  stripEnvSecrets,
 } from '../sw-runtime'
 
 describe('isNavigationRequest', () => {
@@ -66,13 +72,16 @@ describe('filterPrecacheEntries', () => {
 
 describe('offlineFallbackPath', () => {
   it('uses the locale-prefixed fallback for known locales', () => {
+    expect(offlineFallbackPath('https://sogo.example/en/u/0/INBOX')).toBe(
+      '/en/~offline'
+    )
     expect(offlineFallbackPath('https://sogo.example/fr/u/0/INBOX')).toBe(
       '/fr/~offline'
     )
     expect(offlineFallbackPath('https://sogo.example/de/calendars')).toBe(
-      '/de/~offline'
+      '/~offline'
     )
-    expect(offlineFallbackPath('/es/~offline')).toBe('/es/~offline')
+    expect(offlineFallbackPath('/es/~offline')).toBe('/~offline')
   })
 
   it('falls back to the unlocalized page for unknown paths', () => {
@@ -108,7 +117,7 @@ describe('offlineLoginPath', () => {
       '/fr/auth/login'
     )
     expect(offlineLoginPath('https://sogo.example/de/calendars')).toBe(
-      '/de/auth/login'
+      '/en/auth/login'
     )
   })
 
@@ -125,5 +134,26 @@ describe('shareLocaleFromPathname', () => {
     expect(shareLocaleFromPathname('/fr/share')).toBe('fr')
     expect(shareLocaleFromPathname('/share')).toBe('en')
     expect(shareLocaleFromPathname('/xx/share')).toBe('en')
+  })
+})
+
+describe('stripEnvSecrets', () => {
+  it('drops the login prefill password and keeps boot config', () => {
+    expect(
+      stripEnvSecrets({
+        REACT_APP_API_BASE_URL: '/api',
+        LOGIN_PREFILL_EMAIL: 'qa@example.org',
+        LOGIN_PREFILL_PASSWORD: 'secret',
+      })
+    ).toEqual({
+      REACT_APP_API_BASE_URL: '/api',
+      LOGIN_PREFILL_EMAIL: 'qa@example.org',
+    })
+  })
+
+  it('rejects non-object payloads', () => {
+    expect(stripEnvSecrets(null)).toBeNull()
+    expect(stripEnvSecrets([])).toBeNull()
+    expect(stripEnvSecrets('x')).toBeNull()
   })
 })

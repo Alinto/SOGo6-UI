@@ -1,14 +1,24 @@
 // compose-editor-core.tsx — full file
 'use client'
 
+import {
+  collectIdentitySignatures,
+  isKnownSignatureContent,
+  SIGNATURE_WIDGET_CONFIG_KEY,
+  type SignatureWidgetConfig,
+} from '@/features/mails/utils/signature-widget-content'
 import { useProfile } from '@/features/user-profile'
+import {
+  getSignatureContent,
+  normalizeSignatures,
+} from '@/features/user-profile/utils/signatures'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { CKEditor } from '@ckeditor/ckeditor5-react'
 import {
   Alignment,
+  Autoformat,
   AutoImage,
   AutoLink,
-  Autoformat,
   Base64UploadAdapter,
   BlockQuote,
   Bold,
@@ -60,7 +70,7 @@ import {
   Undo,
 } from 'ckeditor5'
 import 'ckeditor5/ckeditor5.css'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import {
   setPendingInsert,
@@ -140,10 +150,11 @@ export const ComposeEditorCore = ({
   onChange: propOnChange,
 }: ComposeEditorCoreProps) => {
   const locale = useLocale()
+  const t = useTranslations('COMPOSE')
   const editorRef = useRef<ClassicEditor | null>(null)
   const dispatch = useAppDispatch()
 
-  const { preferences } = useProfile()
+  const { preferences, mainAccount, externalAccounts } = useProfile()
 
   const USER_MAIL_GENERAL_SETTINGS = preferences?.USER_MAIL_GENERAL_SETTINGS
   const isHtmlMode =
@@ -179,6 +190,22 @@ export const ComposeEditorCore = ({
     isHtmlModeRef.current = isHtmlMode
   }, [selectedIdentity, selectedSignatureKey, draftId, isHtmlMode])
 
+  // Signatures of every identity of the user (plus the draft's own identity,
+  // for an offline start): the only contents the signature widget may upcast.
+  const knownSignatures = useMemo(
+    () =>
+      collectIdentitySignatures([
+        ...(mainAccount?.identities ?? []),
+        ...externalAccounts.flatMap((account) => account.identities),
+        selectedIdentity,
+      ]),
+    [mainAccount?.identities, externalAccounts, selectedIdentity]
+  )
+  const knownSignaturesRef = useRef(knownSignatures)
+  useEffect(() => {
+    knownSignaturesRef.current = knownSignatures
+  }, [knownSignatures])
+
   // ── Stable ref that always points to the latest applySignature function ────
   // useCallback deps: only dispatch (stable). All other values are read through
   // refs inside the function, so no stale-closure risk and no unnecessary
@@ -192,8 +219,7 @@ export const ComposeEditorCore = ({
 
       if (!identity) return
 
-      const signatures = identity.signatures as Record<string, string>
-      if (!signatures) return
+      const signatures = normalizeSignatures(identity.signatures)
 
       let plainTextPlugin: PlainTextModePlugin | null = null
       try {
@@ -205,8 +231,7 @@ export const ComposeEditorCore = ({
       }
 
       const isPlainText = plainTextPlugin?.isPlainText ?? !isHtmlModeRef.current
-      const rawContent =
-        signatureKey !== null ? (signatures[signatureKey] ?? '') : ''
+      const rawContent = getSignatureContent(signatures, signatureKey)
       const content =
         isPlainText && plainTextPlugin
           ? plainTextPlugin.stripHtml(rawContent)
@@ -322,6 +347,10 @@ export const ComposeEditorCore = ({
     () => ({
       licenseKey: 'GPL',
       plugins: EDITOR_PLUGINS,
+      [SIGNATURE_WIDGET_CONFIG_KEY]: {
+        isKnownSignature: (content: string) =>
+          isKnownSignatureContent(content, knownSignaturesRef.current),
+      } satisfies SignatureWidgetConfig,
       image: {
         toolbar: [
           'imageTextAlternative',
@@ -386,6 +415,17 @@ export const ComposeEditorCore = ({
     (editor: ClassicEditor) => {
       editorRef.current = editor
 
+      const editorLabel = t('editor.string')
+      const editable = editor.ui.getEditableElement()
+      const iframe =
+        editable?.querySelector('iframe') ??
+        editor.ui.view.element?.querySelector('iframe')
+      if (iframe) {
+        iframe.title = editorLabel
+      } else if (editable) {
+        editable.setAttribute('aria-label', editorLabel)
+      }
+
       const plainTextPlugin = editor.plugins.get(
         PlainTextModePlugin
       ) as PlainTextModePlugin
@@ -436,7 +476,7 @@ export const ComposeEditorCore = ({
         editor.model.document.off('change:data', changeHandler)
       })
     },
-    [dispatch, draftId]
+    [dispatch, draftId, t]
   )
 
   const handleChange = useCallback(

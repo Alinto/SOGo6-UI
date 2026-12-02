@@ -1,4 +1,5 @@
 import { logout } from '@/features/auth/components/store/auth.slice'
+import { waitForLogoutWipe } from '@/features/offline/auth/logout-wipe'
 import {
   redirectAfterLogout,
   SESSION_EXPIRED_REASON,
@@ -21,6 +22,7 @@ export const MAIL_FORWARD_SETTINGS_SLICE = 'mail_forward_settings'
 export const EXTERNAL_ACCOUNTS_SLICE = 'external_accounts'
 export const ADDRESS_BOOKS_SLICE = 'address_books'
 export const ADDRESS_BOOK_SHARE_SLICE = 'address_book_share'
+export const SHARED_ADDRESS_BOOKS_SLICE = 'shared_address_books'
 export const VCARD_SLICE = 'vcard'
 export const MAIL_FOLDERS_SLICE = 'mail/folders'
 export const FOLDER_MESSAGES_SLICE = 'folder/messages'
@@ -33,6 +35,8 @@ export const CALENDARS_SLICE = 'calendars'
 export const CALENDAR_EVENTS_SLICE = 'calendar_events'
 export const CALENDAR_SYNC_SLICE = 'calendar_sync'
 export const CALENDAR_SHARE_SLICE = 'calendar_share'
+export const FOLDER_PREFERENCES_SLICE = 'preferences/folders'
+export const SHARED_CALENDARS_SLICE = 'shared_calendars'
 export const TASKS_SLICE = 'tasks'
 export const ADMIN_CONFIG_SLICE = 'adminConfig'
 export const ADMIN_CONFIG_DOMAIN_SLICE = 'adminConfig/domain'
@@ -52,6 +56,8 @@ export const FOLDER_SHARE_SLICE = 'folder/share'
 export const CONTACTS_AUTOCOMPLETE_SLICE = 'contacts_autocomplete'
 export const GAB_AUTOCOMPLETE_SLICE = 'contacts_gab_autocomplete'
 export const JOBS_SLICE = 'jobs'
+export const CALENDAR_REMINDERS_SLICE = 'calendar_reminders'
+export const ADMIN_SESSIONS_SLICE = 'admin_sessions'
 
 // ---------------------------------------------------------------------------
 // Tag types array
@@ -68,6 +74,7 @@ const tagTypes = [
   EXTERNAL_ACCOUNTS_SLICE,
   ADDRESS_BOOKS_SLICE,
   ADDRESS_BOOK_SHARE_SLICE,
+  SHARED_ADDRESS_BOOKS_SLICE,
   VCARD_SLICE,
   MAIL_FOLDERS_SLICE,
   FOLDER_MESSAGES_SLICE,
@@ -80,6 +87,8 @@ const tagTypes = [
   CALENDAR_EVENTS_SLICE,
   CALENDAR_SYNC_SLICE,
   CALENDAR_SHARE_SLICE,
+  FOLDER_PREFERENCES_SLICE,
+  SHARED_CALENDARS_SLICE,
   TASKS_SLICE,
   ADMIN_CONFIG_SLICE,
   ADMIN_CONFIG_DOMAIN_SLICE,
@@ -97,6 +106,8 @@ const tagTypes = [
   CONTACTS_AUTOCOMPLETE_SLICE,
   GAB_AUTOCOMPLETE_SLICE,
   JOBS_SLICE,
+  CALENDAR_REMINDERS_SLICE,
+  ADMIN_SESSIONS_SLICE,
 ] as const
 
 // Cache the base URL to avoid fetching env vars on every API call
@@ -107,10 +118,15 @@ const ENV_RESOLVE_MS = 6000
 /** Release semaphore slots when the back never responds (dev mono-worker / IMAP hang). */
 export const API_FETCH_TIMEOUT_MS = 20_000
 
+/** Send and upload carry whole messages/files: 20 s would report a false failure. */
+export const API_LONG_FETCH_TIMEOUT_MS = 120_000
+
 /** RTK endpoint names that must not send Authorization (pre-login / public). */
 const PUBLIC_AUTH_ENDPOINTS = new Set(['getSystem', 'getAuthMode', 'login'])
 
 let sessionRedirectStarted = false
+/** Token whose 401 started the redirect; a new token means a new session. */
+let sessionEndedToken: string | null = null
 
 function navigateToLogin(href: string) {
   if (typeof window === 'undefined') return
@@ -119,6 +135,18 @@ function navigateToLogin(href: string) {
 }
 
 const dynamicBaseQuery: BaseQueryFn = async (args, api, extraOptions) => {
+  const requestToken =
+    (api?.getState?.() as RootState | undefined)?.auth?.token ?? null
+  // Logged in again in the same page: later 401s must end this session too.
+  if (
+    sessionRedirectStarted &&
+    requestToken &&
+    requestToken !== sessionEndedToken
+  ) {
+    sessionRedirectStarted = false
+    sessionEndedToken = null
+  }
+
   if (!cachedBaseUrl) {
     try {
       const envVars = await Promise.race([
@@ -178,10 +206,22 @@ const dynamicBaseQuery: BaseQueryFn = async (args, api, extraOptions) => {
       ? (result.error as { status?: unknown } | undefined)?.status
       : undefined
 
-  if (!sessionRedirectStarted && shouldEndSession(api.endpoint, status)) {
+  // A late 401 for a request sent with a previous session's token must not
+  // end the session opened since.
+  const currentToken =
+    (api?.getState?.() as RootState | undefined)?.auth?.token ?? null
+  if (
+    !sessionRedirectStarted &&
+    requestToken === currentToken &&
+    shouldEndSession(api.endpoint, status)
+  ) {
     sessionRedirectStarted = true
+    sessionEndedToken = requestToken
     api.dispatch(logout())
-    redirectAfterLogout(navigateToLogin, SESSION_EXPIRED_REASON)
+    // Full-page navigation: let the logout listener finish wiping offline data first.
+    void waitForLogoutWipe().finally(() =>
+      redirectAfterLogout(navigateToLogin, SESSION_EXPIRED_REASON)
+    )
   }
 
   return result

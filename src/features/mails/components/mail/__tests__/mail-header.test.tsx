@@ -16,6 +16,9 @@ jest.mock('next-intl', () => ({
   useTranslations: jest.fn(() => (key: string) => {
     const translations: Record<string, string> = {
       'mail_display.header.unsubscribe.string': 'Unsubscribe',
+      'mail_display.header.from.string': 'From',
+      'mail_display.header.to.string': 'To',
+      'mail_display.header.cc.string': 'Cc',
       'mail_display.action-bar.reply.string': 'Reply',
       'mail_display.action-bar.reply_all.string': 'Reply All',
       'mail_display.action-bar.forward.string': 'Forward',
@@ -84,6 +87,18 @@ jest.mock('../utils', () => ({
 
 const mockTriggerGetEditMessage = jest.fn()
 const mockTriggerGetReplyMessage = jest.fn()
+
+jest.mock('@/features/user-profile', () => ({
+  useProfile: () => ({
+    allMailboxes: [
+      {
+        id: '0',
+        identities: [{ mail: 'jane@example.com', isDefault: true }],
+      },
+    ],
+    user: { email: 'jane@example.com' },
+  }),
+}))
 
 jest.mock('@/features/mails/store/mails-api', () => ({
   ...jest.requireActual('@/features/mails/store/mails-api'),
@@ -260,17 +275,14 @@ describe('MailHeader', () => {
     expect(screen.getByText('To')).toBeInTheDocument()
   })
 
-  it('should dispatch createDraft with the mail data when Forward is clicked', async () => {
+  it('should build the forwarded draft from the loaded mail without calling /edit (OP#3238)', async () => {
     const { store } = renderWithRedux(<MailHeader {...mockProps} />)
 
     const forwardButton = screen.getByText('Forward').closest('button')!
     fireEvent.click(forwardButton)
 
-    expect(mockTriggerGetEditMessage).toHaveBeenCalledWith({
-      folder: 'INBOX',
-      mailId: 'mail-1',
-      accountId: '0',
-    })
+    // /edit deletes the original message on the server: never used to forward
+    expect(mockTriggerGetEditMessage).not.toHaveBeenCalled()
 
     await waitFor(() => {
       expect(Object.values(selectAllDrafts(store.getState()))).toHaveLength(1)
@@ -281,38 +293,16 @@ describe('MailHeader', () => {
 
     expect(draft).toMatchObject({
       forwardOf: 'mail-1',
-      mailKey: expected.mailKey,
+      mailKey: null,
       to: [],
-      cc: expected.cc,
-      bcc: expected.bcc,
+      cc: [],
+      bcc: [],
       subject: expected.subject,
       body: buildForwardedBody(mockMail, expected.body),
-      attachments: expected.attachments,
+      attachments: [],
       priority: expected.priority,
       requestReadReceipt: expected.requestReadReceipt,
     })
-  })
-
-  it('should use the data from the edit message query to build the forwarded draft', async () => {
-    const editMail = {
-      ...mockMail,
-      subject: 'Edited subject',
-      body: '<p>Edited body</p>',
-    }
-    mockTriggerGetEditMessage.mockResolvedValue({ data: editMail })
-
-    const { store } = renderWithRedux(<MailHeader {...mockProps} />)
-
-    fireEvent.click(screen.getByText('Forward').closest('button')!)
-
-    await waitFor(() => {
-      expect(Object.values(selectAllDrafts(store.getState()))).toHaveLength(1)
-    })
-
-    const draft = Object.values(selectAllDrafts(store.getState()))[0]!
-
-    expect(draft.subject).toBe('Edited subject')
-    expect(draft.body).toBe(buildForwardedBody(editMail, '<p>Edited body</p>'))
   })
 
   it('should dispatch createDraft with empty cc and bcc when Reply is clicked', async () => {
@@ -335,10 +325,10 @@ describe('MailHeader', () => {
 
     expect(draft).toMatchObject({
       inReplyTo: 'mail-1',
-      to: expected.to,
+      to: [{ name: 'John Doe', email: 'john@example.com' }],
       cc: [],
       bcc: [],
-      subject: expected.subject,
+      subject: 'Re: Original subject',
       body: buildQuotedReplyBody(mockMail, expected.body),
     })
   })
@@ -361,13 +351,13 @@ describe('MailHeader', () => {
     const draft = Object.values(selectAllDrafts(store.getState()))[0]!
     const expected = apiDataToMailComposeDraft(draft.draftId, mockMail)
 
-    expect(expected.cc.length).toBeGreaterThan(0)
+    // The user (jane@) is left out; the sender and the original Cc stay.
     expect(draft).toMatchObject({
       inReplyTo: 'mail-1',
-      to: expected.to,
-      cc: expected.cc,
+      to: [{ name: 'John Doe', email: 'john@example.com' }],
+      cc: [{ name: 'Cc Person', email: 'cc-person@example.com' }],
       bcc: [],
-      subject: expected.subject,
+      subject: 'Re: Original subject',
       body: buildQuotedReplyBody(mockMail, expected.body),
     })
   })
@@ -391,6 +381,8 @@ describe('MailHeader', () => {
     const draft = Object.values(selectAllDrafts(store.getState()))[0]!
 
     expect(draft.subject).toBe('Re: Original subject')
-    expect(draft.body).toBe(buildQuotedReplyBody(replyMail, '<p>Reply body</p>'))
+    expect(draft.body).toBe(
+      buildQuotedReplyBody(replyMail, '<p>Reply body</p>')
+    )
   })
 })

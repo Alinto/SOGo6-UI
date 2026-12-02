@@ -147,7 +147,7 @@ const mockMailbox = {
       name: 'Main',
       replyTo: 'reply@example.com',
       isDefault: true,
-      signatures: {},
+      signatures: [],
     },
   ],
   receipts: {

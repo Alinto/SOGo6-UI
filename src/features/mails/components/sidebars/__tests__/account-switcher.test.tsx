@@ -20,8 +20,10 @@ jest.mock('@/components/ui/dropdown-menu', () => ({
   DropdownMenu: ({ children }: any) => <div>{children}</div>,
   DropdownMenuTrigger: ({ children }: any) => <div>{children}</div>,
   DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, onClick }: any) => (
-    <button onClick={onClick}>{children}</button>
+  DropdownMenuItem: ({ children, onClick, disabled }: any) => (
+    <button onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
   ),
   DropdownMenuSeparator: () => <hr />,
 }))
@@ -47,6 +49,28 @@ jest.mock(
       open ? <div data-testid="add-external-account-dialog" /> : null,
   })
 )
+
+jest.mock('../purge-folder-dialog', () => ({
+  PurgeFolderDialog: ({
+    open,
+    folderPath,
+    folderName,
+  }: {
+    open: boolean
+    folderPath?: string
+    folderName: string
+  }) =>
+    open ? (
+      <div data-testid="purge-mailbox-dialog">
+        {folderPath ?? 'all-folders'}:{folderName}
+      </div>
+    ) : null,
+}))
+
+jest.mock('../delegate-dialog', () => ({
+  DelegateDialog: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="delegate-dialog" /> : null,
+}))
 
 // --- Imports after mocks ---
 
@@ -168,6 +192,25 @@ describe('AccountSwitcher', () => {
       ).toBeInTheDocument()
       expect(mockPush).not.toHaveBeenCalled()
     })
+
+    it('opens the delegate dialog on the primary account', async () => {
+      const user = userEvent.setup()
+      mockProfile()
+      render(<AccountSwitcher />)
+      await user.click(
+        screen.getByText('account_switcher.delegate.string').closest('button')!
+      )
+      expect(screen.getByTestId('delegate-dialog')).toBeInTheDocument()
+    })
+
+    it('keeps delegation disabled on a secondary account', () => {
+      ;(useParams as jest.Mock).mockReturnValue({ account: '1' })
+      mockProfile()
+      render(<AccountSwitcher />)
+      expect(
+        screen.getByText('account_switcher.delegate.string').closest('button')
+      ).toBeDisabled()
+    })
   })
 
   describe('Multiple accounts', () => {
@@ -185,6 +228,28 @@ describe('AccountSwitcher', () => {
       render(<AccountSwitcher />)
       expect(screen.getAllByText('jdoe@sogo.nu')).toHaveLength(2)
       expect(screen.getByText('perso@gmail.com')).toBeInTheDocument()
+    })
+  })
+
+  describe('purge mailbox', () => {
+    it('hides the purge entry when purge is not allowed', () => {
+      mockProfile({ mailPurgeAllow: false })
+      render(<AccountSwitcher />)
+      expect(
+        screen.queryByText('account_switcher.purge.string')
+      ).not.toBeInTheDocument()
+    })
+
+    it('opens the purge dialog for the whole mailbox', async () => {
+      const user = userEvent.setup()
+      mockProfile({ mailPurgeAllow: true })
+      render(<AccountSwitcher />)
+
+      await user.click(screen.getByText('account_switcher.purge.string'))
+
+      expect(screen.getByTestId('purge-mailbox-dialog')).toHaveTextContent(
+        'all-folders:jdoe@sogo.nu'
+      )
     })
   })
 })

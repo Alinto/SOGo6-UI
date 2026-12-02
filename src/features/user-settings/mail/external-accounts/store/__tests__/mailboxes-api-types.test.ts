@@ -141,7 +141,9 @@ describe('mailboxes-api-types', () => {
         name: 'Test User',
         replyTo: 'reply@example.com',
         isDefault: true,
-        signatures: { 'en-US': 'Best regards' },
+        signatures: [
+          { name: 'en-US', content: 'Best regards', isDefault: false },
+        ],
       }
       expect(identity.mail).toBe('test@example.com')
       expect(identity.name).toBe('Test User')
@@ -154,9 +156,9 @@ describe('mailboxes-api-types', () => {
         name: 'Test User',
         replyTo: 'reply@example.com',
         isDefault: false,
-        signatures: {},
+        signatures: [],
       }
-      expect(identity.signatures).toEqual({})
+      expect(identity.signatures).toEqual([])
     })
 
     it('supports multiple language signatures', () => {
@@ -165,12 +167,12 @@ describe('mailboxes-api-types', () => {
         name: 'Test User',
         replyTo: 'reply@example.com',
         isDefault: true,
-        signatures: {
-          'en-US': 'English signature',
-          'fr-FR': 'Signature française',
-        },
+        signatures: [
+          { name: 'en-US', content: 'English signature', isDefault: false },
+          { name: 'fr-FR', content: 'Signature française', isDefault: false },
+        ],
       }
-      expect(Object.keys(identity.signatures)).toHaveLength(2)
+      expect(identity.signatures).toHaveLength(2)
     })
   })
 
@@ -318,7 +320,7 @@ describe('mailboxes-api-types', () => {
             name: 'Primary',
             replyTo: 'reply@example.com',
             isDefault: true,
-            signatures: {},
+            signatures: [],
           },
         ],
         receipts: {

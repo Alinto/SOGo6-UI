@@ -22,6 +22,7 @@ const mockBatchPhishing = jest.fn().mockResolvedValue(undefined)
 const mockBatchIllegal = jest.fn().mockResolvedValue(undefined)
 const mockBatchMarkImportant = jest.fn().mockResolvedValue(undefined)
 const mockBatchRemoveImportant = jest.fn().mockResolvedValue(undefined)
+const mockRefresh = jest.fn()
 const mockUseMailBatchActions = jest.fn(() => ({
   batchDelete: mockBatchDelete,
   batchMarkRead: mockBatchMarkRead,
@@ -44,8 +45,16 @@ jest.mock('@/features/mails/hooks/use-mail-batch-actions', () => ({
   useMailBatchActions: () => mockUseMailBatchActions(),
 }))
 
+const mockUseCurrentFolder = jest.fn(
+  (..._args: unknown[]): { folderType?: string } => ({ folderType: undefined })
+)
+jest.mock('@/features/mails/hooks/use-current-folder', () => ({
+  useCurrentFolder: (...args: unknown[]) => mockUseCurrentFolder(...args),
+}))
+
 jest.mock('@/features/mails/hooks/use-folder-messages', () => ({
   useFolderMessages: jest.fn(() => ({
+    clientLabels: [],
     data: {
       mails: [
         { id: '1', subject: 'Test', seen: false, flagged: false },
@@ -58,12 +67,26 @@ jest.mock('@/features/mails/hooks/use-folder-messages', () => ({
       hasPreviousPage: false,
     },
     isLoading: false,
+    isRefreshing: false,
+    refresh: mockRefresh,
     currentPage: 1,
     params: {},
   })),
 }))
 
+const mockDownloadSelectedMails = jest.fn()
+
+jest.mock('@/features/jobs', () => ({
+  downloadBlobAsFile: jest.fn(),
+  filenameFromContentDisposition: (_header: string | null, fallback: string) =>
+    fallback,
+}))
+
 jest.mock('@/features/mails/store/mails-api', () => ({
+  useDownloadSelectedMailsMutation: () => [
+    mockDownloadSelectedMails,
+    { isLoading: false },
+  ],
   useGetFolderMessagesQuery: jest.fn(() => ({
     data: {
       mails: [
@@ -78,6 +101,23 @@ jest.mock('@/features/mails/store/mails-api', () => ({
     },
     isLoading: false,
   })),
+}))
+
+// The breadcrumb has its own tests; here it only shows the folder title.
+jest.mock('@/features/mails/components/list/list-breadcrumb', () => ({
+  __esModule: true,
+  default: ({
+    fallbackTitle,
+    suffix,
+  }: {
+    fallbackTitle: string
+    suffix?: React.ReactNode
+  }) => (
+    <span>
+      {fallbackTitle}
+      {suffix}
+    </span>
+  ),
 }))
 
 jest.mock('next/navigation', () => ({
@@ -102,11 +142,12 @@ jest.mock('@/hooks/use-mobile', () => ({
 }))
 
 jest.mock('@/components/ui/checkbox', () => ({
-  Checkbox: ({ checked, onCheckedChange }: any) => (
+  Checkbox: ({ checked, onCheckedChange, ...props }: any) => (
     <input
       data-testid="checkbox"
       type="checkbox"
       checked={checked === true}
+      aria-label={props['aria-label']}
       onChange={(e) => onCheckedChange?.(e.target.checked)}
     />
   ),
@@ -242,22 +283,62 @@ jest.mock(
 
 jest.mock('../list-filter', () => ({
   __esModule: true,
-  default: () => <div data-testid="list-filter" />,
+  default: ({
+    showFilters = true,
+    layoutToggleClassName,
+  }: {
+    showFilters?: boolean
+    layoutToggleClassName?: string
+  }) => (
+    <div
+      data-testid="list-filter"
+      data-show-filters={String(showFilters)}
+      data-layout-toggle-class={layoutToggleClassName}
+    />
+  ),
+}))
+
+const mockUseFastAccess = jest.fn<{ isOpen: boolean } | null, []>(() => null)
+jest.mock('@/features/mails/components/sidebars/fast-access/context', () => ({
+  useFastAccess: () => mockUseFastAccess(),
+}))
+
+jest.mock('../list-label-filter', () => ({
+  __esModule: true,
+  default: ({ compact }: { compact?: boolean }) => (
+    <div data-testid="list-label-filter" data-compact={String(!!compact)} />
+  ),
 }))
 
 jest.mock('../list-filter-dropdown', () => ({
   __esModule: true,
-  default: () => <div data-testid="list-filter-dropdown" />,
+  default: ({ className }: { className?: string }) => (
+    <div data-testid="list-filter-dropdown" className={className} />
+  ),
 }))
 
 jest.mock('../list-sort', () => ({
   __esModule: true,
-  default: () => <div data-testid="list-sort" />,
+  default: ({ labelClassName }: { labelClassName?: string }) => (
+    <div data-testid="list-sort" data-label-class={labelClassName} />
+  ),
+}))
+
+jest.mock('../list-refresh', () => ({
+  __esModule: true,
+  default: ({ onRefresh }: { onRefresh: () => void }) => (
+    <button data-testid="list-refresh" onClick={onRefresh} />
+  ),
 }))
 
 jest.mock('../list-pagination', () => ({
   __esModule: true,
-  default: () => <div data-testid="list-pagination" />,
+  default: ({ pageMenuClassName }: { pageMenuClassName?: string }) => (
+    <div
+      data-testid="list-pagination"
+      data-page-menu-class={pageMenuClassName}
+    />
+  ),
 }))
 
 jest.mock('@/features/mails/components/mail/mail-detail-navigation', () => ({
@@ -325,6 +406,12 @@ describe('ListToolbar', () => {
       expect(screen.getByTestId('list-filter')).toBeInTheDocument()
     })
 
+    it('refreshes the list on refresh click', () => {
+      render(<ListToolbar />)
+      fireEvent.click(screen.getByTestId('list-refresh'))
+      expect(mockRefresh).toHaveBeenCalledTimes(1)
+    })
+
     it('renders ListSort when not mobile', () => {
       render(<ListToolbar />)
       expect(screen.getByTestId('list-sort')).toBeInTheDocument()
@@ -344,7 +431,157 @@ describe('ListToolbar', () => {
 
     it('renders checkbox', () => {
       render(<ListToolbar />)
-      expect(screen.getByTestId('checkbox')).toBeInTheDocument()
+      expect(screen.getByTestId('checkbox')).toHaveAttribute(
+        'aria-label',
+        'actions.select_all.string'
+      )
+    })
+  })
+
+  describe('two-line layout', () => {
+    // The toolbar width is measured in JS (clientWidth: 0 in jsdom = narrow).
+    const renderWide = () => {
+      jest
+        .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+        .mockReturnValue(1300)
+      return render(<ListToolbar />)
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+      mockUseFastAccess.mockReturnValue(null)
+    })
+
+    // Children of the toolbar row, in DOM (= keyboard) order.
+    const rowOrder = () => {
+      const row = screen.getByTestId('list-toolbar-controls').parentElement!
+      const checkbox = screen.getByTestId('checkbox')
+      return Array.from(row.children).map((child) =>
+        child.contains(checkbox) ? 'left' : child.getAttribute('data-testid')
+      )
+    }
+
+    it('puts the breadcrumb first, on its own line, when the toolbar is narrow', () => {
+      const { container } = render(<ListToolbar />)
+      expect(container.firstChild).toHaveClass('@container/list-toolbar')
+      expect(rowOrder()).toEqual([
+        'list-toolbar-breadcrumb',
+        'left',
+        'list-toolbar-controls',
+      ])
+      expect(screen.getByTestId('list-toolbar-breadcrumb')).toHaveClass(
+        'basis-full'
+      )
+    })
+
+    it('puts the breadcrumb between the checkbox and the controls when wide', () => {
+      renderWide()
+      expect(rowOrder()).toEqual([
+        'left',
+        'list-toolbar-breadcrumb',
+        'list-toolbar-controls',
+      ])
+      expect(screen.getByTestId('list-toolbar-breadcrumb')).toHaveClass(
+        'grow',
+        'basis-0'
+      )
+      expect(screen.getByTestId('list-toolbar-controls')).toHaveClass(
+        'shrink-0'
+      )
+    })
+
+    it('shows compact filters on two lines', () => {
+      render(<ListToolbar />)
+      expect(screen.getByTestId('list-filter-dropdown')).toBeInTheDocument()
+      expect(screen.getByTestId('list-label-filter')).toHaveAttribute(
+        'data-compact',
+        'true'
+      )
+      // Only its layout toggle remains visible.
+      expect(screen.getByTestId('list-filter')).toHaveAttribute(
+        'data-show-filters',
+        'false'
+      )
+    })
+
+    it('shows the filter toggle buttons on one line', () => {
+      renderWide()
+      expect(
+        screen.queryByTestId('list-filter-dropdown')
+      ).not.toBeInTheDocument()
+      // The label filter sits in ListFilter, next to the toggle buttons.
+      expect(screen.queryByTestId('list-label-filter')).not.toBeInTheDocument()
+      expect(screen.getByTestId('list-filter')).toHaveAttribute(
+        'data-show-filters',
+        'true'
+      )
+    })
+
+    it('hides the layout toggle when narrow only if the right panel is open', () => {
+      const { unmount } = render(<ListToolbar />)
+      expect(screen.getByTestId('list-filter')).not.toHaveAttribute(
+        'data-layout-toggle-class'
+      )
+      unmount()
+
+      mockUseFastAccess.mockReturnValue({ isOpen: true })
+      render(<ListToolbar />)
+      expect(screen.getByTestId('list-filter')).toHaveAttribute(
+        'data-layout-toggle-class',
+        '@max-[460px]/list-toolbar:hidden'
+      )
+    })
+
+    it('only shows the compact filters on mobile', () => {
+      const { useIsMobile } = require('@/hooks/use-mobile')
+      useIsMobile.mockReturnValue(true)
+      render(<ListToolbar />)
+      expect(screen.getByTestId('list-filter-dropdown')).toBeInTheDocument()
+      expect(screen.queryByTestId('list-filter')).not.toBeInTheDocument()
+      useIsMobile.mockReturnValue(false)
+    })
+
+    it('shows the actions bar instead of the breadcrumb when items are selected', () => {
+      const { useAppSelector } = require('@/lib/redux/hooks')
+      useAppSelector.mockImplementation((fn: (s: any) => any) =>
+        fn({
+          mailLayout: { selectedMailIds: ['1'] },
+          mailNavigation: { skipFolderFetch: false },
+        })
+      )
+      render(<ListToolbar />)
+      expect(
+        screen.queryByTestId('list-toolbar-breadcrumb')
+      ).not.toBeInTheDocument()
+      expect(screen.getByTestId('mail-actions-bar')).toBeInTheDocument()
+      // The controls may wrap below the actions bar.
+      const controls = screen.getByTestId('list-toolbar-controls')
+      expect(controls).toHaveClass('shrink-0', 'flex-wrap')
+      expect(controls).not.toHaveClass('basis-0')
+    })
+
+    it('never wraps the controls onto a third line when narrow', () => {
+      render(<ListToolbar />)
+      const controls = screen.getByTestId('list-toolbar-controls')
+      // Zero flex-basis: never pushed below the checkbox, takes what is left.
+      expect(controls).toHaveClass(
+        'grow',
+        'basis-0',
+        'flex-nowrap',
+        'overflow-x-auto'
+      )
+    })
+
+    it('makes sort and pagination more compact as the toolbar narrows', () => {
+      render(<ListToolbar />)
+      expect(screen.getByTestId('list-sort')).toHaveAttribute(
+        'data-label-class',
+        '@max-[560px]/list-toolbar:hidden'
+      )
+      expect(screen.getByTestId('list-pagination')).toHaveAttribute(
+        'data-page-menu-class',
+        '@max-[500px]/list-toolbar:hidden'
+      )
     })
   })
 
@@ -373,6 +610,19 @@ describe('ListToolbar', () => {
       useParams.mockReturnValue({ folder: 'INBOX%2Fnewsub', account: '0' })
       render(<ListToolbar />)
       expect(screen.getByText('newsub')).toBeInTheDocument()
+    })
+
+    it('translates a special folder by its IMAP type, whatever its name', () => {
+      const { useParams } = require('next/navigation')
+      useParams.mockReturnValue({ folder: 'Sent Items', account: '0' })
+      mockUseCurrentFolder.mockReturnValue({ folderType: 'SENT' })
+      try {
+        render(<ListToolbar />)
+        expect(screen.getByText('folders.sent.string')).toBeInTheDocument()
+        expect(screen.queryByText('Sent Items')).not.toBeInTheDocument()
+      } finally {
+        mockUseCurrentFolder.mockReturnValue({ folderType: undefined })
+      }
     })
 
     it('shows the advanced-search label as the title on the advanced-search pseudo-folder', () => {
@@ -667,9 +917,34 @@ describe('ListToolbar', () => {
       ).not.toBeDisabled()
     })
 
-    it('opens the download coming-soon dialog without clearing the selection', () => {
+    it('downloads the selection as a zip and clears it on success', async () => {
+      mockDownloadSelectedMails.mockReturnValue({
+        unwrap: () =>
+          Promise.resolve({
+            blob: new Blob(['zip']),
+            contentDisposition: null,
+          }),
+      })
+      const { useParams } = require('next/navigation')
+      useParams.mockReturnValue({ folder: 'INBOX', account: '0' })
       render(<ListToolbar />)
       fireEvent.click(screen.getByTestId('mock-bulk-download'))
+      await waitFor(() =>
+        expect(mockDownloadSelectedMails).toHaveBeenCalledWith({
+          accountId: '0',
+          folders: { INBOX: [1, 2] },
+        })
+      )
+      expect(mockDispatch).toHaveBeenCalled()
+    })
+
+    it('keeps the selection when the zip download fails', async () => {
+      mockDownloadSelectedMails.mockReturnValue({
+        unwrap: () => Promise.reject(new Error('download failed')),
+      })
+      render(<ListToolbar />)
+      fireEvent.click(screen.getByTestId('mock-bulk-download'))
+      await waitFor(() => expect(mockDownloadSelectedMails).toHaveBeenCalled())
       expect(mockDispatch).not.toHaveBeenCalled()
     })
   })

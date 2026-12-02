@@ -15,6 +15,7 @@ import { useMemo, useState } from 'react'
 import { AutoSizer, List } from 'react-virtualized'
 import { ImapFolder } from '../mails-types'
 import { useGetFoldersQuery } from '../store/mails-api'
+import { getFolderLabel } from '../utils/folder-path-from-params'
 import { getPermissionsForFolder } from '../utils/folder-permissions'
 import { iconSelectorByType } from './utils'
 
@@ -84,8 +85,10 @@ const SearchFolders = ({
           const filteredSubfolders = folder.subfolders
             ? filterFolders(folder.subfolders, query)
             : undefined
+          const lowerQuery = query.toLowerCase()
           if (
-            folder.name.toLowerCase().includes(query.toLowerCase()) ||
+            folder.name.toLowerCase().includes(lowerQuery) ||
+            getFolderLabel(folder, t).toLowerCase().includes(lowerQuery) ||
             (filteredSubfolders && filteredSubfolders.length > 0)
           ) {
             return { ...folder, subfolders: filteredSubfolders }
@@ -100,7 +103,7 @@ const SearchFolders = ({
           filterFolders(Array.isArray(data) ? data : [data], search)
         )
       : []
-  }, [data, flatData, search])
+  }, [data, flatData, search, t])
 
   const selectedFolder = useMemo(() => {
     if (pinnedPaths.includes(value)) return undefined
@@ -111,7 +114,9 @@ const SearchFolders = ({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant={selectedFolder ? 'default' : 'outline'}>
-          {selectedFolder ? selectedFolder.name : t('search.others.string')}
+          {selectedFolder
+            ? getFolderLabel(selectedFolder, t)
+            : t('search.others.string')}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
@@ -146,7 +151,7 @@ const SearchFolders = ({
                             name={iconSelectorByType(f.type)}
                             className="mr-2 h-4 w-4"
                           />
-                          {f.name}
+                          {getFolderLabel(f, t)}
                           {f.path === value && (
                             <Check className="ml-auto h-4 w-4" />
                           )}

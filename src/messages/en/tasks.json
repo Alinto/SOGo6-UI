@@ -21,6 +21,17 @@
     "empty_description": {
       "string": "Create your first task to get organized."
     },
+    "load_error": {
+      "title": {
+        "string": "Tasks could not be loaded"
+      },
+      "description": {
+        "string": "Check your connection, then try again."
+      },
+      "retry": {
+        "string": "Try again"
+      }
+    },
     "overdue": {
       "string": "Overdue"
     },
@@ -213,6 +224,10 @@
         "all": {
           "string": "All calendars"
         }
+      },
+      "railMore": {
+        "string": "{count, plural, one {# more item} other {# more items}}",
+        "context": "Tooltip of the collapsed sidebar entry standing for the views and calendars that do not fit; clicking it expands the sidebar"
       }
     },
     "fast_access": {

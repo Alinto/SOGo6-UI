@@ -9,9 +9,35 @@ import { useProfile } from '@/features/user-profile'
 import type { SogoModule } from '@/features/user-profile/profile-types'
 import UserSettingsSidebar from '@/features/user-settings/sidebar/sidebar-content'
 import { usePathname } from '@/lib/i18n/navigation'
+import { useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
+
+/**
+ * Navigation of a module whose collapsed sidebar is an icon rail. Collapsed, it
+ * fills the sidebar height, so the rail can measure the room it has above the
+ * footer. It takes the focus when the rail's "+N" entry expands the sidebar.
+ */
+function IconRailNav({
+  label,
+  children,
+}: {
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <nav
+      aria-label={label}
+      tabIndex={-1}
+      className="outline-hidden group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:min-h-0 group-data-[collapsible=icon]:flex-1 group-data-[collapsible=icon]:flex-col"
+    >
+      {children}
+    </nav>
+  )
+}
 
 const SidebarsContent = () => {
   const pathname = usePathname()
+  const t = useTranslations('NAVIGATION')
   const { moduleAccess, isLoading } = useProfile()
 
   const firstSection = pathname.split('/')[1]
@@ -30,23 +56,47 @@ const SidebarsContent = () => {
 
   // Admin & user_settings ne sont pas soumis au filtre moduleAccess
   if (isAdminSidebar) {
-    return <AdminPanelSidebar />
+    return (
+      <nav aria-label={t('admin.string')}>
+        <AdminPanelSidebar />
+      </nav>
+    )
   }
   if (isUserSettingsSidebar) {
-    return <UserSettingsSidebar />
+    return (
+      <nav aria-label={t('settings.string')}>
+        <UserSettingsSidebar />
+      </nav>
+    )
   }
 
   if (isAddressBooksSidebar && hasModuleAccess('contact')) {
-    return <Sidebar />
+    return (
+      <IconRailNav label={t('address_book.string')}>
+        <Sidebar />
+      </IconRailNav>
+    )
   }
   if (isCalendarsSidebar && hasModuleAccess('calendar')) {
-    return <CalendarsSidebar />
+    return (
+      <IconRailNav label={t('calendar.string')}>
+        <CalendarsSidebar />
+      </IconRailNav>
+    )
   }
   if (isTasksSidebar) {
-    return <TasksSidebar />
+    return (
+      <IconRailNav label={t('tasks.string')}>
+        <TasksSidebar />
+      </IconRailNav>
+    )
   }
   if (isMailSidebar && hasModuleAccess('mail')) {
-    return <MailSidebar />
+    return (
+      <IconRailNav label={t('mail.string')}>
+        <MailSidebar />
+      </IconRailNav>
+    )
   }
 
   return null

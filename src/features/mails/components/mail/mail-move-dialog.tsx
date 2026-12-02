@@ -16,15 +16,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { ImapFolder } from '@/features/mails/mails-types'
 import {
   useCreateFolderMutation,
   useGetFoldersQuery,
 } from '@/features/mails/store/mails-api'
-import { getPermissionsForFolder } from '@/features/mails/utils/folder-permissions'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
+import { flattenSelectableFolders } from './mail-move-copy-destinations'
 
 export type MailMoveDialogProps = {
   open: boolean
@@ -34,32 +33,6 @@ export type MailMoveDialogProps = {
   isLoading?: boolean
   mode?: 'move' | 'copy'
   onConfirm: (destination: string) => Promise<void>
-}
-
-function flattenSelectableFolders(
-  folders: ImapFolder[],
-  excludePath: string,
-  prefix = ''
-): { path: string; label: string }[] {
-  const result: { path: string; label: string }[] = []
-
-  for (const folder of folders) {
-    const label = prefix ? `${prefix} / ${folder.name}` : folder.name
-    if (
-      folder.selectable !== false &&
-      folder.path !== excludePath &&
-      getPermissionsForFolder(folder).canInsert
-    ) {
-      result.push({ path: folder.path, label })
-    }
-
-    const nested = folder.subfolders ?? folder.children ?? []
-    if (nested.length > 0) {
-      result.push(...flattenSelectableFolders(nested, excludePath, label))
-    }
-  }
-
-  return result
 }
 
 export default function MailMoveDialog({
@@ -86,9 +59,10 @@ export default function MailMoveDialog({
   const [parent, setParent] = useState('')
   const [newFolderName, setNewFolderName] = useState('')
 
+  const tCommons = useTranslations('MAILS_COMMONS')
   const options = useMemo(
-    () => flattenSelectableFolders(folders ?? [], currentFolder),
-    [folders, currentFolder]
+    () => flattenSelectableFolders(folders ?? [], currentFolder, tCommons),
+    [folders, currentFolder, tCommons]
   )
 
   const busy = isLoading || isFetching || isCreatingFolder
@@ -127,7 +101,6 @@ export default function MailMoveDialog({
 
         <div className="flex flex-col gap-2">
           <Input
-            autoFocus
             value={newFolderName}
             onChange={(e) => setNewFolderName(e.target.value)}
             placeholder={t('move_dialog.new_folder_placeholder.string')}

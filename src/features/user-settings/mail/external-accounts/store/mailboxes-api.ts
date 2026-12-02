@@ -72,7 +72,8 @@ export const userMailboxesApi = apiSlice.injectEndpoints({
         method: 'PATCH',
         body: { ...patch },
       }),
-      invalidatesTags: [MAILBOXES_SLICE],
+      // The profile holds the identities and signatures used by compose
+      invalidatesTags: [MAILBOXES_SLICE, PROFILE_SLICE],
       onQueryStarted: mailboxesOnQueryStarted,
     }),
 
@@ -82,8 +83,27 @@ export const userMailboxesApi = apiSlice.injectEndpoints({
         method: 'PATCH',
         body: { ...patch },
       }),
-      invalidatesTags: [MAILBOXES_SLICE],
+      // The profile holds the identities and signatures used by compose
+      invalidatesTags: [MAILBOXES_SLICE, PROFILE_SLICE],
       onQueryStarted: mailboxesOnQueryStarted,
+    }),
+
+    getMailboxDelegates: builder.query<string[], void>({
+      query: () => 'mailboxes/0/delegate',
+      transformResponse: (response: { data?: string[] } | string[]) =>
+        Array.isArray(response) ? response : (response.data ?? []),
+      providesTags: [{ type: MAILBOXES_SLICE, id: 'delegates' }],
+    }),
+
+    addMailboxDelegate: builder.mutation<string[], { email: string }>({
+      query: ({ email }) => ({
+        url: 'mailboxes/0/delegate',
+        method: 'POST',
+        body: { email },
+      }),
+      transformResponse: (response: { data?: string[] } | string[]) =>
+        Array.isArray(response) ? response : (response.data ?? []),
+      invalidatesTags: [{ type: MAILBOXES_SLICE, id: 'delegates' }],
     }),
 
     deleteUserMailbox: builder.mutation<
@@ -108,4 +128,6 @@ export const {
   useUpdateUserMailboxMutation,
   useUpdateUserMailboxProfileMutation,
   useDeleteUserMailboxMutation,
+  useGetMailboxDelegatesQuery,
+  useAddMailboxDelegateMutation,
 } = userMailboxesApi

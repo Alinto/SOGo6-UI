@@ -1,15 +1,24 @@
 import {
+  type ParsedPagination,
+  parseXPaginationFromMeta,
+} from '@/features/address_books/utils/parse-x-pagination'
+import {
   ANY_AUTHENTICATED_UID,
   defaultCalendarShareRights,
 } from '@/features/calendars/utils/calendar-permission-mapping'
+import type { ContactJobEnqueueResponse } from '@/features/jobs/jobs-api-types'
+import { unwrapJobId } from '@/features/jobs/utils/unwrap-job-data'
 import { addNotification } from '@/features/notifications'
 import { createApiNotificationHandler } from '@/features/notifications/api-notification-handler'
 import { USER_CLASS_ANY, USER_CLASS_USER } from '@/lib/constants/user-class'
 import {
   CALENDARS_SLICE,
   CALENDAR_EVENTS_SLICE,
+  CALENDAR_REMINDERS_SLICE,
   CALENDAR_SHARE_SLICE,
   CALENDAR_SYNC_SLICE,
+  FOLDER_PREFERENCES_SLICE,
+  SHARED_CALENDARS_SLICE,
   apiSlice,
 } from '@/lib/redux/api/api-slice'
 import type { UnknownAction } from '@reduxjs/toolkit'
@@ -20,6 +29,7 @@ import type {
   ApiCalendarResponse,
   ApiCalendarsResponse,
   ApiDataResponse,
+  ApiSharedCalendarUsersResponse,
   AttendanceStatus,
   Calendar,
   CalendarCreateBody,
@@ -27,9 +37,12 @@ import type {
   CalendarEventCreateBody,
   CalendarEventUpdateBody,
   CalendarEventsResponse,
+  CalendarFolderScope,
+  CalendarReminder,
   CalendarShareData,
   CalendarShareRights,
   CalendarShareUser,
+  CalendarSubscription,
   CalendarSyncResult,
   CalendarSyncStatus,
   CalendarUpdateBody,
@@ -37,13 +50,69 @@ import type {
   EventRecurrence,
   ExternalCalendarCreateBody,
   ExternalCalendarUpdateBody,
+  FolderDisplayPreference,
+  FolderPreferences,
   FreeBusyApiResponse,
   FreeBusyRequest,
+  SharedCalendar,
+  SharedCalendarSubscriptionArg,
+  SharedCalendarUser,
+  SharedCalendarUsersQueryArg,
+  SharedCalendarUsersResponse,
+  SharedCalendarsResponse,
 } from '../calendars-types'
 import { DEFAULT_CALENDAR_COLOR } from '../calendars-types'
 import { patchEventInCachedTimeRangeQueries } from './calendars-events-cache'
 
+/** Server error when the event was revised after the client read it (HTTP 409). */
+const EVENT_REVISION_OBSOLETE_CODE = 'S000629'
+
+function isEventRevisionObsolete(rejection: unknown): boolean {
+  const error = (rejection as { error?: { data?: { error_code?: unknown } } })
+    ?.error
+  return error?.data?.error_code === EVENT_REVISION_OBSOLETE_CODE
+}
+
 const calendarUrl = (key: string) => `calendars/${encodeURIComponent(key)}`
+
+export function exportCalendarQuery(calendarKey: string) {
+  return {
+    url: `${calendarUrl(calendarKey)}/export`,
+    method: 'GET' as const,
+  }
+}
+
+export function importCalendarQuery(calendarKey: string, file: File) {
+  const body = new FormData()
+  body.append('file', file)
+  return {
+    url: `${calendarUrl(calendarKey)}/import`,
+    method: 'POST' as const,
+    body,
+  }
+}
+
+export function enableCalendarSubscriptionQuery(calendarKey: string) {
+  return {
+    url: `${calendarUrl(calendarKey)}/subscription`,
+    method: 'POST' as const,
+  }
+}
+
+export function revokeCalendarSubscriptionQuery(calendarKey: string) {
+  return {
+    url: `${calendarUrl(calendarKey)}/subscription`,
+    method: 'DELETE' as const,
+  }
+}
+
+export function remindersQuery(args: { method: string; lookahead: number }) {
+  return {
+    url: 'reminders',
+    method: 'GET' as const,
+    params: args,
+  }
+}
 const calendarShareUrl = (key: string) => `${calendarUrl(key)}/share`
 const externalCalendarUrl = (key: string) =>
   `external-calendars/${encodeURIComponent(key)}`
@@ -52,6 +121,71 @@ const externalCalendarSyncUrl = (key: string) =>
 const calendarEventsUrl = (key: string) =>
   `calendars/${encodeURIComponent(key)}/events`
 const eventUrl = (eventKey: string) => `events/${encodeURIComponent(eventKey)}`
+const FOLDER_PREFERENCES_URL = 'preferences/folders'
+
+type FolderPreferenceSnapshot = {
+  scope: CalendarFolderScope
+  key: string
+  previous?: FolderDisplayPreference
+}
+
+/**
+ * Merges a PATCH body (CALENDAR.OWNER|SUBS entries) into the cached
+ * preferences, one calendar at a time. Returns the previous values so a failed
+ * PATCH can restore only its own calendars, not changes made since.
+ */
+function mergeFolderPreferences(
+  draft: FolderPreferences,
+  patch: FolderPreferences
+): FolderPreferenceSnapshot[] {
+  const snapshots: FolderPreferenceSnapshot[] = []
+  if (!patch.CALENDAR) return snapshots
+  draft.CALENDAR ??= {}
+  for (const [scope, entries] of Object.entries(patch.CALENDAR) as [
+    CalendarFolderScope,
+    Record<string, FolderDisplayPreference> | undefined,
+  ][]) {
+    if (!entries) continue
+    const draftEntries = (draft.CALENDAR[scope] ??= {})
+    for (const [key, value] of Object.entries(entries)) {
+      const previous = draftEntries[key]
+      snapshots.push({
+        scope,
+        key,
+        previous: previous ? { ...previous } : undefined,
+      })
+      draftEntries[key] = value
+    }
+  }
+  return snapshots
+}
+
+/** Puts back the entries saved by mergeFolderPreferences, leaving the others as they are. */
+function restoreFolderPreferences(
+  draft: FolderPreferences,
+  snapshots: FolderPreferenceSnapshot[]
+) {
+  for (const { scope, key, previous } of snapshots) {
+    const draftEntries = draft.CALENDAR?.[scope]
+    if (!draftEntries) continue
+    if (previous) draftEntries[key] = previous
+    else delete draftEntries[key]
+  }
+}
+const SHARED_CALENDARS_URL = 'shared-calendars'
+/** PUT target to (un)subscribe, and GET target listing an owner's calendars. */
+const sharedCalendarUrl = (keyOrOwner: string) =>
+  `${SHARED_CALENDARS_URL}/${encodeURIComponent(keyOrOwner)}`
+
+/** Cache entries of the shared calendars dialog. */
+const SHARED_CALENDAR_USERS_TAG = {
+  type: SHARED_CALENDARS_SLICE,
+  id: 'USERS',
+} as const
+const SHARED_OWNER_CALENDARS_TAG = {
+  type: SHARED_CALENDARS_SLICE,
+  id: 'OWNER_CALENDARS',
+} as const
 
 const createCalendarNotifyMutation =
   (options: {
@@ -161,6 +295,48 @@ const setCalendarShareQuery = ({
   }),
 })
 
+const notifySubscribeSharedCalendar = createCalendarNotifyMutation({
+  successTitle: 'shared_calendar_subscribe.success.title.string',
+  successMessage: 'shared_calendar_subscribe.success.message.string',
+  errorTitle: 'shared_calendar_subscribe.error.title.string',
+  errorMessage: 'shared_calendar_subscribe.error.message.string',
+})
+
+const notifyUnsubscribeSharedCalendar = createCalendarNotifyMutation({
+  successTitle: 'shared_calendar_unsubscribe.success.title.string',
+  successMessage: 'shared_calendar_unsubscribe.success.message.string',
+  errorTitle: 'shared_calendar_unsubscribe.error.title.string',
+  errorMessage: 'shared_calendar_unsubscribe.error.message.string',
+})
+
+export const getSharedCalendarUsersQuery = ({
+  page,
+  page_size,
+  search,
+}: SharedCalendarUsersQueryArg) => {
+  const trimmedSearch = search?.trim()
+  return {
+    url: `${SHARED_CALENDARS_URL}/users`,
+    params: {
+      page,
+      page_size,
+      ...(trimmedSearch ? { search: trimmedSearch } : {}),
+    },
+  }
+}
+
+export const getSharedCalendarsByOwnerQuery = (owner: string) =>
+  sharedCalendarUrl(owner)
+
+export const updateSharedCalendarSubscriptionQuery = ({
+  key,
+  subscribe,
+}: SharedCalendarSubscriptionArg) => ({
+  url: sharedCalendarUrl(key),
+  method: 'PUT' as const,
+  body: { subscribe: subscribe ? 1 : 0 },
+})
+
 const notifyCreateCalendarEvent = createCalendarNotifyMutation({
   successTitle: 'calendar_event_create.success.title.string',
   successMessage: 'calendar_event_create.success.message.string',
@@ -202,6 +378,25 @@ const notifyTriggerSync = createCalendarNotifyMutation({
   errorTitle: 'external_calendar_sync.error.title.string',
   errorMessage: 'external_calendar_sync.error.message.string',
 })
+
+type RemindersPayload = {
+  reminders?: CalendarReminder[] | null
+  total_count?: number
+}
+
+/** The server wraps the list as `data: { reminders, total_count }`. */
+export function extractReminders(
+  response:
+    | ApiDataResponse<RemindersPayload | CalendarReminder[] | null>
+    | RemindersPayload
+    | CalendarReminder[]
+    | null
+    | undefined
+): CalendarReminder[] {
+  const payload = response ? unwrapApiData(response) : null
+  if (Array.isArray(payload)) return payload
+  return Array.isArray(payload?.reminders) ? payload.reminders : []
+}
 
 function unwrapApiData<T>(response: ApiDataResponse<T> | T): T {
   if (response && typeof response === 'object' && 'data' in response) {
@@ -305,7 +500,7 @@ export function normalizeCalendar(calendar: Calendar): Calendar {
       false,
     ctag: calendar.ctag ?? 0,
     share_token: calendar.share_token ?? null,
-    u_hidden: calendar.u_hidden ?? false,
+    public_url: calendar.public_url ?? null,
     ...withRights(calendar),
   }
 }
@@ -326,6 +521,58 @@ function normalizeCalendarsResponse(
     ...response.shared,
     ...response.subscriptions,
   ].map(normalizeCalendar)
+}
+
+/**
+ * Normalizes GET /shared-calendars/users: the email comes as `mail` (or
+ * `owner`) and users without one are dropped. The totals come from the
+ * `X-Pagination` header, or from the body's `total_count`; they are left out
+ * when neither is sent.
+ */
+export function normalizeSharedCalendarUsersResponse(
+  response:
+    | ApiDataResponse<ApiSharedCalendarUsersResponse>
+    | ApiSharedCalendarUsersResponse,
+  pagination?: ParsedPagination | null
+): SharedCalendarUsersResponse {
+  const data = unwrapApiData(response)
+  const users = (data?.users ?? []).flatMap((user): SharedCalendarUser[] => {
+    const owner = user.mail || user.owner
+    return owner ? [{ owner, username: user.username || owner }] : []
+  })
+  if (pagination) {
+    return {
+      users,
+      total_count: pagination.total,
+      total_pages: pagination.totalPages,
+    }
+  }
+  return typeof data?.total_count === 'number'
+    ? { users, total_count: data.total_count }
+    : { users }
+}
+
+/**
+ * Normalizes GET /shared-calendars/{owner}; `owner` fills in calendars the
+ * backend returns without their owner.
+ */
+export function normalizeSharedCalendarsResponse(
+  response:
+    | ApiDataResponse<SharedCalendarsResponse | SharedCalendar[]>
+    | SharedCalendarsResponse
+    | SharedCalendar[],
+  owner?: string
+): SharedCalendar[] {
+  const data = unwrapApiData(response)
+  const calendars = (Array.isArray(data) ? data : data?.calendars) ?? []
+  return calendars.map(
+    (calendar): SharedCalendar => ({
+      ...normalizeCalendar(calendar),
+      owner: calendar.owner || owner || '',
+      name_owner: calendar.name_owner ?? null,
+      subscribed: Boolean(calendar.subscribed),
+    })
+  )
 }
 
 function normalizeCalendarResponse(
@@ -389,6 +636,45 @@ type UpdateQueryDataFn = <T>(
 const updateQueryData = apiSlice.util
   .updateQueryData as unknown as UpdateQueryDataFn
 
+type SelectCachedArgsFn = (state: unknown, endpointName: string) => unknown[]
+
+const selectCachedArgsForQuery = apiSlice.util
+  .selectCachedArgsForQuery as unknown as SelectCachedArgsFn
+
+type PatchUndo = { undo: () => void }
+
+/**
+ * Shows the new subscription state in every cached owner's calendar list right
+ * away, so the dialog's button does not flip back while the list refetches.
+ */
+function patchSharedOwnerCalendars(
+  dispatch: (action: UnknownAction) => unknown,
+  getState: () => unknown,
+  key: string,
+  subscribed: boolean
+): PatchUndo[] {
+  const owners = selectCachedArgsForQuery(
+    getState(),
+    'getSharedCalendarsByOwner'
+  ) as string[]
+  return owners.map(
+    (owner) =>
+      dispatch(
+        updateQueryData<SharedCalendar[]>(
+          'getSharedCalendarsByOwner',
+          owner,
+          (draft) => {
+            for (const calendar of draft) {
+              if ((calendar.key ?? calendar.id) === key) {
+                calendar.subscribed = subscribed
+              }
+            }
+          }
+        )
+      ) as PatchUndo
+  )
+}
+
 const injectedEndpoints = apiSlice.injectEndpoints({
   endpoints: (builder: EndpointBuilder<BaseQueryFn, string, 'api'>) => ({
     getCalendars: builder.query<Calendar[], void>({
@@ -446,7 +732,51 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         await notifyDeleteCalendar(dispatch, queryFulfilled)
       },
     }),
-
+    exportCalendar: builder.mutation<
+      { job_id: string },
+      { calendarKey: string }
+    >({
+      query: ({ calendarKey }) => exportCalendarQuery(calendarKey),
+      transformResponse: (
+        response: ContactJobEnqueueResponse | { job_id: string }
+      ) => ({
+        job_id: unwrapJobId(response),
+      }),
+    }),
+    importCalendar: builder.mutation<
+      { job_id: string },
+      { calendarKey: string; file: File }
+    >({
+      query: ({ calendarKey, file }) => importCalendarQuery(calendarKey, file),
+      transformResponse: (
+        response: ContactJobEnqueueResponse | { job_id: string }
+      ) => ({
+        job_id: unwrapJobId(response),
+      }),
+    }),
+    enableCalendarSubscription: builder.mutation<
+      CalendarSubscription,
+      { calendarKey: string }
+    >({
+      query: ({ calendarKey }) => enableCalendarSubscriptionQuery(calendarKey),
+      transformResponse: (response: ApiDataResponse<CalendarSubscription>) =>
+        unwrapApiData(response),
+    }),
+    revokeCalendarSubscription: builder.mutation<void, { calendarKey: string }>(
+      {
+        query: ({ calendarKey }) =>
+          revokeCalendarSubscriptionQuery(calendarKey),
+        transformResponse: () => undefined,
+      }
+    ),
+    getReminders: builder.query<
+      CalendarReminder[],
+      { method: string; lookahead: number }
+    >({
+      query: remindersQuery,
+      transformResponse: extractReminders,
+      providesTags: [CALENDAR_REMINDERS_SLICE],
+    }),
     getCalendarShare: builder.query<CalendarShareData, { calendarKey: string }>(
       {
         query: ({ calendarKey }) => ({
@@ -477,6 +807,65 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       },
     }),
 
+    getSharedCalendarUsers: builder.query<
+      SharedCalendarUsersResponse,
+      SharedCalendarUsersQueryArg
+    >({
+      query: getSharedCalendarUsersQuery,
+      transformResponse: (
+        response:
+          | ApiDataResponse<ApiSharedCalendarUsersResponse>
+          | ApiSharedCalendarUsersResponse,
+        meta
+      ) =>
+        normalizeSharedCalendarUsersResponse(
+          response,
+          parseXPaginationFromMeta(meta)
+        ),
+      providesTags: [SHARED_CALENDAR_USERS_TAG],
+    }),
+    getSharedCalendarsByOwner: builder.query<SharedCalendar[], string>({
+      query: getSharedCalendarsByOwnerQuery,
+      transformResponse: (
+        response:
+          | ApiDataResponse<SharedCalendarsResponse | SharedCalendar[]>
+          | SharedCalendarsResponse
+          | SharedCalendar[],
+        _meta,
+        owner
+      ) => normalizeSharedCalendarsResponse(response, owner),
+      providesTags: [SHARED_OWNER_CALENDARS_TAG],
+    }),
+    updateSharedCalendarSubscription: builder.mutation<
+      void,
+      SharedCalendarSubscriptionArg
+    >({
+      query: updateSharedCalendarSubscriptionQuery,
+      transformResponse: () => undefined,
+      // Only the owners' calendar lists show the subscription state; the
+      // paginated list of users does not change.
+      invalidatesTags: [
+        CALENDARS_SLICE,
+        SHARED_OWNER_CALENDARS_TAG,
+        CALENDAR_EVENTS_SLICE,
+      ],
+      async onQueryStarted(
+        { key, subscribe },
+        { dispatch, getState, queryFulfilled }
+      ) {
+        const patches = patchSharedOwnerCalendars(
+          dispatch,
+          getState,
+          key,
+          subscribe
+        )
+        queryFulfilled.catch(() => patches.forEach((patch) => patch.undo()))
+        const notify = subscribe
+          ? notifySubscribeSharedCalendar
+          : notifyUnsubscribeSharedCalendar
+        await notify(dispatch, queryFulfilled)
+      },
+    }),
     createExternalCalendar: builder.mutation<
       Calendar,
       ExternalCalendarCreateBody
@@ -657,13 +1046,20 @@ const injectedEndpoints = apiSlice.injectEndpoints({
     }),
     postEventAttendance: builder.mutation<
       CalendarEvent,
-      { eventKey: string; status: AttendanceStatus; recurrence_id?: string }
+      {
+        eventKey: string
+        status: AttendanceStatus
+        /** SEQUENCE of the revision shown to the user (required by the server). */
+        sequence: number
+        recurrence_id?: string
+      }
     >({
-      query: ({ eventKey, status, recurrence_id }) => ({
+      query: ({ eventKey, status, sequence, recurrence_id }) => ({
         url: `${eventUrl(eventKey)}/attendance`,
         method: 'POST',
         body: {
           status,
+          sequence,
           ...(recurrence_id ? { recurrence_id } : {}),
         },
       }),
@@ -700,7 +1096,25 @@ const injectedEndpoints = apiSlice.injectEndpoints({
               duration: 3000,
             })
           )
-        } catch {
+        } catch (rejection) {
+          if (isEventRevisionObsolete(rejection)) {
+            // The organizer changed the event: reload it so the user answers the new slot.
+            dispatch(
+              apiSlice.util.invalidateTags([
+                { type: CALENDAR_EVENTS_SLICE, id: eventKey },
+                CALENDAR_EVENTS_SLICE,
+              ])
+            )
+            dispatch(
+              addNotification({
+                type: 'info',
+                title: 'calendar_event_attendance.obsolete.title.string',
+                message: 'calendar_event_attendance.obsolete.message.string',
+                duration: 6000,
+              })
+            )
+            return
+          }
           dispatch(
             addNotification({
               type: 'error',
@@ -877,39 +1291,55 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         }
       },
     }),
-    updateCalendarVisibility: builder.mutation<
-      null,
-      { id: string; hidden: boolean }
-    >({
-      queryFn: async () => {
-        // INTENTIONALLY LOCAL-ONLY: The backend CalendarUpdateSchema does not
-        // expose a `hidden` field. Calendar visibility is a UI-only preference
-        // stored in the RTK Query cache. State is lost on page refresh until
-        // backend user preference persistence is added.
-        return { data: null }
-      },
-      async onQueryStarted({ id, hidden }, { dispatch, queryFulfilled }) {
+    getFolderPreferences: builder.query<FolderPreferences, void>({
+      query: () => ({ url: FOLDER_PREFERENCES_URL }),
+      transformResponse: (
+        response: ApiDataResponse<FolderPreferences> | FolderPreferences
+      ) => unwrapApiData(response) ?? {},
+      providesTags: [FOLDER_PREFERENCES_SLICE],
+    }),
+    updateFolderPreferences: builder.mutation<unknown, FolderPreferences>({
+      query: (body) => ({
+        url: FOLDER_PREFERENCES_URL,
+        method: 'PATCH',
+        body,
+      }),
+      // GET /events only returns events of displayed calendars: refetch them
+      // so a calendar shown again gets its events back.
+      invalidatesTags: (_result, error) =>
+        error ? [] : [CALENDAR_EVENTS_SLICE],
+      // Optimistic: the checkbox reacts at once, rolled back if the PATCH fails.
+      // The rollback restores only this PATCH's calendars: undoing the whole
+      // cache change would also revert other toggles saved in the meantime.
+      async onQueryStarted(body, { dispatch, queryFulfilled }) {
+        let snapshots: FolderPreferenceSnapshot[] = []
+        dispatch(
+          updateQueryData<FolderPreferences>(
+            'getFolderPreferences',
+            undefined,
+            (draft) => {
+              snapshots = mergeFolderPreferences(draft, body)
+            }
+          )
+        )
         try {
           await queryFulfilled
-
-          dispatch(
-            updateQueryData<Calendar[]>('getCalendars', undefined, (draft) => {
-              const calendar = draft.find(
-                (cal) => cal.key === id || cal.id === id
-              )
-              if (calendar) calendar.u_hidden = hidden
-            })
-          )
-
-          dispatch(
-            updateQueryData<Calendar | null>('getCalendarById', id, (draft) => {
-              if (draft) {
-                draft.u_hidden = hidden
-              }
-            })
-          )
         } catch {
-          // Local-only visibility updates should fail silently.
+          dispatch(
+            updateQueryData<FolderPreferences>(
+              'getFolderPreferences',
+              undefined,
+              (draft) => restoreFolderPreferences(draft, snapshots)
+            )
+          )
+          dispatch(
+            addNotification({
+              type: 'error',
+              title: 'calendar_visibility.error.title.string',
+              message: 'calendar_visibility.error.message.string',
+              duration: 5000,
+            })
+          )
         }
       },
     }),
@@ -928,13 +1358,22 @@ export const {
   useDeleteCalendarEventMutation,
   usePostEventAttendanceMutation,
   useDeleteCalendarMutation,
+  useExportCalendarMutation,
+  useImportCalendarMutation,
+  useEnableCalendarSubscriptionMutation,
+  useRevokeCalendarSubscriptionMutation,
+  useGetRemindersQuery,
   useGetCalendarShareQuery,
   useLazyGetCalendarShareQuery,
   useSetCalendarShareMutation,
+  useGetSharedCalendarUsersQuery,
+  useGetSharedCalendarsByOwnerQuery,
+  useUpdateSharedCalendarSubscriptionMutation,
   useGetEventsQuery,
   useGetEventsInTimeRangeQuery,
   useSearchEventsQuery,
-  useUpdateCalendarVisibilityMutation,
+  useGetFolderPreferencesQuery,
+  useUpdateFolderPreferencesMutation,
   useGetFreeBusyQuery,
   useCreateExternalCalendarMutation,
   useGetExternalCalendarQuery,

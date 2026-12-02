@@ -150,7 +150,7 @@ export function IdentitiesTab({ form, uiConfig }: IdentitiesTabProps) {
               name: '',
               replyTo: '',
               isDefault: false,
-              signatures: {},
+              signatures: [],
             })
           }
         >

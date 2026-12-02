@@ -224,6 +224,14 @@
                     "string": "Télécharger la pièce jointe",
                     "description": "ARIA label for the download attachment link"
                 },
+                "download_attachment_named": {
+                    "string": "Télécharger {name}",
+                    "description": "ARIA label for the download link of one attachment, with its file name"
+                },
+                "size_bytes": {
+                    "string": "{size} o",
+                    "description": "File size in bytes (e.g. 500 o)"
+                },
                 "download_all_attachments": {
                     "string": "Télécharger toutes les pièces jointes",
                     "description": "ARIA label for the download all attachments link"
@@ -278,6 +286,10 @@
                         "description": "Write a new message to the contact"
                     }
                 }
+            },
+            "compose_load_error": {
+                "string": "Impossible de préparer le message. Veuillez réessayer.",
+                "description": "Shown when the server fails to prepare a reply or forward"
             }
         },
         "error": {
@@ -351,6 +363,10 @@
                 "string": "Déléguer",
                 "description": "Label for the delegate action in the account switcher menu (not yet implemented)"
             },
+            "purge": {
+                "string": "Purger la boîte",
+                "description": "Label for the action purging every folder of the current mailbox in the account switcher menu"
+            },
             "quota": {
                 "string": "{percent}% utilisé sur {total} Mo",
                 "description": "Storage quota usage summary shown below the account switcher",
@@ -373,6 +389,10 @@
             "description": "Label for the 'Subject' field in email search options"
         },
         "folders": {
+            "rail_more": {
+                "string": "{count, plural, one {# autre dossier} other {# autres dossiers}}",
+                "description": "Tooltip of the collapsed sidebar entry standing for the special folders that do not fit; clicking it expands the sidebar"
+            },
             "actions": {
                 "new_subfolder": {
                     "string": "Nouveau sous-dossier",
@@ -419,6 +439,24 @@
                 "mark_as_read": {
                     "string": "Marquer comme lu",
                     "description": "Button to mark the current folder as read"
+                },
+                "mark_as_read_dialog": {
+                    "title": {
+                        "string": "Marquer le dossier comme lu",
+                        "description": "Title of the dialog confirming that every mail of a folder is marked as read"
+                    },
+                    "description": {
+                        "string": "Marquer tous les messages de « {folder} » comme lus ?",
+                        "description": "Body of the mark-folder-as-read dialog; {folder} is the folder name"
+                    },
+                    "confirm": {
+                        "string": "Marquer comme lu",
+                        "description": "Confirm button of the mark-folder-as-read dialog"
+                    },
+                    "cancel": {
+                        "string": "Annuler",
+                        "description": "Cancel button of the mark-folder-as-read dialog"
+                    }
                 },
                 "export": {
                     "string": "Exporter",
@@ -666,6 +704,14 @@
                     },
                     "confirmDesc": {
                         "string": "Voulez-vous vraiment purger \"{folder}\" ? Tous les messages supprimés seront définitivement effacés. Cette action est irréversible."
+                    },
+                    "confirmTitleMailbox": {
+                        "string": "Purger la boîte",
+                        "description": "Title of the purge dialog opened from the account switcher, for the whole mailbox"
+                    },
+                    "confirmDescMailbox": {
+                        "string": "Voulez-vous vraiment purger tous les dossiers de « {mailbox} » ? Les messages sélectionnés seront supprimés de tous les dossiers. Cette action est irréversible.",
+                        "description": "Description of the purge dialog for the whole mailbox; {mailbox} is the mailbox address"
                     },
                     "confirm": {
                         "string": "Purger"

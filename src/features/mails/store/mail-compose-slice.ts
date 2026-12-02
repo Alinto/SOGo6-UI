@@ -84,6 +84,8 @@ const mailComposeSlice = createSlice({
         draftId: string
         inReplyTo?: string
         forwardOf?: string
+        /** Content not yet on the server (e.g. restored local mirror). */
+        markDirty?: boolean
         initialData?: Partial<
           Omit<
             MailComposeDraft,
@@ -94,7 +96,8 @@ const mailComposeSlice = createSlice({
     ) => {
       if (state.openDraftIds.length >= MAX_OPEN_DRAFTS) return
 
-      const { draftId, inReplyTo, forwardOf, initialData } = action.payload
+      const { draftId, inReplyTo, forwardOf, markDirty, initialData } =
+        action.payload
       const now = Date.now()
       state.drafts[draftId] = {
         draftId,
@@ -110,21 +113,14 @@ const mailComposeSlice = createSlice({
         priority: initialData?.priority ?? MAIL_PRIORITY_NORMAL,
         requestReadReceipt: initialData?.requestReadReceipt ?? false,
         isPlainText: initialData?.isPlainText ?? false,
-        isDirty: false,
+        isDirty: markDirty ?? false,
         createdAt: now,
         updatedAt: now,
         selectedIdentity: initialData?.selectedIdentity,
-        // Explicit key wins (restored drafts / outbox edits); otherwise
-        // default to the first signature of the initial identity.
-        selectedSignatureKey:
-          initialData?.selectedSignatureKey ??
-          Object.keys(
-            (initialData?.selectedIdentity?.signatures as Record<
-              string,
-              string
-            >) ?? {}
-          )[0] ??
-          null,
+        // Explicit key wins (restored drafts / outbox edits). Otherwise the
+        // compose header picks the identity's default signature once the
+        // user's signature preferences are known.
+        selectedSignatureKey: initialData?.selectedSignatureKey ?? null,
         sourceOutboxId: initialData?.sourceOutboxId ?? null,
       }
       state.openDraftIds.push(draftId)
@@ -159,6 +155,37 @@ const mailComposeSlice = createSlice({
         draft[field] = recipients
         draft.isDirty = true
         draft.updatedAt = Date.now()
+      }
+    },
+
+    // Keeps recipient names in every open draft in sync with an edited
+    // contact.
+    renameRecipients: (
+      state,
+      action: PayloadAction<{ emails: string[]; name?: string }>
+    ) => {
+      const emails = new Set(
+        action.payload.emails.map((email) => email.toLowerCase())
+      )
+      const name = action.payload.name?.trim() || undefined
+      for (const draft of Object.values(state.drafts)) {
+        let changed = false
+        for (const field of ['to', 'cc', 'bcc'] as const) {
+          for (const recipient of draft[field]) {
+            if (
+              emails.has(recipient.email.toLowerCase()) &&
+              recipient.name !== name
+            ) {
+              if (name) recipient.name = name
+              else delete recipient.name
+              changed = true
+            }
+          }
+        }
+        if (changed) {
+          draft.isDirty = true
+          draft.updatedAt = Date.now()
+        }
       }
     },
 
@@ -384,6 +411,7 @@ export const {
   setActiveDraft,
   closeDraft,
   updateRecipients,
+  renameRecipients,
   updateSubject,
   updateBody,
   addAttachment,

@@ -51,6 +51,14 @@ jest.mock('@/features/user-profile', () => ({
   })),
 }))
 
+jest.mock(
+  '@/features/user-profile/hooks/use-apply-language-preference',
+  () => ({
+    resetAppliedLanguagePreference: jest.fn(),
+    useApplyLanguagePreference: jest.fn(),
+  })
+)
+
 jest.mock('@/components/sidebar/app-sidebar', () => ({
   AppSidebar: () => <div data-testid="app-sidebar">App Sidebar</div>,
 }))
@@ -148,6 +156,11 @@ jest.mock('@/features/mails/components/mail-drag-overlay', () => ({
 }))
 
 jest.mock('@/features/mails/components/mail-drag-session', () => ({
+  __esModule: true,
+  default: () => null,
+}))
+
+jest.mock('@/features/calendars/components/reminder-poller', () => ({
   __esModule: true,
   default: () => null,
 }))

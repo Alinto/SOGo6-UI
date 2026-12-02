@@ -3,11 +3,17 @@ import '@testing-library/jest-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
-import React from 'react'
 import ListFilterDropdown from '../list-filter-dropdown'
 
 jest.mock('next/navigation', () => ({
   useSearchParams: jest.fn(),
+  useParams: () => ({ account: '0', folder: 'INBOX' }),
+}))
+
+jest.mock('@/lib/redux/hooks', () => ({
+  useAppDispatch: () => jest.fn(),
+  useAppSelector: (fn: (s: any) => unknown) =>
+    fn({ mailSearch: { isActive: false, accountId: null, params: null } }),
 }))
 
 jest.mock('@/lib/i18n/navigation', () => ({
@@ -53,10 +59,8 @@ describe('ListFilterDropdown Component', () => {
       'filter.all.string': 'All',
       'filter.read.string': 'Read',
       'filter.unread.string': 'Unread',
-      'filter.starred.string': 'Starred',
+      'filter.flagged.string': 'Important',
       'filter.attachments.string': 'Attachments',
-      'filter.client_scope_notice.string':
-        'Filters apply only to messages loaded on this page.',
     }
     return translations[key] || key
   })
@@ -104,7 +108,7 @@ describe('ListFilterDropdown Component', () => {
     expect(screen.getByTestId('select-item-all')).toBeInTheDocument()
     expect(screen.getByTestId('select-item-read')).toBeInTheDocument()
     expect(screen.getByTestId('select-item-unread')).toBeInTheDocument()
-    expect(screen.getByTestId('select-item-starred')).toBeInTheDocument()
+    expect(screen.getByTestId('select-item-flagged')).toBeInTheDocument()
     expect(screen.getByTestId('select-item-attachments')).toBeInTheDocument()
   })
 
@@ -127,9 +131,11 @@ describe('ListFilterDropdown Component', () => {
 
     render(<ListFilterDropdown />)
     const input = screen.getByTestId('select-input') as HTMLInputElement
-    fireEvent.change(input, { target: { value: 'starred' } })
+    fireEvent.change(input, { target: { value: 'flagged' } })
 
-    expect(mockPush).toHaveBeenCalledWith('?filter=starred')
+    expect(mockPush).toHaveBeenCalledWith(
+      '/u/test@example.com/inbox?filter=flagged'
+    )
   })
 
   it('should handle filter change for "read"', () => {
@@ -141,7 +147,9 @@ describe('ListFilterDropdown Component', () => {
     const input = screen.getByTestId('select-input') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'read' } })
 
-    expect(mockPush).toHaveBeenCalledWith('?filter=read')
+    expect(mockPush).toHaveBeenCalledWith(
+      '/u/test@example.com/inbox?filter=read'
+    )
   })
 
   it('should handle filter change for "unread"', () => {
@@ -153,7 +161,9 @@ describe('ListFilterDropdown Component', () => {
     const input = screen.getByTestId('select-input') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'unread' } })
 
-    expect(mockPush).toHaveBeenCalledWith('?filter=unread')
+    expect(mockPush).toHaveBeenCalledWith(
+      '/u/test@example.com/inbox?filter=unread'
+    )
   })
 
   it('should handle filter change for "attachments"', () => {
@@ -165,7 +175,9 @@ describe('ListFilterDropdown Component', () => {
     const input = screen.getByTestId('select-input') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'attachments' } })
 
-    expect(mockPush).toHaveBeenCalledWith('?filter=attachments')
+    expect(mockPush).toHaveBeenCalledWith(
+      '/u/test@example.com/inbox?filter=attachments'
+    )
   })
 
   it('should translate filter labels', () => {
@@ -192,16 +204,17 @@ describe('ListFilterDropdown Component', () => {
     expect(mockPush).toHaveBeenCalledWith('/u/test@example.com/inbox')
   })
 
-  it('shows client-side filter scope notice when filter is not all', () => {
+  it('keeps the other parameters and goes back to the first page', () => {
     ;(useSearchParams as jest.Mock).mockReturnValue(
-      new URLSearchParams('filter=unread')
+      new URLSearchParams('sort=s_desc&page=3')
     )
 
     render(<ListFilterDropdown />)
-    expect(
-      screen.getByText(
-        'Filters apply only to messages loaded on this page.'
-      )
-    ).toBeInTheDocument()
+    const input = screen.getByTestId('select-input') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'unread' } })
+
+    expect(mockPush).toHaveBeenCalledWith(
+      '/u/test@example.com/inbox?sort=s_desc&filter=unread'
+    )
   })
 })

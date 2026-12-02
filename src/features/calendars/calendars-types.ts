@@ -53,6 +53,14 @@ export interface CalendarEvent {
   recurrence_rule?: EventRecurrence | null
   recurrence_id?: string | null
   recurrence_range?: 'ONE' | 'THISANDFUTURE' | 'ALL' | null
+  /** Master EXDATE list (ISO datetimes). */
+  recurrence_exceptions?: string[]
+  /**
+   * UI only: bounds of the series master when this event is an expanded
+   * occurrence (date_start/date_end then hold the occurrence bounds).
+   */
+  series_date_start?: string | null
+  series_date_end?: string | null
 
   // Reminders
   reminders?: EventReminder[]
@@ -138,9 +146,17 @@ export type CalendarEventCreateBody = {
   } | null
 }
 
-export type CalendarEventUpdateBody = Partial<CalendarEventCreateBody> & {
+export type CalendarEventUpdateBody = Omit<
+  Partial<CalendarEventCreateBody>,
+  'description' | 'location' | 'url'
+> & {
+  /** null clears the field (PATCH keeps absent keys). */
+  description?: string | null
+  location?: string | null
+  url?: string | null
   recurrence_id?: string
   recurrence_range?: 'ONE' | 'THISANDFUTURE' | 'ALL'
+  recurrence_exceptions?: string[]
 }
 
 export interface ApiCalendarEventResponse {
@@ -169,14 +185,12 @@ export type Calendar = {
   source_type?: string
   ctag?: number
   share_token?: string | null
+  public_url?: string | null
   created_at?: string
   updated_at?: string
 
   // --- Frontend-normalized field ---
   id?: string
-
-  // --- UI-only field, never sent to the backend ---
-  u_hidden?: boolean
 
   /** Email of the calendar owner; differs from the connected account when shared. */
   owner?: string
@@ -196,6 +210,60 @@ export interface CalendarsResponse {
 }
 
 export type CalendarType = 'personal' | 'shared' | 'subscription'
+
+/** Calendar shared with the connected user — GET /shared-calendars item */
+export type SharedCalendar = Calendar & {
+  owner: string
+  name_owner?: string | null
+  subscribed: boolean
+}
+
+/** User sharing at least one calendar, normalized from GET /shared-calendars/users */
+export type SharedCalendarUser = {
+  /** Owner email, also the `{email}` segment of GET /shared-calendars/{email} */
+  owner: string
+  username: string
+}
+
+/** GET /shared-calendars/users item as sent by the backend */
+export type ApiSharedCalendarUser = {
+  mail?: string
+  /** Older payloads name the email `owner`. */
+  owner?: string
+  username?: string | null
+}
+
+/** GET /shared-calendars/users `data` payload as sent by the backend */
+export interface ApiSharedCalendarUsersResponse {
+  users?: ApiSharedCalendarUser[]
+  total_count?: number
+}
+
+/** Normalized GET /shared-calendars/users payload */
+export interface SharedCalendarUsersResponse {
+  users: SharedCalendarUser[]
+  /** From the `X-Pagination` header; absent when the backend does not send it. */
+  total_count?: number
+  total_pages?: number
+}
+
+/** GET /shared-calendars/users query params */
+export type SharedCalendarUsersQueryArg = {
+  page: number
+  page_size: number
+  search?: string
+}
+
+/** GET /shared-calendars/{owner} `data` payload (not paginated) */
+export interface SharedCalendarsResponse {
+  calendars: SharedCalendar[]
+}
+
+/** PUT /shared-calendars/{key} — sent as `{ subscribe: 1 | 0 }` */
+export type SharedCalendarSubscriptionArg = {
+  key: string
+  subscribe: boolean
+}
 
 /** POST /calendars — matches backend CalendarCreateSchema */
 export type CalendarCreateBody = {
@@ -322,6 +390,20 @@ export interface CalendarSyncResult {
   total: number
 }
 
+/** Bucket of GET/PATCH /preferences/folders: calendars I own vs. the others. */
+export type CalendarFolderScope = 'OWNER' | 'SUBS'
+
+export interface FolderDisplayPreference {
+  display: boolean
+}
+
+/** GET/PATCH /preferences/folders — a PATCH body only holds the changed entries. */
+export interface FolderPreferences {
+  CALENDAR?: Partial<
+    Record<CalendarFolderScope, Record<string, FolderDisplayPreference>>
+  >
+}
+
 export interface ApiDataResponse<T> {
   data: T
   error_code?: string | null
@@ -377,6 +459,22 @@ export interface CalendarShareData {
       rights: CalendarShareRights
     }
   >
+}
+
+export type CalendarSubscription = {
+  share_token?: string | null
+  public_url?: string | null
+}
+
+export type CalendarReminder = {
+  event_key: string
+  title?: string
+  location?: string
+  date_start?: string
+  date_end?: string
+  method?: string
+  minutes_before?: number
+  trigger_at: string
 }
 
 /** Default calendar color used across the calendar feature. */

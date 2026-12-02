@@ -1,6 +1,6 @@
 'use client'
 
-import { formatFileSize } from '@/features/mails/components/utils'
+import { useFormatSize } from '@/features/mails/hooks/use-format-size'
 import { useAppDispatch } from '@/lib/redux/hooks'
 import { cn } from '@/lib/utils'
 import { Download, Paperclip, X } from 'lucide-react'
@@ -29,16 +29,15 @@ export function ComposeAttachmentList({
   const dispatch = useAppDispatch()
   const [deleteAttachment] = useDeleteAttachmentMutation()
   const [triggerDownloadAttachment] = useLazyDownloadAttachmentQuery()
+  const formatSize = useFormatSize()
 
   if (attachments.length === 0) return null
 
   const handleDeleteAttachment = async (attachment: MailComposeAttachment) => {
-    // Local-only blobs never hit the server attachment API.
-    if (
-      attachment.file instanceof File ||
-      attachment.uploadStatus !== 'completed' ||
-      mailKey == null
-    ) {
+    // Not on the server draft yet: local removal is enough. A completed
+    // upload may still keep its File (PWA outbox mode) but it is on the
+    // server draft, so it must be deleted there or it would still be sent.
+    if (attachment.uploadStatus !== 'completed' || mailKey == null) {
       dispatch(removeAttachment({ draftId, attachmentId: attachment.draftId }))
       return
     }
@@ -111,7 +110,7 @@ export function ComposeAttachmentList({
                 />
                 <span className="truncate">{att.name}</span>
                 <span className="text-muted-foreground shrink-0">
-                  {formatFileSize(att.size)}
+                  {formatSize(att.size)}
                 </span>
                 {att.uploadStatus === 'error' && (
                   <span className="text-destructive shrink-0">
@@ -123,19 +122,23 @@ export function ComposeAttachmentList({
                 {(att.uploadStatus === 'completed' ||
                   att.file instanceof File) && (
                   <button
+                    type="button"
                     className="hover:text-primary ml-2 shrink-0 cursor-pointer"
                     onClick={() => void handleDownloadAttachment(att)}
                     title={t('attachment.download.string')}
+                    aria-label={t('attachment.download.string')}
                   >
-                    <Download className="h-3 w-3" />
+                    <Download className="h-3 w-3" aria-hidden />
                   </button>
                 )}
                 <button
+                  type="button"
                   className="hover:text-destructive shrink-0 cursor-pointer"
                   onClick={() => void handleDeleteAttachment(att)}
                   disabled={att.uploadStatus === 'uploading'}
+                  aria-label={t('attachment.remove.string')}
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-3 w-3" aria-hidden />
                 </button>
               </div>
             </div>

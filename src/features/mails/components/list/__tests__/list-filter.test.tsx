@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import React from 'react'
 import ListFilter from '../list-filter'
 
@@ -19,11 +19,16 @@ jest.mock('@/lib/i18n/navigation', () => ({
 
 jest.mock('next/navigation', () => ({
   useSearchParams: () => mockUseSearchParams(),
+  useParams: () => ({ account: '0', folder: 'INBOX' }),
 }))
 
 jest.mock('@/lib/redux/hooks', () => ({
   useAppDispatch: () => mockUseAppDispatch(),
-  useAppSelector: (fn: (s: any) => string) => fn({ mailLayout: { mode: 'full' } }),
+  useAppSelector: (fn: (s: any) => unknown) =>
+    fn({
+      mailLayout: { mode: 'full' },
+      mailSearch: { isActive: false, accountId: null, params: null },
+    }),
 }))
 
 jest.mock('@/hooks/use-mobile', () => ({
@@ -31,8 +36,8 @@ jest.mock('@/hooks/use-mobile', () => ({
 }))
 
 jest.mock('@/components/ui/toggle-group', () => ({
-  ToggleGroup: ({ children, onValueChange, value }: any) => (
-    <div data-testid="toggle-group" data-value={value}>
+  ToggleGroup: ({ children, onValueChange, value, className }: any) => (
+    <div data-testid="toggle-group" data-value={value} className={className}>
       {React.Children.map(children, (child: any) =>
         child?.props?.value
           ? React.cloneElement(child, {
@@ -47,6 +52,11 @@ jest.mock('@/components/ui/toggle-group', () => ({
       {children}
     </button>
   ),
+}))
+
+jest.mock('@/features/mails/components/list/list-label-filter', () => ({
+  __esModule: true,
+  default: () => <div data-testid="list-label-filter" />,
 }))
 
 jest.mock('@/components/ui/tooltip', () => ({
@@ -74,22 +84,11 @@ describe('ListFilter', () => {
       expect(screen.getByText('filter.all.string')).toBeInTheDocument()
     })
 
-    it('shows client-side filter scope notice when filter is not all', () => {
-      mockUseSearchParams.mockReturnValue({
-        get: (key: string) => (key === 'filter' ? 'unread' : null),
-        toString: () => 'filter=unread',
-      })
-      render(<ListFilter />)
-      expect(
-        screen.getByText('filter.client_scope_notice.string')
-      ).toBeInTheDocument()
-    })
-
     it('renders Read, Unread, Starred, Attachments options', () => {
       render(<ListFilter />)
       expect(screen.getByText('filter.read.string')).toBeInTheDocument()
       expect(screen.getByText('filter.unread.string')).toBeInTheDocument()
-      expect(screen.getByText('filter.starred.string')).toBeInTheDocument()
+      expect(screen.getByText('filter.flagged.string')).toBeInTheDocument()
       expect(screen.getByText('filter.attachments.string')).toBeInTheDocument()
     })
 
@@ -99,6 +98,30 @@ describe('ListFilter', () => {
       const fullToggle = screen.queryByTestId('toggle-full')
       const splitToggle = screen.queryByTestId('toggle-split')
       expect(fullToggle || splitToggle).toBeTruthy()
+    })
+
+    it('renders the label filter next to the filter buttons', () => {
+      render(<ListFilter />)
+      expect(screen.getByTestId('list-label-filter')).toBeInTheDocument()
+    })
+
+    it('renders only the layout toggle without the filter buttons', () => {
+      mockUseIsMobile.mockReturnValue(false)
+      render(<ListFilter showFilters={false} />)
+      expect(screen.queryByTestId('list-label-filter')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('toggle-read')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('toggle-all')).not.toBeInTheDocument()
+      expect(screen.getByTestId('toggle-full')).toBeInTheDocument()
+    })
+
+    it('applies layoutToggleClassName to the layout toggle only', () => {
+      mockUseIsMobile.mockReturnValue(false)
+      render(<ListFilter layoutToggleClassName="hidden" />)
+      const layoutToggle = screen.getByTestId('toggle-full').parentElement!
+      expect(layoutToggle).toHaveClass('hidden')
+      expect(screen.getByTestId('toggle-read').parentElement!).not.toHaveClass(
+        'hidden'
+      )
     })
 
     it('hides layout toggle on mobile', () => {
@@ -115,6 +138,14 @@ describe('ListFilter', () => {
       expect(allBtn.closest('button') || allBtn).toHaveAttribute(
         'aria-label',
         'filter.all.string'
+      )
+    })
+
+    it('does not force the read filter as pressed', () => {
+      render(<ListFilter />)
+      expect(screen.getByTestId('toggle-read')).not.toHaveAttribute(
+        'aria-pressed',
+        'true'
       )
     })
   })

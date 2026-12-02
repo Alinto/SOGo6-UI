@@ -92,12 +92,8 @@ export type ImapAttachmentPart = {
   name: string
   contentType: string
   size: number
-}
-
-export type AttachmentNameProps = {
-  name: string
-  maxLength?: number
-  className?: string
+  /** Content-ID of an inline image, without the cid: prefix or angle brackets. */
+  contentId?: string
 }
 
 export type MailAttachmentProps = {

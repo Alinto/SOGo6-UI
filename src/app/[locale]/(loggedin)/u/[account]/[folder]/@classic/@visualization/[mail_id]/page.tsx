@@ -23,11 +23,13 @@ import { useMailReplyActions } from '@/features/mails/hooks/use-mail-reply-actio
 import { usePrintMail } from '@/features/mails/hooks/use-print-mail'
 import { useGetMailQuery } from '@/features/mails/store/mails-api'
 import { folderPathFromParams } from '@/features/mails/utils/folder-path-from-params'
+import { withKeptListParams } from '@/features/mails/utils/mail-detail-navigation'
+import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useRouter } from '@/lib/i18n/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import React from 'react'
 
 const VisualizationPage: React.FC = () => {
@@ -38,6 +40,7 @@ const VisualizationPage: React.FC = () => {
     mail_id: string
   }
   const { push } = useRouter()
+  const searchParams = useSearchParams()
   const { account, mail_id } = params
   const folder = folderPathFromParams(params.folder)
   const isMobile = useIsMobile()
@@ -49,7 +52,13 @@ const VisualizationPage: React.FC = () => {
     accountId: account,
   })
 
-  const { handlePrint, isPrintDisabled } = usePrintMail(data)
+  const { handlePrint, isPrintDisabled } = usePrintMail(data, {
+    attachmentsUrl: buildAttachmentsUrl({
+      accountId: account,
+      folder,
+      mailId: mail_id,
+    }),
+  })
   const { folderType } = useCurrentFolder(folder, account)
   const { rightActions, handleMailAction, hideReplyActions } =
     useMailReplyActions({
@@ -67,6 +76,7 @@ const VisualizationPage: React.FC = () => {
       mailId: mail_id,
       mail: data,
     })
+  useDocumentTitle(data?.subject, 1)
 
   if (!mail_id) return null
   if (isLoading)
@@ -105,11 +115,17 @@ const VisualizationPage: React.FC = () => {
     if (action.id === ActionId.GO_BACK) {
       const prevId = Math.max(1, Number(mail_id) - 1)
       push(
-        `/u/${account}/${encodeURIComponent(folder)}/${encodeURIComponent(String(prevId))}`
+        withKeptListParams(
+          `/u/${account}/${encodeURIComponent(folder)}/${encodeURIComponent(String(prevId))}`,
+          searchParams
+        )
       )
     } else if (action.id === ActionId.GO_NEXT) {
       push(
-        `/u/${account}/${encodeURIComponent(folder)}/${encodeURIComponent(String(Number(mail_id) + 1))}`
+        withKeptListParams(
+          `/u/${account}/${encodeURIComponent(folder)}/${encodeURIComponent(String(Number(mail_id) + 1))}`,
+          searchParams
+        )
       )
     }
   }
@@ -130,9 +146,9 @@ const VisualizationPage: React.FC = () => {
   }
 
   return (
-    <div className="flex h-full w-full flex-col overflow-y-auto">
-      <div className="flex w-full flex-col p-3">
-        <div className="mb-4 flex items-center gap-2">
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden p-3">
+      <div className="flex min-h-0 w-full flex-1 flex-col">
+        <div className="mb-4 flex shrink-0 items-center gap-2">
           <MailReturnButton folderPath={folder} returnUrl={returnToListUrl} />
           <MailDetailActionBar
             accountId={Array.isArray(account) ? account[0] : account}
@@ -168,47 +184,52 @@ const VisualizationPage: React.FC = () => {
         </div>
         <MailSubject
           subject={subject}
-          className="h-auto min-h-fit"
+          className="h-auto min-h-fit shrink-0"
           labels={
             <MailSubjectLabels
               accountId={account}
               folder={folder}
               mailId={mail_id}
               flags={data.flags}
+              listVisible
             />
           }
         />
-        <div className="w-full overflow-hidden rounded-lg border p-4 shadow">
-          {isMobile ? (
-            <MailHeaderMobile
-              from={from}
-              to={to}
-              cc={cc}
-              showUnsubscribeButton={!!isMailingList}
-              date={date}
+        <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-lg border shadow">
+          <div className="shrink-0 p-4 pb-0">
+            {isMobile ? (
+              <MailHeaderMobile
+                from={from}
+                to={to}
+                cc={cc}
+                showUnsubscribeButton={!!isMailingList}
+                date={date}
+              />
+            ) : (
+              <MailHeader
+                from={from}
+                to={to}
+                cc={cc}
+                showUnsubscribeButton={!!isMailingList}
+                date={date}
+                mail={data}
+                mailId={mail_id}
+                folder={folder}
+                accountId={account}
+              />
+            )}
+          </div>
+          <div className="scrollbar-thin-gray min-h-0 flex-1 overflow-y-auto p-4 pt-0">
+            <MailContent
+              body={data.body}
+              attachments={data.attachments}
+              attachmentsUrl={buildAttachmentsUrl({
+                accountId: account,
+                folder,
+                mailId: mail_id,
+              })}
             />
-          ) : (
-            <MailHeader
-              from={from}
-              to={to}
-              cc={cc}
-              showUnsubscribeButton={!!isMailingList}
-              date={date}
-              mail={data}
-              mailId={mail_id}
-              folder={folder}
-              accountId={account}
-            />
-          )}
-          <MailContent
-            body={data.body}
-            attachments={data.attachments}
-            attachmentsUrl={buildAttachmentsUrl({
-              accountId: account,
-              folder,
-              mailId: mail_id,
-            })}
-          />
+          </div>
         </div>
       </div>
     </div>

@@ -63,6 +63,14 @@
         }
       }
     },
+    "suggestions": {
+      "loading": {
+        "string": "Searching contacts..."
+      },
+      "error": {
+        "string": "Couldn't search your contacts. You can still type an address."
+      }
+    },
     "hints": {
       "blur": {
         "string": "Press Enter to add this address"
@@ -110,6 +118,9 @@
       },
       "toggle_forwarding": {
         "string": "Toggle email forwarding"
+      },
+      "suggestions": {
+        "string": "Suggested addresses"
       }
     }
   }

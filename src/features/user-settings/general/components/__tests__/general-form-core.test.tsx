@@ -1,4 +1,5 @@
 import { UserPreferences } from '@/features/user-settings/store/user-preferences-api-types'
+import { getLocales } from '@/lib/i18n/config'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useTranslations } from 'next-intl'
@@ -58,6 +59,10 @@ export const UserPreferencesMock = {
 jest.mock('next-intl', () => ({
   useTranslations: jest.fn(),
   useLocale: () => 'en',
+}))
+
+jest.mock('@/lib/i18n/config', () => ({
+  getLocales: jest.fn(() => ['en']),
 }))
 
 // Mock UI components
@@ -274,7 +279,17 @@ describe('GeneralSettingsForm', () => {
   it('should render all select options correctly', () => {
     render(<GeneralSettingsForm data={mockData} update={mockUpdate} />)
 
-    expect(screen.getByText('language.english')).toBeInTheDocument()
+    expect(screen.getByText('English')).toBeInTheDocument()
     expect(screen.getByText('labels.mail.string')).toBeInTheDocument()
+  })
+
+  it.each([
+    [['en'], false],
+    [['en', 'fr'], true],
+  ])('only offers the served languages (%j)', (locales, hasFrench) => {
+    ;(getLocales as jest.Mock).mockReturnValue(locales)
+    render(<GeneralSettingsForm data={mockData} update={mockUpdate} />)
+    expect(screen.getByText('English')).toBeInTheDocument()
+    expect(screen.queryByText('Français') !== null).toBe(hasFrench)
   })
 })

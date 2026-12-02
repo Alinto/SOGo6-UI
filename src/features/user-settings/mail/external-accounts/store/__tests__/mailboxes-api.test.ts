@@ -16,6 +16,7 @@ jest.mock('@/lib/redux/api/api-slice', () => {
 
   return {
     MAILBOXES_SLICE: 'Mailboxes',
+    PROFILE_SLICE: 'Profile',
     apiSlice: {
       injectEndpoints: ({ endpoints: endpointsFn }: any) => {
         const built = endpointsFn(builder)
@@ -59,7 +60,13 @@ describe('mailboxes-api endpoint query builders', () => {
 
   describe('createUserMailbox', () => {
     it('posts to mailboxes with the correct body', () => {
-      const post = { mail: 'a@b.com', name: 'Test', replyTo: '', isDefault: false, signatures: {} }
+      const post = {
+        mail: 'a@b.com',
+        name: 'Test',
+        replyTo: '',
+        isDefault: false,
+        signatures: [],
+      }
       expect(defs.createUserMailbox.query(post)).toEqual({
         url: 'mailboxes',
         method: 'POST',
@@ -110,6 +117,15 @@ describe('mailboxes-api endpoint query builders', () => {
       })
     })
   })
+
+  describe('identity updates', () => {
+    it.each(['updateUserMailboxProfile', 'updateUserMailbox'])(
+      '%s refreshes the profile, which compose reads the signatures from',
+      (endpoint) => {
+        expect(defs[endpoint].invalidatesTags).toEqual(['Mailboxes', 'Profile'])
+      }
+    )
+  })
 })
 
 // ── mailboxesOnQueryStarted ───────────────────────────────────────────────────
@@ -119,12 +135,21 @@ describe('mailboxesOnQueryStarted', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    ;(createApiNotificationHandler as jest.Mock).mockReturnValue(mockNotificationFn)
+    ;(createApiNotificationHandler as jest.Mock).mockReturnValue(
+      mockNotificationFn
+    )
   })
 
   // Helper: call onQueryStarted directly from a built endpoint
-  const callOnQueryStarted = (endpointName: string, arg: any, queryFulfilled: Promise<any>) =>
-    defs[endpointName].onQueryStarted(arg, { dispatch: mockDispatch, queryFulfilled })
+  const callOnQueryStarted = (
+    endpointName: string,
+    arg: any,
+    queryFulfilled: Promise<any>
+  ) =>
+    defs[endpointName].onQueryStarted(arg, {
+      dispatch: mockDispatch,
+      queryFulfilled,
+    })
 
   describe('when _skipNotification is true', () => {
     it('does not call createApiNotificationHandler', async () => {
@@ -139,20 +164,13 @@ describe('mailboxesOnQueryStarted', () => {
 
   describe('when _skipNotification is false or absent', () => {
     it('calls createApiNotificationHandler with correct titles and messages', async () => {
-      await callOnQueryStarted(
-        'createUserMailbox',
-        {},
-        makeQueryFulfilled()
-      )
-      expect(createApiNotificationHandler).toHaveBeenCalledWith(
-        mockDispatch,
-        {
-          successTitle: 'title.success.string',
-          successMessage: 'message.success.string',
-          errorTitle: 'title.error.string',
-          errorMessage: 'message.error.string',
-        }
-      )
+      await callOnQueryStarted('createUserMailbox', {}, makeQueryFulfilled())
+      expect(createApiNotificationHandler).toHaveBeenCalledWith(mockDispatch, {
+        successTitle: 'title.success.string',
+        successMessage: 'message.success.string',
+        errorTitle: 'title.error.string',
+        errorMessage: 'message.error.string',
+      })
     })
 
     it('calls the returned notification function', async () => {
@@ -172,5 +190,4 @@ describe('mailboxesOnQueryStarted', () => {
       )
     })
   })
-
 })

@@ -19,8 +19,10 @@ import {
   MODULES,
   TIMEFORMAT,
 } from '@/features/user-settings/utils'
+import { getLocales } from '@/lib/i18n/config'
+import { LOCALE_NAMES, localeFromPreference } from '@/lib/i18n/locales'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -30,6 +32,11 @@ import {
 } from '../store/general-utils'
 import { schema } from './general-schema'
 
+/** Translated share of each language, computed at build (see next.config). */
+const PROGRESS: Record<string, number> = JSON.parse(
+  process.env.TRANSLATION_PROGRESS || '{}'
+)
+
 interface Props {
   data: UserPreferences | undefined
   update: (data: UserGeneral) => void
@@ -37,7 +44,15 @@ interface Props {
 
 export function GeneralSettingsForm({ data, update }: Props) {
   const t = useTranslations('US_GENERAL')
-  const t_common = useTranslations('COMMON')
+  const formT = useTranslations('FORM_COMMONS')
+  const locale = useLocale()
+
+  // Only the languages the app serves.
+  const languageOptions = getLocales().map((code) => ({
+    value: code,
+    label: LOCALE_NAMES[code] ?? code,
+    labelRight: code in PROGRESS ? `${PROGRESS[code]}%` : undefined,
+  }))
 
   const today = new Date()
   const day = String(today.getDate()).padStart(2, '0')
@@ -49,7 +64,14 @@ export function GeneralSettingsForm({ data, update }: Props) {
   const month_long = today.toLocaleString('en', { month: 'long' })
   const year = today.getFullYear()
 
-  const fetchedData = data ? mapApiToGeneralSettings(data) : undefined
+  // Until the user chooses a language, theirs is the one on screen.
+  const toFormValues = (preferences: UserPreferences) => ({
+    ...mapApiToGeneralSettings(preferences),
+    language:
+      localeFromPreference(preferences.USER_GENERAL.SOGO_U_LANGUAGE) ?? locale,
+  })
+
+  const fetchedData = data ? toFormValues(data) : undefined
 
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
@@ -58,7 +80,7 @@ export function GeneralSettingsForm({ data, update }: Props) {
 
   useEffect(() => {
     if (data) {
-      form.reset(mapApiToGeneralSettings(data))
+      form.reset(toFormValues(data))
     }
   }, [data])
 
@@ -86,18 +108,7 @@ export function GeneralSettingsForm({ data, update }: Props) {
                   <SelectForm
                     onValueChange={field.onChange}
                     value={field.value ?? 'en'}
-                    options={[
-                      {
-                        value: 'en',
-                        label: t_common('language.english'),
-                        labelRight: '100%',
-                      },
-                      {
-                        value: 'fr',
-                        label: t_common('language.french'),
-                        labelRight: '10%',
-                      },
-                    ]}
+                    options={languageOptions}
                   />
                   <FormMessage />
                   <FormDescription>
@@ -324,9 +335,12 @@ export function GeneralSettingsForm({ data, update }: Props) {
         </div>
         <div className="mt-6">
           <FixedFormButtonGroup
-            onReset={form.reset}
+            onReset={() => form.reset()}
             disableReset={!isDirty || isSubmitting}
             disableSubmit={!isDirty || isSubmitting}
+            showLabels
+            resetLabel={formT('reset.default.string')}
+            submitLabel={formT('save.default.string')}
           />
         </div>
       </form>

@@ -21,7 +21,7 @@ const profile = {
           name: 'Didy',
           replyTo: '',
           isDefault: true,
-          signatures: {},
+          signatures: [],
         },
       ],
       receipts: {},

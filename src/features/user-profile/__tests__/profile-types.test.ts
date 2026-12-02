@@ -1,12 +1,12 @@
 import '@testing-library/jest-dom'
 import type {
+  DomainUISettings,
+  Identity,
+  Mailbox,
+  MailServerConfig,
   ProfileApiResponse,
   ProfileData,
-  Mailbox,
-  Identity,
-  MailServerConfig,
   UserPreferences,
-  DomainUISettings,
 } from '../profile-types'
 
 describe('Profile Types', () => {
@@ -72,7 +72,7 @@ describe('Profile Types', () => {
       name: 'John Doe',
       replyTo: 'user@sogo.nu',
       isDefault: true,
-      signatures: {},
+      signatures: [],
     }
     expect(identity.isDefault).toBe(true)
   })
@@ -123,7 +123,7 @@ describe('Profile Types', () => {
                 name: 'John Doe',
                 replyTo: 'user@sogo.nu',
                 isDefault: true,
-                signatures: {},
+                signatures: [],
               },
             ],
             receipts: {},

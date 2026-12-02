@@ -90,6 +90,25 @@
             "string": "Discard draft",
             "context": "Discard the current draft"
         },
+        "discard_draft_confirm": {
+            "title": {
+                "string": "Discard this draft?",
+                "context": "Title of the confirmation shown when the user discards a message being written"
+            },
+            "content": {
+                "string": "This message will be deleted. This action cannot be undone.",
+                "context": "Content of the confirmation shown when the user discards a message being written"
+            },
+            "confirm": {
+                "string": "Discard",
+                "context": "Label for the button confirming that the draft is discarded"
+            },
+            "cancel": {
+                "string": "Cancel",
+                "context": "Label for the button keeping the draft and going back to writing"
+            },
+            "context": "Confirmation shown when the user discards a message being written"
+        },
         "cc": {
             "string": "Cc",
             "context": "Carbon copy recipient"
@@ -142,13 +161,29 @@
             "string": "No signature",
             "context": "Label for the option to have no signature in the signature picker"
         },
+        "edit_signatures": {
+            "string": "Edit signatures",
+            "context": "Signature picker option that opens the settings page where the signatures of the identity are edited"
+        },
         "attachment": {
             "string": "Insert attachment",
             "context": "Button to insert an attachment into the message body",
             "download": {
                 "string": "Download attachment",
                 "context": "Title for the download attachment button"
+            },
+            "remove": {
+                "string": "Remove attachment",
+                "context": "Accessible name of the button that removes an attachment"
             }
+        },
+        "more_options": {
+            "string": "More options",
+            "context": "Accessible name of the compose overflow menus"
+        },
+        "editor": {
+            "string": "Message body",
+            "context": "Accessible name of the compose editor"
         },
         "return_receipt": {
             "string": "Return receipt",

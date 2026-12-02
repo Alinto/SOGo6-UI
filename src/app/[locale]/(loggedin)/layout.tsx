@@ -6,13 +6,19 @@ import { appCollisionDetection } from '@/components/dnd/collision'
 import { isMailDragData, type AppDragData } from '@/components/dnd/types'
 import MobileCreateFab from '@/components/mobile-create-fab'
 import { AppSidebar } from '@/components/sidebar/app-sidebar'
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { SkipLink } from '@/components/skip-link'
+import {
+  MAIN_SIDEBAR_COMPACT_BREAKPOINT,
+  SidebarInset,
+  SidebarProvider,
+} from '@/components/ui/sidebar'
 import ContactFormHost from '@/features/address_books/components/contact-form-host'
 import DistributionListFormHost from '@/features/address_books/components/distribution-list-form-host'
 import { useAddressBookDragEnd } from '@/features/address_books/hooks/use-address-book-drag-end'
 import { LoginForm } from '@/features/auth/components/login-form'
 import LoginShell from '@/features/auth/components/login-shell'
 import EventCreateHost from '@/features/calendars/components/event-create-host'
+import ReminderPoller from '@/features/calendars/components/reminder-poller'
 import FloatingComposeContainer from '@/features/mails/components/compose/floating-compose-container'
 import MailDragOverlay from '@/features/mails/components/mail-drag-overlay'
 import MailDragSession from '@/features/mails/components/mail-drag-session'
@@ -31,6 +37,10 @@ import { shouldSkipDocumentNav } from '@/features/offline/network/skip-document-
 import { useInboxPrefetch } from '@/features/offline/prefetch/use-inbox-prefetch'
 import TaskFormHost from '@/features/tasks/components/task-form-host'
 import { useGetUserProfileQuery, useProfile } from '@/features/user-profile'
+import {
+  resetAppliedLanguagePreference,
+  useApplyLanguagePreference,
+} from '@/features/user-profile/hooks/use-apply-language-preference'
 import { fetchEnvVars } from '@/lib/env-service'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { clearAuthenticatedApiCache } from '@/lib/redux/listeners/reset-cache-on-logout'
@@ -65,6 +75,11 @@ function MailCachePrefetch() {
   return null
 }
 
+function LanguagePreference() {
+  useApplyLanguagePreference()
+  return null
+}
+
 function ProfilePrefetch() {
   const { mainAccount, identitiesEnabled } = useProfile()
   const userId = useAppSelector((s) => s.auth.user?.uid)
@@ -95,6 +110,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     // Children unsubscribe their queries during this commit, before this
     // effect. Clearing earlier would refetch the previous account.
     clearAuthenticatedApiCache(dispatch)
+    resetAppliedLanguagePreference()
     if (shouldSkipDocumentNav(navigator.onLine, false)) return
     redirectAfterLogout((href) => router.push(href))
   }, [isHydrated, token, dispatch, router])
@@ -184,12 +200,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <OfflineProvider>
       <ProfilePrefetch />
+      <LanguagePreference />
       <MailCachePrefetch />
       <ComposeDeepLink />
       <DemoWarningToast />
       <NotificationToaster />
       <NotificationProvider />
-      <SidebarProvider name="left-global-sidebar">
+      <ReminderPoller />
+      <SidebarProvider
+        name="left-global-sidebar"
+        compactBreakpoint={MAIN_SIDEBAR_COMPACT_BREAKPOINT}
+      >
         <DndContext
           sensors={sensors}
           collisionDetection={appCollisionDetection}
@@ -197,9 +218,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           onDragEnd={handleDragEnd}
           onDragCancel={clearActiveDrag}
         >
+          <SkipLink />
           <MailDragSession />
           <AppSidebar />
-          <SidebarInset className="flex h-screen min-w-0 flex-col overflow-hidden">
+          <SidebarInset
+            id="main-content"
+            className="flex h-screen min-w-0 flex-col overflow-hidden"
+          >
             <AppHeader />
             <div className="min-h-0 min-w-0 flex-1 overflow-hidden border-y">
               {children}

@@ -1,5 +1,17 @@
 {
   "MAILS_LIST": {
+    "breadcrumb": {
+      "string": "Folder path",
+      "context": "Accessible label of the current folder breadcrumb above the mail list."
+    },
+    "breadcrumb_hidden_folders": {
+      "string": "Hidden folders: {path}",
+      "context": "Screen reader text of the \"…\" item replacing the middle folders of a long breadcrumb. {path} is the list of hidden folder names separated by slashes."
+    },
+    "breadcrumb_open_hidden_folder": {
+      "string": "Open {folder} (hidden folders: {path})",
+      "context": "Screen reader text of the \"…\" link of a long breadcrumb, which opens the first hidden folder. {folder} is that folder's name, {path} the list of hidden folder names separated by slashes."
+    },
     "messages_number": {
       "string": "{number, plural, one {# message} other {# messages}}",
       "context": "Displays the number of messages in an mail folder."
@@ -24,6 +36,14 @@
           "string": "Largest first"
         }
       }
+    },
+    "loading": {
+      "string": "Loading messages…",
+      "context": "Screen-reader text announced while the message list is reloading."
+    },
+    "refresh": {
+      "string": "Refresh",
+      "context": "Button that reloads the list of messages of the current folder."
     },
     "pagination": {
       "previous": {
@@ -56,9 +76,9 @@
       }
     },
     "filter": {
-      "client_scope_notice": {
-        "string": "Filters apply only to messages loaded on this page.",
-        "description": "Hint that URL filters are client-side on the current server page"
+      "label": {
+        "string": "Filter messages",
+        "context": "Accessible label of the compact message filter dropdown in the mail list toolbar."
       },
       "all": {
         "string": "All"
@@ -69,11 +89,21 @@
       "read": {
         "string": "Read"
       },
-      "starred": {
-        "string": "Starred"
+      "flagged": {
+        "string": "Important"
       },
       "attachments": {
         "string": "Attachments"
+      },
+      "labels": {
+        "label": {
+          "string": "Labels",
+          "context": "Button of the mail list toolbar opening the label quick filter (mails having every chosen label)."
+        },
+        "clear": {
+          "string": "Clear labels",
+          "context": "Button of the mail list label quick filter removing every chosen label."
+        }
       }
     },
     "layout": {
@@ -118,6 +148,32 @@
       },
       "deselect_mail": {
         "string": "Deselect message"
+      },
+      "select_all": {
+        "string": "Select all messages"
+      },
+      "deselect_all": {
+        "string": "Deselect all messages"
+      }
+    },
+    "row": {
+      "unread": {
+        "string": "Unread"
+      },
+      "attachment": {
+        "string": "Attachment"
+      },
+      "replied": {
+        "string": "Replied"
+      },
+      "forwarded": {
+        "string": "Forwarded"
+      },
+      "invitation": {
+        "string": "Calendar invitation"
+      },
+      "contact": {
+        "string": "Contact"
       }
     },
     "time": {

@@ -1,3 +1,4 @@
+import { addNotification } from '@/features/notifications'
 import { createApiNotificationHandler } from '@/features/notifications/api-notification-handler'
 import { USER_CLASS_ANY, USER_CLASS_USER } from '@/lib/constants/user-class'
 import {
@@ -23,14 +24,21 @@ import type {
   MailSearchParams,
   UpdateFolderBody,
 } from '../mails-types'
+import type { MailListFilter } from '../utils/client-mail-list-filter'
 import { getFolderPermissions } from '../utils/folder-permissions'
 import { getMailActionNotificationKeys } from '../utils/get-mail-action-notification-keys'
 import { getMailBatchActionNotificationKeys } from '../utils/get-mail-batch-action-notification-keys'
 import {
+  toMailBatchActionResult,
+  type MailBatchActionResult,
+} from '../utils/mail-batch-action-result'
+import {
   buildRightsFromPermissions,
   getActiveAdvancedCodes,
 } from '../utils/permission-mapping'
+import type { MailboxTag } from '../utils/searchable-mail-tags'
 import { sortImapFoldersTree } from '../utils/sort-folders'
+import { refreshFolderUnseenCount } from './folder-tree-cache'
 import {
   dispatchGetMailSeenPatch,
   dispatchSeenPatchOnAllFolderMessageCaches,
@@ -61,6 +69,7 @@ export interface MailListQueryParams {
   sort_order?: 'asc' | 'desc'
   fields?: string
   fields_action?: 'include' | 'exclude'
+  filter?: MailListFilter
 }
 
 const getFoldersQuery = ({ accountId = '0' }: { accountId?: string } = {}) =>
@@ -171,6 +180,97 @@ const searchMailsQuery = ({
   method: 'POST' as const,
   body,
 })
+
+export function downloadSelectedMailsQuery({
+  accountId = '0',
+  folders,
+}: {
+  accountId?: string
+  folders: Record<string, number[]>
+}) {
+  return {
+    url: `mailboxes/${accountId}/batch-action`,
+    method: 'POST' as const,
+    body: { action: 'download' as const, uids: folders },
+    responseHandler: async (response: Response) => ({
+      blob: await response.blob(),
+      contentDisposition: response.headers.get('Content-Disposition'),
+    }),
+  }
+}
+
+const folderUrl = (accountId: string, folderPath: string) =>
+  `mailboxes/${accountId}/folders/${encodeURIComponent(folderPath)}`
+
+export const getFolderQuery = ({
+  accountId,
+  folderPath,
+}: {
+  accountId: string
+  folderPath: string
+}) => folderUrl(accountId, folderPath)
+
+export const mailboxTagsQuery = ({ accountId }: { accountId: string }) =>
+  `mailboxes/${accountId}/tags`
+
+export const emptyFolderQuery = ({
+  accountId,
+  folderPath,
+}: {
+  accountId: string
+  folderPath: string
+}) => ({
+  url: `${folderUrl(accountId, folderPath)}/empty`,
+  method: 'POST' as const,
+})
+
+/** Flags every mail of the folder as seen, through the folder batch action. */
+export const markFolderAsReadQuery = ({
+  accountId,
+  folderPath,
+}: {
+  accountId: string
+  folderPath: string
+}) => ({
+  url: `${folderUrl(accountId, folderPath)}/batch-action`,
+  method: 'POST' as const,
+  body: { action: 'tag' as const, data: ['\\Seen'] },
+})
+
+export const purgeMailboxQuery = ({
+  accountId,
+  date,
+  permanentlyDelete,
+}: {
+  accountId: string
+  date?: string
+  permanentlyDelete?: boolean
+}) => ({
+  url: `mailboxes/${accountId}/purge`,
+  method: 'POST' as const,
+  body: {
+    permanently_delete: permanentlyDelete ?? false,
+    date: date ?? new Date().toISOString().slice(0, 10),
+  },
+})
+
+export function folderActionQuery({
+  accountId,
+  folderPath,
+  action,
+  data,
+}: {
+  accountId: string
+  folderPath: string
+  action: 'rename' | 'type'
+  data: string
+}) {
+  return {
+    url: `mailboxes/${accountId}/folders/${encodeURIComponent(folderPath)}/action`,
+    method: 'POST' as const,
+    body: { action, data },
+  }
+}
 
 const mailBatchActionQuery = ({
   accountId = '0',
@@ -295,6 +395,23 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         return sortImapFoldersTree(folders)
       },
       providesTags: [MAILS_FOLDERS_SLICE],
+    }),
+
+    /** One folder with its counters (no children, no rights). */
+    getFolder: builder.query<
+      ImapFolder,
+      { accountId: string; folderPath: string }
+    >({
+      query: getFolderQuery,
+      transformResponse: (response: BackendResponse<RawImapFolder>) =>
+        normalizeImapFolder(response.data),
+    }),
+
+    /** Tags (name, color, default flag) used on the mails of a mailbox. */
+    getMailboxTags: builder.query<MailboxTag[], { accountId: string }>({
+      query: mailboxTagsQuery,
+      transformResponse: (response: BackendResponse<MailboxTag[]>) =>
+        response.data ?? [],
     }),
 
     getFolderMessages: builder.query<
@@ -546,7 +663,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
     }),
 
     mailBatchAction: builder.mutation<
-      void,
+      MailBatchActionResult,
       {
         accountId?: string
         folders: MailBatchActionFolders
@@ -555,15 +672,19 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       }
     >({
       query: mailBatchActionQuery,
+      transformResponse: toMailBatchActionResult,
       async onQueryStarted(arg, { dispatch, getState, queryFulfilled }) {
-        const patchResults: Array<{ undo: () => void }> = []
+        // Optimistic patches per folder, so a folder the server rejected can be restored alone.
+        const patchesByFolder = new Map<string, Array<{ undo: () => void }>>()
         const folderEntries = Object.entries(arg.folders)
+        const seenToggle = isMailActionSeenFlagToggle(arg)
 
-        if (isMailActionSeenFlagToggle(arg)) {
+        if (seenToggle) {
           const seen = arg.action === 'tag'
           for (const [folder, mailIds] of folderEntries) {
-            patchResults.push(
-              ...dispatchSeenPatchOnAllFolderMessageCachesBatch(
+            patchesByFolder.set(
+              folder,
+              dispatchSeenPatchOnAllFolderMessageCachesBatch(
                 dispatch,
                 getState() as RootState,
                 {
@@ -575,18 +696,11 @@ const injectedEndpoints = apiSlice.injectEndpoints({
               )
             )
           }
-          try {
-            await queryFulfilled
-          } catch {
-            patchResults.forEach((p) => p.undo())
-          }
-          return
-        }
-
-        if (isFolderRemovingAction(arg.action)) {
+        } else if (isFolderRemovingAction(arg.action)) {
           for (const [folder, mailIds] of folderEntries) {
-            patchResults.push(
-              ...removeMailsFromAllFolderCaches(
+            patchesByFolder.set(
+              folder,
+              removeMailsFromAllFolderCaches(
                 dispatch,
                 getState() as RootState,
                 {
@@ -597,14 +711,59 @@ const injectedEndpoints = apiSlice.injectEndpoints({
               )
             )
           }
-          try {
-            await queryFulfilled
-          } catch {
-            patchResults.forEach((p) => p.undo())
+        }
+
+        const undoFolders = (folders: Iterable<string>) => {
+          for (const folder of folders) {
+            patchesByFolder.get(folder)?.forEach((patch) => patch.undo())
           }
         }
 
+        let failedFolders: string[]
+        try {
+          const { data } = await queryFulfilled
+          failedFolders = data.failedFolders
+        } catch {
+          undoFolders(patchesByFolder.keys())
+          const notifKeys = getMailBatchActionNotificationKeys(arg)
+          if (notifKeys) {
+            await createApiNotificationHandler(dispatch, notifKeys)(undefined, {
+              queryFulfilled,
+            })
+          }
+          return
+        }
+
+        undoFolders(failedFolders)
+        const allFailed =
+          failedFolders.length > 0 &&
+          failedFolders.length >= folderEntries.length
         const notifKeys = getMailBatchActionNotificationKeys(arg)
+
+        if (allFailed && notifKeys) {
+          dispatch(
+            addNotification({
+              type: 'error',
+              title: notifKeys.errorTitle ?? '',
+              message: notifKeys.errorMessage ?? '',
+              details: failedFolders.join(', '),
+              duration: 5000,
+            })
+          )
+          return
+        }
+        if (failedFolders.length > 0) {
+          dispatch(
+            addNotification({
+              type: 'info',
+              title: 'mail_action.bulk_partial.title.string',
+              message: 'mail_action.bulk_partial.message.string',
+              details: failedFolders.join(', '),
+              duration: 8000,
+            })
+          )
+          return
+        }
         if (notifKeys) {
           await createApiNotificationHandler(dispatch, notifKeys)(undefined, {
             queryFulfilled,
@@ -650,6 +809,13 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         body: { format },
         responseHandler: (response) => response.blob(),
       }),
+    }),
+
+    downloadSelectedMails: builder.mutation<
+      { blob: Blob; contentDisposition: string | null },
+      { accountId?: string; folders: Record<string, number[]> }
+    >({
+      query: downloadSelectedMailsQuery,
     }),
 
     getMailRaw: builder.query<
@@ -703,6 +869,84 @@ const injectedEndpoints = apiSlice.injectEndpoints({
           successMessage: 'folders_purge.successMessage.string',
           errorTitle: 'folders_purge.errorTitle.string',
           errorMessage: 'folders_purge.errorMessage.string',
+        })(undefined, { queryFulfilled })
+      },
+    }),
+
+    /** Purges the mails older than `date` in every folder of the mailbox. */
+    purgeMailbox: builder.mutation<
+      { mails_deleted: number },
+      { accountId: string; date?: string; permanentlyDelete?: boolean }
+    >({
+      query: purgeMailboxQuery,
+      transformResponse: (
+        response: BackendResponse<{ mails_deleted: number }>
+      ) => response.data ?? { mails_deleted: 0 },
+      invalidatesTags: (_result, _error, { accountId }) => [
+        FOLDER_MESSAGES_SLICE,
+        { type: SEARCH_MAILS_SLICE, id: accountId },
+        MAILS_FOLDERS_SLICE,
+      ],
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        await createApiNotificationHandler(dispatch, {
+          successTitle: 'mailbox_purge.successTitle.string',
+          successMessage: 'mailbox_purge.successMessage.string',
+          errorTitle: 'mailbox_purge.errorTitle.string',
+          errorMessage: 'mailbox_purge.errorMessage.string',
+        })(undefined, { queryFulfilled })
+      },
+    }),
+
+    /** Flags every mail of a folder as seen, without listing their uids. */
+    markFolderAsRead: builder.mutation<
+      void,
+      { accountId: string; folderPath: string }
+    >({
+      query: markFolderAsReadQuery,
+      transformResponse: () => undefined,
+      invalidatesTags: (_result, _error, { accountId, folderPath }) => [
+        { type: FOLDER_MESSAGES_SLICE, folder: folderPath },
+        { type: SEARCH_MAILS_SLICE, id: accountId },
+      ],
+      async onQueryStarted(arg, { dispatch, getState, queryFulfilled }) {
+        await createApiNotificationHandler(dispatch, {
+          successTitle: 'folders_mark_as_read.successTitle.string',
+          successMessage: 'folders_mark_as_read.successMessage.string',
+          errorTitle: 'folders_mark_as_read.errorTitle.string',
+          errorMessage: 'folders_mark_as_read.errorMessage.string',
+        })(undefined, { queryFulfilled })
+        try {
+          await queryFulfilled
+        } catch {
+          return
+        }
+        await refreshFolderUnseenCount(dispatch, getState, arg)
+      },
+    }),
+
+    /**
+     * Permanently deletes every mail of a Trash or Junk folder. The back also
+     * deletes all its subfolders, so the whole folder tree is reloaded.
+     */
+    emptyFolder: builder.mutation<
+      { mails_deleted: number },
+      { accountId: string; folderPath: string }
+    >({
+      query: emptyFolderQuery,
+      transformResponse: (
+        response: BackendResponse<{ mails_deleted: number }>
+      ) => response.data ?? { mails_deleted: 0 },
+      invalidatesTags: (_result, _error, { accountId, folderPath }) => [
+        { type: FOLDER_MESSAGES_SLICE, folder: folderPath },
+        { type: SEARCH_MAILS_SLICE, id: accountId },
+        MAILS_FOLDERS_SLICE,
+      ],
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        await createApiNotificationHandler(dispatch, {
+          successTitle: 'folders_empty.successTitle.string',
+          successMessage: 'folders_empty.successMessage.string',
+          errorTitle: 'folders_empty.errorTitle.string',
+          errorMessage: 'folders_empty.errorMessage.string',
         })(undefined, { queryFulfilled })
       },
     }),
@@ -818,11 +1062,13 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       ImapFolder,
       { accountId: string; folderPath: string; body: UpdateFolderBody }
     >({
-      query: ({ accountId, folderPath, body }) => ({
-        url: `mailboxes/${accountId}/folders/${encodeURIComponent(folderPath)}`,
-        method: 'PATCH',
-        body,
-      }),
+      query: ({ accountId, folderPath, body }) =>
+        folderActionQuery({
+          accountId,
+          folderPath,
+          action: 'rename',
+          data: body.name ?? '',
+        }),
       transformResponse: (response: BackendResponse<RawImapFolder>) =>
         normalizeImapFolder(response.data),
       invalidatesTags: (_result, _error, { folderPath }) => [
@@ -844,11 +1090,13 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       ImapFolder,
       { accountId: string; folderPath: string; type: string }
     >({
-      query: ({ accountId, folderPath, type }) => ({
-        url: `mailboxes/${accountId}/folders/${encodeURIComponent(folderPath)}`,
-        method: 'PATCH',
-        body: { type },
-      }),
+      query: ({ accountId, folderPath, type }) =>
+        folderActionQuery({
+          accountId,
+          folderPath,
+          action: 'type',
+          data: type,
+        }),
       transformResponse: (response: BackendResponse<RawImapFolder>) =>
         normalizeImapFolder(response.data),
       invalidatesTags: [MAILS_FOLDERS_SLICE],
@@ -980,6 +1228,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
 
 export const {
   useGetFoldersQuery,
+  useLazyGetFoldersQuery,
   useGetFolderMessagesQuery,
   useSearchMailsQuery,
   useGetMailQuery,
@@ -990,8 +1239,14 @@ export const {
   useMailActionMutation,
   useMailBatchActionMutation,
   useDownloadMailMutation,
+  useDownloadSelectedMailsMutation,
   useLazyGetMailRawQuery,
+  useGetFolderQuery,
+  useGetMailboxTagsQuery,
   usePurgeFolderMutation,
+  usePurgeMailboxMutation,
+  useMarkFolderAsReadMutation,
+  useEmptyFolderMutation,
   useExpungeFolderMutation,
   useGetFolderShareQuery,
   useLazyGetFolderShareQuery,

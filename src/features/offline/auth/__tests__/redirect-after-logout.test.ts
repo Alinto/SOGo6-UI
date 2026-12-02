@@ -1,3 +1,8 @@
+jest.mock('@/lib/i18n/locales', () => ({
+  ...jest.requireActual('@/lib/i18n/locales'),
+  LOCALES: ['en', 'fr'],
+}))
+
 import {
   redirectAfterLogout,
   resolveLogoutRedirect,
@@ -18,7 +23,13 @@ describe('resolveLogoutRedirect', () => {
     })
   })
 
-  it('replaces the URL with the locale-prefixed login path when navigation must be skipped', () => {
+  it('replaces the URL with the login path of its language when navigation must be skipped', () => {
+    expect(
+      resolveLogoutRedirect(true, 'https://sogo.example/en/u/0/INBOX')
+    ).toEqual({
+      mode: 'replace-login',
+      href: '/en/auth/login',
+    })
     expect(
       resolveLogoutRedirect(true, 'https://sogo.example/fr/u/0/INBOX')
     ).toEqual({
