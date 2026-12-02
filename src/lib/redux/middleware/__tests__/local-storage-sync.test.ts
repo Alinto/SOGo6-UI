@@ -146,4 +146,111 @@ describe('localStorageSyncMiddleware', () => {
     expect(store.getState().auth.token).toBeNull()
     expect(tokenModule.getAuthUserId()).toBeNull()
   })
+
+  // OP#3248: a session-only login / logout changes no localStorage key, so
+  // other tabs were never told about it.
+  describe('cross-tab signal without "remember me"', () => {
+    const bob: User = { uid: 'bob', cn: 'Bob', email: 'b@x.y' }
+
+    function signalsWritten(setItem: jest.SpyInstance) {
+      return setItem.mock.calls
+        .filter(([key]) => key === 'sogo_auth_signal')
+        .map(([, value]) => JSON.parse(value as string))
+    }
+
+    function receiveSignal(signal: { type: string; uid: string }) {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'sogo_auth_signal',
+          oldValue: null,
+          newValue: JSON.stringify(signal),
+          storageArea: localStorage,
+        })
+      )
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    it('tells the other tabs about a session-only login and logout', () => {
+      const setItem = jest.spyOn(Storage.prototype, 'setItem')
+      const store = makeStore()
+      store.dispatch(
+        setCredentials({ token: 'tok-alice', user: alice, rememberMe: false })
+      )
+      store.dispatch(logout())
+
+      expect(signalsWritten(setItem)).toEqual([
+        { type: 'login', uid: 'alice' },
+        { type: 'logout', uid: 'alice' },
+      ])
+      // The signal does not stay on the device
+      expect(localStorage.getItem('sogo_auth_signal')).toBeNull()
+    })
+
+    it('tells the other tabs when this tab switches account', () => {
+      const setItem = jest.spyOn(Storage.prototype, 'setItem')
+      const store = makeStore()
+      store.dispatch(
+        setCredentials({ token: 'tok-alice', user: alice, rememberMe: false })
+      )
+      setItem.mockClear()
+      store.dispatch(
+        setCredentials({ token: 'tok-bob', user: bob, rememberMe: false })
+      )
+
+      expect(signalsWritten(setItem)).toContainEqual({
+        type: 'login',
+        uid: 'bob',
+      })
+    })
+
+    it('does not signal again when the same account is written again', () => {
+      const setItem = jest.spyOn(Storage.prototype, 'setItem')
+      const store = makeStore()
+      store.dispatch(
+        setCredentials({ token: 'tok-alice', user: alice, rememberMe: false })
+      )
+      setItem.mockClear()
+      store.dispatch(
+        setCredentials({ token: 'tok-alice-2', user: alice, rememberMe: false })
+      )
+
+      expect(signalsWritten(setItem)).toEqual([])
+    })
+
+    it('logs this session-only tab out when another tab logs the same account out', () => {
+      const store = makeStore()
+      store.dispatch(
+        setCredentials({ token: 'tok-alice', user: alice, rememberMe: false })
+      )
+      receiveSignal({ type: 'logout', uid: 'alice' })
+
+      expect(store.getState().auth.token).toBeNull()
+      expect(sessionStorage.getItem('sogo_auth')).toBeNull()
+    })
+
+    it('logs this session-only tab out when another tab logs in another account', () => {
+      const store = makeStore()
+      store.dispatch(
+        setCredentials({ token: 'tok-alice', user: alice, rememberMe: false })
+      )
+      receiveSignal({ type: 'login', uid: 'bob' })
+
+      expect(store.getState().auth.token).toBeNull()
+      expect(tokenModule.getAuthUserId()).toBeNull()
+    })
+
+    it('keeps the session when another account logs out or the same account logs in', () => {
+      const store = makeStore()
+      store.dispatch(
+        setCredentials({ token: 'tok-alice', user: alice, rememberMe: false })
+      )
+      receiveSignal({ type: 'logout', uid: 'bob' })
+      receiveSignal({ type: 'login', uid: 'alice' })
+
+      expect(store.getState().auth.token).toBe('tok-alice')
+    })
+  })
 })

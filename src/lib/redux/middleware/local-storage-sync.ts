@@ -1,5 +1,8 @@
 import { logout } from '@/features/auth/components/store/auth.slice'
-import { installCrossTabAuthSync } from '@/features/offline/auth/cross-tab-auth-sync'
+import {
+  broadcastAuthChange,
+  installCrossTabAuthSync,
+} from '@/features/offline/auth/cross-tab-auth-sync'
 import {
   AUTH_STORAGE_KEY,
   parseStoredAuth,
@@ -22,6 +25,23 @@ function removePersistedAuth(loggedOutUid: string | null | undefined) {
   const storedUid = parseStoredAuth(stored)?.user.uid
   if (!storedUid || !loggedOutUid || storedUid === loggedOutUid) {
     localStorage.removeItem(STORAGE_KEY)
+  }
+}
+
+/**
+ * Tell the other tabs about a login or logout, rememberMe or not: a session
+ * kept in sessionStorage changes no shared key by itself.
+ */
+function signalAuthChange(
+  previousUid: string | null | undefined,
+  currentUid: string | null | undefined
+) {
+  if (previousUid === currentUid) return
+  if (currentUid) {
+    // Also ends the previous account's session in the other tabs
+    broadcastAuthChange({ type: 'login', uid: currentUid })
+  } else if (previousUid) {
+    broadcastAuthChange({ type: 'logout', uid: previousUid })
   }
 }
 
@@ -56,7 +76,10 @@ export const localStorageSyncMiddleware: Middleware<object, RootState> = (
     // Save only after auth actions
     if (isAuthAction) {
       const { auth } = store.getState()
-      if (typeof window !== 'undefined') registerCurrentAuth(auth)
+      if (typeof window !== 'undefined') {
+        registerCurrentAuth(auth)
+        signalAuthChange(previousUid, auth.token ? auth.user?.uid : null)
+      }
       try {
         if (auth.token) {
           const payload = JSON.stringify({
