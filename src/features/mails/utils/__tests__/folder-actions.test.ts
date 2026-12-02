@@ -136,12 +136,93 @@ describe('getFolderActions', () => {
       ).toBeFalsy()
     })
 
-    it('does not restrict the delete action of virtual folders', () => {
+    it('does not restrict the delete action of an empty virtual folder', () => {
       const actions = getFolderActions(
         baseFolder({ selectable: false, rights: {} })
       )
       expect(actions).toHaveLength(1)
       expect(actions[0].disabled).toBeFalsy()
+    })
+
+    describe('virtual folder delete', () => {
+      const child = (
+        path: string,
+        rights: ImapFolder['rights'],
+        children: ImapFolder[] = []
+      ): ImapFolder => ({
+        name: path.split('/').pop() ?? path,
+        path,
+        unseen_count: 0,
+        messages: 0,
+        flags: [],
+        delimiter: '/',
+        readOnly: false,
+        selectable: true,
+        type: 'NORMAL',
+        rights,
+        children,
+      })
+      const deleteOf = (folder: Parameters<typeof getFolderActions>[0]) =>
+        getFolderActions(folder).find((action) => action.id === 'delete')
+
+      it('is disabled on a shared node whose subfolders cannot be removed', () => {
+        const action = deleteOf({
+          ...baseFolder({ selectable: false, rights: {} }),
+          children: [
+            child('Other Users/bob/INBOX', {
+              userCanViewFolder: 1,
+              userCanReadMails: 1,
+              userCanRemoveFolder: 1,
+            }),
+            child('Other Users/bob/Work', {
+              userCanViewFolder: 1,
+              userCanReadMails: 1,
+            }),
+          ],
+        })
+        expect(action?.disabled).toBe(true)
+        expect(action?.disabledReasonKey).toBe(
+          'folders.actions.permission_denied.string'
+        )
+      })
+
+      it('checks nested subfolders too', () => {
+        const action = deleteOf({
+          ...baseFolder({ selectable: false, rights: {} }),
+          subfolders: [
+            {
+              ...child('Other Users/bob/Archives', {}),
+              selectable: false,
+              children: [
+                child('Other Users/bob/Archives/2024', {
+                  userCanViewFolder: 1,
+                }),
+              ],
+            },
+          ],
+        })
+        expect(action?.disabled).toBe(true)
+      })
+
+      it('stays enabled when every subfolder can be removed', () => {
+        const action = deleteOf({
+          ...baseFolder({ selectable: false, rights: {} }),
+          children: [child('Projects/2024', { userCanRemoveFolder: 1 })],
+        })
+        expect(action?.disabled).toBeFalsy()
+      })
+    })
+
+    it('needs t and e to purge', () => {
+      const purge = (rights: ImapFolder['rights']) =>
+        getFolderActions(baseFolder({ type: 'INBOX', rights }), {
+          mailPurgeAllow: true,
+        }).find((action) => action.id === 'purge')
+      expect(purge({ userCanExpungeFolder: 1 })?.disabled).toBe(true)
+      expect(purge({ userCanEraseMails: 1 })?.disabled).toBe(true)
+      expect(
+        purge({ userCanEraseMails: 1, userCanExpungeFolder: 1 })?.disabled
+      ).toBeFalsy()
     })
   })
 
