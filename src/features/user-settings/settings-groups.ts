@@ -23,6 +23,7 @@ export const SETTINGS_SECTIONS = {
     'vacation',
     'forward',
     'notifications',
+    'keys',
   ],
   calendars: ['general', 'labels'],
   contacts: ['address-books'],
@@ -56,6 +57,7 @@ export const LEGACY_SETTINGS_URLS = {
     'mail',
     'notifications'
   ),
+  '/user_settings/mail/keys': settingsSectionHref('mail', 'keys'),
   '/user_settings/calendars/general': settingsSectionHref(
     'calendars',
     'general'

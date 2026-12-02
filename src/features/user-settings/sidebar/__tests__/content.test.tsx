@@ -22,6 +22,8 @@ const mockProfile = (overrides = {}) => {
     notifyEnabled: true,
     passwordChangeEnabled: true,
     mfaAvailable: true,
+    smimeEnabled: true,
+    pgpEnabled: true,
     ...overrides,
   })
 }
@@ -91,6 +93,7 @@ describe('useNavGroups', () => {
       '/user_settings/mail#vacation',
       '/user_settings/mail#forward',
       '/user_settings/mail#notifications',
+      '/user_settings/mail#keys',
       '/user_settings/calendars#general',
       '/user_settings/calendars#labels',
       '/user_settings/contacts#address-books',
@@ -131,6 +134,15 @@ describe('useNavGroups', () => {
     expect(urls(group(groups({ [flag]: false }), 'mail'))).not.toContain(url)
   })
 
+  it.each([
+    ['S/MIME', { pgpEnabled: false }],
+    ['OpenPGP', { smimeEnabled: false }],
+  ])('shows Signature and encryption when only %s is enabled', (_p, flags) => {
+    expect(urls(group(groups(flags), 'mail'))).toContain(
+      '/user_settings/mail#keys'
+    )
+  })
+
   it('keeps the three always-on mail pages when every flag is off', () => {
     const mail = group(
       groups({
@@ -138,6 +150,8 @@ describe('useNavGroups', () => {
         vacationEnabled: false,
         mailFilteringEnabled: false,
         notifyEnabled: false,
+        smimeEnabled: false,
+        pgpEnabled: false,
       }),
       'mail'
     )

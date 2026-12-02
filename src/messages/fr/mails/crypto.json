@@ -1,0 +1,343 @@
+{
+    "MAIL_CRYPTO": {
+        "disabled_smime": {
+            "string": "S/MIME est désactivé pour votre domaine."
+        },
+        "disabled_pgp": {
+            "string": "OpenPGP est désactivé pour votre domaine."
+        },
+        "account": {
+            "string": "Compte"
+        },
+        "main_account": {
+            "string": "Compte principal"
+        },
+        "my_keys": {
+            "string": "Mes clés"
+        },
+        "protocol": {
+            "string": "Protocole"
+        },
+        "email": {
+            "string": "Adresse"
+        },
+        "fingerprint": {
+            "string": "Empreinte"
+        },
+        "expires": {
+            "string": "Expire le"
+        },
+        "never": {
+            "string": "Jamais"
+        },
+        "source": {
+            "string": "Origine"
+        },
+        "actions": {
+            "string": "Actions"
+        },
+        "download": {
+            "string": "Télécharger la clé publique"
+        },
+        "delete": {
+            "string": "Supprimer"
+        },
+        "confirm_delete_own": {
+            "string": "Supprimer cette clé ? Les mails chiffrés pour elle deviendront illisibles."
+        },
+        "confirm_delete_contact": {
+            "string": "Supprimer cette clé ?"
+        },
+        "import_smime": {
+            "string": "Fichier du certificat (.p12 / .pfx)"
+        },
+        "password": {
+            "string": "Mot de passe"
+        },
+        "import": {
+            "string": "Importer"
+        },
+        "import_pgp": {
+            "string": "Clé secrète (format ASCII armored)"
+        },
+        "passphrase": {
+            "string": "Phrase secrète"
+        },
+        "contact_keys": {
+            "string": "Clés de mes correspondants"
+        },
+        "import_contact": {
+            "string": "Fichier du certificat ou de la clé publique (.cer, .crt, .pem, .der, .asc)"
+        },
+        "contact_email": {
+            "string": "Adresse (optionnelle)"
+        },
+        "choose_file": {
+            "string": "Choisissez d'abord un fichier."
+        },
+        "compose_sign": {
+            "string": "Signer"
+        },
+        "compose_encrypt": {
+            "string": "Chiffrer"
+        },
+        "compose_missing_keys": {
+            "string": "Pas de clé pour : {emails}"
+        },
+        "compose_all_keys": {
+            "string": "Tous les destinataires ont une clé"
+        },
+        "compose_no_protocol": {
+            "string": "La signature et le chiffrement sont désactivés pour votre domaine"
+        },
+        "detail_encrypted": {
+            "string": "Message chiffré ({protocol})"
+        },
+        "detail_decrypt_failed": {
+            "string": "Ce message est chiffré et ne peut pas être déchiffré : {reason}"
+        },
+        "detail_signed": {
+            "string": "Signé ({protocol}) : {status}"
+        },
+        "detail_reason": {
+            "string": "Raison : {reason}"
+        },
+        "detail_remote_content": {
+            "string": "Le contenu distant des messages déchiffrés doit rester bloqué."
+        },
+        "status_valid": {
+            "string": "valide"
+        },
+        "status_invalid": {
+            "string": "INVALIDE"
+        },
+        "status_untrusted": {
+            "string": "valide mais non approuvée"
+        },
+        "status_expired": {
+            "string": "certificat/clé expiré"
+        },
+        "status_sender_mismatch": {
+            "string": "le signataire n'est pas l'expéditeur"
+        },
+        "status_unknown_key": {
+            "string": "clé inconnue, vérification impossible"
+        },
+        "status_partial": {
+            "string": "seule une partie du message est signée"
+        },
+        "compose_bcc_refused": {
+            "string": "Le Cci est interdit dans un mail chiffré"
+        },
+        "account_protocol_choose": {
+            "string": "Un compte utilise soit S/MIME soit OpenPGP, pas les deux : votre première clé fixe le protocole."
+        },
+        "account_protocol_used": {
+            "string": "Ce compte utilise {protocol}. Pour changer de protocole, supprimez d'abord ses clés."
+        },
+        "account_protocol_mixed": {
+            "string": "Ce compte a des clés S/MIME et OpenPGP : gardez un seul protocole en supprimant les clés de l'autre."
+        },
+        "compose_mixed_keys": {
+            "string": "Ce compte a des clés S/MIME et OpenPGP : n'en gardez qu'une dans Réglages > Signature et chiffrement."
+        },
+        "detail_signed_ok": {
+            "string": "Message signé"
+        },
+        "signer_show": {
+            "string": "Afficher le signataire"
+        },
+        "signer_loading": {
+            "string": "Chargement…"
+        },
+        "signer_unavailable": {
+            "string": "Les informations sur le signataire ne sont pas disponibles."
+        },
+        "signer_emails": {
+            "string": "Adresses e-mail"
+        },
+        "signer_subject": {
+            "string": "Sujet"
+        },
+        "signer_issuer": {
+            "string": "Émetteur"
+        },
+        "signer_user_ids": {
+            "string": "Identités"
+        },
+        "signer_not_before": {
+            "string": "Valide à partir du"
+        },
+        "signer_not_after": {
+            "string": "Valide jusqu'au"
+        },
+        "signer_serial_number": {
+            "string": "Numéro de série"
+        },
+        "signer_fingerprint": {
+            "string": "Empreinte"
+        },
+        "signer_algorithm": {
+            "string": "Algorithme"
+        },
+        "signer_revoked": {
+            "string": "Cette clé est révoquée"
+        },
+        "attr_common_name": {
+            "string": "Nom commun"
+        },
+        "attr_country_name": {
+            "string": "Pays"
+        },
+        "attr_state_or_province_name": {
+            "string": "Région"
+        },
+        "attr_locality_name": {
+            "string": "Localité"
+        },
+        "attr_street_address": {
+            "string": "Rue"
+        },
+        "attr_postal_code": {
+            "string": "Code postal"
+        },
+        "attr_organization_name": {
+            "string": "Organisation"
+        },
+        "attr_organizational_unit_name": {
+            "string": "Service"
+        },
+        "attr_organization_identifier": {
+            "string": "Identifiant de l'organisation"
+        },
+        "attr_email_address": {
+            "string": "Adresse e-mail"
+        },
+        "attr_serial_number": {
+            "string": "Numéro de série"
+        },
+        "attr_given_name": {
+            "string": "Prénom"
+        },
+        "attr_surname": {
+            "string": "Nom"
+        },
+        "attr_title": {
+            "string": "Fonction"
+        },
+        "attr_pseudonym": {
+            "string": "Pseudonyme"
+        },
+        "attr_domain_component": {
+            "string": "Composant de domaine"
+        },
+        "attr_user_id": {
+            "string": "Identifiant"
+        },
+        "signer_download": {
+            "string": "Télécharger le certificat"
+        },
+        "page_help": {
+            "string": "Signez vos messages pour prouver qu’ils viennent de vous, et chiffrez-les pour que seuls leurs destinataires puissent les lire."
+        },
+        "my_keys_help": {
+            "string": "Vos clés signent les messages que vous envoyez et déchiffrent ceux que vous recevez. Donnez votre clé publique à vos correspondants pour qu’ils puissent vous écrire chiffré."
+        },
+        "contact_keys_help": {
+            "string": "Clés publiques et certificats des autres personnes : ils servent à leur envoyer des messages chiffrés et à vérifier leurs signatures."
+        },
+        "no_own_keys": {
+            "string": "Aucune clé pour l’instant. Ajoutez-en une pour signer et déchiffrer vos messages."
+        },
+        "no_contact_keys": {
+            "string": "Aucune clé pour l’instant. Importez la clé publique ou le certificat qu’un correspondant vous a envoyé."
+        },
+        "add_key": {
+            "string": "Ajouter une clé"
+        },
+        "add_key_title": {
+            "string": "Ajouter une clé"
+        },
+        "mode_generate": {
+            "string": "Générer"
+        },
+        "mode_import_pgp": {
+            "string": "Importer OpenPGP"
+        },
+        "mode_import_smime": {
+            "string": "Importer S/MIME"
+        },
+        "generate_help": {
+            "string": "Une nouvelle paire de clés OpenPGP est créée pour ce compte. Téléchargez ensuite sa clé publique et envoyez-la à vos correspondants."
+        },
+        "generate": {
+            "string": "Générer"
+        },
+        "import_pgp_help": {
+            "string": "Reprenez la clé OpenPGP que vous utilisez déjà dans un autre client (Thunderbird, GnuPG…) : collez sa clé secrète exportée ou chargez le fichier."
+        },
+        "load_from_file": {
+            "string": "Charger la clé secrète depuis un fichier"
+        },
+        "passphrase_help": {
+            "string": "La phrase secrète qui protège cette clé. Laissez vide si elle n’en a pas."
+        },
+        "import_smime_help": {
+            "string": "Importez le certificat personnel fourni par votre autorité de certification, avec sa clé privée."
+        },
+        "password_help": {
+            "string": "Le mot de passe qui protège ce fichier."
+        },
+        "import_contact_button": {
+            "string": "Importer une clé"
+        },
+        "import_contact_title": {
+            "string": "Importer la clé d’un correspondant"
+        },
+        "import_contact_help": {
+            "string": "Certificat S/MIME ou clé publique OpenPGP envoyé par un correspondant."
+        },
+        "contact_email_help": {
+            "string": "Utile seulement si la clé ne contient pas l’adresse."
+        },
+        "key_generated": {
+            "string": "Clé générée."
+        },
+        "key_imported": {
+            "string": "Clé importée."
+        },
+        "key_deleted": {
+            "string": "Clé supprimée."
+        },
+        "key_actions": {
+            "string": "Actions pour la clé de {email}"
+        },
+        "copy_fingerprint": {
+            "string": "Copier l’empreinte"
+        },
+        "fingerprint_copied": {
+            "string": "Empreinte copiée."
+        },
+        "copy_failed": {
+            "string": "La copie a échoué."
+        },
+        "delete_title": {
+            "string": "Supprimer cette clé ?"
+        },
+        "cancel": {
+            "string": "Annuler"
+        },
+        "source_import": {
+            "string": "Importée"
+        },
+        "source_generated": {
+            "string": "Générée"
+        },
+        "source_manual": {
+            "string": "Ajoutée manuellement"
+        },
+        "source_collected": {
+            "string": "Récupérée d’un message"
+        }
+    }
+}

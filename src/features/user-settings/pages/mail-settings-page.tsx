@@ -1,5 +1,6 @@
 'use client'
 
+import MailKeysSettings from '@/features/mails/crypto/components/mail-keys-settings'
 import { useTranslations } from 'next-intl'
 import SettingsGroupPage from '../components/settings-group-page'
 import MailCategoriesSettings from '../mail/categories'
@@ -18,6 +19,7 @@ const SECTIONS = {
   vacation: MailVacationSettings,
   forward: MailForwardSettings,
   notifications: MailNotificationsSettings,
+  keys: MailKeysSettings,
 }
 
 export default function MailSettingsPage() {

@@ -59,6 +59,10 @@
                 "string": "Notifications",
                 "context": "Link to the new-mail notification settings in the settings sidebar"
             },
+            "mail_keys": {
+                "string": "Signature et chiffrement",
+                "context": "Link to the S/MIME / OpenPGP keys settings in the settings sidebar"
+            },
             "calendar_general": {
                 "string": "Général",
                 "context": "Link to the general calendar settings, under the Calendar group of the settings sidebar"
