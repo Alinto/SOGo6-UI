@@ -5,8 +5,12 @@ import { NextRequest, NextResponse } from 'next/server'
 
 export const config = {
   matcher: [
-    // Exclude api, fakeApi, env, PWA assets (manifest / serwist / offline fallback), and static files
-    '/((?!_next|api|fakeApi|env|serwist|~offline|manifest\\.webmanifest|.*\\.(?:js|css|png|jpg|jpeg|svg|gif|ico|webp|woff|woff2|ttf|eot|webmanifest)$).*)',
+    // Skips the proxy only for whole segments, never for a prefix (/envxx, /env/…
+    // are [locale] routes): Next internals, api, fakeApi, GET /env, PWA assets
+    // (serwist / offline fallback / manifest), and public files, i.e. a file at
+    // the root or in public/{icons,images,fonts}. Any other path, extension or
+    // not, goes through the domain rules.
+    '/((?!(?:_next|api|fakeApi|serwist|~offline)(?:/|$)|env/?$|manifest\\.webmanifest$|(?:(?:icons|images|fonts)/)?[^/]+\\.(?:js|css|png|jpg|jpeg|svg|gif|ico|webp|woff|woff2|ttf|eot|otf|txt|webmanifest)$).*)',
     // Mock API: only reached to be blocked in production (see isFakeApiEnabled)
     '/fakeApi/:path*',
   ],

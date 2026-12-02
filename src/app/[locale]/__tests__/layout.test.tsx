@@ -38,7 +38,14 @@ jest.mock('@/components/env-gate', () => ({
   EnvGate: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 
+jest.mock('next/navigation', () => ({
+  notFound: jest.fn(() => {
+    throw new Error('NEXT_NOT_FOUND')
+  }),
+}))
+
 // Import after mocks
+import { notFound } from 'next/navigation'
 import Layout from '../layout'
 
 describe('Locale Layout', () => {
@@ -132,5 +139,26 @@ describe('Locale Layout', () => {
     })
 
     expect(getMessages).toHaveBeenCalled()
+  })
+
+  // OP#3252: /env/admin_panel, /envxx/... must not render with a fallback locale
+  it.each(['env', 'envxx', 'api', 'icons', 'de', 'en.png'])(
+    'returns a 404 for the unknown locale %s',
+    async (locale) => {
+      await expect(
+        Layout({
+          children: <div>Admin panel</div>,
+          params: Promise.resolve({ locale }),
+        })
+      ).rejects.toThrow('NEXT_NOT_FOUND')
+
+      expect(notFound).toHaveBeenCalled()
+    }
+  )
+
+  it('does not call notFound for a supported locale', async () => {
+    await Layout({ children: <div>Child</div>, params: mockParams })
+
+    expect(notFound).not.toHaveBeenCalled()
   })
 })
