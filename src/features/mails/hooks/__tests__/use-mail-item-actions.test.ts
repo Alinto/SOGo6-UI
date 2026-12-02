@@ -121,6 +121,34 @@ describe('useMailItemActions', () => {
     })
   })
 
+  describe('target folder override (cross-folder search results)', () => {
+    it('sends each per-mail action to the given folder', async () => {
+      const { result } = renderHook(() =>
+        useMailItemActions({ ...defaultArgs, mailId: undefined })
+      )
+      const target = 'INBOX/Projets'
+
+      await act(async () => {
+        await result.current.deleteMail('7', target)
+        await result.current.toggleRead('7', false, target)
+        await result.current.toggleFlag('7', true, target)
+        await result.current.markSpam('7', target)
+        await result.current.markHam('7', target)
+        await result.current.archiveMail('7', undefined, target)
+      })
+
+      expect(mockMoveToTrash).toHaveBeenCalledWith({
+        accountId: '0',
+        folder: target,
+        mailId: '7',
+      })
+      expect(mockMailAction).toHaveBeenCalledTimes(5)
+      for (const [call] of mockMailAction.mock.calls) {
+        expect(call).toMatchObject({ folder: target, mailId: '7' })
+      }
+    })
+  })
+
   describe('markUnread', () => {
     it('untags seen flag when mail is read', async () => {
       const { result } = renderHook(() => useMailItemActions(defaultArgs))

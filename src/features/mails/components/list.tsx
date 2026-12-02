@@ -1,3 +1,4 @@
+import type { MailDragSource } from '@/components/dnd/types'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import {
   clearSelectedMails,
@@ -10,10 +11,15 @@ import type { RootState } from '@/lib/redux/store'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
-import React, { useCallback, useEffect } from 'react'
+import React, { useCallback, useEffect, useMemo } from 'react'
 import { useFolderPermissionsResolver } from '../hooks/use-folder-permissions'
 import { useMailItemActions } from '../hooks/use-mail-item-actions'
 import type { ImapMessagesList } from '../mails-types'
+import { useGetFoldersQuery } from '../store/mails-api'
+import {
+  findFolderByPath,
+  isJunkFolderPath,
+} from '../utils/find-folder-by-path'
 import { folderPathFromParams } from '../utils/folder-path-from-params'
 import ListItem from './list-item'
 import ListItemClassic from './list-item-classic'
@@ -67,50 +73,60 @@ const MessagesList: React.FC<MessagesListProps> = ({
     folder: folderStr,
   })
 
+  const { data: folders } = useGetFoldersQuery({ accountId: accountIdStr })
+
+  // Search results can span folders (each result carries its own `folder`):
+  // every row action must target the mail's real folder, not the route's.
+  const folderOf = useCallback(
+    (id: string) =>
+      items.find((m) => String(m.id) === String(id))?.folder ?? folderStr,
+    [items, folderStr]
+  )
+
   const handleToggleRead = useCallback(
     (id: string) => {
       const item = items.find((m) => String(m.id) === String(id))
       if (!item) return
-      void toggleRead(id, item.seen)
+      void toggleRead(id, item.seen, item.folder ?? folderStr)
     },
-    [items, toggleRead]
+    [items, toggleRead, folderStr]
   )
 
   const handleToggleFlag = useCallback(
     (id: string) => {
       const item = items.find((m) => String(m.id) === String(id))
       if (!item) return
-      void toggleFlag(id, item.flagged)
+      void toggleFlag(id, item.flagged, item.folder ?? folderStr)
     },
-    [items, toggleFlag]
+    [items, toggleFlag, folderStr]
   )
 
   const handleDelete = useCallback(
     (id: string) => {
-      void deleteMail(id)
+      void deleteMail(id, folderOf(id))
     },
-    [deleteMail]
+    [deleteMail, folderOf]
   )
 
   const handleArchive = useCallback(
     (id: string) => {
-      void archiveMail(id)
+      void archiveMail(id, undefined, folderOf(id))
     },
-    [archiveMail]
+    [archiveMail, folderOf]
   )
 
   const handleSpam = useCallback(
     (id: string) => {
-      void markSpam(id)
+      void markSpam(id, folderOf(id))
     },
-    [markSpam]
+    [markSpam, folderOf]
   )
 
   const handleMoveToInbox = useCallback(
     (id: string) => {
-      void markHam(id)
+      void markHam(id, folderOf(id))
     },
-    [markHam]
+    [markHam, folderOf]
   )
 
   const { openMail } = useOpenMailFromList()
@@ -119,6 +135,24 @@ const MessagesList: React.FC<MessagesListProps> = ({
   const selectedIds = useAppSelector(
     (state: RootState) => state.mailLayout.selectedMailIds
   )
+
+  // Source folder of every listed mail: a dragged selection is sent to the
+  // server folder by folder (see resolveMailFolderDrop).
+  const dragSources = useMemo(() => {
+    const sources: Record<string, MailDragSource> = {}
+    for (const item of items) {
+      const itemFolder = item.folder ?? folderStr
+      sources[String(item.id)] = {
+        folder: itemFolder,
+        folderType:
+          itemFolder === folderStr
+            ? folderType
+            : findFolderByPath(folders ?? [], itemFolder)?.type,
+        canMoveOut: permissionsResolver.forFolder(itemFolder).canMoveOut,
+      }
+    }
+    return sources
+  }, [items, folderStr, folderType, folders, permissionsResolver])
 
   // Reset selection when folder changes
   useEffect(() => {
@@ -172,9 +206,16 @@ const MessagesList: React.FC<MessagesListProps> = ({
             {items.length > 0 &&
               items.map((item) => {
                 // Search results can span folders: each mail is judged on its own folder.
-                const permissions = permissionsResolver.forFolder(
-                  item.folder ?? folderStr
-                )
+                const itemFolder = item.folder ?? folderStr
+                const itemSource = dragSources[String(item.id)]
+                const itemIsJunk =
+                  itemFolder === folderStr
+                    ? isJunk
+                    : isJunkFolderPath(
+                        itemFolder,
+                        findFolderByPath(folders ?? [], itemFolder)
+                      )
+                const permissions = permissionsResolver.forFolder(itemFolder)
                 const onMoveOut = permissions.canMoveOut
                 const actionProps = {
                   onToggleRead: permissions.canMarkRead
@@ -185,9 +226,9 @@ const MessagesList: React.FC<MessagesListProps> = ({
                     : undefined,
                   onDelete: permissions.canDelete ? handleDelete : undefined,
                   onArchive: onMoveOut ? handleArchive : undefined,
-                  onSpam: isJunk || !onMoveOut ? undefined : handleSpam,
+                  onSpam: itemIsJunk || !onMoveOut ? undefined : handleSpam,
                   onMoveToInbox:
-                    isJunk && onMoveOut ? handleMoveToInbox : undefined,
+                    itemIsJunk && onMoveOut ? handleMoveToInbox : undefined,
                 }
                 const listItemComponent =
                   type === 'classic' ? (
@@ -215,10 +256,11 @@ const MessagesList: React.FC<MessagesListProps> = ({
                       <MailListDraggable
                         item={item}
                         accountId={accountIdStr}
-                        folder={folderStr}
-                        folderType={folderType}
+                        folder={itemFolder}
+                        folderType={itemSource?.folderType}
                         canMoveOut={onMoveOut}
                         selectedIds={selectedIds}
+                        sources={dragSources}
                       >
                         {listItemComponent}
                       </MailListDraggable>

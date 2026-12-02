@@ -22,7 +22,7 @@ export function useMailDragEnd() {
 
       const payload = {
         accountId: action.accountId,
-        folders: { [action.folder]: action.mailIds },
+        folders: action.folders,
       }
 
       if (action.kind === 'spam') {

@@ -2,7 +2,11 @@
 
 import Draggable from '@/components/dnd/draggable'
 import { dndId } from '@/components/dnd/ids'
-import { isMailDragData, type MailDragData } from '@/components/dnd/types'
+import {
+  isMailDragData,
+  type MailDragData,
+  type MailDragSource,
+} from '@/components/dnd/types'
 import { cn } from '@/lib/utils'
 import { useDndContext } from '@dnd-kit/core'
 import React, { memo } from 'react'
@@ -18,6 +22,8 @@ interface MailListDraggableProps {
   /** Rights on the mail's folder allow moving it out (defaults to true). */
   canMoveOut?: boolean
   selectedIds: string[]
+  /** Source folder of every listed mail (cross-folder search results). */
+  sources?: Record<string, MailDragSource>
   children: React.ReactNode
 }
 
@@ -28,6 +34,7 @@ const MailListDraggable: React.FC<MailListDraggableProps> = ({
   folderType,
   canMoveOut = true,
   selectedIds,
+  sources,
   children,
 }) => {
   const { active } = useDndContext()
@@ -48,6 +55,7 @@ const MailListDraggable: React.FC<MailListDraggableProps> = ({
     from: getListDisplayContact(item, folderType),
     count: 1,
     canMoveOut,
+    sources,
   }
 
   return (
