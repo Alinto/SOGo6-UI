@@ -165,8 +165,17 @@ function formatContactForForward(contact?: {
     : safeEmail
 }
 
+/** Null when the server sent no usable Date header ("" or unparsable). */
+function parseMailDate(date: number | string): Date | null {
+  const parsed = new Date(date)
+  return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
+/** Empty string when the mail has no valid date. */
 function formatDateForForward(date: number | string): string {
-  return new Date(date).toLocaleString('fr-FR', {
+  const parsedDate = parseMailDate(date)
+  if (!parsedDate) return ''
+  return parsedDate.toLocaleString('fr-FR', {
     weekday: 'short',
     year: 'numeric',
     month: 'short',
@@ -176,8 +185,10 @@ function formatDateForForward(date: number | string): string {
   })
 }
 
+/** Empty string when the mail has no valid date. */
 function formatDateForReply(date: number | string): string {
-  const parsedDate = new Date(date)
+  const parsedDate = parseMailDate(date)
+  if (!parsedDate) return ''
   const datePart = parsedDate.toLocaleDateString('en-GB', {
     weekday: 'short',
     day: 'numeric',
@@ -222,7 +233,9 @@ export function buildQuotedReplyBody(
   mail: Pick<ImapMessages, 'from' | 'date'>,
   body: string
 ): string {
-  const header = `<div>On ${escapeHtml(formatDateForReply(mail.date))}, ${formatContactForForward(mail.from)} wrote:</div>`
+  const date = formatDateForReply(mail.date)
+  const onDate = date ? `On ${escapeHtml(date)}, ` : ''
+  const header = `<div>${onDate}${formatContactForForward(mail.from)} wrote:</div>`
   const quoted = `<blockquote style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex;">${quotableMailBody(body)}</blockquote>`
 
   return header + quoted

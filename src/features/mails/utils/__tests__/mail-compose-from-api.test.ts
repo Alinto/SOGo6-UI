@@ -409,6 +409,13 @@ describe('buildForwardedBody', () => {
     expect(result).toContain('<p>Hi</p>')
   })
 
+  it('leaves the Date line empty when the mail has no valid date (OP#3251)', () => {
+    const result = buildForwardedBody({ ...mail, date: '' }, '')
+
+    expect(result).not.toContain('Invalid Date')
+    expect(result).toContain('<div>Date: </div>')
+  })
+
   it('keeps inline cid: images in the forwarded body (OP#3240)', () => {
     const result = buildForwardedBody(mail, '<img src="cid:logo@example.com">')
 
@@ -465,6 +472,15 @@ describe('buildQuotedReplyBody', () => {
     expect(result).not.toContain('<script')
     expect(result).not.toContain('onclick')
     expect(result).toContain('<p>Hi</p>')
+  })
+
+  it('omits the date from the header when the mail has no valid date (OP#3251)', () => {
+    const result = buildQuotedReplyBody({ ...mail, date: '' }, '')
+
+    expect(result).not.toContain('Invalid Date')
+    expect(result).toMatch(
+      /^<div>Judith de Rebelles &lt;rebelles@substack.com&gt; wrote:<\/div>/
+    )
   })
 
   it('keeps inline cid: images in the quoted body (OP#3240)', () => {
