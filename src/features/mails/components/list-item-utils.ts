@@ -4,6 +4,8 @@ export function formatDate(
   tMinutesAgo?: (count: number) => string
 ): string {
   const date = new Date(dateString)
+  // A mail without a Date header comes with date "": show no date at all.
+  if (Number.isNaN(date.getTime())) return ''
   const now = new Date()
   const diffMs = now.getTime() - date.getTime()
   const diffMinutes = Math.floor(diffMs / (1000 * 60))
