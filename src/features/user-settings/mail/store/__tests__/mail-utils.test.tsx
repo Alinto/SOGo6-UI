@@ -2,7 +2,7 @@ import type { UserPreferences } from '@/features/user-settings/store/user-prefer
 import type {
   MailCategoriesSettings,
   MailGeneralSettings,
-} from '../../store/user-preferences-types'
+} from '@/features/user-settings/store/user-preferences-types'
 import {
   mapApiToMailCategorySettings,
   mapApiToMailGeneralSettings,
@@ -84,7 +84,7 @@ describe('mail-utils', () => {
         mailfolderSubscribe: true,
         countAllUnseen: true,
         sortByThreads: true,
-        forwardMessages: 'inline',
+        forwardMessages: 'attachment',
         startReply: 'below',
         placeSignature: 'below',
         autoMarkAsReadDelay: 30,
@@ -96,7 +96,7 @@ describe('mail-utils', () => {
       expect(result.SOGO_U_ALLOW_MAILFOLDER_SUBSCRIBE).toBe(true)
       expect(result.SOGO_U_SHOW_ALL_UNSEEN_COUNT).toBe(true)
       expect(result.SOGO_U_SORT_BY_THREAD).toBe(true)
-      expect(result.SOGO_U_MAIL_FORWARDING_FORMAT).toBe('inline')
+      expect(result.SOGO_U_MAIL_FORWARDING_FORMAT).toBe('attachment')
       expect(result.SOGO_U_REPLY_POSITION).toBe('below')
       expect(result.SOGO_U_SIGNATURE_POSITION).toBe('below')
       expect(result.SOGO_U_MARK_READ_DELAY).toBe(30)
@@ -105,17 +105,23 @@ describe('mail-utils', () => {
       expect(result.SOGO_U_COLLECT_UNKNWON_ADDRESSBOOK_NAME).toBe('My Book')
     })
 
-    describe('hideInlineAttachments → SOGO_U_ATTACHMENT_POSITION', () => {
-      it('maps hideInlineAttachments: true to attachment position "below"', () => {
+    describe('attachmentPosition → SOGO_U_ATTACHMENT_POSITION', () => {
+      it('sends the chosen attachment position "below"', () => {
         const result = mapMailGeneralSettingsToApi(
-          makeGeneralSettings({ hideInlineAttachments: true })
+          makeGeneralSettings({
+            attachmentPosition: 'below',
+            hideInlineAttachments: false,
+          })
         )
         expect(result.SOGO_U_ATTACHMENT_POSITION).toBe('below')
       })
 
-      it('maps hideInlineAttachments: false to attachment position "above"', () => {
+      it('sends the chosen attachment position "above"', () => {
         const result = mapMailGeneralSettingsToApi(
-          makeGeneralSettings({ hideInlineAttachments: false })
+          makeGeneralSettings({
+            attachmentPosition: 'above',
+            hideInlineAttachments: true,
+          })
         )
         expect(result.SOGO_U_ATTACHMENT_POSITION).toBe('above')
       })
@@ -246,7 +252,7 @@ describe('mail-utils', () => {
         SOGO_U_ALLOW_MAILFOLDER_SUBSCRIBE: true,
         SOGO_U_SHOW_ALL_UNSEEN_COUNT: true,
         SOGO_U_SORT_BY_THREAD: true,
-        SOGO_U_MAIL_FORWARDING_FORMAT: 'asAttachment',
+        SOGO_U_MAIL_FORWARDING_FORMAT: 'attachment',
         SOGO_U_HIDE_INLINE_ATTACHMENT: true,
         SOGO_U_REPLY_POSITION: 'below',
         SOGO_U_SIGNATURE_POSITION: 'above',
@@ -259,7 +265,7 @@ describe('mail-utils', () => {
       expect(result.mailfolderSubscribe).toBe(true)
       expect(result.countAllUnseen).toBe(true)
       expect(result.sortByThreads).toBe(true)
-      expect(result.forwardMessages).toBe('asAttachment')
+      expect(result.forwardMessages).toBe('attachment')
       expect(result.hideInlineAttachments).toBe(true)
       expect(result.startReply).toBe('below')
       expect(result.placeSignature).toBe('above')

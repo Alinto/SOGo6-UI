@@ -6,6 +6,7 @@ import {
   FormField,
   FormItem,
   FormLabel,
+  FormMessage,
 } from '@/components/ui/form'
 import FixedFormButtonGroup from '@/components/ui/forms/fixed-form-button-group'
 import SelectForm from '@/components/ui/forms/select-form'
@@ -295,11 +296,12 @@ const MailGeneralSettingsForm: React.FC<Props> = ({ data, update }) => {
                       label: t('forward_messages.as_inline.string'),
                     },
                     {
-                      value: 'asAttachments',
+                      value: 'attachment',
                       label: t('forward_messages.as_attachment.string'),
                     },
                   ]}
                 />
+                <FormMessage />
               </FormItem>
             )}
           />
@@ -373,6 +375,7 @@ const MailGeneralSettingsForm: React.FC<Props> = ({ data, update }) => {
                     },
                   ]}
                 />
+                <FormMessage />
               </FormItem>
             )}
           />

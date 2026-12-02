@@ -19,9 +19,7 @@ export function mapMailGeneralSettingsToApi(
     SOGO_U_SHOW_ALL_UNSEEN_COUNT: values.countAllUnseen,
     SOGO_U_SORT_BY_THREAD: values.sortByThreads,
     SOGO_U_MAIL_FORWARDING_FORMAT: values.forwardMessages,
-    SOGO_U_ATTACHMENT_POSITION: values.hideInlineAttachments
-      ? 'below'
-      : 'above',
+    SOGO_U_ATTACHMENT_POSITION: values.attachmentPosition,
     SOGO_U_HIDE_INLINE_ATTACHMENT: values.hideInlineAttachments,
     SOGO_U_REPLY_POSITION: values.startReply,
     SOGO_U_SIGNATURE_POSITION: values.placeSignature,

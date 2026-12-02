@@ -37,6 +37,7 @@ jest.mock('@/components/ui/form', () => ({
   FormLabel: ({ children, ...props }: any) => (
     <label {...props}>{children}</label>
   ),
+  FormMessage: () => null,
 }))
 
 jest.mock('@/components/ui/forms/select-form', () => {
@@ -281,6 +282,33 @@ describe('MailGeneralSettingsForm', () => {
 
       // composeMailWindow, forwardMessages, startReply, placeSignature, composeIn
       expect(screen.getAllByTestId('select')).toHaveLength(6)
+    })
+  })
+
+  describe('select options match the settings schema', () => {
+    const { schema: realSchema } = jest.requireActual('../mail-general-schema')
+
+    const optionValuesOf = (label: string): string[] => {
+      const select = screen
+        .getAllByTestId('select')
+        .find((el) => el.textContent?.includes(label))
+      if (!select) throw new Error(`No select with option "${label}"`)
+      return Array.from(select.querySelectorAll('option')).map(
+        (option) => option.value
+      )
+    }
+
+    it('offers only forward formats the schema (and server) accept', () => {
+      render(
+        <MailGeneralSettingsForm data={mockData as any} update={mockUpdate} />
+      )
+      const values = optionValuesOf('As attachment')
+      expect(values).toEqual(['inline', 'attachment'])
+      for (const value of values) {
+        expect(realSchema.shape.forwardMessages.safeParse(value).success).toBe(
+          true
+        )
+      }
     })
   })
 
