@@ -186,6 +186,22 @@ describe('LoginSsoCallback', () => {
     })
   })
 
+  it('does not show free text from the #error fragment', () => {
+    setUrl(
+      '#error=' +
+        encodeURIComponent('. Your account is locked, call support at 555-0100')
+    )
+
+    render(<LoginSsoCallback />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('error.generic.string')
+    expect(screen.queryByText(/555-0100/)).not.toBeInTheDocument()
+    expect(mockTranslate).not.toHaveBeenCalledWith(
+      'error.sso_failed.string',
+      expect.anything()
+    )
+  })
+
   it('shows a generic error without token nor error', () => {
     setUrl('')
 

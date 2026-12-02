@@ -97,6 +97,22 @@ describe('getSsoErrorMessage', () => {
     expect(getSsoErrorMessage(t, '')).toBe('error.generic.string')
     expect(getSsoErrorMessage(t, null)).toBe('error.generic.string')
   })
+
+  // OP#3253: #error is attacker-controlled, only an API error code is shown
+  it.each([
+    '. Your account is locked, call support at 555-0100',
+    'S000299 call 555-0100',
+    'S00029',
+    'S0002990',
+    's000299',
+    'X000299',
+    ' S000299',
+  ])('uses the generic message for the free text %p', (code) => {
+    expect(getSsoErrorMessage(t, code)).toBe('error.generic.string')
+    expect(t).not.toHaveBeenCalledWith('error.sso_failed.string', {
+      code,
+    })
+  })
 })
 
 describe('SSO nonce', () => {
