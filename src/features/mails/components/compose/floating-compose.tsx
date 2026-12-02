@@ -19,6 +19,7 @@ import { setPendingInsert } from '../../store/mail-compose-slice'
 import { resolveComposeAccountId } from '../../utils/resolve-compose-account-id'
 import CustomEditor from './compose'
 import ComposeAttachmentList from './compose-attachment-list'
+import ComposeCryptoOptions from '../../crypto/components/compose-crypto-options'
 import ComposeHeader from './compose-header'
 import ComposeSendAlerts from './compose-send-alerts'
 import ComposeToolbar from './compose-toolbar'
@@ -52,6 +53,7 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
     attachments,
     selectedSignatureKey,
     sourceOutboxId,
+    crypto,
   } = useAppSelector(selectDraftData(draftId))
 
   const activeDraftId = useAppSelector(
@@ -131,6 +133,7 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
     attachments,
     selectedSignatureKey,
     sourceOutboxId,
+    crypto,
     ...mailFields,
   })
 
@@ -243,6 +246,15 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
             accountId={accountId}
             mailKey={mailKey}
             attachments={attachments}
+          />
+
+          {/* ── Signature / encryption (S/MIME, OpenPGP) ───────────────── */}
+          <ComposeCryptoOptions
+            draftId={draftId}
+            accountId={accountId}
+            crypto={crypto}
+            recipients={[...toRecipients, ...ccRecipients].map((r) => r.email)}
+            hasBcc={bccRecipients.length > 0}
           />
 
           {/* ── Toolbar ─────────────────────────────────────────────────── */}

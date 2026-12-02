@@ -1,3 +1,5 @@
+import type { MailCryptoOptions } from '../crypto/crypto-types'
+
 // ── Types ──────────────────────────────────────────────────────────────────
 
 export interface SendMailAttachment {
@@ -20,6 +22,8 @@ export interface SendMailBody {
   priority?: number
   is_html?: boolean
   reply_to?: string | null
+  /** Signature / encryption (send only, refused by the draft save) */
+  crypto?: MailCryptoOptions | null
 }
 
 export interface SendMailArg {

@@ -118,6 +118,11 @@ jest.mock('../compose', () => ({
   default: () => <div data-testid="custom-editor">Custom Editor</div>,
 }))
 
+jest.mock('../../../crypto/components/compose-crypto-options', () => ({
+  __esModule: true,
+  default: () => <div data-testid="compose-crypto-options" />,
+}))
+
 jest.mock('../compose-header', () => ({
   __esModule: true,
   default: ({ onClose }: { onClose: () => void }) => (
