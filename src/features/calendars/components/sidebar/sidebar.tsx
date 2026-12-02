@@ -19,6 +19,7 @@ import { sortByOwnerThenName } from '@/lib/utils/owner'
 import { useTranslations } from 'next-intl'
 import React, { memo, useMemo } from 'react'
 import { useGetCalendarsQuery } from '../../store/calendars-api'
+import CalendarLoadError from '../calendar-load-error'
 import CreateEventOpener from './create-event-opener'
 import AddCalendar from './forms/add'
 import AddExternalCalendar from './forms/add-external'
@@ -50,7 +51,7 @@ function renderCalendar(calendar: Calendar, section: CalendarSection) {
 }
 
 const Sidebar: React.FC = () => {
-  const { data, isFetching } = useGetCalendarsQuery()
+  const { data, isFetching, isError, refetch } = useGetCalendarsQuery()
   const t = useTranslations('CALENDARS')
   const isOtherOwner = useIsOtherOwner()
   // Icon rail (desktop, collapsed): calendars only, sections split by a line.
@@ -75,6 +76,17 @@ const Sidebar: React.FC = () => {
   // shared calendar) must keep the sidebar, and its open dialogs, mounted.
   if (!data && isFetching) {
     return <SidebarSkeleton />
+  }
+
+  // Without this, a failed load looks like an account without calendars.
+  if (!data && isError) {
+    return (
+      <CalendarLoadError
+        kind="calendars"
+        onRetry={() => void refetch()}
+        className="p-4"
+      />
+    )
   }
 
   const { personals, shared, subscriptions } = groupedCalendars

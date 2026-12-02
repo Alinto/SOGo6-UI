@@ -1,5 +1,16 @@
 {
   "CALENDARS": {
+    "load_error": {
+      "calendars": {
+        "string": "Your calendars could not be loaded."
+      },
+      "events": {
+        "string": "The events of this period could not be loaded."
+      },
+      "retry": {
+        "string": "Try again"
+      }
+    },
     "loading": {
       "string": "Loading..."
     },

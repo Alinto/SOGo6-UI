@@ -283,4 +283,66 @@ describe('useCalendarState', () => {
       )
     })
   })
+
+  describe('load errors', () => {
+    const event = {
+      id: 'e1',
+      key: 'e1',
+      calendar_id: 'k1',
+      title: 'E',
+      all_day: false,
+      date_start: '2020-01-10T10:00:00.000Z',
+      date_end: '2020-01-10T11:00:00.000Z',
+    }
+
+    it('reports a calendars load error and retries it', () => {
+      const refetchCalendars = jest.fn()
+      mockUseGetCalendarsQuery.mockReturnValue({
+        data: undefined,
+        isError: true,
+        refetch: refetchCalendars,
+      })
+
+      const { result } = renderHook(() => useCalendarState())
+
+      expect(result.current.loadError).toBe('calendars')
+      act(() => {
+        result.current.retryLoad()
+      })
+      expect(refetchCalendars).toHaveBeenCalledTimes(1)
+    })
+
+    it('drops the previous range events when the events request fails', async () => {
+      const refetchEvents = jest.fn()
+      mockUseGetEventsQuery.mockReturnValue({
+        currentData: [event],
+        isError: false,
+        refetch: refetchEvents,
+      })
+      const { result, rerender } = renderHook(() => useCalendarState())
+      await waitFor(() => {
+        expect(result.current.events).toHaveLength(1)
+      })
+      expect(result.current.loadError).toBeFalsy()
+
+      mockUseGetEventsQuery.mockReturnValue({
+        currentData: undefined,
+        isError: true,
+        refetch: refetchEvents,
+      })
+      act(() => {
+        result.current.navigateToNext()
+      })
+      rerender()
+
+      await waitFor(() => {
+        expect(result.current.events).toHaveLength(0)
+      })
+      expect(result.current.loadError).toBe('events')
+      act(() => {
+        result.current.retryLoad()
+      })
+      expect(refetchEvents).toHaveBeenCalledTimes(1)
+    })
+  })
 })

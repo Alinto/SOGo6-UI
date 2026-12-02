@@ -423,4 +423,27 @@ describe('Sidebar', () => {
       ])
     })
   })
+
+  describe('load error', () => {
+    it('shows an error with a retry button instead of empty sections', async () => {
+      const refetch = jest.fn()
+      mockGetCalendarsQuery.mockReturnValue({
+        data: undefined,
+        isFetching: false,
+        isError: true,
+        refetch,
+      })
+
+      render(<Sidebar />)
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'load_error.calendars.string'
+      )
+      expect(screen.queryByTestId('add-calendar')).not.toBeInTheDocument()
+      await userEvent.click(
+        screen.getByRole('button', { name: 'load_error.retry.string' })
+      )
+      expect(refetch).toHaveBeenCalledTimes(1)
+    })
+  })
 })
