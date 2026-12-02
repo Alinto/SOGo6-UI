@@ -5,26 +5,27 @@ jest.mock('next-intl/middleware', () => ({
 
 jest.mock('next/server', () => ({ NextResponse: {}, NextRequest: class {} }))
 
-// Next's build helpers subclass the global Request at load time, which jsdom
-// does not provide. Only the class needs to exist: no request is built here.
-if (typeof globalThis.Request === 'undefined') {
-  Object.assign(globalThis, { Request: class {} })
-}
-
-// Compile the matcher the way `next build` does
-type Matchers = unknown[]
-const { getMiddlewareMatchers } = jest.requireActual<{
-  getMiddlewareMatchers: (matcher: unknown, nextConfig: object) => Matchers
-}>('next/dist/build/analysis/get-page-static-info')
+// Compile each matcher source with the parser `next build` uses
+// (tryToParsePath). Not through get-page-static-info: that module loads the
+// SWC parser and the build config schemas, heavy enough to slow every Jest
+// worker and make unrelated tests time out in a full run.
+type Matcher = { regexp: string; originalSource: string }
+const { tryToParsePath } = jest.requireActual<{
+  tryToParsePath: (source: string) => { regexStr?: string; error?: unknown }
+}>('next/dist/lib/try-to-parse-path')
 const { getMiddlewareRouteMatcher } = jest.requireActual<{
   getMiddlewareRouteMatcher: (
-    matchers: Matchers
+    matchers: Matcher[]
   ) => (pathname: string, req: unknown, query: object) => boolean
 }>('next/dist/shared/lib/router/utils/middleware-route-matcher')
 const { config } = jest.requireActual<typeof import('../proxy')>('../proxy')
 
 const matches = getMiddlewareRouteMatcher(
-  getMiddlewareMatchers(config.matcher, {})
+  config.matcher.map((source): Matcher => {
+    const { regexStr, error } = tryToParsePath(source)
+    if (!regexStr) throw new Error(`Invalid matcher ${source}: ${error}`)
+    return { regexp: regexStr, originalSource: source }
+  })
 )
 
 function runsProxy(path: string): boolean {
