@@ -28,6 +28,7 @@ import {
   useSendMailMutation,
   useUploadAttachmentMutation,
 } from '../store/mail-api'
+import type { MailCryptoOptions } from '../crypto/crypto-types'
 import type { MailComposeAttachment } from '../store/mail-compose-slice'
 import {
   buildComposeMailPayload,
@@ -44,6 +45,8 @@ interface UseComposeSendOptions extends ComposeMailFields {
   attachments?: MailComposeAttachment[]
   selectedSignatureKey?: string | null
   sourceOutboxId?: string | null
+  /** Signature / encryption of the mail, only for the online send */
+  crypto?: MailCryptoOptions | null
 }
 
 export function useComposeSend({
@@ -56,6 +59,8 @@ export function useComposeSend({
   attachments = [],
   selectedSignatureKey = null,
   sourceOutboxId = null,
+  // Renamed: `crypto` would shadow the global Web Crypto API used below
+  crypto: cryptoOptions = null,
   ...mailFields
 }: UseComposeSendOptions) {
   const dispatch = useAppDispatch()
@@ -230,12 +235,17 @@ export function useComposeSend({
     const result = await sendMail({
       accountId,
       mailKey: key,
-      mail: buildComposeMailPayload({
-        toRecipients,
-        subject,
-        body,
-        ...mailFields,
-      }),
+      mail: {
+        ...buildComposeMailPayload({
+          toRecipients,
+          subject,
+          body,
+          ...mailFields,
+        }),
+        ...(cryptoOptions && (cryptoOptions.sign || cryptoOptions.encrypt)
+          ? { crypto: cryptoOptions }
+          : {}),
+      },
     })
 
     if (!('error' in result)) {

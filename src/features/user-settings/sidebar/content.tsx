@@ -32,6 +32,8 @@ export function useNavItems(): NavItem[] {
     mailFilteringEnabled,
     notifyEnabled,
     passwordChangeEnabled,
+    smimeEnabled,
+    pgpEnabled,
   } = useProfile()
 
   return useMemo(
@@ -126,6 +128,10 @@ export function useNavItems(): NavItem[] {
                 title: 'US_SIDEBAR.settings.email.notifications.string',
                 url: '/user_settings/mail/notifications',
               }),
+              ...when(smimeEnabled || pgpEnabled, {
+                title: 'US_SIDEBAR.settings.email.mail_keys.string',
+                url: '/user_settings/mail/keys',
+              }),
             ],
           },
         ],
@@ -137,6 +143,8 @@ export function useNavItems(): NavItem[] {
       mailFilteringEnabled,
       notifyEnabled,
       passwordChangeEnabled,
+      smimeEnabled,
+      pgpEnabled,
     ]
   )
 }

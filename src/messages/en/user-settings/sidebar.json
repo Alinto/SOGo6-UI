@@ -79,6 +79,10 @@
                 "forward": {
                     "string": "Forward",
                     "context": "Link to the forward email settings in the settings sidebar"
+                },
+                "mail_keys": {
+                    "string": "Signature and encryption",
+                    "context": "Link to the S/MIME / OpenPGP keys settings in the settings sidebar"
                 }
             }
         }

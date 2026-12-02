@@ -2,6 +2,7 @@
 
 import MailActionsBar from '@/features/mails/components/mail/mail-action-bar'
 import MailContent from '@/features/mails/components/mail/mail-content'
+import MailCryptoBanner from '@/features/mails/crypto/components/mail-crypto-banner'
 import MailDetailActionBar from '@/features/mails/components/mail/mail-detail-action-bar'
 import { MailDetailError } from '@/features/mails/components/mail/mail-detail-error'
 import MailHeader from '@/features/mails/components/mail/mail-header'
@@ -193,6 +194,12 @@ const VisualizationPage: React.FC = () => {
               flags={data.flags}
             />
           }
+        />
+        <MailCryptoBanner
+          crypto={data.crypto}
+          accountId={account}
+          folder={folder}
+          mailId={mail_id}
         />
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-lg border shadow">
           <div className="shrink-0 p-4 pb-0">

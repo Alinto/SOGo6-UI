@@ -1,6 +1,7 @@
 // mail-compose-slice.ts
 import type { Identity } from '@/features/user-profile/profile-types'
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
+import type { MailCryptoOptions } from '../crypto/crypto-types'
 
 export const MAIL_PRIORITY_LOWEST = 5
 export const MAIL_PRIORITY_LOW = 4
@@ -51,6 +52,8 @@ export interface MailComposeDraft {
   selectedSignatureKey: string | null
   /** When set, this compose window edits an Outbox item; closing it must not drop the queue entry. */
   sourceOutboxId?: string | null
+  /** Signature / encryption asked for this mail (S/MIME or OpenPGP). Only sent, never saved in the draft. */
+  crypto?: MailCryptoOptions
 }
 
 export interface MailComposeState {
@@ -326,6 +329,29 @@ const mailComposeSlice = createSlice({
       }
     },
 
+    /** Merge a change into the signature / encryption options of a draft. */
+    setDraftCrypto: (
+      state,
+      action: PayloadAction<{
+        draftId: string
+        crypto: Partial<MailCryptoOptions>
+        defaultProtocol?: MailCryptoOptions['protocol']
+      }>
+    ) => {
+      const { draftId, crypto, defaultProtocol = 'smime' } = action.payload
+      const draft = state.drafts[draftId]
+      if (draft) {
+        draft.crypto = {
+          protocol: defaultProtocol,
+          sign: false,
+          encrypt: false,
+          ...draft.crypto,
+          ...crypto,
+        }
+        draft.updatedAt = Date.now()
+      }
+    },
+
     toggleReadReceipt: (state, action: PayloadAction<{ draftId: string }>) => {
       const { draftId } = action.payload
       const draft = state.drafts[draftId]
@@ -427,6 +453,7 @@ export const {
   renameAttachment,
   updatePriority,
   toggleReadReceipt,
+  setDraftCrypto,
   setPlainTextMode,
   markDraftSaved,
   deleteDraft,

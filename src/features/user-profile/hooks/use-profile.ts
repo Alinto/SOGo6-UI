@@ -74,6 +74,8 @@ export function useProfile() {
     notifyEnabled: profile?.ui?.SOGO_D_NOTIFY_ENABLED ?? false,
     mailPurgeAllow: profile?.ui?.SOGO_D_MAIL_PURGE_ALLOW ?? false,
     mailMaxRecipient: profile?.ui?.SOGO_D_MAIL_MAX_RECIPIENT ?? 0,
+    smimeEnabled: profile?.ui?.SOGO_D_MAIL_SMIME_ENABLED ?? false,
+    pgpEnabled: profile?.ui?.SOGO_D_MAIL_PGP_ENABLED ?? false,
     jitsiLinkEnabled: profile?.ui?.SOGO_D_JITSI_LINK_ENABLED ?? false,
     jitsiBaseUrl: profile?.ui?.SOGO_D_JITSI_BASE_URL ?? null,
     folderExportDisabled: moduleDisabled(

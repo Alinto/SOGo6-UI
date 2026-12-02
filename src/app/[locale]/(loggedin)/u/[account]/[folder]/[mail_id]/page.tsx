@@ -2,6 +2,7 @@
 
 import MailActionsBar from '@/features/mails/components/mail/mail-action-bar'
 import MailContent from '@/features/mails/components/mail/mail-content'
+import MailCryptoBanner from '@/features/mails/crypto/components/mail-crypto-banner'
 import MailDetailActionBar from '@/features/mails/components/mail/mail-detail-action-bar'
 import { MailDetailError } from '@/features/mails/components/mail/mail-detail-error'
 import MailHeader from '@/features/mails/components/mail/mail-header'
@@ -92,7 +93,8 @@ export function MailDetailPage({
   useDocumentTitle(data?.subject, 1)
 
   useEffect(() => {
-    if (!fetchedMail) return
+    // Never write the decrypted content of an encrypted mail on the device
+    if (!fetchedMail || fetchedMail.crypto?.encrypted) return
     void cacheBody(account, folder, mail_id, fetchedMail).catch(() => undefined)
   }, [account, cacheBody, fetchedMail, folder, mail_id])
 
@@ -230,6 +232,12 @@ export function MailDetailPage({
             flags={data.flags}
           />
         }
+      />
+      <MailCryptoBanner
+        crypto={data.crypto}
+        accountId={account}
+        folder={folder}
+        mailId={mail_id}
       />
       {isShowingCachedMail ? (
         <CachedDataIndicator

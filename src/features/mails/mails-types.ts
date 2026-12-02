@@ -1,3 +1,4 @@
+import type { MailCryptoInfo } from './crypto/crypto-types'
 export type ImapFolderType =
   | 'INBOX'
   | 'SENT'
@@ -140,6 +141,9 @@ export interface ImapMessages {
   priority?: number
   should_ask_receipt?: boolean
   is_signed?: boolean
+  is_encrypted?: boolean
+  /** Signature / encryption state (S/MIME, OpenPGP), null for a plain mail */
+  crypto?: MailCryptoInfo | null
   valid?: boolean | null
   certificates?: unknown[]
   /** Ex. `"event"`, `"contact"` (API snake_case). */
