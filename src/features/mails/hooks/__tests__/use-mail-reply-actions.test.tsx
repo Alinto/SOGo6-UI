@@ -281,6 +281,53 @@ describe('useMailReplyActions', () => {
     })
   })
 
+  describe('original attachments (OP#3242)', () => {
+    // /reply echoes the original message, attachments included, but the
+    // reply draft it creates is empty: listing them would show files that
+    // are never sent.
+    const originalAttachment = {
+      draftId: 'draft-1',
+      name: 'document.pdf',
+      size: 1024,
+      type: 'application/pdf',
+      uploadStatus: 'completed',
+      uploadProgress: 100,
+    }
+
+    it.each([
+      ['reply', ActionId.REPLY],
+      ['reply all', ActionId.REPLY_ALL],
+    ])('opens a %s without the original attachments', async (_label, id) => {
+      mockApiDataToMailComposeDraft.mockReturnValue({
+        draftId: 'draft-1',
+        to: [],
+        cc: [],
+        bcc: [],
+        subject: 'Hello',
+        body: '<p>Hi</p>',
+        attachments: [originalAttachment],
+      })
+      const { result } = renderHook(() =>
+        useMailReplyActions({
+          mail: mockMail,
+          mailId: '1',
+          folder: 'INBOX',
+          accountId: '0',
+        })
+      )
+
+      result.current.handleMailAction(0, { id, icon: null })
+
+      await waitFor(() => expect(mockDispatch).toHaveBeenCalled())
+      expect(mockCreateDraft).toHaveBeenCalledWith(
+        expect.objectContaining({
+          inReplyTo: '1',
+          initialData: expect.objectContaining({ attachments: [] }),
+        })
+      )
+    })
+  })
+
   describe('server failure', () => {
     it('shows an error and opens no draft when the reply cannot be prepared', async () => {
       mockTriggerGetReplyMessage.mockResolvedValueOnce({

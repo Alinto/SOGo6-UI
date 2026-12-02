@@ -125,6 +125,8 @@ export function useMailReplyActions({
         // Recipients come from the original message: /reply echoes its To/Cc.
         // reply_to is left out on purpose: the server currently fills it
         // from the In-Reply-To header (a Message-ID), not from Reply-To.
+        // The original attachments are left out too (OP#3242): /reply echoes
+        // them but the draft it creates is empty, so they would not be sent.
         const { to, cc } = buildReplyRecipients(
           { from: mail.from, to: mail.to, cc: mail.cc },
           { replyAll: action.id === ActionId.REPLY_ALL, ownEmails }
@@ -138,6 +140,7 @@ export function useMailReplyActions({
               to,
               cc,
               bcc: [],
+              attachments: [],
               subject: replySubject(mail.subject),
               body: buildQuotedReplyBody(mailData, draftData.body),
             },
