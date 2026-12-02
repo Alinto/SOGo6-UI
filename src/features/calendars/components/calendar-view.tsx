@@ -5,20 +5,31 @@ import { type Calendar, type CalendarEvent } from '@/features/calendars'
 import { AgendaView } from '@/features/calendars/components/agenda-view'
 import { MobileCalendarView } from '@/features/calendars/components/mobile-calendar-view'
 import {
+  getEventColumnId,
+  type CalendarColumn,
+} from '@/features/calendars/utils/calendar-columns'
+import {
+  DAY_BY_CALENDAR_VIEW,
+  toBigCalendarView,
+  type CalendarViewMode,
+} from '@/features/calendars/utils/calendar-view-mode'
+import {
   findCalendarByRef,
   getEventPermissions,
 } from '@/features/calendars/utils/event-permissions'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { DATE_LOCALES } from '@/lib/i18n/date-locales'
+import { cn } from '@/lib/utils'
 import { format, getDay, parse, startOfWeek } from 'date-fns'
-import { useLocale } from 'next-intl'
+import { Lock } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { memo, useCallback, useEffect } from 'react'
 import {
   dateFnsLocalizer,
-  type DateLocalizer,
-  type SlotInfo,
-  type View,
   Views,
+  type DateLocalizer,
+  type ResourceHeaderProps,
+  type SlotInfo,
 } from 'react-big-calendar'
 import withDragAndDrop, {
   type EventInteractionArgs,
@@ -41,7 +52,9 @@ const localizer = dateFnsLocalizer({
   locales: DATE_LOCALES,
 })
 
-const DnDCalendar = withDragAndDrop<CalendarEventWithDate>(ShadcnBigCalendar)
+const DnDCalendar = withDragAndDrop<CalendarEventWithDate, CalendarColumn>(
+  ShadcnBigCalendar
+)
 
 const calendarSlotSelectionGuardComponents = {
   week: {
@@ -66,8 +79,52 @@ const calendarSlotSelectionGuardComponents = {
   },
 }
 
+/** Column header of the day-by-calendar view: calendar color and name. */
+function CalendarColumnHeader({
+  label,
+  resource,
+}: ResourceHeaderProps<CalendarColumn>) {
+  const t = useTranslations('CALENDARS')
+  const readOnlyLabel = t('sidebar.readOnlyCalendar.string')
+
+  return (
+    <div
+      className="sogo-calendar-column-header flex min-w-0 items-center justify-center gap-1.5 px-1"
+      title={
+        resource.readOnly
+          ? `${resource.title} (${readOnlyLabel})`
+          : resource.title
+      }
+    >
+      <span
+        aria-hidden="true"
+        className="size-2.5 shrink-0 rounded-full"
+        style={{ backgroundColor: resource.color }}
+      />
+      <span className="truncate">{label}</span>
+      {resource.readOnly && (
+        <Lock
+          className="text-muted-foreground size-3 shrink-0"
+          aria-label={readOnlyLabel}
+          data-testid="calendar-column-read-only"
+        >
+          <title>{readOnlyLabel}</title>
+        </Lock>
+      )}
+    </div>
+  )
+}
+
+const dayByCalendarComponents = {
+  ...calendarSlotSelectionGuardComponents,
+  resourceHeader: CalendarColumnHeader,
+}
+
+const resourceIdAccessor = (column: CalendarColumn) => column.id
+const resourceTitleAccessor = (column: CalendarColumn) => column.title
+
 export interface CalendarViewProps {
-  view: View
+  view: CalendarViewMode
   date: Date
   events: CalendarEventWithDate[]
   selectedSlot: SlotInfo | null
@@ -75,8 +132,10 @@ export interface CalendarViewProps {
   defaultColor: string
   defaultCalendarId?: string
   calendars: Calendar[]
+  /** Columns of the day-by-calendar view: the displayed calendars, in sidebar order. */
+  calendarColumns?: CalendarColumn[]
 
-  onViewChange: (view: View) => void
+  onViewChange: (view: CalendarViewMode) => void
   onNavigate: (date: Date) => void
   onSelectSlot: (slot: SlotInfo) => void
   onSelectedSlotClose: () => void
@@ -95,6 +154,7 @@ function CalendarView({
   defaultColor,
   defaultCalendarId,
   calendars,
+  calendarColumns = [],
   onViewChange,
   onNavigate,
   onSelectSlot,
@@ -104,7 +164,9 @@ function CalendarView({
   onEventResize,
 }: CalendarViewProps) {
   const locale = useLocale()
+  const t = useTranslations('CALENDARS')
   const isMobile = useIsMobile()
+  const isDayByCalendar = view === DAY_BY_CALENDAR_VIEW
 
   const isEventModifiable = useCallback(
     (event: CalendarEventWithDate) =>
@@ -114,6 +176,35 @@ function CalendarView({
       ).canModify,
     [calendars]
   )
+
+  // Touch drag on the time grid fights with scrolling: on mobile the grid is
+  // only used by the day-by-calendar view, read-only except for creation.
+  const isEventDraggable = useCallback(
+    (event: CalendarEventWithDate) => !isMobile && isEventModifiable(event),
+    [isEventModifiable, isMobile]
+  )
+
+  const eventColumnAccessor = useCallback(
+    (event: CalendarEventWithDate) => getEventColumnId(event, calendars),
+    [calendars]
+  )
+
+  // Read-only columns look disabled, so a click that creates nothing is expected.
+  const slotPropGetter = useCallback(
+    (_date: Date, resourceId?: number | string) => {
+      const column = calendarColumns.find(
+        (calendarColumn) => calendarColumn.id === String(resourceId)
+      )
+      return column?.readOnly ? { className: 'sogo-read-only-slot' } : {}
+    },
+    [calendarColumns]
+  )
+
+  // A slot picked in a column creates the event in that column's calendar.
+  const createCalendarKey =
+    selectedSlot?.resourceId !== undefined && selectedSlot.resourceId !== null
+      ? String(selectedSlot.resourceId)
+      : (defaultCalendarId ?? '')
 
   // Inject dynamic CSS for calendar colors
   useEffect(() => {
@@ -170,13 +261,13 @@ function CalendarView({
     }
   }
 
-  // Mobile view rendering
-  if (isMobile) {
+  // Mobile view rendering (the day-by-calendar view keeps the time grid)
+  if (isMobile && !isDayByCalendar) {
     return (
       <div className="flex h-full flex-col">
         <EventCreateDialog
           selectedSlot={selectedSlot}
-          calendarKey={defaultCalendarId ?? ''}
+          calendarKey={createCalendarKey}
           calendars={calendars}
           onClose={onSelectedSlotClose}
         />
@@ -192,7 +283,7 @@ function CalendarView({
           </div>
         ) : (
           <MobileCalendarView
-            view={view}
+            view={toBigCalendarView(view)}
             date={date}
             events={events}
             calendarColorMap={calendarColorMap}
@@ -211,7 +302,7 @@ function CalendarView({
     <div className="flex h-full flex-col">
       <EventCreateDialog
         selectedSlot={selectedSlot}
-        calendarKey={defaultCalendarId ?? ''}
+        calendarKey={createCalendarKey}
         calendars={calendars}
         onClose={onSelectedSlotClose}
       />
@@ -225,21 +316,39 @@ function CalendarView({
             onEventClick={onSelectEvent}
           />
         </div>
+      ) : isDayByCalendar && calendarColumns.length === 0 ? (
+        <div className="text-muted-foreground flex flex-1 items-center justify-center p-6 text-center text-sm">
+          {t('dayByCalendar.noCalendars.string')}
+        </div>
       ) : (
         <div className="flex h-full flex-1 flex-col overflow-hidden">
-          <div className="sogo-calendar-wrapper h-full min-h-0 w-full flex-1">
+          <div
+            className={cn(
+              'sogo-calendar-wrapper h-full min-h-0 w-full flex-1',
+              isDayByCalendar && 'sogo-calendar-by-calendar'
+            )}
+          >
             <DnDCalendar
               localizer={localizer}
               style={{ height: '100%' }}
-              components={calendarSlotSelectionGuardComponents}
+              components={
+                isDayByCalendar
+                  ? dayByCalendarComponents
+                  : calendarSlotSelectionGuardComponents
+              }
               selectable
               date={date}
               onNavigate={onNavigate}
-              view={view}
+              view={toBigCalendarView(view)}
               onView={onViewChange}
-              resizable
-              draggableAccessor={isEventModifiable}
-              resizableAccessor={isEventModifiable}
+              resources={isDayByCalendar ? calendarColumns : undefined}
+              resourceIdAccessor={resourceIdAccessor}
+              resourceTitleAccessor={resourceTitleAccessor}
+              resourceAccessor={eventColumnAccessor}
+              slotPropGetter={isDayByCalendar ? slotPropGetter : undefined}
+              resizable={!isMobile}
+              draggableAccessor={isEventDraggable}
+              resizableAccessor={isEventDraggable}
               events={events}
               onSelectSlot={onSelectSlot}
               onSelectEvent={onSelectEvent}

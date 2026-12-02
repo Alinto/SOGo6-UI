@@ -13,6 +13,11 @@ import {
 } from '@/features/calendars'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
 import {
+  DAY_BY_CALENDAR_VIEW,
+  isSingleDayView,
+  type CalendarViewMode,
+} from '@/features/calendars/utils/calendar-view-mode'
+import {
   findCalendarByRef,
   getEventPermissions,
 } from '@/features/calendars/utils/event-permissions'
@@ -26,7 +31,7 @@ import {
 import { endOfDay, startOfDay } from 'date-fns'
 import { useEffect, useMemo, useState } from 'react'
 import type { SlotInfo } from 'react-big-calendar'
-import { View, Views } from 'react-big-calendar'
+import { Views } from 'react-big-calendar'
 import type { EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
 
 /** Which request failed: the calendars list, or the events of the shown range. */
@@ -39,7 +44,7 @@ type RBCEvent = CalendarEvent & {
 }
 
 interface UseCalendarStateReturn {
-  view: View
+  view: CalendarViewMode
   date: Date
   events: RBCEvent[]
   selectedSlot: SlotInfo | null
@@ -51,14 +56,14 @@ interface UseCalendarStateReturn {
   loadError: CalendarLoadError
   retryLoad: () => void
 
-  setView: (_view: View) => void
+  setView: (_view: CalendarViewMode) => void
   setDate: (_date: Date) => void
   setEvents: (_events: RBCEvent[]) => void
   setSelectedSlot: (_slot: SlotInfo | null) => void
   setTimezone: (_tz: string) => void
 
   handleNavigate: (_newDate: Date) => void
-  handleViewChange: (_newView: View) => void
+  handleViewChange: (_newView: CalendarViewMode) => void
   navigateToPrevious: () => void
   navigateToNext: () => void
   navigateToToday: () => void
@@ -78,7 +83,7 @@ interface UseCalendarStateReturn {
 }
 
 export function useCalendarState(): UseCalendarStateReturn {
-  const [view, setView] = useState<View>(Views.WEEK)
+  const [view, setView] = useState<CalendarViewMode>(Views.WEEK)
   const [date, setDate] = useState(new Date())
   const [events, setEvents] = useState<RBCEvent[]>([])
   const [selectedSlot, setSelectedSlot] = useState<SlotInfo | null>(null)
@@ -112,7 +117,7 @@ export function useCalendarState(): UseCalendarStateReturn {
     const start = new Date(date)
     const end = new Date(date)
 
-    switch (view) {
+    switch (isSingleDayView(view) ? Views.DAY : view) {
       case Views.DAY: {
         // ±1 day buffer → 3 days
         start.setDate(start.getDate() - 1)
@@ -222,7 +227,7 @@ export function useCalendarState(): UseCalendarStateReturn {
     setDate(newDate)
   }
 
-  const handleViewChange = (newView: View) => {
+  const handleViewChange = (newView: CalendarViewMode) => {
     setView(newView)
   }
 
@@ -236,6 +241,7 @@ export function useCalendarState(): UseCalendarStateReturn {
         newDate.setDate(newDate.getDate() - 7)
         break
       case Views.DAY:
+      case DAY_BY_CALENDAR_VIEW:
         newDate.setDate(newDate.getDate() - 1)
         break
       case Views.AGENDA:
@@ -255,6 +261,7 @@ export function useCalendarState(): UseCalendarStateReturn {
         newDate.setDate(newDate.getDate() + 7)
         break
       case Views.DAY:
+      case DAY_BY_CALENDAR_VIEW:
         newDate.setDate(newDate.getDate() + 1)
         break
       case Views.AGENDA:

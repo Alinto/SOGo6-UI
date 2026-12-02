@@ -2,9 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { addHours } from 'date-fns'
 import { Views } from 'react-big-calendar'
 
+// Last props received by the calendar grid mock.
+let lastCalendarProps: any = null
+const mockIsMobile = jest.fn(() => false)
+
 // Mock dependencies
 jest.mock('@/components/calendar', () => {
   return function MockShadcnBigCalendar(props: any) {
+    lastCalendarProps = props
     // Filter out react-big-calendar specific props that shouldn't be on DOM elements
     const {
       // React-big-calendar props
@@ -13,6 +18,7 @@ jest.mock('@/components/calendar', () => {
       draggableAccessor,
       resizableAccessor,
       onSelectSlot,
+      onSelectEvent,
       onEventDrop,
       onEventResize,
       onView,
@@ -25,6 +31,12 @@ jest.mock('@/components/calendar', () => {
       date,
       view,
       events,
+      components,
+      resources,
+      resourceIdAccessor,
+      resourceTitleAccessor,
+      resourceAccessor,
+      slotPropGetter,
       // Keep only valid DOM props
       ...domProps
     } = props
@@ -60,12 +72,15 @@ jest.mock('@/features/calendars/components/agenda-view', () => ({
 jest.mock('@/features/calendars/components/event-form-lazy', () => ({
   LazyEventForm: function MockEventForm({
     onCancel,
+    calendarKey,
   }: {
     onCancel: () => void
+    calendarKey: string
   }) {
     return (
       <form
         data-testid="event-form"
+        data-calendar-key={calendarKey}
         onSubmit={(e) => {
           e.preventDefault()
           onCancel()
@@ -91,6 +106,8 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => {
     const translations: Record<string, string> = {
       'events.create.string': 'Create Event',
+      'dayByCalendar.noCalendars.string': 'No calendar displayed',
+      'sidebar.readOnlyCalendar.string': 'Read-only calendar',
     }
     return translations[key] || key
   },
@@ -98,7 +115,13 @@ jest.mock('next-intl', () => ({
 
 // ✅ AJOUTER CE NOUVEAU MOCK
 jest.mock('@/hooks/useMediaQuery', () => ({
-  useIsMobile: () => false,
+  useIsMobile: () => mockIsMobile(),
+}))
+
+jest.mock('@/features/calendars/components/mobile-calendar-view', () => ({
+  MobileCalendarView: function MockMobileCalendarView() {
+    return <div data-testid="mobile-calendar-view" />
+  },
 }))
 
 describe('CalendarView Component', () => {
@@ -131,6 +154,8 @@ describe('CalendarView Component', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    lastCalendarProps = null
+    mockIsMobile.mockReturnValue(false)
     // Clear any styles added to document
     document.head.innerHTML = ''
     // Import CalendarView after mocks are set up
@@ -369,5 +394,135 @@ describe('CalendarView Component', () => {
     )
 
     expect(screen.getByTestId('calendar')).toBeInTheDocument()
+  })
+
+  describe('day by calendar view', () => {
+    const personal = { key: 'personal', name: 'Personal', description: null }
+    const team = { key: 'team', name: 'Team', description: null }
+    const columns = [
+      {
+        id: 'personal',
+        title: 'Personal',
+        color: '#FF0000',
+        readOnly: false,
+        calendar: personal,
+      },
+      {
+        id: 'team',
+        title: 'Team',
+        color: '#00FF00',
+        readOnly: true,
+        calendar: team,
+      },
+    ]
+    const byCalendarProps = {
+      ...defaultProps,
+      view: 'day_by_calendar',
+      calendars: [personal, team],
+      calendarColumns: columns,
+      defaultCalendarId: 'personal',
+    }
+    const slotIn = (resourceId?: string) => ({
+      start: mockDate,
+      end: addHours(mockDate, 1),
+      action: 'select' as const,
+      slots: [mockDate],
+      resourceId,
+    })
+
+    it('renders the day grid with one resource per calendar column', () => {
+      render(<CalendarView {...byCalendarProps} />)
+
+      expect(lastCalendarProps.view).toBe(Views.DAY)
+      expect(lastCalendarProps.resources).toBe(columns)
+      expect(lastCalendarProps.resourceIdAccessor(columns[1])).toBe('team')
+      expect(lastCalendarProps.resourceTitleAccessor(columns[1])).toBe('Team')
+      expect(
+        lastCalendarProps.resourceAccessor({
+          ...mockEvent,
+          calendar_id: 'team',
+        })
+      ).toBe('team')
+      expect(lastCalendarProps.components.resourceHeader).toBeDefined()
+    })
+
+    it('shows a lock in the header of a read-only column only', () => {
+      render(<CalendarView {...byCalendarProps} />)
+      const Header = lastCalendarProps.components.resourceHeader
+
+      const { rerender } = render(
+        <Header label="Team" index={1} resource={columns[1]} />
+      )
+      expect(screen.getByLabelText('Read-only calendar')).toBeInTheDocument()
+      expect(screen.getByTitle('Team (Read-only calendar)')).toBeInTheDocument()
+
+      rerender(<Header label="Personal" index={0} resource={columns[0]} />)
+      expect(
+        screen.queryByLabelText('Read-only calendar')
+      ).not.toBeInTheDocument()
+    })
+
+    it('hatches the slots of read-only columns', () => {
+      render(<CalendarView {...byCalendarProps} />)
+
+      expect(lastCalendarProps.slotPropGetter(mockDate, 'team')).toEqual({
+        className: 'sogo-read-only-slot',
+      })
+      expect(lastCalendarProps.slotPropGetter(mockDate, 'personal')).toEqual({})
+    })
+
+    it('does not group by calendar in the regular day view', () => {
+      render(<CalendarView {...byCalendarProps} view={Views.DAY} />)
+
+      expect(lastCalendarProps.view).toBe(Views.DAY)
+      expect(lastCalendarProps.resources).toBeUndefined()
+      expect(lastCalendarProps.slotPropGetter).toBeUndefined()
+    })
+
+    it('shows a message instead of the grid when no calendar is displayed', () => {
+      render(<CalendarView {...byCalendarProps} calendarColumns={[]} />)
+
+      expect(screen.getByText('No calendar displayed')).toBeInTheDocument()
+      expect(screen.queryByTestId('calendar')).not.toBeInTheDocument()
+    })
+
+    it('creates the event in the calendar of the selected column', () => {
+      render(
+        <CalendarView {...byCalendarProps} selectedSlot={slotIn('team')} />
+      )
+
+      expect(screen.getByTestId('event-form')).toHaveAttribute(
+        'data-calendar-key',
+        'team'
+      )
+    })
+
+    it('creates the event in the default calendar without a column', () => {
+      render(<CalendarView {...byCalendarProps} selectedSlot={slotIn()} />)
+
+      expect(screen.getByTestId('event-form')).toHaveAttribute(
+        'data-calendar-key',
+        'personal'
+      )
+    })
+
+    it('keeps the time grid on mobile, without drag and drop', () => {
+      mockIsMobile.mockReturnValue(true)
+      render(<CalendarView {...byCalendarProps} />)
+
+      expect(screen.getByTestId('calendar')).toBeInTheDocument()
+      expect(
+        screen.queryByTestId('mobile-calendar-view')
+      ).not.toBeInTheDocument()
+      expect(lastCalendarProps.resizable).toBe(false)
+      expect(lastCalendarProps.draggableAccessor(mockEvent)).toBe(false)
+    })
+
+    it('keeps the mobile list for the regular day view', () => {
+      mockIsMobile.mockReturnValue(true)
+      render(<CalendarView {...byCalendarProps} view={Views.DAY} />)
+
+      expect(screen.getByTestId('mobile-calendar-view')).toBeInTheDocument()
+    })
   })
 })

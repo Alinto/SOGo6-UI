@@ -722,3 +722,62 @@ button.rbc-input::-moz-focus-inner {
   pointer-events: none;
   user-select: none;
 }
+
+/* Day-by-calendar view: one column per displayed calendar (react-big-calendar
+   resources). Columns share the width down to a minimum, then the grid
+   scrolls horizontally with the hour gutter kept on the left. */
+.sogo-calendar-by-calendar {
+  --sogo-calendar-column-min-width: 10rem;
+}
+
+.sogo-calendar-by-calendar .rbc-time-view-resources .rbc-day-slot {
+  min-width: var(--sogo-calendar-column-min-width);
+}
+
+.sogo-calendar-by-calendar .rbc-time-view-resources .rbc-header,
+.sogo-calendar-by-calendar .rbc-time-view-resources .rbc-day-bg {
+  width: var(--sogo-calendar-column-min-width);
+}
+
+.sogo-calendar-by-calendar .rbc-time-view-resources .rbc-time-gutter,
+.sogo-calendar-by-calendar .rbc-time-view-resources .rbc-time-header-gutter {
+  background-color: hsl(var(--card));
+  border-right: 1px solid hsl(var(--border));
+}
+
+.sogo-calendar-by-calendar .rbc-row-resource .rbc-header {
+  font-weight: 600;
+  padding: 0.375rem 0.25rem;
+}
+
+@media (max-width: 768px) {
+  /* The other views use their own mobile components and hide the grid. */
+  .sogo-calendar-wrapper.sogo-calendar-by-calendar .rbc-calendar {
+    display: flex !important;
+  }
+
+  /* About two columns visible next to the hour gutter. */
+  .sogo-calendar-by-calendar {
+    --sogo-calendar-column-min-width: calc((100vw - 4.5rem) / 2);
+  }
+
+  .sogo-calendar-by-calendar .rbc-time-content {
+    scroll-snap-type: x proximity;
+    scroll-padding-inline-start: var(--sogo-calendar-gutter-width, 3rem);
+  }
+
+  .sogo-calendar-by-calendar .rbc-time-content > .rbc-day-slot {
+    scroll-snap-align: start;
+  }
+}
+
+/* Columns of calendars where events cannot be created: hatched, no-entry cursor. */
+.sogo-calendar-by-calendar .rbc-time-slot.sogo-read-only-slot,
+.sogo-calendar-by-calendar .rbc-timeslot-group .sogo-read-only-slot {
+  cursor: not-allowed;
+  background-image: repeating-linear-gradient(
+    135deg,
+    hsl(var(--muted-foreground) / 0.08) 0 6px,
+    transparent 6px 12px
+  );
+}
