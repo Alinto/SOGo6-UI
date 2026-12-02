@@ -82,7 +82,10 @@ jest.mock('../mail/mail-list-labels', () => ({
 }))
 
 jest.mock('@/features/mails/hooks/use-current-folder', () => ({
-  useCurrentFolder: jest.fn(() => ({ folderType: 'INBOX' })),
+  useCurrentFolder: jest.fn(() => ({
+    folderType: 'INBOX',
+    folder: { name: 'inbox', path: 'inbox', type: 'INBOX' },
+  })),
 }))
 
 const mockUseMailFolderLabel = jest.fn<string | undefined, unknown[]>()
@@ -388,6 +391,27 @@ describe('ListItemMobile Component', () => {
       action: 'tag',
       data: ['\\Flagged'],
     })
+  })
+
+  it('does not flag the mail while its folder rights are unknown', () => {
+    const {
+      useCurrentFolder,
+    } = require('@/features/mails/hooks/use-current-folder')
+    const defaultImpl = useCurrentFolder.getMockImplementation()
+    useCurrentFolder.mockImplementation(() => ({ folderType: undefined }))
+    try {
+      renderWithRedux(
+        <ListItemMobile
+          data={mockData}
+          isSelected={false}
+          onHandleCheckboxClick={mockOnHandleCheckboxClick}
+        />
+      )
+      fireEvent.click(screen.getByTestId('star-icon'))
+      expect(mockMailAction).not.toHaveBeenCalled()
+    } finally {
+      useCurrentFolder.mockImplementation(defaultImpl)
+    }
   })
 
   it('should untag the mail when star is clicked while already flagged', () => {

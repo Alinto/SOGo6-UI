@@ -21,6 +21,7 @@ import {
   isJunkFolderPath,
 } from '../utils/find-folder-by-path'
 import { folderPathFromParams } from '../utils/folder-path-from-params'
+import { getFolderPermissions } from '../utils/folder-permissions'
 import ListItem from './list-item'
 import ListItemClassic from './list-item-classic'
 import ListLoadingOverlay from './list-loading-overlay'
@@ -136,6 +137,16 @@ const MessagesList: React.FC<MessagesListProps> = ({
     (state: RootState) => state.mailLayout.selectedMailIds
   )
 
+  // Rights sent with the mail win over those of its folder in the tree
+  // (which grants nothing while the tree is loading).
+  const permissionsOf = useCallback(
+    (item: ImapMessagesList) =>
+      item.rights
+        ? getFolderPermissions(item.rights)
+        : permissionsResolver.forFolder(item.folder ?? folderStr),
+    [permissionsResolver, folderStr]
+  )
+
   // Source folder of every listed mail: a dragged selection is sent to the
   // server folder by folder (see resolveMailFolderDrop).
   const dragSources = useMemo(() => {
@@ -148,11 +159,11 @@ const MessagesList: React.FC<MessagesListProps> = ({
           itemFolder === folderStr
             ? folderType
             : findFolderByPath(folders ?? [], itemFolder)?.type,
-        canMoveOut: permissionsResolver.forFolder(itemFolder).canMoveOut,
+        canMoveOut: permissionsOf(item).canMoveOut,
       }
     }
     return sources
-  }, [items, folderStr, folderType, folders, permissionsResolver])
+  }, [items, folderStr, folderType, folders, permissionsOf])
 
   // Reset selection when folder changes
   useEffect(() => {
@@ -215,7 +226,7 @@ const MessagesList: React.FC<MessagesListProps> = ({
                         itemFolder,
                         findFolderByPath(folders ?? [], itemFolder)
                       )
-                const permissions = permissionsResolver.forFolder(itemFolder)
+                const permissions = permissionsOf(item)
                 const onMoveOut = permissions.canMoveOut
                 const actionProps = {
                   onToggleRead: permissions.canMarkRead

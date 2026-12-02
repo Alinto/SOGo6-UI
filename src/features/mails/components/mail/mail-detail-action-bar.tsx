@@ -8,7 +8,7 @@ import {
   useDownloadMailMutation,
   useLazyGetMailRawQuery,
 } from '@/features/mails/store/mails-api'
-import { getFolderPermissions } from '@/features/mails/utils/folder-permissions'
+import { getMailPermissions } from '@/features/mails/utils/folder-permissions'
 import { useRouter } from '@/lib/i18n/navigation'
 import { Inbox, Mail, ShieldX, Star, Tag, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -60,8 +60,9 @@ export default function MailDetailActionBar({
   const { folderType: resolvedFolderType, folder: folderNode } =
     useCurrentFolder(folder, accountId)
   const folderType = folderTypeProp ?? resolvedFolderType
-  // Rights sent with the opened mail win over the ones of the folder tree.
-  const permissions = getFolderPermissions(mail?.rights ?? folderNode?.rights)
+  // Rights sent with the opened mail win over the ones of the folder tree;
+  // none while neither is known (tree still loading).
+  const permissions = getMailPermissions(mail?.rights, folderNode)
   const { folderSpecificActions, handleFolderSpecificAction } =
     useMailDetailFolderActions({
       folderType,

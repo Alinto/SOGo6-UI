@@ -279,6 +279,28 @@ describe('MailPage', () => {
     expect(screen.getByTestId('mail-content')).toBeInTheDocument()
   })
 
+  it('passes the opened mail (and its rights) to the action bar', () => {
+    const { useGetMailQuery } = require('@/features/mails/store/mails-api')
+    const MailDetailActionBar = require('@/features/mails/components/mail/mail-detail-action-bar')
+
+    useGetMailQuery.mockReturnValue({
+      data: mockMailData,
+      isLoading: false,
+      isError: false,
+    })
+
+    render(
+      <Provider store={createTestStore()}>
+        <MailPage />
+      </Provider>
+    )
+
+    expect(MailDetailActionBar).toHaveBeenCalledWith(
+      expect.objectContaining({ mail: mockMailData }),
+      undefined
+    )
+  })
+
   it('should render mobile header when on mobile', () => {
     const { useGetMailQuery } = require('@/features/mails/store/mails-api')
     const { useIsMobile } = require('@/hooks/use-mobile')

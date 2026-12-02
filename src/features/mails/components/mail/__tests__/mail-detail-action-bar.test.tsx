@@ -61,6 +61,7 @@ jest.mock('@/features/mails/store/mails-api', () => ({
 
 jest.mock('@/features/mails/hooks/use-current-folder', () => ({
   useCurrentFolder: jest.fn(() => ({
+    folder: { name: 'INBOX', path: 'INBOX', type: 'INBOX' },
     folderType: 'INBOX',
     isSelectable: true,
     isVirtual: false,
@@ -272,6 +273,73 @@ describe('MailDetailActionBar', () => {
         isLoading: false,
       })
     )
+  })
+
+  describe('rights', () => {
+    const loadedFolder = {
+      folder: { name: 'INBOX', path: 'INBOX', type: 'INBOX' },
+      folderType: 'INBOX',
+      isSelectable: true,
+      isVirtual: false,
+    }
+    const treeNotLoaded = {
+      folder: undefined,
+      folderType: undefined,
+      isSelectable: true,
+      isVirtual: false,
+    }
+
+    afterEach(() => {
+      const {
+        useCurrentFolder,
+      } = require('@/features/mails/hooks/use-current-folder')
+      useCurrentFolder.mockImplementation(() => loadedFolder)
+    })
+
+    it('disables write actions while the folder tree is not loaded', () => {
+      const {
+        useCurrentFolder,
+      } = require('@/features/mails/hooks/use-current-folder')
+      useCurrentFolder.mockImplementation(() => treeNotLoaded)
+      render(
+        <MailDetailActionBar accountId="0" folder="INBOX" mailId="42" seen />
+      )
+      for (const button of screen.getAllByTestId(
+        'mail-action-btn-delete.string'
+      )) {
+        expect(button).toBeDisabled()
+      }
+      expect(
+        screen.getByTestId('mail-action-btn-report_spam.string')
+      ).toBeDisabled()
+    })
+
+    it("uses the mail's own rights before the folder tree is loaded", () => {
+      const {
+        useCurrentFolder,
+      } = require('@/features/mails/hooks/use-current-folder')
+      useCurrentFolder.mockImplementation(() => treeNotLoaded)
+      const mail = {
+        rights: {
+          userCanViewFolder: 1,
+          userCanReadMails: 1,
+          userCanEraseMails: 1,
+          userCanExpungeFolder: 1,
+        },
+      } as unknown as React.ComponentProps<typeof MailDetailActionBar>['mail']
+      render(
+        <MailDetailActionBar
+          accountId="0"
+          folder="INBOX"
+          mailId="42"
+          seen
+          mail={mail}
+        />
+      )
+      expect(
+        screen.getAllByTestId('mail-action-btn-delete.string')[0]
+      ).not.toBeDisabled()
+    })
   })
 
   it('opens delete confirmation dialog on delete click', () => {
