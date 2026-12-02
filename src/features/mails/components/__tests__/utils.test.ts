@@ -22,7 +22,7 @@ describe('iconSelector', () => {
   })
 
   it('returns defaultIcon if provided and path not matched', () => {
-    expect(iconSelector('Custom', 'star')).toBe('star')
+    expect(iconSelector('Custom', 'layers')).toBe('layers')
   })
 
   it('returns "folder" if no defaultIcon and path not matched', () => {

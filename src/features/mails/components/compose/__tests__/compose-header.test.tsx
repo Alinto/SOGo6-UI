@@ -35,9 +35,8 @@ jest.mock('@/components/ui/select', () => ({
   ),
 }))
 
-jest.mock('lucide-react/dynamic', () => ({
-  DynamicIcon: ({ name }: { name: string }) => <span>{name}</span>,
-  iconNames: [],
+jest.mock('@/components/ui/app-icon', () => ({
+  AppIcon: ({ name }: { name: string }) => <span>{name}</span>,
 }))
 
 jest.mock('@/components/ui/inputs/input-with-tags', () => ({

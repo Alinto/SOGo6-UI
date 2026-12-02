@@ -31,8 +31,8 @@ jest.mock('@/features/user-profile', () => ({
   useProfile: () => mockUseProfile(),
 }))
 
-jest.mock('lucide-react/dynamic', () => ({
-  DynamicIcon: ({ name, ...props }: any) => (
+jest.mock('@/components/ui/app-icon', () => ({
+  AppIcon: ({ name, ...props }: any) => (
     <span data-testid={`dynamic-icon-${name}`} {...props}>
       {name}-icon
     </span>
@@ -182,10 +182,10 @@ describe('SidebarItem', () => {
   })
 
   it('renders the dynamic icon when icon prop is passed', () => {
-    const props = { ...defaultProps, icon: 'Book' }
+    const props = { ...defaultProps, icon: 'contact-2' as const }
     const { getByTestId } = render(<SidebarItem {...props} />)
 
-    expect(getByTestId('dynamic-icon-Book')).toBeInTheDocument()
+    expect(getByTestId('dynamic-icon-contact-2')).toBeInTheDocument()
   })
 
   it('shows dropdown actions when clicking the action button', () => {

@@ -1,5 +1,6 @@
 'use client'
 
+import { AppIcon, type AppIconName } from '@/components/ui/app-icon'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,8 +14,6 @@ import { useProfile } from '@/features/user-profile'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import { ChevronRight, MoreVertical, TriangleAlert } from 'lucide-react'
-import type { IconName } from 'lucide-react/dynamic'
-import { DynamicIcon } from 'lucide-react/dynamic'
 import { useTranslations } from 'next-intl'
 import React from 'react'
 import type {
@@ -40,7 +39,7 @@ import { ShareFolderDialog } from './share-folder-dialog'
 
 interface SidebarItemProps {
   name: string
-  icon?: IconName
+  icon?: AppIconName
   isActive?: boolean
   isDefault?: boolean
   disableActions?: boolean
@@ -155,7 +154,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
               }
             }}
           >
-            <DynamicIcon className="h-5 w-5" name={icon} />
+            <AppIcon className="h-5 w-5" name={icon} />
           </div>
         )}
         <div className="flex min-w-0 flex-1 items-center gap-1.5 group-data-[collapsible=icon]:hidden">

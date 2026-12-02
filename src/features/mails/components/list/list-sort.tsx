@@ -1,3 +1,4 @@
+import { AppIcon, type AppIconName } from '@/components/ui/app-icon'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -11,13 +12,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import type { IconName } from 'lucide-react/dynamic'
-import { DynamicIcon } from 'lucide-react/dynamic'
 import { useTranslations } from 'next-intl'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import React from 'react'
 
-const sortList: { label: string; value: string; icon: IconName }[] = [
+const sortList: { label: string; value: string; icon: AppIconName }[] = [
   {
     label: 'MAILS_LIST.sort.date.ascending.string',
     value: 't_asc',
@@ -76,7 +75,7 @@ const ListSort: React.FC<ListSortProps> = ({ labelClassName }) => {
               <span className={labelClassName}>
                 {t('MAILS_LIST.sort.label.string')}
               </span>
-              <DynamicIcon
+              <AppIcon
                 name={
                   sortList.find((s) => s.value === sort)?.icon ??
                   'clock-arrow-down'
@@ -95,7 +94,7 @@ const ListSort: React.FC<ListSortProps> = ({ labelClassName }) => {
               className="cursor-pointer"
               onClick={() => onSortChange(sort.value)}
             >
-              <DynamicIcon name={sort.icon} className="mr-2 h-4 w-4" />
+              <AppIcon name={sort.icon} className="mr-2 h-4 w-4" />
               {t(sort.label)}
             </DropdownMenuItem>
           ))}

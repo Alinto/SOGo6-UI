@@ -73,8 +73,8 @@ jest.mock('react-virtualized', () => ({
   ),
 }))
 
-jest.mock('lucide-react/dynamic', () => ({
-  DynamicIcon: () => <span data-testid="folder-icon" />,
+jest.mock('@/components/ui/app-icon', () => ({
+  AppIcon: () => <span data-testid="folder-icon" />,
 }))
 
 import SearchFolders from '../search-folders'

@@ -1,4 +1,4 @@
-import type { IconName } from 'lucide-react/dynamic'
+import type { AppIconName } from '@/components/ui/app-icon'
 import type {
   ImapFolder,
   ImapFolderType,
@@ -59,8 +59,8 @@ export function isNormalFolderType(type?: ImapFolderType): boolean {
 
 export function getFolderIcon(
   type?: ImapFolderType,
-  defaultIcon?: IconName
-): IconName {
+  defaultIcon?: AppIconName
+): AppIconName {
   switch (normalizeFolderType(type)) {
     case 'INBOX':
       return 'inbox'

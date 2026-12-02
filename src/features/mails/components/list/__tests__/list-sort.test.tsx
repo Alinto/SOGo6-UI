@@ -53,8 +53,8 @@ jest.mock('@/components/ui/dropdown-menu', () => ({
   ),
 }))
 
-jest.mock('lucide-react/dynamic', () => ({
-  DynamicIcon: ({ name }: { name: string }) => (
+jest.mock('@/components/ui/app-icon', () => ({
+  AppIcon: ({ name }: { name: string }) => (
     <span data-testid="dynamic-icon" data-name={name}>
       {name}
     </span>

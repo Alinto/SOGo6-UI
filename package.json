@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dpdm": "dpdm",
-    "dev": "next dev --webpack -p 3000",
+    "dev": "next dev --turbopack -p 3000",
     "build": "NODE_ENV=production next build",
     "build:turbopack": "next build",
     "build:webpack": "next build --webpack",

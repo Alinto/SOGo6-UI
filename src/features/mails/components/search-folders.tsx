@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/ui/app-icon'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -9,7 +10,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { DropdownMenuItem } from '@radix-ui/react-dropdown-menu'
 import { Check } from 'lucide-react'
-import { DynamicIcon } from 'lucide-react/dynamic'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { AutoSizer, List } from 'react-virtualized'
@@ -147,7 +147,7 @@ const SearchFolders = ({
                           aria-selected={f.path === value}
                           onClick={() => onValueChange(f.path)}
                         >
-                          <DynamicIcon
+                          <AppIcon
                             name={iconSelectorByType(f.type)}
                             className="mr-2 h-4 w-4"
                           />

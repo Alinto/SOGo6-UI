@@ -1,5 +1,5 @@
+import { AppIcon, type AppIconName } from '@/components/ui/app-icon'
 import { cn, tagDismissButtonClassName } from '@/lib/utils'
-import { DynamicIcon, type IconName } from 'lucide-react/dynamic'
 import React, { useEffect, useRef, useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
 import {
@@ -13,7 +13,7 @@ interface TagProps {
   value: string
   tooltip?: string
   details?: React.ReactNode // Rich content shown on hover or click
-  icon?: IconName
+  icon?: AppIconName
   action?: () => void
   className?: string
   'aria-label'?: string
@@ -65,7 +65,7 @@ const Tag: React.FC<TagProps> = ({
           aria-label={ariaLabel}
           className={tagDismissButtonClassName('h-7 w-7')}
         >
-          <DynamicIcon size="16" name={icon} />
+          <AppIcon size="16" name={icon} />
         </button>
       )}
     </div>

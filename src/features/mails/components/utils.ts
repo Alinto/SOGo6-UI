@@ -1,4 +1,4 @@
-import { IconName } from 'lucide-react/dynamic'
+import type { AppIconName } from '@/components/ui/app-icon'
 import type { ImapFolderType } from '../mails-types'
 import {
   getFolderIcon,
@@ -7,7 +7,7 @@ import {
 import { FOLDERS_NAME } from './constants'
 
 /** @deprecated Prefer getFolderIcon(folder.type) */
-const iconSelector = (path: string, defaultIcon?: IconName): IconName => {
+const iconSelector = (path: string, defaultIcon?: AppIconName): AppIconName => {
   if (path === FOLDERS_NAME.INBOX) return 'inbox'
   if (path === FOLDERS_NAME.SENT) return 'send'
   if (path === FOLDERS_NAME.DRAFT) return 'file-text'
@@ -19,8 +19,8 @@ const iconSelector = (path: string, defaultIcon?: IconName): IconName => {
 
 const iconSelectorByType = (
   type?: ImapFolderType,
-  defaultIcon?: IconName
-): IconName => getFolderIcon(type, defaultIcon)
+  defaultIcon?: AppIconName
+): AppIconName => getFolderIcon(type, defaultIcon)
 
 /** @deprecated Prefer getFolderTranslationKey(folder.type) for system folders */
 const nameSelector = (name: string): string | undefined => {

@@ -1,3 +1,4 @@
+import { AppIcon, type AppIconName } from '@/components/ui/app-icon'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import {
   DropdownMenu,
@@ -17,7 +18,6 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { useRouter } from '@/lib/i18n/navigation'
 import { cn } from '@/lib/utils'
 import { MoreVertical } from 'lucide-react'
-import { DynamicIcon, IconName } from 'lucide-react/dynamic'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import React from 'react'
@@ -48,7 +48,7 @@ interface SidebarItemProps {
   canImport?: boolean
   canExport?: boolean
   owner?: string
-  icon?: IconName
+  icon?: AppIconName
   onClick: () => void
 }
 
@@ -126,7 +126,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
         onClick={() => push(`/address_books/${id}`)}
         tooltip={displayName}
       >
-        {icon && <DynamicIcon name={icon} />}
+        {icon && <AppIcon name={icon} />}
         <span className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
           <span className="truncate" title={name}>
             {name}

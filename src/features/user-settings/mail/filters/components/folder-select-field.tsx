@@ -1,5 +1,6 @@
 'use client'
 
+import { AppIcon } from '@/components/ui/app-icon'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -20,7 +21,6 @@ import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
 import { getFolderLabel } from '@/features/mails/utils/folder-path-from-params'
 import { cn } from '@/lib/utils'
 import { Check, ChevronsUpDown } from 'lucide-react'
-import { DynamicIcon } from 'lucide-react/dynamic'
 import { useTranslations } from 'next-intl'
 import { memo, useMemo, useState } from 'react'
 
@@ -136,7 +136,7 @@ function FolderSelectField({
                     className="gap-2"
                     style={{ paddingLeft: 8 + folder.level * 12 }}
                   >
-                    <DynamicIcon
+                    <AppIcon
                       name={iconSelectorByType(folder.type)}
                       className="h-4 w-4 shrink-0 opacity-70"
                     />

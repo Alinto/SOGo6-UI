@@ -15,8 +15,8 @@ jest.mock('@/features/mails/components/utils', () => ({
   iconSelectorByType: () => 'inbox',
 }))
 
-jest.mock('lucide-react/dynamic', () => ({
-  DynamicIcon: () => <span data-testid="folder-icon" />,
+jest.mock('@/components/ui/app-icon', () => ({
+  AppIcon: () => <span data-testid="folder-icon" />,
 }))
 
 jest.mock('@/components/ui/popover', () => ({

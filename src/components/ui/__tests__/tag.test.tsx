@@ -11,8 +11,8 @@ jest.mock('@/lib/utils', () => {
   }
 })
 
-jest.mock('lucide-react/dynamic', () => ({
-  DynamicIcon: ({ name, ...props }: any) => (
+jest.mock('@/components/ui/app-icon', () => ({
+  AppIcon: ({ name, ...props }: any) => (
     <span data-testid={`dynamic-icon-${name}`} {...props}>
       {name}-icon
     </span>
@@ -54,9 +54,9 @@ describe('Tag', () => {
 
   describe('Icon Functionality', () => {
     it('renders with icon when provided', () => {
-      render(<Tag value="test" icon="user" />)
-      expect(screen.getByTestId('dynamic-icon-user')).toBeInTheDocument()
-      expect(screen.getByText('user-icon')).toBeInTheDocument()
+      render(<Tag value="test" icon="globe" />)
+      expect(screen.getByTestId('dynamic-icon-globe')).toBeInTheDocument()
+      expect(screen.getByText('globe-icon')).toBeInTheDocument()
     })
 
     it('renders without icon when not provided', () => {
@@ -68,15 +68,15 @@ describe('Tag', () => {
   describe('Action Button Behavior', () => {
     it('renders icon button when both icon and action are provided', () => {
       const mockAction = jest.fn()
-      render(<Tag value="test" icon="user" action={mockAction} />)
+      render(<Tag value="test" icon="globe" action={mockAction} />)
 
-      expect(screen.getByTestId('dynamic-icon-user')).toBeInTheDocument()
+      expect(screen.getByTestId('dynamic-icon-globe')).toBeInTheDocument()
       expect(screen.getByRole('button')).toBeInTheDocument()
     })
 
     it('calls action function when icon button is clicked', () => {
       const mockAction = jest.fn()
-      render(<Tag value="test" icon="user" action={mockAction} />)
+      render(<Tag value="test" icon="globe" action={mockAction} />)
 
       fireEvent.click(screen.getByRole('button'))
       expect(mockAction).toHaveBeenCalledTimes(1)
