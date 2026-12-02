@@ -146,29 +146,46 @@ describe('calendar-utils', () => {
       })
     })
 
-    describe('reminder fields: non-sentinel uses journalDefaultReminder', () => {
-      it('uses journalDefaultReminder for SOGO_U_EVENT_DEFAULT_REMINDER when eventDefaultReminder is not "-1"', () => {
+    describe('reminder fields: each reminder sends its own value', () => {
+      it('sends the event, task and journal reminders from their own fields', () => {
         const settings = makeGeneralSettings({
-          eventDefaultReminder: '15',
-          journalDefaultReminder: '30',
+          eventDefaultReminder: '60',
+          taskDefaultReminder: '1440',
+          journalDefaultReminder: '5',
         })
         const result = calendarGeneralToApi(settings)
-        expect(result.SOGO_U_EVENT_DEFAULT_REMINDER).toBe('30')
+        expect(result.SOGO_U_EVENT_DEFAULT_REMINDER).toBe('60')
+        expect(result.SOGO_U_TASK_DEFAULT_REMINDER).toBe('1440')
+        expect(result.SOGO_U_JOURNAL_DEFAULT_REMINDER).toBe('5')
       })
 
-      it('uses journalDefaultReminder for SOGO_U_TASK_DEFAULT_REMINDER when taskDefaultReminder is not "-1"', () => {
+      it('sends the event reminder even when the journal reminder is "-1"', () => {
+        const result = calendarGeneralToApi(
+          makeGeneralSettings({ eventDefaultReminder: '15' })
+        )
+        expect(result.SOGO_U_EVENT_DEFAULT_REMINDER).toBe('15')
+        expect(result.SOGO_U_JOURNAL_DEFAULT_REMINDER).toBeNull()
+      })
+
+      it('sends the task reminder even when the journal reminder is "-1"', () => {
+        const result = calendarGeneralToApi(
+          makeGeneralSettings({ taskDefaultReminder: '10' })
+        )
+        expect(result.SOGO_U_TASK_DEFAULT_REMINDER).toBe('10')
+      })
+
+      it('round-trips three different reminders through the API shape', () => {
         const settings = makeGeneralSettings({
-          taskDefaultReminder: '10',
-          journalDefaultReminder: '45',
+          eventDefaultReminder: '60',
+          taskDefaultReminder: '1440',
+          journalDefaultReminder: '5',
         })
-        const result = calendarGeneralToApi(settings)
-        expect(result.SOGO_U_TASK_DEFAULT_REMINDER).toBe('45')
-      })
-
-      it('uses journalDefaultReminder for SOGO_U_JOURNAL_DEFAULT_REMINDER when journalDefaultReminder is not "-1"', () => {
-        const settings = makeGeneralSettings({ journalDefaultReminder: '60' })
-        const result = calendarGeneralToApi(settings)
-        expect(result.SOGO_U_JOURNAL_DEFAULT_REMINDER).toBe('60')
+        const roundTripped = apiToCalendarGeneral(
+          makeApiPreferences(calendarGeneralToApi(settings))
+        )
+        expect(roundTripped.eventDefaultReminder).toBe('60')
+        expect(roundTripped.taskDefaultReminder).toBe('1440')
+        expect(roundTripped.journalDefaultReminder).toBe('5')
       })
     })
   })
