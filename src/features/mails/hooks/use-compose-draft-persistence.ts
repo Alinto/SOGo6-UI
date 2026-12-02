@@ -182,6 +182,7 @@ export function useComposeDraftPersistence({
           updateMailKey({
             draftId,
             mailKey: savedKey,
+            mailUid: result.data?.data?.uid,
           })
         )
       }

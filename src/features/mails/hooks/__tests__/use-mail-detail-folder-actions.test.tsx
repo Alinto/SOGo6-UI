@@ -2,16 +2,21 @@ import { act, renderHook } from '@testing-library/react'
 
 const mockDispatch = jest.fn()
 const mockTriggerGetEditMessage = jest.fn()
+const mockToastError = jest.fn()
+
+let mockComposeState: {
+  openDraftIds: string[]
+  drafts: Record<string, unknown>
+} = { openDraftIds: [], drafts: {} }
 
 jest.mock('@/lib/redux/hooks', () => ({
   useAppDispatch: () => mockDispatch,
   useAppSelector: (selector: (state: unknown) => unknown) =>
-    selector({
-      mailCompose: {
-        openDraftIds: [],
-        drafts: {},
-      },
-    }),
+    selector({ mailCompose: mockComposeState }),
+}))
+
+jest.mock('sonner', () => ({
+  toast: { error: (...args: unknown[]) => mockToastError(...args) },
 }))
 
 jest.mock('next-intl', () => ({
@@ -44,12 +49,16 @@ jest.mock('@/lib/utils/create-client-id', () => ({
 }))
 
 import { ActionId } from '@/features/mails/components/mail/types'
-import { createDraft } from '@/features/mails/store/mail-compose-slice'
+import {
+  createDraft,
+  setActiveDraft,
+} from '@/features/mails/store/mail-compose-slice'
 import { useMailDetailFolderActions } from '../use-mail-detail-folder-actions'
 
 describe('useMailDetailFolderActions', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockComposeState = { openDraftIds: [], drafts: {} }
     mockTriggerGetEditMessage.mockResolvedValue({ data: { subject: 'Hello' } })
   })
 
@@ -161,5 +170,85 @@ describe('useMailDetailFolderActions', () => {
 
     expect(mockTriggerGetEditMessage).not.toHaveBeenCalled()
     expect(createDraft).not.toHaveBeenCalled()
+  })
+
+  describe('edit draft (OP#3241)', () => {
+    const renderDraftActions = () =>
+      renderHook(() =>
+        useMailDetailFolderActions({
+          folderType: 'DRAFT',
+          folder: 'Drafts',
+          accountId: '0',
+          mailId: 'mail-1',
+          mail: { subject: 'Hello' } as never,
+        })
+      )
+
+    it('activates the window already editing this message', async () => {
+      mockComposeState = {
+        openDraftIds: ['draft-1'],
+        drafts: {
+          'draft-1': {
+            mailKey: 'tmp-key',
+            sourceMail: { accountId: '0', uids: ['mail-1', 'copy-uid'] },
+          },
+        },
+      }
+      const { result } = renderDraftActions()
+
+      await act(async () => {
+        result.current.handleFolderSpecificAction(
+          result.current.folderSpecificActions[0]!
+        )
+      })
+
+      expect(setActiveDraft).toHaveBeenCalledWith('draft-1')
+      expect(mockTriggerGetEditMessage).not.toHaveBeenCalled()
+      expect(createDraft).not.toHaveBeenCalled()
+    })
+
+    it('opens a single window when the action is triggered twice', async () => {
+      let resolveEdit: (value: unknown) => void = () => {}
+      mockTriggerGetEditMessage.mockReturnValue(
+        new Promise((resolve) => {
+          resolveEdit = resolve
+        })
+      )
+      const { result } = renderDraftActions()
+      const action = result.current.folderSpecificActions[0]!
+
+      await act(async () => {
+        result.current.handleFolderSpecificAction(action)
+        result.current.handleFolderSpecificAction(action)
+      })
+      await act(async () => {
+        resolveEdit({ data: { subject: 'Hello', uid: 'copy-uid' } })
+      })
+
+      expect(mockTriggerGetEditMessage).toHaveBeenCalledTimes(1)
+      expect(createDraft).toHaveBeenCalledTimes(1)
+      expect(createDraft).toHaveBeenCalledWith({
+        draftId: 'draft-from-detail',
+        initialData: expect.objectContaining({
+          sourceMail: { accountId: '0', uids: ['mail-1', 'copy-uid'] },
+        }),
+      })
+    })
+
+    it('shows an error and opens no window when /edit fails', async () => {
+      mockTriggerGetEditMessage.mockResolvedValue({ error: { status: 500 } })
+      const { result } = renderDraftActions()
+
+      await act(async () => {
+        result.current.handleFolderSpecificAction(
+          result.current.folderSpecificActions[0]!
+        )
+      })
+
+      expect(createDraft).not.toHaveBeenCalled()
+      expect(mockToastError).toHaveBeenCalledWith(
+        'mail_display.draft_open_error.string'
+      )
+    })
   })
 })

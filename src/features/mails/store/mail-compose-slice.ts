@@ -51,6 +51,18 @@ export interface MailComposeDraft {
   selectedSignatureKey: string | null
   /** When set, this compose window edits an Outbox item; closing it must not drop the queue entry. */
   sourceOutboxId?: string | null
+  /**
+   * Set when this window edits a message of a Drafts folder (opened with
+   * /edit): its account and the IMAP UIDs it has had (the clicked message,
+   * then the copies /edit and /save create), so a click on it in the list
+   * brings this window back instead of opening a second copy.
+   */
+  sourceMail?: MailComposeSourceMail | null
+}
+
+export interface MailComposeSourceMail {
+  accountId: string
+  uids: string[]
 }
 
 export interface MailComposeState {
@@ -129,6 +141,7 @@ const mailComposeSlice = createSlice({
           )[0] ??
           null,
         sourceOutboxId: initialData?.sourceOutboxId ?? null,
+        sourceMail: initialData?.sourceMail ?? null,
       }
       state.openDraftIds.push(draftId)
       state.activeDraftId = draftId
@@ -198,12 +211,24 @@ const mailComposeSlice = createSlice({
 
     updateMailKey: (
       state,
-      action: PayloadAction<{ draftId: string; mailKey: string }>
+      action: PayloadAction<{
+        draftId: string
+        mailKey: string
+        /** IMAP UID of the draft after the save that returned this key. */
+        mailUid?: string
+      }>
     ) => {
-      const { draftId, mailKey } = action.payload
+      const { draftId, mailKey, mailUid } = action.payload
       const draft = state.drafts[draftId]
       if (draft) {
         draft.mailKey = mailKey
+        if (
+          mailUid &&
+          draft.sourceMail &&
+          !draft.sourceMail.uids.includes(mailUid)
+        ) {
+          draft.sourceMail.uids.push(mailUid)
+        }
       }
     },
 

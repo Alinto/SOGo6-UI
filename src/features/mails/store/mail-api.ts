@@ -53,38 +53,39 @@ const injectedEndpoints = apiSlice.injectEndpoints({
     // POST mail/save?close=true — create new draft and close
     // PUT mail/:key/save — update existing draft
     // PUT mail/:key/save?close=true — save and close
-    saveDraft: builder.mutation<BackendResponse<{ key: string }>, SaveDraftArg>(
-      {
-        query: ({ accountId, mailKey, mail, close }) => ({
-          url:
-            mailKey != null
-              ? `mailboxes/${accountId}/mail/${mailKey}/save`
-              : `mailboxes/${accountId}/mail/save`,
-          params: close ? { close: true } : undefined,
-          method: mailKey != null ? 'PUT' : 'POST',
-          body: {
-            ...mail,
-            cc: mail.cc ?? [],
-            bcc: mail.bcc ?? [],
-            return_receipt: mail.return_receipt ?? null,
-            priority: mail.priority ?? MAIL_PRIORITY_NORMAL,
-            is_html: mail.is_html ?? true,
-            reply_to: mail.reply_to ?? null,
-          },
-        }),
-        async onQueryStarted(arg, { dispatch, queryFulfilled }) {
-          await createApiNotificationHandler(dispatch, {
-            displayNotificationOnError: arg.displayNotificationOnError,
-            errorTitle: 'save_draft.error.title.string',
-            errorMessage: 'save_draft.error.message.string',
-            displayNotificationOnSuccess: arg.displayNotificationOnSuccess,
-            successTitle: 'save_draft.success.title.string',
-            successMessage: 'save_draft.success.message.string',
-          })(undefined, { queryFulfilled })
+    saveDraft: builder.mutation<
+      BackendResponse<{ key: string; uid?: string }>,
+      SaveDraftArg
+    >({
+      query: ({ accountId, mailKey, mail, close }) => ({
+        url:
+          mailKey != null
+            ? `mailboxes/${accountId}/mail/${mailKey}/save`
+            : `mailboxes/${accountId}/mail/save`,
+        params: close ? { close: true } : undefined,
+        method: mailKey != null ? 'PUT' : 'POST',
+        body: {
+          ...mail,
+          cc: mail.cc ?? [],
+          bcc: mail.bcc ?? [],
+          return_receipt: mail.return_receipt ?? null,
+          priority: mail.priority ?? MAIL_PRIORITY_NORMAL,
+          is_html: mail.is_html ?? true,
+          reply_to: mail.reply_to ?? null,
         },
-        invalidatesTags: () => [FOLDER_MESSAGES_SLICE, MAILS_FOLDERS_SLICE],
-      }
-    ),
+      }),
+      async onQueryStarted(arg, { dispatch, queryFulfilled }) {
+        await createApiNotificationHandler(dispatch, {
+          displayNotificationOnError: arg.displayNotificationOnError,
+          errorTitle: 'save_draft.error.title.string',
+          errorMessage: 'save_draft.error.message.string',
+          displayNotificationOnSuccess: arg.displayNotificationOnSuccess,
+          successTitle: 'save_draft.success.title.string',
+          successMessage: 'save_draft.success.message.string',
+        })(undefined, { queryFulfilled })
+      },
+      invalidatesTags: () => [FOLDER_MESSAGES_SLICE, MAILS_FOLDERS_SLICE],
+    }),
 
     // DELETE mail/:key
     deleteMail: builder.mutation<void, { accountId: string; mailKey: string }>({

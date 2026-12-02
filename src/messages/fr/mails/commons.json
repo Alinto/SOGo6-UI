@@ -290,6 +290,10 @@
             "compose_load_error": {
                 "string": "Impossible de préparer le message. Veuillez réessayer.",
                 "description": "Shown when the server fails to prepare a reply or forward"
+            },
+            "draft_open_error": {
+                "string": "Impossible d'ouvrir le brouillon. Veuillez réessayer.",
+                "description": "Shown when the server fails to open a message of the Drafts folder for editing"
             }
         },
         "error": {
