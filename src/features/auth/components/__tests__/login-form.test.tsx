@@ -1,7 +1,8 @@
 import { redirectToExternalLogin } from '@/features/auth/utils'
 import '@testing-library/jest-dom'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import React from 'react'
 import { LoginForm } from '../login-form'
 
 jest.mock('@/features/auth/utils', () => {
@@ -26,8 +27,10 @@ jest.mock('@/lib/i18n/config', () => ({
 const mockPush = jest.fn()
 const mockPathname = '/en/auth/login'
 
+let mockSearchParams = new URLSearchParams()
+
 jest.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => mockSearchParams,
 }))
 
 jest.mock('@/lib/i18n/navigation', () => ({
@@ -40,15 +43,28 @@ jest.mock('@/lib/i18n/navigation', () => ({
 
 const mockGetAuthMode = jest.fn()
 
+let mockSystemState = { isLoading: false, isError: false }
+
 jest.mock('@/features/auth/components/store/auth.api', () => ({
   useGetSystemQuery: () => ({
     data: { data: { system: { SOGO_S_DIRECT_LOGIN: false } } },
-    isLoading: false,
-    isError: false,
+    ...mockSystemState,
     refetch: jest.fn(),
   }),
   useLazyGetAuthModeQuery: () => [mockGetAuthMode],
 }))
+
+let mockEnvVars: Record<string, string> | null = null
+
+jest.mock('@/lib/env-service', () => ({
+  useEnvVars: () => ({ envVars: mockEnvVars }),
+}))
+
+beforeEach(() => {
+  mockSearchParams = new URLSearchParams()
+  mockSystemState = { isLoading: false, isError: false }
+  mockEnvVars = null
+})
 
 describe('LoginForm - Step 1 (Email + Language)', () => {
   const originalOnLine = navigator.onLine
@@ -250,5 +266,208 @@ describe('LoginForm auth mode', () => {
     expect(
       screen.queryByText('SSO Redirect Url Not Allowed')
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('LoginForm email URL parameter', () => {
+  function openWithEmailParam(email: string, otherParams = '') {
+    window.history.replaceState(
+      null,
+      '',
+      `/en/auth/login?email=${encodeURIComponent(email)}${otherParams}`
+    )
+    mockSearchParams = new URLSearchParams(window.location.search)
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: true,
+    })
+  })
+
+  afterEach(() => {
+    window.history.replaceState(null, '', '/')
+  })
+
+  function mockPlainAuthMode() {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () => Promise.resolve({ data: { kind: 'plain', location: '' } }),
+    })
+  }
+
+  it('waits for the system settings before submitting', async () => {
+    mockPlainAuthMode()
+    mockSystemState = { isLoading: true, isError: false }
+    openWithEmailParam('ada@example.com')
+
+    const { rerender } = render(<LoginForm />)
+
+    expect(mockGetAuthMode).not.toHaveBeenCalled()
+    expect(window.location.search).toBe('?email=ada%40example.com')
+
+    mockSystemState = { isLoading: false, isError: false }
+    rerender(<LoginForm />)
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalled())
+    expect(mockGetAuthMode).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not submit while the system settings failed to load', () => {
+    mockPlainAuthMode()
+    mockSystemState = { isLoading: false, isError: true }
+    openWithEmailParam('ada@example.com')
+
+    render(<LoginForm />)
+
+    expect(mockGetAuthMode).not.toHaveBeenCalled()
+    expect(window.location.search).toBe('?email=ada%40example.com')
+  })
+
+  it('keeps the email in the URL and does not submit while offline', () => {
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: false,
+    })
+    mockPlainAuthMode()
+    openWithEmailParam('ada@example.com')
+
+    render(<LoginForm />)
+
+    expect(mockGetAuthMode).not.toHaveBeenCalled()
+    expect(window.location.search).toBe('?email=ada%40example.com')
+  })
+
+  it('keeps the URL email over the configured prefill email', async () => {
+    mockEnvVars = { LOGIN_PREFILL_EMAIL: 'prefill@example.com' }
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () => Promise.reject({ status: 500, data: {} }),
+    })
+    openWithEmailParam('ada@example.com')
+
+    const { rerender } = render(<LoginForm />)
+    await waitFor(() => expect(mockGetAuthMode).toHaveBeenCalled())
+    mockSearchParams = new URLSearchParams()
+    rerender(<LoginForm />)
+
+    expect(screen.getByLabelText(/email.label.string/i)).toHaveValue(
+      'ada@example.com'
+    )
+  })
+
+  it('uses the configured prefill email without an email parameter', async () => {
+    mockEnvVars = { LOGIN_PREFILL_EMAIL: 'prefill@example.com' }
+
+    render(<LoginForm />)
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(/email.label.string/i)).toHaveValue(
+        'prefill@example.com'
+      )
+    )
+    expect(mockGetAuthMode).not.toHaveBeenCalled()
+  })
+
+  it('goes straight to the password step for a plain login', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () => Promise.resolve({ data: { kind: 'plain', location: '' } }),
+    })
+    openWithEmailParam('ada@example.com')
+
+    render(<LoginForm />)
+
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith(
+        '/auth/login/pwd?email=ada%40example.com'
+      )
+    )
+    expect(mockGetAuthMode).toHaveBeenCalledWith(
+      expect.objectContaining({ username: 'ada@example.com' })
+    )
+  })
+
+  it('goes straight to the identity provider for an openid login', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () =>
+        Promise.resolve({
+          data: { kind: 'openid', location: 'https://idp.example/auth' },
+        }),
+    })
+    openWithEmailParam('ada@example.com')
+
+    render(<LoginForm />)
+
+    await waitFor(() =>
+      expect(redirectToExternalLogin).toHaveBeenCalledWith(
+        'https://idp.example/auth'
+      )
+    )
+  })
+
+  it('submits only once in strict mode', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () => Promise.resolve({ data: { kind: 'plain', location: '' } }),
+    })
+    openWithEmailParam('ada@example.com')
+
+    render(
+      <React.StrictMode>
+        <LoginForm />
+      </React.StrictMode>
+    )
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalled())
+    expect(mockGetAuthMode).toHaveBeenCalledTimes(1)
+  })
+
+  it('removes the email from the URL and keeps the other parameters', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () => Promise.resolve({ data: { kind: 'plain', location: '' } }),
+    })
+    openWithEmailParam('ada@example.com', '&reason=session')
+
+    render(<LoginForm />)
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalled())
+    expect(window.location.search).toBe('?reason=session')
+  })
+
+  it('does not submit an invalid email and shows the validation error', async () => {
+    openWithEmailParam('not-an-email')
+
+    render(<LoginForm />)
+
+    expect(
+      await screen.findByText('email.error.invalid.string')
+    ).toBeInTheDocument()
+    expect(mockGetAuthMode).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(/email.label.string/i)).toHaveValue(
+      'not-an-email'
+    )
+  })
+
+  it('stays on the form with the email prefilled when the auth mode fails', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () =>
+        Promise.reject({
+          status: 400,
+          data: {
+            error_code: 'S000215',
+            error_msg: 'SSO Redirect Url Not Allowed',
+          },
+        }),
+    })
+    openWithEmailParam('ada@example.com')
+
+    render(<LoginForm />)
+
+    expect(
+      await screen.findByText('error.sso_redirect_not_allowed.string')
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText(/email.label.string/i)).toHaveValue(
+      'ada@example.com'
+    )
+    expect(mockPush).not.toHaveBeenCalled()
   })
 })
