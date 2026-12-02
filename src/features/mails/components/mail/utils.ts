@@ -264,6 +264,14 @@ function isLocalSrcset(value: string): boolean {
     .every((candidate) => LOCAL_RESOURCE_URL.test(candidate))
 }
 
+/** Match an element by tag name in any namespace (HTML, SVG, MathML). */
+function isElementNamed(node: Node, localName: string): node is Element {
+  return (
+    node.nodeType === Node.ELEMENT_NODE &&
+    (node as Element).localName === localName
+  )
+}
+
 function installSanitizerHooks(): void {
   if (hooksInstalled) return
   hooksInstalled = true
@@ -294,15 +302,16 @@ function installSanitizerHooks(): void {
     }
   })
 
+  // Compare localName, not nodeName: SVG elements keep a lowercase nodeName.
   DOMPurify.addHook('afterSanitizeElements', (node) => {
     if (allowRemoteContentForCurrentRun) return
-    if (node.nodeName === 'STYLE' && node.textContent) {
+    if (isElementNamed(node, 'style') && node.textContent) {
       node.textContent = stripRemoteCss(node.textContent)
     }
   })
 
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-    if (node.nodeName === 'A' && node.hasAttribute('target')) {
+    if (isElementNamed(node, 'a') && node.hasAttribute('target')) {
       node.setAttribute('rel', 'noopener noreferrer')
     }
   })

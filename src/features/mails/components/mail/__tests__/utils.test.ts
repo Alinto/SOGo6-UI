@@ -276,6 +276,8 @@ describe('sanitizeEmailHtml remote content', () => {
     '<video poster="https://track.test/n.png" src="https://track.test/o.mp4"></video>',
     '<svg><image href="https://track.test/p.png"></image></svg>',
     '<link rel="stylesheet" href="https://track.test/q.css">',
+    '<svg><style>p{background:url(https://track.test/r.png)}</style></svg><p>x</p>',
+    '<svg><style>@import "https://track.test/s.css";</style></svg><p>x</p>',
   ]
 
   it.each(remote)('blocks every remote fetch by default: %s', (input) => {
@@ -325,5 +327,17 @@ describe('sanitizeEmailHtml newsletter layout', () => {
     expect(html).toContain('href="https://shop.test/"')
     expect(html).toContain('target="_blank"')
     expect(html).toContain('rel="noopener noreferrer"')
+  })
+})
+
+describe('sanitizeEmailHtml SVG elements', () => {
+  it('protects a link opening in a new tab inside an SVG', () => {
+    const host = document.createElement('div')
+    host.innerHTML = sanitizeEmailHtml(
+      '<svg><a href="https://site.test/" target="_blank"><text>x</text></a></svg>'
+    )
+    const anchor = host.querySelector('a')
+    expect(anchor?.getAttribute('target')).toBe('_blank')
+    expect(anchor?.getAttribute('rel')).toBe('noopener noreferrer')
   })
 })
