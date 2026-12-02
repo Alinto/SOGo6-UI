@@ -53,9 +53,20 @@ used.** Keep it that way: never pass this variable as a build argument.
 
 ## Decision table
 
-The proxy runs in this order. Paths excluded by `config.matcher` (`/_next`, `/api`, `/env`, `/serwist`, `/~offline`,
-the manifest and static files) skip the domain rules entirely. `/fakeApi` is either passed through or returns 404
-(`isFakeApiEnabled`: allowed outside production, or when `FAKE_API_ENABLED=true`).
+The proxy runs in this order. Paths excluded by `config.matcher` skip the domain rules entirely:
+
+- `/_next/...`, `/api/...`, `/serwist/...`, `/~offline` and `/env` (the route itself only, not `/env/...`);
+- `/manifest.webmanifest`;
+- public files: a file with a static extension (`.png`, `.svg`, `.ico`, `.otf`, `.txt`, ...) at the root
+  (`/robots.txt`) or directly in `/icons/`, `/images/` or `/fonts/`.
+
+Exclusions cover whole segments only: `/envxx/...`, `/env/admin_panel` or `/en/u/0/x.png` go through the proxy like
+any other path. `src/__tests__/proxy-matcher.test.ts` compiles the matcher the way `next build` does and checks
+both lists. `/fakeApi` is either passed through or returns 404 (`isFakeApiEnabled`: allowed outside production, or
+when `FAKE_API_ENABLED=true`).
+
+A path whose first segment is not a supported locale and that the matcher skips (for example `/en.png`) reaches
+`app/[locale]/layout.tsx`, which answers 404 (`notFound()`) instead of rendering the page with a fallback locale.
 
 1. A path without a locale prefix is redirected to `/${defaultLocale}` + path (for example `/` -> `/en`).
 2. Auth paths (`isAuthPath`: `/[locale]/auth/...`) are allowed on every domain.

@@ -335,6 +335,32 @@ describe('proxy handler', () => {
     expect(mockIntlMiddleware).not.toHaveBeenCalled()
   })
 
+  it('does not serve the admin panel under a locale-like /env prefix', async () => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      NODE_ENV: 'production',
+    })
+
+    const response = await proxy(createRequest('/env/admin_panel'))
+
+    expect(response.status).toBe(307)
+    expect(response.headers.get('location')).toBe(
+      'http://mail.example.com/en/env/admin_panel'
+    )
+    expect(mockIntlMiddleware).not.toHaveBeenCalled()
+  })
+
+  it('applies the admin domain rule to app routes with an extension', async () => {
+    const response = await proxy(
+      createRequest('/en/u/0/x.png', 'admin.example.com')
+    )
+
+    expect(response.status).toBe(307)
+    expect(response.headers.get('location')).toBe(
+      'http://admin.example.com/en/admin_panel'
+    )
+  })
+
   it('delegates regular user routes to next-intl middleware', async () => {
     jest.replaceProperty(process, 'env', {
       ...process.env,
