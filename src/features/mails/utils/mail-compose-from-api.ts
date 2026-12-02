@@ -1,3 +1,4 @@
+import { prepareMailBodyHtml } from '@/features/mails/utils/prepare-mail-body-html'
 import type { ImapAttachmentPart, ImapMessages } from '../mails-types'
 import {
   MAIL_PRIORITY_HIGH,
@@ -192,6 +193,15 @@ function formatDateForReply(date: number | string): string {
   return `${datePart} at ${timePart}`
 }
 
+/**
+ * Original body as it may enter the editor: sanitized, with remote images,
+ * backgrounds and CSS imports removed so opening a reply or a forward sends
+ * no request (tracking pixels). Inline cid: images are kept.
+ */
+function quotableMailBody(body: string): string {
+  return prepareMailBodyHtml(body, { includeExternalImages: false })
+}
+
 export function buildForwardedBody(
   mail: Pick<ImapMessages, 'from' | 'to' | 'date' | 'subject'>,
   body: string
@@ -205,7 +215,7 @@ export function buildForwardedBody(
     '<br />',
   ].join('')
 
-  return header + body
+  return header + quotableMailBody(body)
 }
 
 export function buildQuotedReplyBody(
@@ -213,7 +223,7 @@ export function buildQuotedReplyBody(
   body: string
 ): string {
   const header = `<div>On ${escapeHtml(formatDateForReply(mail.date))}, ${formatContactForForward(mail.from)} wrote:</div>`
-  const quoted = `<blockquote style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex;">${body}</blockquote>`
+  const quoted = `<blockquote style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex;">${quotableMailBody(body)}</blockquote>`
 
   return header + quoted
 }

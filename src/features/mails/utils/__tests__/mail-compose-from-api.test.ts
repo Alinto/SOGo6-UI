@@ -394,6 +394,26 @@ describe('buildForwardedBody', () => {
 
     expect(result).toContain('<div>To: </div>')
   })
+
+  it('does not load remote resources or keep scripts from the forwarded body (OP#3240)', () => {
+    const result = buildForwardedBody(
+      mail,
+      '<p>Hi</p><img src="https://tracker.example.com/pixel.gif">' +
+        '<div style="background:url(https://tracker.example.com/bg.png)">x</div>' +
+        '<script>alert(1)</script><img src="x" onerror="alert(2)">'
+    )
+
+    expect(result).not.toContain('tracker.example.com')
+    expect(result).not.toContain('<script')
+    expect(result).not.toContain('onerror')
+    expect(result).toContain('<p>Hi</p>')
+  })
+
+  it('keeps inline cid: images in the forwarded body (OP#3240)', () => {
+    const result = buildForwardedBody(mail, '<img src="cid:logo@example.com">')
+
+    expect(result).toContain('src="cid:logo@example.com"')
+  })
 })
 
 describe('buildQuotedReplyBody', () => {
@@ -430,6 +450,30 @@ describe('buildQuotedReplyBody', () => {
     expect(result).toContain(
       '&lt;script&gt;alert(1)&lt;/script&gt; &lt;evil@example.com&gt;'
     )
+  })
+
+  it('does not load remote resources or keep scripts from the quoted body (OP#3240)', () => {
+    const result = buildQuotedReplyBody(
+      mail,
+      '<p>Hi</p><img src="https://tracker.example.com/pixel.gif">' +
+        '<img data-src="https://tracker.example.com/lazy.gif">' +
+        '<style>@import url(https://tracker.example.com/a.css);</style>' +
+        '<script>alert(1)</script><a href="#" onclick="alert(2)">link</a>'
+    )
+
+    expect(result).not.toContain('tracker.example.com')
+    expect(result).not.toContain('<script')
+    expect(result).not.toContain('onclick')
+    expect(result).toContain('<p>Hi</p>')
+  })
+
+  it('keeps inline cid: images in the quoted body (OP#3240)', () => {
+    const result = buildQuotedReplyBody(
+      mail,
+      '<img src="cid:logo@example.com" alt="logo">'
+    )
+
+    expect(result).toContain('src="cid:logo@example.com"')
   })
 })
 

@@ -82,6 +82,7 @@ jest.mock('../mail-unsubscribe-dialog', () => ({
 }))
 
 jest.mock('../utils', () => ({
+  ...jest.requireActual('../utils'),
   formatMailTime: jest.fn((date) => 'Jan 15, 2024 10:00 AM'),
 }))
 
