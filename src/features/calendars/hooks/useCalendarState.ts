@@ -29,6 +29,9 @@ import type { SlotInfo } from 'react-big-calendar'
 import { View, Views } from 'react-big-calendar'
 import type { EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
 
+/** Which request failed: the calendars list, or the events of the shown range. */
+export type CalendarLoadError = 'calendars' | 'events' | null
+
 type RBCEvent = CalendarEvent & {
   start: Date
   end: Date
@@ -45,6 +48,8 @@ interface UseCalendarStateReturn {
   calendarColorMap: Record<string, string | undefined>
   defaultColor: string
   defaultCalendar: Calendar | undefined
+  loadError: CalendarLoadError
+  retryLoad: () => void
 
   setView: (_view: View) => void
   setDate: (_date: Date) => void
@@ -82,7 +87,11 @@ export function useCalendarState(): UseCalendarStateReturn {
   )
   // Remove manual cache management and shouldFetch state
 
-  const { data: calendarsData } = useGetCalendarsQuery()
+  const {
+    data: calendarsData,
+    isError: isCalendarsError,
+    refetch: refetchCalendars,
+  } = useGetCalendarsQuery()
   const [createCalendarEvent] = useCreateCalendarEventMutation()
   const [updateCalendarEvent] = useUpdateCalendarEventMutation()
   const [deleteCalendarEvent] = useDeleteCalendarEventMutation()
@@ -142,7 +151,11 @@ export function useCalendarState(): UseCalendarStateReturn {
 
   // RTK Query will handle caching and refetching automatically based on query parameters
 
-  const { currentData } = useGetEventsQuery(
+  const {
+    currentData,
+    isError: isEventsError,
+    refetch: refetchEvents,
+  } = useGetEventsQuery(
     {
       startDate: dateRange.startDate,
       endDate: dateRange.endDate,
@@ -182,8 +195,24 @@ export function useCalendarState(): UseCalendarStateReturn {
         ]
       })
       setEvents(transformedEvents)
+    } else if (isEventsError) {
+      // Never leave the events of another range on screen.
+      setEvents([])
     }
-  }, [currentData, timezone])
+  }, [currentData, isEventsError, timezone])
+
+  const loadError: CalendarLoadError =
+    isCalendarsError && !calendarsData
+      ? 'calendars'
+      : isEventsError
+        ? 'events'
+        : null
+
+  const retryLoad = () => {
+    if (loadError === 'calendars') refetchCalendars()
+    // A skipped events query has never started and cannot be refetched.
+    else if (loadError === 'events') refetchEvents()
+  }
 
   const defaultCalendar =
     calendarsData?.find((cal: Calendar) => cal.is_default) ?? calendarsData?.[0]
@@ -362,6 +391,8 @@ export function useCalendarState(): UseCalendarStateReturn {
     calendarColorMap,
     defaultColor,
     defaultCalendar,
+    loadError,
+    retryLoad,
     setView,
     setDate,
     setEvents,

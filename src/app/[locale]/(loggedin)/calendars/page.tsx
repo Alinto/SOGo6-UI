@@ -27,6 +27,7 @@ import {
 } from '@/features/calendars'
 import { registerCalendarEventSelection } from '@/features/calendars/calendar-event-selection-bridge'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
+import CalendarLoadError from '@/features/calendars/components/calendar-load-error'
 import { CalendarToolbar } from '@/features/calendars/components/calendar-toolbar'
 import { LazyCalendarView } from '@/features/calendars/components/calendar-view-lazy'
 import { LazyEventForm } from '@/features/calendars/components/event-form-lazy'
@@ -232,6 +233,13 @@ const CalendarPage = () => {
           onTimezoneChange={calendarState.setTimezone}
         />
       </div>
+      {calendarState.loadError && (
+        <CalendarLoadError
+          kind={calendarState.loadError}
+          onRetry={calendarState.retryLoad}
+          className="shrink-0 border-b px-4 py-2"
+        />
+      )}
       <div className="flex-1 overflow-hidden">
         <LazyCalendarView
           view={calendarState.view}

@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 const mockDispatch = jest.fn()
+let mockLoadError: 'calendars' | 'events' | null = null
+const mockRetryLoad = jest.fn()
 
 // Mock next-intl
 jest.mock('next-intl', () => ({
@@ -50,6 +53,8 @@ jest.mock('@/features/calendars/hooks/useCalendarState', () => ({
     setTimezone: jest.fn(),
     calendarsData: [],
     defaultCalendar: undefined,
+    loadError: mockLoadError,
+    retryLoad: mockRetryLoad,
   }),
 }))
 
@@ -106,6 +111,7 @@ import CalendarPage from '../page'
 describe('CalendarPage', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockLoadError = null
   })
   it('should render without crashing', () => {
     const { container } = render(<CalendarPage />)
@@ -154,5 +160,23 @@ describe('CalendarPage', () => {
 
     const viewWrapper = layout?.children[1]
     expect(viewWrapper).toHaveClass('flex-1', 'overflow-hidden')
+  })
+
+  it('shows no load error by default', () => {
+    render(<CalendarPage />)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows the events load error with a retry button', async () => {
+    mockLoadError = 'events'
+    render(<CalendarPage />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'load_error.events.string'
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'load_error.retry.string' })
+    )
+    expect(mockRetryLoad).toHaveBeenCalledTimes(1)
   })
 })
