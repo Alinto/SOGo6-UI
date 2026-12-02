@@ -1355,7 +1355,7 @@
         },
         "developer_comment": ""
       },
-      "SOGO_D_MAIL_MAX_SUBMISSION_BLOCK_INTERVAl": {
+      "SOGO_D_MAIL_MAX_SUBMISSION_BLOCK_INTERVAL": {
         "name": {
           "string": "Mas mail sent block time"
         },

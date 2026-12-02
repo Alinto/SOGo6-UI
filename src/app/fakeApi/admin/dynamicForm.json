@@ -1264,7 +1264,7 @@
             "data_type": "number",
             "default": 300,
             "depends": null,
-            "name": "SOGO_D_MAIL_MAX_SUBMISSION_BLOCK_INTERVAl",
+            "name": "SOGO_D_MAIL_MAX_SUBMISSION_BLOCK_INTERVAL",
             "required": false
           },
           {
@@ -1282,7 +1282,7 @@
             "data_type": "email",
             "default": null,
             "depends": null,
-            "name": "SOGO_D_MAIL_SYSTEM_FROM",
+            "name": "SOGO_D_SMTP_MASTER_FROM",
             "required": false
           }
         ],
