@@ -1,3 +1,5 @@
+import type { Signature } from '@/features/user-profile/profile-types'
+
 import {
   AUTHMECH_LOGIN,
   AUTHMECH_PLAIN,
@@ -19,7 +21,7 @@ export interface MailBoxIdentitySettings {
   name: string
   replyTo: string
   isDefault: boolean
-  signatures: Record<string, string>
+  signatures: Signature[]
 }
 
 export interface MailServerSettings {

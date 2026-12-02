@@ -21,9 +21,17 @@ import RecipientAutocompleteField from '@/features/address_books/components/reci
 import type { RecipientSuggestionItem } from '@/features/address_books/hooks/use-recipient-suggestions'
 import { useSaveRecipientAsContact } from '@/features/address_books/hooks/use-save-recipient-as-contact'
 import { useOfflineIdentities } from '@/features/offline/hooks/use-offline-identities'
+import { useOfflineNav } from '@/features/offline/offline-nav-context'
 import { useProfile } from '@/features/user-profile'
+import {
+  getComposeSignatureName,
+  normalizeSignatures,
+  type SignatureMessageType,
+} from '@/features/user-profile/utils/signatures'
+import { useGetUserPreferencesQuery } from '@/features/user-settings/store/user-preferences-api'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
-import { Check, PenLine } from 'lucide-react'
+import { Check, PenLine, Settings } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React, { useCallback, useRef } from 'react'
 import { selectDraftData } from '../../store/mail-compose-selectors'
@@ -78,6 +86,12 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
   )
   const sourceOutboxId = useAppSelector(
     (state) => state.mailCompose.drafts[draftId]?.sourceOutboxId ?? null
+  )
+  const isReply = useAppSelector(
+    (state) => !!state.mailCompose.drafts[draftId]?.inReplyTo
+  )
+  const isForward = useAppSelector(
+    (state) => !!state.mailCompose.drafts[draftId]?.forwardOf
   )
 
   const {
@@ -219,10 +233,24 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
     [memoizedIdentities, selectedFrom]
   )
 
-  const availableSignatures = React.useMemo<Record<string, string>>(
-    () => (currentIdentity?.signatures as Record<string, string>) ?? {},
+  const availableSignatures = React.useMemo(
+    () => normalizeSignatures(currentIdentity?.signatures),
     [currentIdentity]
   )
+
+  // Which message types get the default signature (SOGO_U_USE_SIGNATURE).
+  // The choice waits for the preferences, otherwise a new message opened
+  // before they load would never get its signature.
+  const { data: userPreferences, isError: userPreferencesError } =
+    useGetUserPreferencesQuery()
+  const signaturePreferencesReady = !!userPreferences || userPreferencesError
+  const useSignatureOn =
+    userPreferences?.data.USER_MAIL_GENERAL_SETTINGS?.SOGO_U_USE_SIGNATURE
+  const messageType: SignatureMessageType = isReply
+    ? 'reply'
+    : isForward
+      ? 'forward'
+      : 'new'
 
   //  Track previous selectedFrom to detect real identity switches
   const prevSelectedFromRef = useRef<string | null>(null)
@@ -240,19 +268,24 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
     //  Only reset signature key when the identity actually changes,
     // not on every render triggered by memoizedIdentities reference change
     if (prevSelectedFromRef.current !== selectedFrom) {
+      if (!signaturePreferencesReady) return
       const isFirstBind = prevSelectedFromRef.current === null
       prevSelectedFromRef.current = selectedFrom
       // Restored Outbox drafts already have the queued From/signature.
-      // Do not replace them with the identity's first signature on mount.
+      // Do not replace them with the identity's default signature on mount.
       if (isFirstBind && (sourceOutboxId || selectedSignatureKey)) {
         return
       }
-      const keys = Object.keys(
-        (selectedIdentity.signatures as Record<string, string>) ?? {}
+      dispatch(
+        updateSelectedSignatureKey({
+          draftId,
+          key: getComposeSignatureName(
+            selectedIdentity.signatures,
+            messageType,
+            useSignatureOn
+          ),
+        })
       )
-      if (keys.length > 0) {
-        dispatch(updateSelectedSignatureKey({ draftId, key: keys[0] }))
-      }
     }
   }, [
     selectedFrom,
@@ -261,6 +294,9 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
     dispatch,
     sourceOutboxId,
     selectedSignatureKey,
+    signaturePreferencesReady,
+    messageType,
+    useSignatureOn,
   ])
 
   const handleSignatureSelect = useCallback(
@@ -270,11 +306,30 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
     [draftId, dispatch]
   )
 
-  const signatureKeys = Object.keys(availableSignatures)
-  const hasSignatures = signatureKeys.length > 0
+  const signatureKeys = availableSignatures.map((signature) => signature.name)
+
+  // Signatures are edited with the identity: the main account's identities in
+  // the profile settings, the others in the external accounts settings.
+  // The floating compose stays open over the settings page. On mobile it
+  // covers the whole screen, so the settings page would stay hidden: no link.
+  const isMobile = useIsMobile()
+  const canEditSignatures = !isMobile
+  const { navigateApp } = useOfflineNav()
+  const isMainAccountIdentity = !!mainAccount?.identities?.some(
+    (identity) => identity.mail === currentIdentity?.mail
+  )
+  const handleEditSignatures = useCallback(() => {
+    navigateApp(
+      isMainAccountIdentity
+        ? '/user_settings/profile'
+        : '/user_settings/mail/external_accounts'
+    )
+  }, [isMainAccountIdentity, navigateApp])
 
   const renderSignatureButton = () => {
-    if (!hasSignatures) return null
+    if (!currentIdentity) return null
+    // Kept without signatures when the first one can be created from here
+    if (!canEditSignatures && signatureKeys.length === 0) return null
 
     return (
       <DropdownMenu>
@@ -315,6 +370,17 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
+
+          {canEditSignatures && (
+            <>
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem onSelect={handleEditSignatures}>
+                <Settings className="mr-2 h-3.5 w-3.5" aria-hidden />
+                {t('edit_signatures.string')}
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     )

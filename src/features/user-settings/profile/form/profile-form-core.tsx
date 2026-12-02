@@ -56,7 +56,7 @@ function ProfileFormCore() {
           name: '',
           replyTo: '',
           isDefault: true,
-          signatures: {},
+          signatures: [],
         },
       ],
     }),

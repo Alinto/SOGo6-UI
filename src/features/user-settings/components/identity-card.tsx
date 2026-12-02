@@ -4,8 +4,17 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { CustomEditorCore } from '@/features/mails/components/compose/editor-core'
+import type { Signature } from '@/features/user-profile/profile-types'
+import { setDefaultSignature } from '@/features/user-profile/utils/signatures'
 import { cn } from '@/lib/utils'
-import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronUp,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, ReactNode, useId, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
@@ -275,27 +284,45 @@ export function SignaturesSection({
   >({})
   const [newSignatureName, setNewSignatureName] = useState('')
 
-  const signatures = form.watch(`identities.${identityIndex}.signatures`) || {}
+  const signatures: Signature[] =
+    form.watch(`identities.${identityIndex}.signatures`) || []
+  const signatureNameExists = (name: string) =>
+    signatures.some((signature) => signature.name === name)
 
-  const handleAddSignature = () => {
-    const trimmed = newSignatureName.trim()
-    if (!trimmed || trimmed in signatures) return
-
-    form.setValue(
-      `identities.${identityIndex}.signatures`,
-      { ...signatures, [trimmed]: '' },
-      { shouldDirty: true }
-    )
-    setNewSignatureName('')
-  }
-
-  const handleRemoveSignature = (name: string) => {
-    const updated = { ...signatures }
-    delete updated[name]
+  const setSignatures = (updated: Signature[]) => {
     form.setValue(`identities.${identityIndex}.signatures`, updated, {
       shouldDirty: true,
     })
   }
+
+  const handleAddSignature = () => {
+    const trimmed = newSignatureName.trim()
+    if (!trimmed || signatureNameExists(trimmed)) return
+
+    setSignatures([
+      ...signatures,
+      { name: trimmed, content: '', isDefault: false },
+    ])
+    setNewSignatureName('')
+  }
+
+  const handleRemoveSignature = (name: string) => {
+    setSignatures(signatures.filter((signature) => signature.name !== name))
+  }
+
+  const handleToggleDefault = (signature: Signature) => {
+    setSignatures(
+      setDefaultSignature(
+        signatures,
+        signature.isDefault ? null : signature.name
+      )
+    )
+  }
+
+  const toggleDefaultLabel = (signature: Signature) =>
+    signature.isDefault
+      ? t('labels.unsetDefaultSignature.string')
+      : t('labels.setDefaultSignature.string')
 
   const toggleCollapse = (name: string) => {
     setCollapsedSignatures((prev) => ({ ...prev, [name]: !prev[name] }))
@@ -313,22 +340,31 @@ export function SignaturesSection({
       </div>
 
       {/* Existing Signatures */}
-      {Object.entries(signatures).length > 0 ? (
+      {signatures.length > 0 ? (
         <ul className="space-y-2" aria-labelledby={titleId}>
-          {Object.entries(signatures).map(([name, content]) => (
+          {signatures.map((signature, signatureIndex) => (
             <li
-              key={name}
+              key={signature.name}
               className="border-border bg-background overflow-hidden rounded-lg border"
             >
               <div className="bg-muted/30 hover:bg-muted/50 flex items-center justify-between gap-2 py-1 pr-1 pl-3">
                 <button
                   type="button"
                   className="flex min-w-0 flex-1 items-center justify-between gap-2 py-1 text-left"
-                  onClick={() => toggleCollapse(name)}
-                  aria-expanded={!collapsedSignatures[name]}
+                  onClick={() => toggleCollapse(signature.name)}
+                  aria-expanded={!collapsedSignatures[signature.name]}
                 >
-                  <span className="truncate text-sm font-medium">{name}</span>
-                  {collapsedSignatures[name] ? (
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-sm font-medium">
+                      {signature.name}
+                    </span>
+                    {signature.isDefault ? (
+                      <Badge variant="secondary" className="shrink-0">
+                        {t('labels.default')}
+                      </Badge>
+                    ) : null}
+                  </span>
+                  {collapsedSignatures[signature.name] ? (
                     <ChevronDown className="size-4 shrink-0" />
                   ) : (
                     <ChevronUp className="size-4 shrink-0" />
@@ -339,20 +375,37 @@ export function SignaturesSection({
                   variant="ghost"
                   size="icon"
                   className="size-7"
-                  onClick={() => handleRemoveSignature(name)}
+                  aria-pressed={signature.isDefault}
+                  aria-label={toggleDefaultLabel(signature)}
+                  title={toggleDefaultLabel(signature)}
+                  onClick={() => handleToggleDefault(signature)}
+                >
+                  <Star
+                    className={cn(
+                      'size-4',
+                      signature.isDefault && 'fill-primary text-primary'
+                    )}
+                  />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  onClick={() => handleRemoveSignature(signature.name)}
                   aria-label={t('labels.removeSignature.string')}
                   title={t('labels.removeSignature.string')}
                 >
                   <Trash2 className="text-destructive size-4" />
                 </Button>
               </div>
-              {!collapsedSignatures[name] ? (
+              {!collapsedSignatures[signature.name] ? (
                 <div className="border-t p-3">
                   <CustomEditorCore
-                    data={content as string}
+                    data={signature.content}
                     onChange={(value) => {
                       form.setValue(
-                        `identities.${identityIndex}.signatures.${name}`,
+                        `identities.${identityIndex}.signatures.${signatureIndex}.content`,
                         value,
                         { shouldDirty: true }
                       )
@@ -385,7 +438,10 @@ export function SignaturesSection({
           variant="outline"
           size="icon"
           onClick={handleAddSignature}
-          disabled={!newSignatureName.trim() || newSignatureName in signatures}
+          disabled={
+            !newSignatureName.trim() ||
+            signatureNameExists(newSignatureName.trim())
+          }
           aria-label={t('labels.addSignature.string')}
           title={t('labels.addSignature.string')}
         >

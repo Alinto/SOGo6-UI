@@ -57,7 +57,7 @@ const values = (overrides: Partial<schemaType> = {}): schemaType => ({
       mail: 'me@example.com',
       replyTo: 'me@example.com',
       isDefault: true,
-      signatures: {},
+      signatures: [],
     },
   ],
   receipts: {

@@ -1,5 +1,6 @@
 import { sanitizeEmailHtml } from '@/features/mails/components/mail/utils'
 import type { Identity } from '@/features/user-profile/profile-types'
+import { normalizeSignatures } from '@/features/user-profile/utils/signatures'
 
 /**
  * Editor config key read by the SignatureWidget plugin.
@@ -27,9 +28,9 @@ export function collectIdentitySignatures(
 ): Set<string> {
   const signatures = new Set<string>()
   for (const identity of identities) {
-    for (const signature of Object.values(identity?.signatures ?? {})) {
-      if (typeof signature === 'string' && signature.trim() !== '') {
-        signatures.add(signature)
+    for (const { content } of normalizeSignatures(identity?.signatures)) {
+      if (typeof content === 'string' && content.trim() !== '') {
+        signatures.add(content)
       }
     }
   }

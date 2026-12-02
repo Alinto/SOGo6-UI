@@ -72,7 +72,8 @@ export const userMailboxesApi = apiSlice.injectEndpoints({
         method: 'PATCH',
         body: { ...patch },
       }),
-      invalidatesTags: [MAILBOXES_SLICE],
+      // The profile holds the identities and signatures used by compose
+      invalidatesTags: [MAILBOXES_SLICE, PROFILE_SLICE],
       onQueryStarted: mailboxesOnQueryStarted,
     }),
 
@@ -82,7 +83,8 @@ export const userMailboxesApi = apiSlice.injectEndpoints({
         method: 'PATCH',
         body: { ...patch },
       }),
-      invalidatesTags: [MAILBOXES_SLICE],
+      // The profile holds the identities and signatures used by compose
+      invalidatesTags: [MAILBOXES_SLICE, PROFILE_SLICE],
       onQueryStarted: mailboxesOnQueryStarted,
     }),
 

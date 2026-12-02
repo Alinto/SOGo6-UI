@@ -12,7 +12,14 @@ const data = {
             mail: 'sogo-tests1@example.org',
             name: 'John Paul',
             replyTo: 'sogo-tests1@example.org',
-            signatures: {},
+            signatures: [
+              {
+                name: 'Pro',
+                content: '<p>Best regards,</p><p>The SOGo team</p>',
+                isDefault: true,
+              },
+              { name: 'Short', content: '<p>Cheers</p>', isDefault: false },
+            ],
           },
         ],
         receipts: {},
@@ -26,10 +33,14 @@ const data = {
             mail: 'gustave@lumiere.fr',
             name: 'Gustave',
             replyTo: 'gustave@lumiere.fr',
-            signatures: {
-              Gustave:
-                '<p>&nbsp;</p><p>Greetings,</p><p>&nbsp;</p><p>Gustave</p>',
-            },
+            signatures: [
+              {
+                name: 'Gustave',
+                content:
+                  '<p>&nbsp;</p><p>Greetings,</p><p>&nbsp;</p><p>Gustave</p>',
+                isDefault: false,
+              },
+            ],
           },
         ],
         mail_outgoing: {

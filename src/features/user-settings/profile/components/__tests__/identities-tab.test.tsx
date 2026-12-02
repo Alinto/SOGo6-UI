@@ -22,7 +22,7 @@ const DEFAULT_IDENTITY = {
   mail: 'john@example.com',
   replyTo: 'john@example.com',
   isDefault: true,
-  signatures: {},
+  signatures: [],
 }
 
 const SECOND_IDENTITY = {
@@ -30,7 +30,7 @@ const SECOND_IDENTITY = {
   mail: 'jane@example.com',
   replyTo: 'jane@example.com',
   isDefault: false,
-  signatures: {},
+  signatures: [],
 }
 
 const formRef: { current?: any } = {}

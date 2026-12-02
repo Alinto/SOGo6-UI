@@ -5,13 +5,14 @@
 
 // Types
 export type {
-  ProfileApiResponse,
-  ProfileData,
-  Mailbox,
+  DomainUISettings,
   Identity,
   MailServerConfig,
+  Mailbox,
+  ProfileApiResponse,
+  ProfileData,
+  Signature,
   UserPreferences,
-  DomainUISettings,
 } from './profile-types'
 
 // API
