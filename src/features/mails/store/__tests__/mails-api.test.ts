@@ -1,4 +1,5 @@
 import type { FolderShareUser } from '../../mails-types'
+import { ANY_AUTHENTICATED_UID } from '../../utils/permission-mapping'
 import {
   emptyFolderQuery,
   getFolderMessagesQuery,
@@ -10,6 +11,7 @@ import {
   mailboxTagsQuery,
   markFolderAsReadQuery,
   moveToTrashQuery,
+  normalizeFolderShareData,
   purgeMailboxQuery,
   setFolderShareQuery,
 } from '../mails-api'
@@ -290,6 +292,71 @@ describe('mailsApi', () => {
         ],
       })
       expect(query.body[0].permissions).toEqual(['p'])
+    })
+
+    it('should send a single "anyone" entry, keeping the one with rights', () => {
+      const query = setFolderShareQuery({
+        accountId: '0',
+        folderPath: 'INBOX',
+        users: [
+          {
+            uid: 'anyone',
+            userClass: 'any-authenticated-user',
+            rights: { userCanViewFolder: 1, userCanReadMails: 1 },
+          },
+          baseUser,
+          {
+            uid: ANY_AUTHENTICATED_UID,
+            userClass: 'any-authenticated-user',
+            rights: {},
+          },
+        ],
+      })
+      const anyoneEntries = query.body.filter((u) => u.user_class === 'anyone')
+      expect(anyoneEntries).toHaveLength(1)
+      expect(anyoneEntries[0].permissions).toEqual(['l', 'r'])
+      expect(query.body).toHaveLength(2)
+    })
+  })
+
+  describe('normalizeFolderShareData', () => {
+    it('should key the backend "anyone" entry by the any-authenticated sentinel uid', () => {
+      const data = normalizeFolderShareData([
+        {
+          user_class: 'anyone',
+          cn: 'Tout utilisateur identifié',
+          uid: 'anyone',
+          rights: { userCanViewFolder: 1, userCanReadMails: 1 },
+        },
+        {
+          user_class: 'user',
+          c_email: 'jnadal@snapshot.alinto.org',
+          uid: 'jnadal',
+          rights: { userCanViewFolder: 1 },
+        },
+      ])
+      expect(Object.keys(data.users)).toEqual([ANY_AUTHENTICATED_UID, 'jnadal'])
+      expect(data.users[ANY_AUTHENTICATED_UID]).toEqual(
+        expect.objectContaining({
+          uid: ANY_AUTHENTICATED_UID,
+          userClass: 'any-authenticated-user',
+          rights: { userCanViewFolder: 1, userCanReadMails: 1 },
+        })
+      )
+      expect(data.users.jnadal.uid).toBe('jnadal')
+    })
+
+    it('should keep the sentinel uid for the already-normalized (fakeApi) shape', () => {
+      const data = normalizeFolderShareData({
+        users: {
+          [ANY_AUTHENTICATED_UID]: {
+            uid: ANY_AUTHENTICATED_UID,
+            userClass: 'any-authenticated-user',
+            rights: { userCanViewFolder: 1 },
+          },
+        },
+      })
+      expect(data.users[ANY_AUTHENTICATED_UID].uid).toBe(ANY_AUTHENTICATED_UID)
     })
   })
 
