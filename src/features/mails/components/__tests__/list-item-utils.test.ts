@@ -4,6 +4,14 @@ describe('list-item-utils', () => {
   describe('formatDate', () => {
     const now = new Date()
 
+    it.each([
+      ['missing Date header', ''],
+      ['unparsable Date header', 'not a date'],
+    ])('should return an empty string for a %s', (_label, date) => {
+      expect(formatDate(date)).toBe('')
+      expect(formatDate(date, 'en-US', (count) => `${count} min`)).toBe('')
+    })
+
     it('should format date as "Xm" for times less than 1 hour ago today when no translator', () => {
       const fiveMinutesAgo = new Date(now.getTime() - 5 * 60 * 1000)
       const result = formatDate(fiveMinutesAgo.toISOString())

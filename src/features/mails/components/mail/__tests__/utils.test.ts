@@ -42,6 +42,13 @@ describe('formatMailTime', () => {
     const ts = new Date('2022-01-01T15:05:00+01:00').getTime()
     expect(formatMailTime(ts)).toMatch(/1 janvier.*15:05/)
   })
+
+  it.each([
+    ['missing Date header', ''],
+    ['unparsable Date header', 'not a date'],
+  ])('omits the time for a %s', (_label, date) => {
+    expect(formatMailTime(date)).toBe('')
+  })
 })
 
 // getFileExtension

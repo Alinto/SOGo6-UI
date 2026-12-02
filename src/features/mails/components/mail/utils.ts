@@ -86,8 +86,10 @@ export function parseEmailContact(
   return { name: '', email: str.trim() }
 }
 
-export function formatMailTime(date: number) {
+/** Day and time of a mail; empty when the Date header is missing or unparsable. */
+export function formatMailTime(date: number | string) {
   const d = new Date(date)
+  if (Number.isNaN(d.getTime())) return ''
   return d
     .toLocaleString('fr-FR', {
       month: 'long',
