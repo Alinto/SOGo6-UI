@@ -33,6 +33,7 @@ import {
   type MailBatchActionResult,
 } from '../utils/mail-batch-action-result'
 import {
+  ANY_AUTHENTICATED_UID,
   buildRightsFromPermissions,
   getActiveAdvancedCodes,
 } from '../utils/permission-mapping'
@@ -328,10 +329,16 @@ function fromWireUserClass(userClass?: string): FolderShareUser['userClass'] {
 
 function normalizeFolderShareUser(raw: RawFolderShareUser): FolderShareUser {
   const permissions = raw.permissions ?? []
+  const userClass = raw.userClass ?? fromWireUserClass(raw.user_class)
   return {
-    uid: raw.uid,
+    // The backend sends uid "anyone" for the "any authenticated user"
+    // pseudo-entry; user_class is what actually identifies it, so always key
+    // it by the sentinel uid the share dialog looks for (otherwise the dialog
+    // adds a second, empty "anyone" row that revokes the access on save).
+    uid:
+      userClass === 'any-authenticated-user' ? ANY_AUTHENTICATED_UID : raw.uid,
     c_email: raw.c_email,
-    userClass: raw.userClass ?? fromWireUserClass(raw.user_class),
+    userClass,
     rights: raw.rights ?? buildRightsFromPermissions(permissions),
     permissions,
     applyToSubfolders: raw.applyToSubfolders ?? raw.do_subfolders ?? false,
@@ -342,7 +349,7 @@ function normalizeFolderShareUser(raw: RawFolderShareUser): FolderShareUser {
 // confirmed for the analogous calendars/address_books endpoints); the
 // fakeApi mock returns `data.users` as a Record keyed by uid. Normalize both
 // into the Record shape the rest of the app expects.
-function normalizeFolderShareData(data: unknown): FolderShareData {
+export function normalizeFolderShareData(data: unknown): FolderShareData {
   if (Array.isArray(data)) {
     const users: FolderShareData['users'] = {}
     for (const u of data as RawFolderShareUser[]) {
@@ -363,6 +370,27 @@ function normalizeFolderShareData(data: unknown): FolderShareData {
   return { users: {} }
 }
 
+/**
+ * The backend applies a PUT's entries in order and maps every `anyone` entry
+ * to the same IMAP ACL identifier, so a trailing empty one would revoke the
+ * access granted by an earlier one. Keep a single "any authenticated user"
+ * entry: the first one carrying rights, else the first one.
+ */
+function dedupeAnyAuthenticatedUsers(
+  users: FolderShareUser[]
+): FolderShareUser[] {
+  const anyAuthenticated = users.filter(
+    (u) => u.userClass === 'any-authenticated-user'
+  )
+  if (anyAuthenticated.length <= 1) return users
+  const kept =
+    anyAuthenticated.find((u) => getActiveAdvancedCodes(u.rights).length > 0) ??
+    anyAuthenticated[0]
+  return users.filter(
+    (u) => u.userClass !== 'any-authenticated-user' || u === kept
+  )
+}
+
 const setFolderShareQuery = ({
   accountId,
   folderPath,
@@ -374,7 +402,7 @@ const setFolderShareQuery = ({
 }) => ({
   url: `mailboxes/${accountId}/folders/${encodeURIComponent(folderPath)}/share`,
   method: 'PUT' as const,
-  body: users.map((u): ShareUserPayload => {
+  body: dedupeAnyAuthenticatedUsers(users).map((u): ShareUserPayload => {
     const user_class = toWireUserClass(u.userClass)
     return {
       c_email: u.c_email,
