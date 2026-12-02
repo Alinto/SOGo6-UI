@@ -12,6 +12,7 @@ import {
   Contact,
   Filter,
   Forward,
+  KeyRound,
   Mail,
   MountainSnow,
   ShieldCheck,
@@ -83,6 +84,8 @@ export function useNavGroups(): SettingsNavGroup[] {
     notifyEnabled,
     passwordChangeEnabled,
     mfaAvailable,
+    smimeEnabled,
+    pgpEnabled,
   } = useProfile()
 
   return useMemo(
@@ -137,6 +140,11 @@ export function useNavGroups(): SettingsNavGroup[] {
           title: 'US_SIDEBAR.items.notifications.string',
           icon: Bell,
         }),
+        ...when(smimeEnabled || pgpEnabled, {
+          id: 'keys',
+          title: 'US_SIDEBAR.items.mail_keys.string',
+          icon: KeyRound,
+        }),
       ]),
       group('calendars', 'US_SIDEBAR.groups.calendar.string', CalendarDays, [
         {
@@ -165,6 +173,8 @@ export function useNavGroups(): SettingsNavGroup[] {
       notifyEnabled,
       passwordChangeEnabled,
       mfaAvailable,
+      smimeEnabled,
+      pgpEnabled,
     ]
   )
 }

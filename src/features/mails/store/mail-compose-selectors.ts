@@ -33,5 +33,6 @@ export const selectDraftData = (draftId: string) => (state: RootState) => {
     attachments: draft?.attachments ?? [],
     selectedSignatureKey: draft?.selectedSignatureKey ?? null,
     sourceOutboxId: draft?.sourceOutboxId ?? null,
+    crypto: draft?.crypto ?? null,
   }
 }

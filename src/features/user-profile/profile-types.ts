@@ -144,6 +144,8 @@ export interface DomainUISettings {
   SOGO_D_FORWARD_ENABLED?: boolean
   SOGO_D_NOTIFY_ENABLED?: boolean
   SOGO_D_MAIL_MAX_RECIPIENT?: number
+  SOGO_D_MAIL_SMIME_ENABLED?: boolean
+  SOGO_D_MAIL_PGP_ENABLED?: boolean
 
   // Calendar/Contact
   SOGO_D_CALDAV_ENABLED?: boolean

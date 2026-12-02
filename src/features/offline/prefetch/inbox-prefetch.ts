@@ -166,7 +166,10 @@ async function runPrefetch(
   for (const mail of toPrefetch) {
     try {
       const payload = await api.fetchMail(inboxPath, mail.id)
-      if (payload) {
+      // Never write the decrypted content of an encrypted mail on the device
+      const encrypted = (payload as { crypto?: { encrypted?: boolean } } | null)
+        ?.crypto?.encrypted
+      if (payload && !encrypted) {
         await cache.cacheBody(accountId, inboxPath, mail.id, payload)
       }
     } catch {
