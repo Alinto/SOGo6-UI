@@ -127,6 +127,7 @@ function FolderEntry({
         folderType={folder.type}
         folderDelimiter={folder.delimiter}
         folderRights={folder.rights}
+        subfolders={folder.subfolders ?? folder.children}
       />
     </FolderDroppable>
   )

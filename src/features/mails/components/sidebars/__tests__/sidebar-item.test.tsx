@@ -32,8 +32,10 @@ jest.mock('@/components/ui/dropdown-menu', () => ({
   DropdownMenu: ({ children }: any) => <div>{children}</div>,
   DropdownMenuTrigger: ({ children }: any) => <div>{children}</div>,
   DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, onClick }: any) => (
-    <button onClick={onClick}>{children}</button>
+  DropdownMenuItem: ({ children, onClick, disabled }: any) => (
+    <button onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
   ),
   DropdownMenuSeparator: () => <hr />,
 }))
@@ -233,6 +235,40 @@ describe('SidebarItem', () => {
       expect(
         screen.queryByText('folders.actions.new_subfolder.string')
       ).not.toBeInTheDocument()
+    })
+  })
+
+  describe('Virtual folders rights', () => {
+    it('disables delete on a shared virtual node whose subfolders cannot be removed', () => {
+      mockProfile()
+      render(
+        <SidebarItem
+          {...defaultProps}
+          name="bob"
+          isVirtual
+          selectable={false}
+          folderPath="Other Users/bob"
+          folderName="bob"
+          accountId="0"
+          folderRights={{}}
+          subfolders={[
+            {
+              name: 'INBOX',
+              path: 'Other Users/bob/INBOX',
+              unseen_count: 0,
+              messages: 0,
+              flags: [],
+              delimiter: '/',
+              readOnly: false,
+              selectable: true,
+              rights: { userCanViewFolder: 1, userCanReadMails: 1 },
+            },
+          ]}
+        />
+      )
+      expect(
+        screen.getByText('folders.actions.delete.string').closest('button')
+      ).toBeDisabled()
     })
   })
 })

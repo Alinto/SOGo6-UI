@@ -62,6 +62,8 @@ function isActionPermitted(
     case 'export':
       return permissions.canRead
     case 'purge':
+      // Purging flags mails \Deleted (`t`), then expunges them (`e`).
+      return permissions.canDelete
     case 'expunge':
       return permissions.canExpunge
     case 'empty_folder':
@@ -108,8 +110,27 @@ function buildAction(
   }
 }
 
+type FolderNode = Pick<ImapFolder, 'selectable' | 'rights'> &
+  Partial<Pick<ImapFolder, 'subfolders' | 'children'>>
+
+/**
+ * Whether every real (selectable) folder below `folder` may be removed (`x`).
+ * Deleting a virtual node moves each of its subfolders to the trash one by
+ * one, so a single forbidden subfolder (e.g. under another user's shared
+ * root) would leave a partial deletion behind.
+ */
+function canRemoveAllSubfolders(folder: FolderNode): boolean {
+  const children = folder.subfolders ?? folder.children ?? []
+  return children.every(
+    (child) =>
+      (isVirtualFolder(child) ||
+        getPermissionsForFolder(child).canRemoveFolder) &&
+      canRemoveAllSubfolders(child)
+  )
+}
+
 export function getFolderActions(
-  folder: Pick<ImapFolder, 'type' | 'selectable' | 'default' | 'rights'>,
+  folder: Pick<ImapFolder, 'type' | 'default'> & FolderNode,
   options: GetFolderActionsOptions = {}
 ): FolderActionDefinition[] {
   const {
@@ -121,9 +142,13 @@ export function getFolderActions(
   const permissions = getPermissionsForFolder(folder)
 
   if (isVirtualFolder(folder)) {
+    // A virtual node has no rights of its own: judge it on its subfolders.
+    const permitted = canRemoveAllSubfolders(folder)
     return [
       buildAction('delete', 'folders.actions.delete.string', {
         destructive: true,
+        disabled: !permitted,
+        disabledReasonKey: permitted ? undefined : PERMISSION_DENIED_KEY,
       }),
     ]
   }

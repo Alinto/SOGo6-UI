@@ -17,7 +17,11 @@ import type { IconName } from 'lucide-react/dynamic'
 import { DynamicIcon } from 'lucide-react/dynamic'
 import { useTranslations } from 'next-intl'
 import React from 'react'
-import type { FolderShareRights, ImapFolderType } from '../../mails-types'
+import type {
+  FolderShareRights,
+  ImapFolder,
+  ImapFolderType,
+} from '../../mails-types'
 import {
   getFolderActions,
   type FolderActionId,
@@ -54,6 +58,8 @@ interface SidebarItemProps {
   folderType?: ImapFolderType
   folderDelimiter?: string
   folderRights?: FolderShareRights
+  /** Subfolders: deleting a virtual folder depends on their rights. */
+  subfolders?: ImapFolder[]
 }
 
 const SidebarItem: React.FC<SidebarItemProps> = ({
@@ -75,6 +81,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
   folderType,
   folderDelimiter = '/',
   folderRights,
+  subfolders,
 }) => {
   const [activeAction, setActiveAction] = React.useState<FolderActionId | null>(
     null
@@ -90,6 +97,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
       selectable,
       default: isDefault,
       rights: folderRights,
+      subfolders,
     },
     { mailPurgeAllow, folderSharingDisabled, folderExportDisabled }
   )
