@@ -13,7 +13,10 @@ import { useParams } from 'next/navigation'
 import React, { memo, useState } from 'react'
 import { ALL_CONTACTS_BOOK_ID } from '../address-books-constants'
 import { VCard } from '../address-books-types'
-import { getContactDisplayName } from '../utils/contact-list'
+import {
+  getContactDisplayName,
+  getContactInitials,
+} from '../utils/contact-list'
 import { getContactPhotoSrc } from '../utils/contact-photo'
 import {
   getDistributionListMemberCount,
@@ -42,7 +45,7 @@ function ListItem({
 }: ListItemProps) {
   const params = useParams()
   const book_id = routeParam(params.book_id)
-  const { firstName, lastName, id } = data
+  const { id } = data
   const t = useTranslations('ADDRESS_BOOKS_LIST')
   const [isHovered, setIsHovered] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
@@ -147,10 +150,7 @@ function ListItem({
               {photoSrc ? (
                 <AvatarImage src={photoSrc} alt="" className="object-cover" />
               ) : null}
-              <AvatarFallback>
-                {firstName[0]?.toUpperCase()}
-                {lastName[0]?.toUpperCase()}
-              </AvatarFallback>
+              <AvatarFallback>{getContactInitials(data)}</AvatarFallback>
             </>
           )}
         </Avatar>

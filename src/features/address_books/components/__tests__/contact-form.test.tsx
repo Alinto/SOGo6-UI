@@ -178,6 +178,63 @@ describe('ContactForm', () => {
     })
   })
 
+  describe('contact with a display name (FN) only', () => {
+    const fnOnly: VCard = {
+      id: 'fn',
+      version: '4.0',
+      firstName: '',
+      lastName: '',
+      displayName: 'Support ACME',
+      emails: ['support@acme.example'],
+    }
+
+    it('shows the display name in the name field', async () => {
+      render(
+        <ContactForm
+          open
+          contact={fnOnly}
+          onClose={jest.fn()}
+          onSubmit={jest.fn()}
+        />
+      )
+
+      expect(
+        await screen.findByDisplayValue('Support ACME')
+      ).toBeInTheDocument()
+    })
+
+    it('keeps the structured name empty when the name is untouched', async () => {
+      const user = userEvent.setup()
+      const onSubmit = jest.fn().mockResolvedValue(undefined)
+      render(
+        <ContactForm
+          open
+          contact={fnOnly}
+          onClose={jest.fn()}
+          onSubmit={onSubmit}
+        />
+      )
+      await screen.findByDisplayValue('Support ACME')
+
+      await user.type(
+        screen.getByRole('textbox', { name: 'phone_numbers.string' }),
+        '+33123456789'
+      )
+      await user.click(screen.getByRole('button', { name: 'save.string' }))
+
+      await waitFor(() => {
+        expect(onSubmit).toHaveBeenCalledWith(
+          expect.objectContaining({
+            name: 'Support ACME',
+            firstName: '',
+            lastName: '',
+          }),
+          'fn'
+        )
+      })
+    })
+  })
+
   describe('accessibility', () => {
     it('calls onClose when cancel is clicked', async () => {
       const user = userEvent.setup()

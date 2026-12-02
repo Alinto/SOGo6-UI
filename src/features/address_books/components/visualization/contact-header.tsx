@@ -1,8 +1,11 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { getContactInitials } from '@/features/address_books/utils/contact-list'
 
 interface ContactHeaderProps {
   firstName: string
   lastName: string
+  /** Formatted name (FN), shown when the contact has no structured name. */
+  displayName?: string
   organization?: string
   jobTitle?: string
   photo?: string
@@ -11,11 +14,12 @@ interface ContactHeaderProps {
 export function ContactHeader({
   firstName,
   lastName,
+  displayName,
   organization,
   jobTitle,
   photo,
 }: ContactHeaderProps) {
-  const fullName = `${firstName} ${lastName}`.trim()
+  const fullName = `${firstName} ${lastName}`.trim() || displayName?.trim()
   const subtitle = [organization, jobTitle].filter(Boolean).join(' • ')
 
   return (
@@ -25,8 +29,7 @@ export function ContactHeader({
           <AvatarImage src={photo} alt={fullName} className="object-cover" />
         ) : (
           <AvatarFallback className="text-lg font-semibold sm:text-xl xl:text-2xl">
-            {firstName[0]?.toUpperCase()}
-            {lastName[0]?.toUpperCase()}
+            {getContactInitials({ firstName, lastName, displayName })}
           </AvatarFallback>
         )}
       </Avatar>
@@ -38,9 +41,7 @@ export function ContactHeader({
           {fullName}
         </h1>
         {subtitle && (
-          <p className="text-muted-foreground truncate text-sm">
-            {subtitle}
-          </p>
+          <p className="text-muted-foreground truncate text-sm">{subtitle}</p>
         )}
       </div>
     </div>

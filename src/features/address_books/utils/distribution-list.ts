@@ -17,7 +17,9 @@ export function getDistributionListMemberCount(contact: VCard): number {
 }
 
 export function vCardToMember(contact: VCard): ContactMember {
-  const displayName = `${contact.firstName} ${contact.lastName}`.trim()
+  const displayName =
+    `${contact.firstName} ${contact.lastName}`.trim() ||
+    contact.displayName?.trim()
   return {
     contactId: contact.id,
     email: contact.emails?.[0] ?? '',

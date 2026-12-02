@@ -280,7 +280,11 @@ function sameName(values: ContactFormValues, original: VCard): boolean {
     isOrg === (original.kind === 'org') &&
     values.firstName.trim() === (original.firstName ?? '').trim() &&
     values.lastName.trim() === (original.lastName ?? '').trim() &&
-    (values.organization ?? '').trim() === (original.organization ?? '').trim()
+    // The organization only names an organization contact: for a person it
+    // would replace a FN-only name by the organization or the email.
+    (!isOrg ||
+      (values.organization ?? '').trim() ===
+        (original.organization ?? '').trim())
   )
 }
 

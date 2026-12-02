@@ -47,6 +47,7 @@ export function normalizeContact(raw: ApiContact | Partial<VCard>): VCard {
     uid: api.uid ?? undefined,
     version: api.version ?? '4.0',
     kind: normalizeKind(api.kind),
+    displayName: api.display_name ?? undefined,
     firstName: api.first_name ?? '',
     lastName: api.last_name ?? '',
     middleName: api.middle_name ?? undefined,

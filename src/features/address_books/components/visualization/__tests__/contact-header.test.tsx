@@ -18,18 +18,17 @@ import { ContactHeader } from '../contact-header'
 describe('ContactHeader', () => {
   describe('basic rendering', () => {
     it('renders the contact full name as the page heading', () => {
-      render(
-        <ContactHeader firstName="Brian" lastName="Topgoush" />
-      )
+      render(<ContactHeader firstName="Brian" lastName="Topgoush" />)
 
-      const heading = screen.getByRole('heading', { level: 1, name: 'Brian Topgoush' })
+      const heading = screen.getByRole('heading', {
+        level: 1,
+        name: 'Brian Topgoush',
+      })
       expect(heading).toHaveAttribute('id', 'contact-name')
     })
 
     it('renders initials when no photo is provided', () => {
-      render(
-        <ContactHeader firstName="Brian" lastName="Topgoush" />
-      )
+      render(<ContactHeader firstName="Brian" lastName="Topgoush" />)
 
       expect(screen.getByTestId('avatar-fallback')).toHaveTextContent('BT')
       expect(screen.queryByTestId('avatar-image')).not.toBeInTheDocument()
@@ -48,7 +47,10 @@ describe('ContactHeader', () => {
         'src',
         'https://example.com/photo.jpg'
       )
-      expect(screen.getByTestId('avatar-image')).toHaveAttribute('alt', 'Brian Topgoush')
+      expect(screen.getByTestId('avatar-image')).toHaveAttribute(
+        'alt',
+        'Brian Topgoush'
+      )
     })
   })
 
@@ -74,6 +76,19 @@ describe('ContactHeader', () => {
       )
 
       expect(container.querySelector('p')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('contact with a display name (FN) only', () => {
+    it('shows the display name and its initials', () => {
+      render(
+        <ContactHeader firstName="" lastName="" displayName="Support ACME" />
+      )
+
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Support ACME' })
+      ).toBeInTheDocument()
+      expect(screen.getByTestId('avatar-fallback')).toHaveTextContent('SA')
     })
   })
 })

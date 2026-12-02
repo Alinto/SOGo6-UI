@@ -38,6 +38,18 @@ describe('normalizeContact', () => {
     }
     expect(normalizeContact(existing)).toBe(existing)
   })
+
+  it('keeps the display name (FN) of a contact without structured name', () => {
+    const vcard = normalizeContact({
+      key: 'ct-fn',
+      display_name: 'Support ACME',
+      emails: [{ value: 'support@acme.example' }],
+    })
+
+    expect(vcard.firstName).toBe('')
+    expect(vcard.lastName).toBe('')
+    expect(vcard.displayName).toBe('Support ACME')
+  })
 })
 
 describe('normalizeContactsList', () => {

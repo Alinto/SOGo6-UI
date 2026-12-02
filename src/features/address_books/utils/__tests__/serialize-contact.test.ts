@@ -444,6 +444,56 @@ describe('serializeContactEditFromForm', () => {
     })
   })
 
+  describe('contact with a display name (FN) only', () => {
+    const fnOnly: VCard = {
+      id: 'fn',
+      version: '4.0',
+      firstName: '',
+      lastName: '',
+      displayName: 'Support ACME',
+      emails: ['support@acme.example'],
+    }
+    const loaded = {
+      ...emptied,
+      name: 'Support ACME',
+      firstName: '',
+      lastName: '',
+      organization: '',
+      emails: [{ sourceIndex: 0, value: 'support@acme.example' }],
+    }
+
+    it('keeps the stored FN on an unrelated change', () => {
+      const body = serializeContactEditFromForm(
+        { ...loaded, phoneNumbers: [{ value: '+33123456789' }] },
+        fnOnly
+      )
+      expect(body).not.toHaveProperty('display_name')
+      expect(body.first_name).toBeUndefined()
+    })
+
+    it('keeps the stored FN when only the organization changes', () => {
+      const body = serializeContactEditFromForm(
+        { ...loaded, organization: 'ACME' },
+        fnOnly
+      )
+      expect(body).not.toHaveProperty('display_name')
+      expect(body.organization).toBe('ACME')
+    })
+
+    it('sends the new FN when the name is edited', () => {
+      const body = serializeContactEditFromForm(
+        {
+          ...loaded,
+          name: 'Support ACME France',
+          firstName: 'Support',
+          lastName: 'ACME France',
+        },
+        fnOnly
+      )
+      expect(body.display_name).toBe('Support ACME France')
+    })
+  })
+
   it('adds https:// to a URL typed without scheme', () => {
     const body = serializeContactEditFromForm({
       ...emptied,
