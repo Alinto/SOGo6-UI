@@ -670,6 +670,9 @@
       "errors": {
         "date_order": {
           "string": "End date must be on or after the start date."
+        },
+        "invalid": {
+          "string": "The event could not be saved: check the fields of the form."
         }
       },
       "timezone": {

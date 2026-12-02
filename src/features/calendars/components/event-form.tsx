@@ -114,7 +114,13 @@ const eventFormFieldsSchema = z.object({
         email: z.string().email().or(z.literal('')),
         name: z.string().optional(),
         status: z
-          .enum(['needs-action', 'accepted', 'declined', 'tentative'])
+          .enum([
+            'needs-action',
+            'accepted',
+            'declined',
+            'tentative',
+            'delegated',
+          ])
           .optional(),
         role: z
           .enum(['required', 'optional', 'chair', 'non-participant'])
@@ -293,6 +299,8 @@ export function EventForm({
   const [scopeDialogOpen, setScopeDialogOpen] = useState(false)
   const [pendingFormValues, setPendingFormValues] =
     useState<EventFormValues | null>(null)
+  // Not every field shows its own error: say why nothing was saved.
+  const [hasInvalidSubmit, setHasInvalidSubmit] = useState(false)
 
   const schema = useMemo(() => createEventFormSchema(t), [t])
 
@@ -616,6 +624,7 @@ export function EventForm({
   }
 
   const handleSubmit = async (values: EventFormValues) => {
+    setHasInvalidSubmit(false)
     if (isEditing && eventNeedsRecurrenceScope(event)) {
       setPendingFormValues(values)
       setScopeDialogOpen(true)
@@ -640,7 +649,9 @@ export function EventForm({
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(handleSubmit)}
+        onSubmit={form.handleSubmit(handleSubmit, () =>
+          setHasInvalidSubmit(true)
+        )}
         className={cn('flex min-h-0 w-full flex-1 flex-col overflow-hidden')}
       >
         <div className={formDialogBodyClassName}>
@@ -1160,6 +1171,14 @@ export function EventForm({
             )}
           />
         </div>
+        {hasInvalidSubmit && (
+          <p
+            role="alert"
+            className="text-destructive shrink-0 px-6 pt-3 text-sm"
+          >
+            {t('eventForm.errors.invalid.string')}
+          </p>
+        )}
         <div className={formDialogFooterClassName}>
           <Button variant="outline" type="button" onClick={onCancel}>
             {t('eventForm.cancel.string')}

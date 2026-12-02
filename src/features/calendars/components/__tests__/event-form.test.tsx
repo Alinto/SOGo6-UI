@@ -928,6 +928,81 @@ describe('EventForm', () => {
     })
   })
 
+  describe('delegated attendee and invalid form', () => {
+    const eventWithDelegate: CalendarEvent = {
+      ...mockEvent,
+      attendees: [
+        { email: 'boss@example.com', name: 'Boss', status: 'delegated' },
+        { email: 'deputy@example.com', status: 'accepted' },
+      ],
+    }
+
+    it('saves an event with a delegated attendee and keeps the status', async () => {
+      const user = userEvent.setup()
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          calendars={mockCalendars}
+          event={eventWithDelegate}
+          onCancel={onCancel}
+        />
+      )
+
+      const titleInput = screen.getByRole('textbox', {
+        name: 'eventForm.title.label.string',
+      })
+      await user.clear(titleInput)
+      await user.type(titleInput, 'Renamed')
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.update.string' })
+      )
+
+      await waitFor(() => {
+        expect(mockUpdate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            body: expect.objectContaining({
+              title: 'Renamed',
+              attendees: [
+                expect.objectContaining({
+                  email: 'boss@example.com',
+                  status: 'delegated',
+                }),
+                expect.objectContaining({
+                  email: 'deputy@example.com',
+                  status: 'accepted',
+                }),
+              ],
+            }),
+          })
+        )
+      })
+    })
+
+    it('shows an error instead of doing nothing when the form is invalid', async () => {
+      const user = userEvent.setup()
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          calendars={mockCalendars}
+          event={mockEvent}
+          onCancel={onCancel}
+        />
+      )
+
+      await user.clear(
+        screen.getByRole('textbox', { name: 'eventForm.title.label.string' })
+      )
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.update.string' })
+      )
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'eventForm.errors.invalid.string'
+      )
+      expect(mockUpdate).not.toHaveBeenCalled()
+    })
+  })
+
   describe('form submission', () => {
     it('does not submit when title is empty', async () => {
       const user = userEvent.setup()
