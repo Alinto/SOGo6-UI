@@ -1,0 +1,196 @@
+{
+    "MAIL_CRYPTO": {
+        "page_title": {
+            "string": "Signature and encryption (S/MIME, OpenPGP)",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "disabled_smime": {
+            "string": "S/MIME is disabled for your domain.",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "disabled_pgp": {
+            "string": "OpenPGP is disabled for your domain.",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "account": {
+            "string": "Account",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "main_account": {
+            "string": "Main account",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "my_keys": {
+            "string": "My keys",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "no_keys": {
+            "string": "No key.",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "protocol": {
+            "string": "Protocol",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "email": {
+            "string": "Address",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "fingerprint": {
+            "string": "Fingerprint",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "expires": {
+            "string": "Expires",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "never": {
+            "string": "Never",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "source": {
+            "string": "Source",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "actions": {
+            "string": "Actions",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "download": {
+            "string": "Download public key",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "delete": {
+            "string": "Delete",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "confirm_delete_own": {
+            "string": "Delete this key? The mails encrypted for it will become unreadable.",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "confirm_delete_contact": {
+            "string": "Delete this key?",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "import_smime": {
+            "string": "Import a S/MIME certificate (.p12 / .pfx)",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "password": {
+            "string": "Password",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "import": {
+            "string": "Import",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "generate_pgp": {
+            "string": "Generate an OpenPGP key",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "import_pgp": {
+            "string": "Import an OpenPGP secret key (ASCII armored)",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "passphrase": {
+            "string": "Passphrase",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "contact_keys": {
+            "string": "Keys of my correspondents",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "import_contact": {
+            "string": "Import a certificate or public key (.cer, .pem, .asc)",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "contact_email": {
+            "string": "Address (optional)",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "success": {
+            "string": "Done.",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "choose_file": {
+            "string": "Choose a file first.",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "compose_sign": {
+            "string": "Sign",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "compose_encrypt": {
+            "string": "Encrypt",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "compose_missing_keys": {
+            "string": "No key for: {emails}",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "compose_all_keys": {
+            "string": "All recipients have a key",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "compose_no_protocol": {
+            "string": "Signature and encryption are disabled for your domain",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "detail_encrypted": {
+            "string": "Encrypted message ({protocol})",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "detail_decrypt_failed": {
+            "string": "This message is encrypted and can't be decrypted: {reason}",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "detail_signed": {
+            "string": "Signed ({protocol}): {status}",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "detail_signer": {
+            "string": "Signer: {name} <{email}>, fingerprint {fingerprint}",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "detail_reason": {
+            "string": "Reason: {reason}",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "detail_remote_content": {
+            "string": "Remote content of decrypted messages must stay blocked.",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "status_valid": {
+            "string": "valid",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "status_invalid": {
+            "string": "INVALID",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "status_untrusted": {
+            "string": "valid but not trusted",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "status_expired": {
+            "string": "certificate/key expired",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "status_sender_mismatch": {
+            "string": "the signer is not the sender",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "status_unknown_key": {
+            "string": "unknown key, can't verify",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "status_partial": {
+            "string": "only part of the message is signed",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "compose_bcc_refused": {
+            "string": "Bcc is not allowed in an encrypted mail",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        }
+    }
+}

@@ -1,0 +1,148 @@
+{
+    "MAIL_CRYPTO": {
+        "page_title": {
+            "string": "Signature et chiffrement (S/MIME, OpenPGP)"
+        },
+        "disabled_smime": {
+            "string": "S/MIME est désactivé pour votre domaine."
+        },
+        "disabled_pgp": {
+            "string": "OpenPGP est désactivé pour votre domaine."
+        },
+        "account": {
+            "string": "Compte"
+        },
+        "main_account": {
+            "string": "Compte principal"
+        },
+        "my_keys": {
+            "string": "Mes clés"
+        },
+        "no_keys": {
+            "string": "Aucune clé."
+        },
+        "protocol": {
+            "string": "Protocole"
+        },
+        "email": {
+            "string": "Adresse"
+        },
+        "fingerprint": {
+            "string": "Empreinte"
+        },
+        "expires": {
+            "string": "Expire le"
+        },
+        "never": {
+            "string": "Jamais"
+        },
+        "source": {
+            "string": "Origine"
+        },
+        "actions": {
+            "string": "Actions"
+        },
+        "download": {
+            "string": "Télécharger la clé publique"
+        },
+        "delete": {
+            "string": "Supprimer"
+        },
+        "confirm_delete_own": {
+            "string": "Supprimer cette clé ? Les mails chiffrés pour elle deviendront illisibles."
+        },
+        "confirm_delete_contact": {
+            "string": "Supprimer cette clé ?"
+        },
+        "import_smime": {
+            "string": "Importer un certificat S/MIME (.p12 / .pfx)"
+        },
+        "password": {
+            "string": "Mot de passe"
+        },
+        "import": {
+            "string": "Importer"
+        },
+        "generate_pgp": {
+            "string": "Générer une clé OpenPGP"
+        },
+        "import_pgp": {
+            "string": "Importer une clé secrète OpenPGP (ASCII armored)"
+        },
+        "passphrase": {
+            "string": "Phrase secrète"
+        },
+        "contact_keys": {
+            "string": "Clés de mes correspondants"
+        },
+        "import_contact": {
+            "string": "Importer un certificat ou une clé publique (.cer, .pem, .asc)"
+        },
+        "contact_email": {
+            "string": "Adresse (optionnelle)"
+        },
+        "success": {
+            "string": "Fait."
+        },
+        "choose_file": {
+            "string": "Choisissez d'abord un fichier."
+        },
+        "compose_sign": {
+            "string": "Signer"
+        },
+        "compose_encrypt": {
+            "string": "Chiffrer"
+        },
+        "compose_missing_keys": {
+            "string": "Pas de clé pour : {emails}"
+        },
+        "compose_all_keys": {
+            "string": "Tous les destinataires ont une clé"
+        },
+        "compose_no_protocol": {
+            "string": "La signature et le chiffrement sont désactivés pour votre domaine"
+        },
+        "detail_encrypted": {
+            "string": "Message chiffré ({protocol})"
+        },
+        "detail_decrypt_failed": {
+            "string": "Ce message est chiffré et ne peut pas être déchiffré : {reason}"
+        },
+        "detail_signed": {
+            "string": "Signé ({protocol}) : {status}"
+        },
+        "detail_signer": {
+            "string": "Signataire : {name} <{email}>, empreinte {fingerprint}"
+        },
+        "detail_reason": {
+            "string": "Raison : {reason}"
+        },
+        "detail_remote_content": {
+            "string": "Le contenu distant des messages déchiffrés doit rester bloqué."
+        },
+        "status_valid": {
+            "string": "valide"
+        },
+        "status_invalid": {
+            "string": "INVALIDE"
+        },
+        "status_untrusted": {
+            "string": "valide mais non approuvée"
+        },
+        "status_expired": {
+            "string": "certificat/clé expiré"
+        },
+        "status_sender_mismatch": {
+            "string": "le signataire n'est pas l'expéditeur"
+        },
+        "status_unknown_key": {
+            "string": "clé inconnue, vérification impossible"
+        },
+        "status_partial": {
+            "string": "seule une partie du message est signée"
+        },
+        "compose_bcc_refused": {
+            "string": "Le Cci est interdit dans un mail chiffré"
+        }
+    }
+}
