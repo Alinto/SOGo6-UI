@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import MessagesList from '../list'
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
@@ -37,7 +37,13 @@ jest.mock('@/components/ui/tooltip', () => ({
 jest.mock('@/components/dnd/draggable', () => ({
   __esModule: true,
   default: ({ children, id, data }: any) => (
-    <div data-testid="draggable" data-id={id} data-type={data?.type}>
+    <div
+      data-testid="draggable"
+      data-id={id}
+      data-type={data?.type}
+      data-folder={data?.folder}
+      data-sources={JSON.stringify(data?.sources ?? null)}
+    >
       {children}
     </div>
   ),
@@ -45,17 +51,43 @@ jest.mock('@/components/dnd/draggable', () => ({
 jest.mock('@dnd-kit/core', () => ({
   useDndContext: () => ({ active: null }),
 }))
+const mockDeleteMail = jest.fn()
+const mockToggleRead = jest.fn()
+const mockToggleFlag = jest.fn()
+const mockArchiveMail = jest.fn()
+const mockMarkSpam = jest.fn()
+const mockMarkHam = jest.fn()
 jest.mock('../../hooks/use-mail-item-actions', () => ({
   useMailItemActions: jest.fn(() => ({
-    deleteMail: jest.fn(),
-    toggleRead: jest.fn(),
-    archiveMail: jest.fn(),
-    markSpam: jest.fn(),
+    deleteMail: mockDeleteMail,
+    toggleRead: mockToggleRead,
+    archiveMail: mockArchiveMail,
+    markSpam: mockMarkSpam,
     isJunk: false,
     folderType: 'INBOX',
-    toggleFlag: jest.fn(),
-    markHam: jest.fn(),
+    toggleFlag: mockToggleFlag,
+    markHam: mockMarkHam,
   })),
+}))
+jest.mock('../../store/mails-api', () => ({
+  useGetFoldersQuery: () => ({
+    data: [
+      {
+        name: 'INBOX',
+        path: 'INBOX',
+        type: 'INBOX',
+        children: [
+          {
+            name: 'Projets',
+            path: 'INBOX/Projets',
+            type: 'NORMAL',
+            children: [],
+          },
+        ],
+      },
+      { name: 'Junk', path: 'Junk', type: 'JUNK', children: [] },
+    ],
+  }),
 }))
 jest.mock('../../hooks/use-folder-permissions', () => ({
   useFolderPermissionsResolver: () => ({
@@ -67,7 +99,30 @@ jest.mock('../../hooks/use-folder-permissions', () => ({
 }))
 jest.mock('../list-item', () => ({
   __esModule: true,
-  default: ({ data }: any) => <div data-testid="list-item" data-id={data.id} />,
+  default: ({
+    data,
+    onDelete,
+    onArchive,
+    onSpam,
+    onMoveToInbox,
+    onToggleRead,
+    onToggleFlag,
+  }: any) => (
+    <div data-testid="list-item" data-id={data.id}>
+      {onDelete && <button onClick={() => onDelete(data.id)}>delete</button>}
+      {onArchive && <button onClick={() => onArchive(data.id)}>archive</button>}
+      {onSpam && <button onClick={() => onSpam(data.id)}>spam</button>}
+      {onMoveToInbox && (
+        <button onClick={() => onMoveToInbox(data.id)}>ham</button>
+      )}
+      {onToggleRead && (
+        <button onClick={() => onToggleRead(data.id)}>read</button>
+      )}
+      {onToggleFlag && (
+        <button onClick={() => onToggleFlag(data.id)}>flag</button>
+      )}
+    </div>
+  ),
 }))
 jest.mock('../list-item-classic', () => ({
   __esModule: true,
@@ -254,5 +309,78 @@ describe('MessagesList', () => {
     })
     render(<MessagesList {...defaultProps} />)
     expect(screen.queryByTestId('offline-unavailable')).not.toBeInTheDocument()
+  })
+
+  describe('cross-folder search results', () => {
+    const searchItems = [
+      { ...items[0], id: '7', folder: 'INBOX/Projets' },
+      { ...items[1], id: '8', folder: 'Junk' },
+      { ...items[1], id: '9' },
+    ]
+
+    function rowOf(id: string) {
+      return screen
+        .getAllByTestId('list-item')
+        .find((el) => el.getAttribute('data-id') === id) as HTMLElement
+    }
+
+    it("targets the result's own folder for row actions, not the route folder", () => {
+      render(<MessagesList {...defaultProps} items={searchItems} />)
+      const row = within(rowOf('7'))
+
+      fireEvent.click(row.getByText('delete'))
+      expect(mockDeleteMail).toHaveBeenCalledWith('7', 'INBOX/Projets')
+
+      fireEvent.click(row.getByText('archive'))
+      expect(mockArchiveMail).toHaveBeenCalledWith(
+        '7',
+        undefined,
+        'INBOX/Projets'
+      )
+
+      fireEvent.click(row.getByText('spam'))
+      expect(mockMarkSpam).toHaveBeenCalledWith('7', 'INBOX/Projets')
+
+      fireEvent.click(row.getByText('read'))
+      expect(mockToggleRead).toHaveBeenCalledWith('7', false, 'INBOX/Projets')
+
+      fireEvent.click(row.getByText('flag'))
+      expect(mockToggleFlag).toHaveBeenCalledWith('7', false, 'INBOX/Projets')
+    })
+
+    it('offers "not spam" for a result living in the Junk folder', () => {
+      render(<MessagesList {...defaultProps} items={searchItems} />)
+      const row = within(rowOf('8'))
+
+      expect(row.queryByText('spam')).not.toBeInTheDocument()
+      fireEvent.click(row.getByText('ham'))
+      expect(mockMarkHam).toHaveBeenCalledWith('8', 'Junk')
+    })
+
+    it('keeps the route folder for mails without their own folder', () => {
+      render(<MessagesList {...defaultProps} items={searchItems} />)
+      fireEvent.click(within(rowOf('9')).getByText('delete'))
+      expect(mockDeleteMail).toHaveBeenCalledWith('9', 'INBOX')
+    })
+
+    it("drags each result from its own folder and carries every row's source", () => {
+      render(<MessagesList {...defaultProps} items={searchItems} />)
+      const rows = screen.getAllByTestId('draggable')
+      expect(rows[0]).toHaveAttribute('data-folder', 'INBOX/Projets')
+      expect(rows[1]).toHaveAttribute('data-folder', 'Junk')
+      expect(rows[2]).toHaveAttribute('data-folder', 'INBOX')
+
+      const sources = JSON.parse(rows[0].getAttribute('data-sources') ?? '{}')
+      expect(sources['7']).toMatchObject({
+        folder: 'INBOX/Projets',
+        folderType: 'NORMAL',
+        canMoveOut: true,
+      })
+      expect(sources['8']).toMatchObject({ folder: 'Junk', folderType: 'JUNK' })
+      expect(sources['9']).toMatchObject({
+        folder: 'INBOX',
+        folderType: 'INBOX',
+      })
+    })
   })
 })

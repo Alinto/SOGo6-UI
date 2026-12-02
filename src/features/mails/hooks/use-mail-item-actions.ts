@@ -29,16 +29,32 @@ export type UseMailItemActionsArgs = {
   onRemoved?: () => void
 }
 
+/**
+ * The optional `targetFolder` of the per-mail actions overrides `folder` for
+ * that call: cross-folder search results list mails from several folders.
+ */
 export type UseMailItemActionsReturn = {
-  deleteMail: (targetMailId?: string) => Promise<void>
+  deleteMail: (targetMailId?: string, targetFolder?: string) => Promise<void>
   markUnread: () => Promise<void>
-  toggleRead: (targetMailId: string, currentlySeen: boolean) => Promise<void>
-  toggleFlag: (targetMailId: string, currentlyFlagged: boolean) => Promise<void>
-  markSpam: (targetMailId?: string) => Promise<void>
-  markHam: (targetMailId?: string) => Promise<void>
+  toggleRead: (
+    targetMailId: string,
+    currentlySeen: boolean,
+    targetFolder?: string
+  ) => Promise<void>
+  toggleFlag: (
+    targetMailId: string,
+    currentlyFlagged: boolean,
+    targetFolder?: string
+  ) => Promise<void>
+  markSpam: (targetMailId?: string, targetFolder?: string) => Promise<void>
+  markHam: (targetMailId?: string, targetFolder?: string) => Promise<void>
   reportPhishing: (targetMailId?: string) => Promise<void>
   reportIllegal: (targetMailId?: string) => Promise<void>
-  archiveMail: (targetMailId?: string, dest?: string) => Promise<void>
+  archiveMail: (
+    targetMailId?: string,
+    dest?: string,
+    targetFolder?: string
+  ) => Promise<void>
   moveMail: (destination: string, targetMailId?: string) => Promise<void>
   copyMail: (destination: string, targetMailId?: string) => Promise<void>
   applyLabel: (imapLabel: string) => Promise<void>
@@ -98,13 +114,13 @@ export function useMailItemActions({
   )
 
   const deleteMail = useCallback(
-    async (targetMailId?: string) => {
+    async (targetMailId?: string, targetFolder?: string) => {
       const id = resolveMailId(targetMailId)
       if (!id) return
       await runWithRemoval(id, () =>
         moveToTrash({
           accountId: accountKey,
-          folder,
+          folder: targetFolder ?? folder,
           mailId: id,
         }).unwrap()
       )
@@ -126,10 +142,14 @@ export function useMailItemActions({
   }, [mailId, seen, runWithRemoval, mailAction, accountKey, folder])
 
   const toggleRead = useCallback(
-    async (targetMailId: string, currentlySeen: boolean) => {
+    async (
+      targetMailId: string,
+      currentlySeen: boolean,
+      targetFolder?: string
+    ) => {
       await mailAction({
         accountId: accountKey,
-        folder,
+        folder: targetFolder ?? folder,
         mailId: targetMailId,
         action: currentlySeen ? 'untag' : 'tag',
         data: ['\\Seen'],
@@ -139,10 +159,14 @@ export function useMailItemActions({
   )
 
   const toggleFlag = useCallback(
-    async (targetMailId: string, currentlyFlagged: boolean) => {
+    async (
+      targetMailId: string,
+      currentlyFlagged: boolean,
+      targetFolder?: string
+    ) => {
       await mailAction({
         accountId: accountKey,
-        folder,
+        folder: targetFolder ?? folder,
         mailId: targetMailId,
         action: currentlyFlagged ? 'untag' : 'tag',
         data: ['\\Flagged'],
@@ -152,13 +176,13 @@ export function useMailItemActions({
   )
 
   const markSpam = useCallback(
-    async (targetMailId?: string) => {
+    async (targetMailId?: string, targetFolder?: string) => {
       const id = resolveMailId(targetMailId)
       if (!id) return
       await runWithRemoval(id, () =>
         mailAction({
           accountId: accountKey,
-          folder,
+          folder: targetFolder ?? folder,
           mailId: id,
           action: 'spam',
         }).unwrap()
@@ -168,13 +192,13 @@ export function useMailItemActions({
   )
 
   const markHam = useCallback(
-    async (targetMailId?: string) => {
+    async (targetMailId?: string, targetFolder?: string) => {
       const id = resolveMailId(targetMailId)
       if (!id) return
       await runWithRemoval(id, () =>
         mailAction({
           accountId: accountKey,
-          folder,
+          folder: targetFolder ?? folder,
           mailId: id,
           action: 'ham',
         }).unwrap()
@@ -216,14 +240,14 @@ export function useMailItemActions({
   )
 
   const archiveMail = useCallback(
-    async (targetMailId?: string, dest?: string) => {
+    async (targetMailId?: string, dest?: string, targetFolder?: string) => {
       const id = resolveMailId(targetMailId)
       if (!id) return
       const destination = dest ?? archiveDestination
       await runWithRemoval(id, () =>
         mailAction({
           accountId: accountKey,
-          folder,
+          folder: targetFolder ?? folder,
           mailId: id,
           action: 'move',
           data: destination,

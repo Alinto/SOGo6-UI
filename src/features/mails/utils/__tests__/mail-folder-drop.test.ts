@@ -49,6 +49,82 @@ describe('resolveDraggedMailIds', () => {
 })
 
 describe('resolveMailFolderDrop', () => {
+  describe('cross-folder selection (search results)', () => {
+    const sources = {
+      '1': { folder: 'INBOX', folderType: 'INBOX' as const, canMoveOut: true },
+      '7': {
+        folder: 'INBOX/Projets',
+        folderType: 'NORMAL' as const,
+        canMoveOut: true,
+      },
+      '8': { folder: 'Archive', folderType: 'NORMAL' as const },
+    }
+
+    it('sends one batch per real folder of the selection', () => {
+      expect(
+        resolveMailFolderDrop(
+          event(mailData({ sources }), folderData({ folderPath: 'Old' })),
+          ['1', '7']
+        )
+      ).toEqual({
+        kind: 'move',
+        mailIds: ['1', '7'],
+        accountId: '0',
+        folders: { INBOX: ['1'], 'INBOX/Projets': ['7'] },
+        destination: 'Old',
+      })
+    })
+
+    it("uses the grabbed result's own folder", () => {
+      expect(
+        resolveMailFolderDrop(
+          event(
+            mailData({ mailId: '7', folder: 'INBOX/Projets', sources }),
+            folderData({ folderPath: 'Trash', folderType: 'TRASH' })
+          ),
+          []
+        )
+      ).toEqual({
+        kind: 'delete',
+        mailIds: ['7'],
+        accountId: '0',
+        folders: { 'INBOX/Projets': ['7'] },
+      })
+    })
+
+    it('no-ops when a folder of the selection forbids moving out', () => {
+      expect(
+        resolveMailFolderDrop(
+          event(
+            mailData({
+              sources: {
+                ...sources,
+                '7': { ...sources['7'], canMoveOut: false },
+              },
+            }),
+            folderData({ folderPath: 'Old' })
+          ),
+          ['1', '7']
+        )
+      ).toEqual({ kind: 'noop' })
+    })
+
+    it('leaves out selected mails already in the target folder', () => {
+      expect(
+        resolveMailFolderDrop(event(mailData({ sources }), folderData()), [
+          '1',
+          '8',
+        ])
+      ).toEqual({
+        kind: 'move',
+        mailIds: ['1'],
+        accountId: '0',
+        folders: { INBOX: ['1'] },
+        destination: 'Archive',
+      })
+    })
+  })
+
   it('no-ops when the active item is not a mail', () => {
     expect(
       resolveMailFolderDrop(
@@ -83,7 +159,7 @@ describe('resolveMailFolderDrop', () => {
       kind: 'move',
       mailIds: ['1'],
       accountId: '0',
-      folder: 'INBOX',
+      folders: { INBOX: ['1'] },
       destination: 'Archive',
     })
   })
@@ -95,7 +171,7 @@ describe('resolveMailFolderDrop', () => {
       kind: 'move',
       mailIds: ['1', '4'],
       accountId: '0',
-      folder: 'INBOX',
+      folders: { INBOX: ['1', '4'] },
       destination: 'Archive',
     })
   })
@@ -113,7 +189,7 @@ describe('resolveMailFolderDrop', () => {
       kind: 'spam',
       mailIds: ['1'],
       accountId: '0',
-      folder: 'INBOX',
+      folders: { INBOX: ['1'] },
     })
   })
 
@@ -130,7 +206,7 @@ describe('resolveMailFolderDrop', () => {
       kind: 'delete',
       mailIds: ['1'],
       accountId: '0',
-      folder: 'INBOX',
+      folders: { INBOX: ['1'] },
     })
   })
 

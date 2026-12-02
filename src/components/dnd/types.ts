@@ -1,5 +1,13 @@
 import type { ImapFolderType } from '@/features/mails/mails-types'
 
+/** Folder a dragged mail is moved out of, with what the drop rules need. */
+export type MailDragSource = {
+  folder: string
+  folderType?: ImapFolderType
+  /** Rights on this folder allow moving mails out (defaults to true). */
+  canMoveOut?: boolean
+}
+
 export type MailDragData = {
   type: 'mail'
   mailId: string
@@ -11,6 +19,12 @@ export type MailDragData = {
   count: number
   /** Rights on the source folder allow moving mails out (defaults to true). */
   canMoveOut?: boolean
+  /**
+   * Source of each listed mail, keyed by mail id. Cross-folder search
+   * results mix folders, so a dragged selection must be resolved mail by
+   * mail; ids missing here fall back to `folder`.
+   */
+  sources?: Record<string, MailDragSource>
 }
 
 export type FolderDragData = {
