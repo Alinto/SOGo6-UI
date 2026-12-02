@@ -1,9 +1,17 @@
+/** RFC 5545 PARTSTAT values the server sends (AttendeeStatus). */
+export type AttendeeParticipationStatus =
+  | 'needs-action'
+  | 'accepted'
+  | 'declined'
+  | 'tentative'
+  | 'delegated'
+
 // Event attendee/participant
 export interface EventAttendee {
   email: string
   name?: string
   role?: 'required' | 'optional' | 'chair' | 'non-participant'
-  status?: 'needs-action' | 'accepted' | 'declined' | 'tentative'
+  status?: AttendeeParticipationStatus
   rsvp?: boolean
 }
 
@@ -347,7 +355,7 @@ export interface FreeBusyRequest {
 export interface AttendeeInputItem {
   email: string
   name?: string
-  status?: 'needs-action' | 'accepted' | 'declined' | 'tentative'
+  status?: AttendeeParticipationStatus
 }
 
 export type AttendanceStatus =
