@@ -6,6 +6,7 @@ import { PasswordInput } from '@/components/ui/inputs/input-password'
 import { Label } from '@/components/ui/label'
 import { useLoginMutation } from '@/features/auth/components/store/auth.api'
 import { setCredentials } from '@/features/auth/components/store/auth.slice'
+import { usePostLoginPath } from '@/features/auth/hooks/use-post-login-path'
 import {
   isSsoErrorCode,
   useSsoErrorMessage,
@@ -13,7 +14,6 @@ import {
 import { decodeJwtPayload } from '@/features/auth/utils'
 import { waitForLogoutWipe } from '@/features/offline/auth/logout-wipe'
 import LoginOfflineBanner from '@/features/offline/components/login-offline-banner'
-import { useLazyGetUserPreferencesQuery } from '@/features/user-settings/store/user-preferences-api'
 import { useEnvVars } from '@/lib/env-service'
 import { useRouter } from '@/lib/i18n/navigation'
 import {
@@ -68,7 +68,7 @@ export function LoginAuthForm({
 
   const passwordSchema = React.useMemo(() => createPasswordSchema(t), [t])
 
-  const [getUserPreferences] = useLazyGetUserPreferencesQuery()
+  const resolvePostLoginPath = usePostLoginPath()
 
   const {
     register,
@@ -137,7 +137,7 @@ export function LoginAuthForm({
         })
       )
 
-      push('/u/0/INBOX')
+      push(await resolvePostLoginPath())
     } catch (error: unknown) {
       const status = getErrorStatus(error)
       const code = getErrorCode(error)

@@ -13,6 +13,18 @@ jest.mock('@/features/auth/components/store/auth.api', () => ({
   useLoginMutation: () => [mockLogin],
 }))
 
+const mockGetUserPreferences = jest.fn()
+jest.mock('@/features/user-settings/store/user-preferences-api', () => ({
+  ...jest.requireActual('@/features/user-settings/store/user-preferences-api'),
+  useLazyGetUserPreferencesQuery: () => [mockGetUserPreferences],
+}))
+const preferencesWithFirstModule = (firstModule: string) => ({
+  unwrap: () =>
+    Promise.resolve({
+      data: { USER_GENERAL: { SOGO_U_FIRST_MODULE: firstModule } },
+    }),
+})
+
 const mockWaitForLogoutWipe = jest.fn(() => Promise.resolve())
 jest.mock('@/features/offline/auth/logout-wipe', () => ({
   ...jest.requireActual('@/features/offline/auth/logout-wipe'),
@@ -48,6 +60,7 @@ describe('LoginAuthForm - Step 2 (Password)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockGetUserPreferences.mockReturnValue(preferencesWithFirstModule('mail'))
     mockSearchParams.set('email', 'test@example.com')
     Object.defineProperty(navigator, 'onLine', {
       configurable: true,
@@ -188,7 +201,7 @@ describe('LoginAuthForm - Step 2 (Password)', () => {
       expect(store.getState().auth.user?.email).toBe(payload.email)
     })
     expect(store.getState().api.queries).toEqual({})
-    expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX')
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX'))
   })
 
   it('waits for a running logout wipe before storing the new session', async () => {
@@ -231,7 +244,47 @@ describe('LoginAuthForm - Step 2 (Password)', () => {
     await waitFor(() => {
       expect(store.getState().auth.user?.email).toBe(payload.email)
     })
-    expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX')
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX'))
+  })
+
+  describe('redirect after login', () => {
+    const submitValidLogin = () => {
+      const payload = { uid: 'u', cn: 'U', email: 'u@example.com' }
+      const token = `e30.${Buffer.from(JSON.stringify(payload)).toString('base64')}.sig`
+      mockLogin.mockReturnValue({
+        unwrap: () => Promise.resolve({ data: { jwt_token: token } }),
+      })
+      renderWithProvider(<LoginAuthForm />)
+      fireEvent.change(screen.getByLabelText(/password.label.string/i), {
+        target: { value: 'secret' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: /login.string/i }))
+    }
+
+    it.each([
+      ['mail', '/u/0/INBOX'],
+      ['calendar', '/calendars'],
+      ['contact', '/address_books'],
+      ['last', '/u/0/INBOX'],
+    ])(
+      'opens the default view "%s" chosen in the settings',
+      async (firstModule, path) => {
+        mockGetUserPreferences.mockReturnValue(
+          preferencesWithFirstModule(firstModule)
+        )
+        submitValidLogin()
+        await waitFor(() => expect(mockPush).toHaveBeenCalledWith(path))
+        expect(mockPush).toHaveBeenCalledTimes(1)
+      }
+    )
+
+    it('falls back to the inbox when the preferences are unavailable', async () => {
+      mockGetUserPreferences.mockReturnValue({
+        unwrap: () => Promise.reject(new Error('preferences unavailable')),
+      })
+      submitValidLogin()
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX'))
+    })
   })
 
   it('shows an offline banner and disables submit while offline', () => {

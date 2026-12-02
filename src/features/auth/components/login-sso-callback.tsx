@@ -6,6 +6,7 @@ import {
   selectIsAuthenticated,
   setCredentials,
 } from '@/features/auth/components/store/auth.slice'
+import { usePostLoginPath } from '@/features/auth/hooks/use-post-login-path'
 import {
   SSO_ERROR_INVALID_STATE,
   useSsoErrorMessage,
@@ -35,6 +36,7 @@ export function LoginSsoCallback() {
   const { push } = useRouter()
   const dispatch = useAppDispatch()
   const store = useAppStore()
+  const resolvePostLoginPath = usePostLoginPath()
   const [error, setError] = React.useState<string | null>(null)
   // The fragment is cleared once read, the effect must not run twice (React strict mode)
   const handled = React.useRef(false)
@@ -83,10 +85,10 @@ export function LoginSsoCallback() {
           rememberMe: false,
         })
       )
-      push('/u/0/INBOX')
+      push(await resolvePostLoginPath())
     }
     void openSession()
-  }, [dispatch, push, store])
+  }, [dispatch, push, store, resolvePostLoginPath])
 
   if (error === null) {
     return (
