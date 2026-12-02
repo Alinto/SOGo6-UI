@@ -36,6 +36,13 @@ type SsoErrorTranslator = (
   values?: { code: string }
 ) => string
 
+/**
+ * Shape of every API error code (S + 6 digits, see errors.py of the API). The
+ * code comes from the url fragment, which anyone can write in a link: free
+ * text must never reach the login page alert.
+ */
+const API_ERROR_CODE = /^S\d{6}$/
+
 export function isSsoErrorCode(
   code: string | null | undefined
 ): code is SsoErrorCode {
@@ -66,7 +73,7 @@ export function getSsoErrorMessage(
     case 'S000217':
       return t('error.sso_email_not_verified.string')
     default:
-      return code
+      return code && API_ERROR_CODE.test(code)
         ? t('error.sso_failed.string', { code })
         : t('error.generic.string')
   }
