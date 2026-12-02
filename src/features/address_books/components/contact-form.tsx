@@ -192,8 +192,10 @@ function toFieldArray(values?: string[]) {
 function contactNameValue(contact?: Partial<VCard> | null) {
   const person = `${contact?.firstName ?? ''} ${contact?.lastName ?? ''}`.trim()
   if (person) return person
-  if (contact?.kind === 'org') return contact.organization?.trim() ?? ''
-  return ''
+  const organization = contact?.organization?.trim()
+  if (contact?.kind === 'org' && organization) return organization
+  // A contact imported with only a formatted name (FN) has no N.
+  return contact?.displayName?.trim() ?? ''
 }
 
 function contactHasExtraDetails(contact?: Partial<VCard> | null) {
@@ -553,12 +555,17 @@ function ContactForm({
       .find((entry) => entry.value.trim())
       ?.value.trim()
     const organization = values.organization?.trim() ?? ''
-    const split = typedName
-      ? parseContactName(typedName)
-      : {
-          firstName: email || phone || organization,
-          lastName: '',
-        }
+    // Untouched name: keep the stored first/last names instead of splitting
+    // the shown name again (it may be a FN-only or multi-word first name).
+    const split =
+      contact && typedName === contactNameValue(contact)
+        ? { firstName: contact.firstName, lastName: contact.lastName }
+        : typedName
+          ? parseContactName(typedName)
+          : {
+              firstName: email || phone || organization,
+              lastName: '',
+            }
 
     await onSubmit(
       {

@@ -1,10 +1,11 @@
+import type { VCard } from '../../address-books-types'
 import {
   filterAndSortContacts,
   getContactDisplayName,
+  getContactInitials,
   parseContactName,
   partitionAddressBookEntries,
 } from '../contact-list'
-import type { VCard } from '../../address-books-types'
 
 const baseContact = (overrides: Partial<VCard> = {}): VCard => ({
   id: '1',
@@ -77,6 +78,44 @@ describe('contact-list utils', () => {
     expect(parseContactName('john@example.com')).toEqual({
       firstName: 'john@example.com',
       lastName: '',
+    })
+  })
+
+  describe('contact with a display name (FN) only', () => {
+    const fnOnly = baseContact({
+      id: 'fn',
+      firstName: '',
+      lastName: '',
+      displayName: 'Support ACME',
+      emails: ['support@acme.example'],
+    })
+
+    it('shows the display name', () => {
+      expect(getContactDisplayName(fnOnly)).toBe('Support ACME')
+    })
+
+    it('prefers the structured name when there is one', () => {
+      expect(
+        getContactDisplayName(baseContact({ displayName: 'Dr Alice Martin' }))
+      ).toBe('Alice Martin')
+    })
+
+    it('finds and sorts the contact by its display name', () => {
+      const items = [fnOnly, baseContact({ lastName: 'Abbott' })]
+      expect(filterAndSortContacts(items, 'support acme', 'asc')).toEqual([
+        fnOnly,
+      ])
+      expect(
+        filterAndSortContacts(items, '', 'asc').map((item) => item.id)
+      ).toEqual(['1', 'fn'])
+    })
+
+    it('builds initials from the display name', () => {
+      expect(getContactInitials(fnOnly)).toBe('SA')
+      expect(getContactInitials(baseContact())).toBe('AM')
+      expect(
+        getContactInitials(baseContact({ firstName: '', lastName: '' }))
+      ).toBe('')
     })
   })
 })

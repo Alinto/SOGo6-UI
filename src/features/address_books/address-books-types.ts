@@ -126,6 +126,8 @@ export interface VCard {
   version: string
   kind?: ContactKind
   members?: ContactMember[]
+  /** Formatted name (vCard FN); may be the only name of an imported contact. */
+  displayName?: string
   firstName: string
   lastName: string
   middleName?: string

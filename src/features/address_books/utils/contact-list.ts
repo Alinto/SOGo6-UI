@@ -1,6 +1,6 @@
-import type { ContactSortOrder } from '../store/address-books-ui-slice'
-import type { VCard } from '../address-books-types'
 import { textMatchesSearch } from '@/lib/utils/strip-accents'
+import type { VCard } from '../address-books-types'
+import type { ContactSortOrder } from '../store/address-books-ui-slice'
 import {
   getDistributionListMemberCount,
   getDistributionListName,
@@ -11,14 +11,38 @@ export function getContactDisplayName(contact: VCard): string {
   if (isDistributionList(contact)) {
     return getDistributionListName(contact)
   }
-  return `${contact.firstName} ${contact.lastName}`.trim()
+  return (
+    `${contact.firstName} ${contact.lastName}`.trim() ||
+    contact.displayName?.trim() ||
+    ''
+  )
 }
 
 export function getListItemSortName(contact: VCard): string {
   if (isDistributionList(contact)) {
     return getDistributionListName(contact).toLowerCase()
   }
-  return `${contact.lastName} ${contact.firstName}`.toLowerCase()
+  const sortName = `${contact.lastName} ${contact.firstName}`.trim()
+  return (sortName || contact.displayName?.trim() || '').toLowerCase()
+}
+
+/** Avatar initials: from the structured name, else from the display name (FN). */
+export function getContactInitials(
+  contact: Pick<VCard, 'firstName' | 'lastName' | 'displayName'>
+): string {
+  const firstName = contact.firstName?.trim() ?? ''
+  const lastName = contact.lastName?.trim() ?? ''
+  if (firstName || lastName) {
+    return `${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase()
+  }
+  return (contact.displayName ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase()
 }
 
 export function matchesSearchQuery(item: VCard, query: string): boolean {

@@ -79,4 +79,17 @@ describe('distribution-list utils', () => {
       getMemberDisplayLabel({ contactId: 'missing-contact', email: '' })
     ).toBe('missing-contact')
   })
+
+  it('names a FN-only member by its display name', () => {
+    expect(
+      membersFromContacts([
+        {
+          ...individual('fn'),
+          firstName: '',
+          lastName: '',
+          displayName: 'Support ACME',
+        },
+      ])[0].displayName
+    ).toBe('Support ACME')
+  })
 })

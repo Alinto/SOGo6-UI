@@ -224,4 +224,24 @@ describe('ListItem', () => {
       expect(item).toHaveClass('bg-primary/10')
     })
   })
+
+  describe('contact with a display name (FN) only', () => {
+    it('shows the display name and its initials', () => {
+      render(
+        <ListItem
+          data={{
+            id: 'fn',
+            version: '4.0',
+            firstName: '',
+            lastName: '',
+            displayName: 'Support ACME',
+          }}
+          isSelected={false}
+          onHandleCheckboxClick={mockOnHandleCheckboxClick}
+        />
+      )
+      expect(screen.getByText('Support ACME')).toBeInTheDocument()
+      expect(screen.getByTestId('avatar-fallback')).toHaveTextContent('SA')
+    })
+  })
 })
