@@ -3,6 +3,7 @@ import reducer, {
   markDraftSaved,
   renameRecipients,
   setPendingInsert,
+  updateMailKey,
   updateRecipients,
 } from '../mail-compose-slice'
 
@@ -106,6 +107,47 @@ describe('mailComposeSlice', () => {
         createDraft({ draftId: 'd1', markDirty: true })
       )
       expect(state.drafts.d1?.isDirty).toBe(true)
+    })
+  })
+
+  describe('sourceMail (OP#3241)', () => {
+    const editedDraft = () =>
+      reducer(
+        undefined,
+        createDraft({
+          draftId: 'd1',
+          initialData: {
+            mailKey: 'tmp-key',
+            sourceMail: { accountId: '0', uids: ['10', '11'] },
+          },
+        })
+      )
+
+    it('defaults to null for a new message', () => {
+      const state = reducer(undefined, createDraft({ draftId: 'd1' }))
+      expect(state.drafts.d1?.sourceMail).toBeNull()
+    })
+
+    it('records the UID of each saved copy of an edited draft', () => {
+      let state = reducer(
+        editedDraft(),
+        updateMailKey({ draftId: 'd1', mailKey: 'tmp-key', mailUid: '12' })
+      )
+      state = reducer(
+        state,
+        updateMailKey({ draftId: 'd1', mailKey: 'tmp-key', mailUid: '12' })
+      )
+      expect(state.drafts.d1?.sourceMail?.uids).toEqual(['10', '11', '12'])
+    })
+
+    it('does not start tracking UIDs for a new message', () => {
+      let state = reducer(undefined, createDraft({ draftId: 'd1' }))
+      state = reducer(
+        state,
+        updateMailKey({ draftId: 'd1', mailKey: 'tmp-key', mailUid: '12' })
+      )
+      expect(state.drafts.d1?.mailKey).toBe('tmp-key')
+      expect(state.drafts.d1?.sourceMail).toBeNull()
     })
   })
 })

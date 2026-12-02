@@ -1,19 +1,8 @@
 'use client'
 
-import {
-  createDraft,
-  setActiveDraft,
-} from '@/features/mails/store/mail-compose-slice'
-import {
-  selectAllDrafts,
-  selectOpenDraftIds,
-} from '@/features/mails/store/mail-compose-selectors'
-import { useLazyGetEditMessageQuery } from '@/features/mails/store/mails-api'
-import { apiDataToMailComposeDraft } from '@/features/mails/utils/mail-compose-from-api'
-import { isDraftFolderType } from '@/features/mails/utils/folder-type-helpers'
+import { useEditServerDraft } from '@/features/mails/hooks/use-edit-server-draft'
 import type { ImapFolderType } from '@/features/mails/mails-types'
-import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
-import { createClientId } from '@/lib/utils/create-client-id'
+import { isDraftFolderType } from '@/features/mails/utils/folder-type-helpers'
 import { useCallback } from 'react'
 
 interface OpenDraftOptions {
@@ -24,40 +13,16 @@ interface OpenDraftOptions {
 }
 
 export function useOpenDraftOnClick() {
-  const dispatch = useAppDispatch()
-  const openDraftIds = useAppSelector(selectOpenDraftIds)
-  const allDrafts = useAppSelector(selectAllDrafts)
-  const [triggerGetEditMessage] = useLazyGetEditMessageQuery()
+  const editServerDraft = useEditServerDraft()
 
+  /** True when the click was handled as a draft (no navigation to the message). */
   const openDraftIfNeeded = useCallback(
     async ({ folderType, folderPath, accountId, mailId }: OpenDraftOptions) => {
       if (!isDraftFolderType(folderType)) return false
-
-      const existingDraftId = openDraftIds.find(
-        (draftId) => allDrafts[draftId]?.mailKey === mailId
-      )
-      if (existingDraftId) {
-        dispatch(setActiveDraft(existingDraftId))
-        return true
-      }
-
-      const result = await triggerGetEditMessage({
-        folder: folderPath,
-        mailId,
-        accountId,
-      })
-      const draftId = createClientId()
-      dispatch(
-        createDraft({
-          draftId,
-          initialData: apiDataToMailComposeDraft(draftId, {
-            ...result.data,
-          }),
-        })
-      )
+      await editServerDraft({ accountId, folder: folderPath, mailId })
       return true
     },
-    [allDrafts, dispatch, openDraftIds, triggerGetEditMessage]
+    [editServerDraft]
   )
 
   return { openDraftIfNeeded, isDraftFolderType }

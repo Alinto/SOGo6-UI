@@ -143,6 +143,23 @@ describe('useComposeDraftPersistence', () => {
       )
     })
 
+    it('passes the IMAP UID of the saved draft along with its key (OP#3241)', async () => {
+      mockSaveDraft.mockResolvedValue({
+        data: { data: { key: 'srv-key', uid: '57' } },
+      })
+      const { result } = renderHook(() =>
+        useComposeDraftPersistence(baseOptions)
+      )
+
+      await act(async () => {
+        await result.current.handleSaveDraft(false, false, false)
+      })
+
+      expect(mockDispatch).toHaveBeenCalledWith(
+        updateMailKey({ draftId: 'draft-1', mailKey: 'srv-key', mailUid: '57' })
+      )
+    })
+
     it('does not dispatch updateMailKey when no key comes back', async () => {
       mockSaveDraft.mockResolvedValue({ data: { data: {} } })
       const { result } = renderHook(() =>
