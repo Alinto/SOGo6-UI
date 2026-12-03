@@ -1,5 +1,5 @@
 /** The SOGo6-UI window and the local "server address" window. */
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, net } from 'electron'
 import { join } from 'node:path'
 import { iconPath, state } from './app-state'
 import { isSameOrigin } from './server-url'
@@ -47,7 +47,10 @@ function createMainWindow(): BrowserWindow {
     (_event, errorCode, _description, url, isMainFrame) => {
       // -3 (ERR_ABORTED) is a navigation replaced by another one.
       if (!isMainFrame || errorCode === -3 || !state.serverOrigin) return
-      if (isSameOrigin(url, state.serverOrigin)) showSetup('unreachable')
+      if (!isSameOrigin(url, state.serverOrigin)) return
+      // No network at all is not a wrong address: say so, and retry once
+      // the connection is back (setup page, "offline" mode).
+      showSetup(net.isOnline() ? 'unreachable' : 'offline')
     }
   )
 

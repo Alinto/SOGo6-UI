@@ -10,6 +10,7 @@ interface SogoSetupApi {
     error: string | null
   }>
   submit(url: string): Promise<{ ok: boolean; error?: string }>
+  retry(): Promise<boolean>
 }
 
 ;(() => {
@@ -22,6 +23,11 @@ interface SogoSetupApi {
       label: 'Adresse du serveur',
       submit: 'Continuer',
       checking: 'Vérification…',
+      offlineTitle: 'Hors connexion',
+      offlineIntro:
+        'Cet ordinateur n’est pas connecté à Internet. SOGo s’ouvrira dès que la connexion reviendra.',
+      retry: 'Réessayer',
+      change: 'Changer de serveur',
       errors: {
         empty: "Saisissez l'adresse du serveur.",
         invalid: "Cette adresse n'est pas valide.",
@@ -37,6 +43,11 @@ interface SogoSetupApi {
       label: 'Server address',
       submit: 'Continue',
       checking: 'Checking…',
+      offlineTitle: 'You are offline',
+      offlineIntro:
+        'This computer is not connected to the Internet. SOGo will open as soon as the connection is back.',
+      retry: 'Try again',
+      change: 'Change server',
       errors: {
         empty: 'Enter the server address.',
         invalid: 'This address is not valid.',
@@ -55,6 +66,9 @@ interface SogoSetupApi {
   const input = byId<HTMLInputElement>('url')
   const error = byId<HTMLParagraphElement>('error')
   const submit = byId<HTMLButtonElement>('submit')
+  const offlineActions = byId<HTMLDivElement>('offline-actions')
+  const retry = byId<HTMLButtonElement>('retry')
+  const change = byId<HTMLButtonElement>('change')
 
   let t = texts.en
 
@@ -79,7 +93,38 @@ interface SogoSetupApi {
     byId('label').textContent = t.label
     submit.textContent = t.submit
     if (serverUrl) input.value = serverUrl
+    retry.textContent = t.retry
+    change.textContent = t.change
+    if (initialError === 'offline') {
+      showOffline()
+      return
+    }
     showError(initialError)
+    input.focus()
+  })
+
+  const retryWhenOnline = () => void api.retry()
+
+  // Offline start: no form, just "try again" (also on its own when the
+  // connection is back) and a way to change the server anyway.
+  const showOffline = () => {
+    byId('title').textContent = t.offlineTitle
+    byId('intro').textContent = t.offlineIntro
+    form.hidden = true
+    offlineActions.hidden = false
+    window.addEventListener('online', retryWhenOnline, { once: true })
+    retry.focus()
+  }
+
+  retry.addEventListener('click', () => void api.retry())
+
+  change.addEventListener('click', () => {
+    // The user is typing another address: do not reload behind them.
+    window.removeEventListener('online', retryWhenOnline)
+    byId('title').textContent = t.title
+    byId('intro').textContent = t.intro
+    offlineActions.hidden = true
+    form.hidden = false
     input.focus()
   })
 

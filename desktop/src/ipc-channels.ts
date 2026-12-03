@@ -7,4 +7,5 @@ export const IPC = {
   mailtoReady: 'desktop:mailto-ready',
   setupSubmit: 'setup:submit',
   setupInfo: 'setup:info',
+  setupRetry: 'setup:retry',
 } as const

@@ -87,6 +87,13 @@ export function registerIpc(): void {
     }
   })
 
+  ipcMain.handle(IPC.setupRetry, (event) => {
+    if (!isSetupSender(event) || !state.serverOrigin) return false
+    closeSetup()
+    restartMain()
+    return true
+  })
+
   ipcMain.handle(IPC.setupSubmit, async (event, raw: unknown) => {
     if (!isSetupSender(event)) return { ok: false, error: 'invalid' }
     const result = normalizeServerUrl(String(raw))

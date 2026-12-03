@@ -103,7 +103,25 @@ button {
   cursor: pointer;
 }
 
+#offline-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+button.link {
+  background: none;
+  color: var(--accent);
+  font-weight: 400;
+  text-decoration: underline;
+}
+
 button:disabled {
   opacity: 0.6;
   cursor: progress;
+}
+
+/* Elements styled with a display value must still hide. */
+[hidden] {
+  display: none !important;
 }
