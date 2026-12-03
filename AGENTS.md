@@ -250,7 +250,7 @@ Treat warnings in the code you write as errors.
 - Main branch: `main`
 - Development branch: `develop`
 - Use conventional commits when possible
-- Husky: `pre-commit` runs lint-staged (ESLint `--fix`, Prettier, related Jest tests on staged files); `pre-push` runs `npm run test:fast`
+- Husky: `pre-push` runs `npm run test:fast`. No pre-commit hook: tests belong to CI on pull requests
 
 ## Common Gotchas
 
