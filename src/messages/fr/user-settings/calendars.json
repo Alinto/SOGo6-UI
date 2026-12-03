@@ -73,10 +73,10 @@
                 "string": "Jours affichés dans la vue semaine de l'agenda."
             }
         },
-        "calendarWeekNumberFormat": {
-            "%U": "Commence au premier dimanche",
-            "%W": "Commence au premier lundi",
-            "%V": "Première semaine de 4 jours (ISO 8601)",
+        "calendarFirstWeekContainsDate": {
+            "1": "Commence le 1er janvier",
+            "4": "Première semaine de 4 jours (ISO 8601)",
+            "7": "Première semaine complète de l'année",
             "string": "Numérotation des semaines",
             "description": {
                 "string": "Comment la première semaine de l'année est choisie."

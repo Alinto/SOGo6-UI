@@ -21,7 +21,8 @@ export function calendarGeneralToApi(
     SOGO_U_WORKDAY_END_TIME: value.workdayEndTime,
     SOGO_U_BUSY_OFF_HOURS: value.busyOffHours,
     SOGO_U_CALENDAR_DAYS_SHOWED: value.calendarDaysShowed,
-    SOGO_U_CALENDAR_WEEK_NUMBER_FORMAT: value.calendarWeekNumberFormat,
+    SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE:
+      value.calendarFirstWeekContainsDate,
     SOGO_U_CALENDAR_DEFAULT: value.calendarDefault,
     SOGO_U_EVENT_DEFAULT_CLASS: value.eventDefaultClass,
     SOGO_U_TASK_DEFAULT_CLASS: value.taskDefaultClass,
@@ -53,8 +54,8 @@ export function apiToCalendarGeneral(
     workdayEndTime: value.USER_CALENDAR_GENERAL.SOGO_U_WORKDAY_END_TIME,
     busyOffHours: value.USER_CALENDAR_GENERAL.SOGO_U_BUSY_OFF_HOURS,
     calendarDaysShowed: value.USER_CALENDAR_GENERAL.SOGO_U_CALENDAR_DAYS_SHOWED,
-    calendarWeekNumberFormat:
-      value.USER_CALENDAR_GENERAL.SOGO_U_CALENDAR_WEEK_NUMBER_FORMAT,
+    calendarFirstWeekContainsDate:
+      value.USER_CALENDAR_GENERAL.SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE,
     calendarDefault: value.USER_CALENDAR_GENERAL.SOGO_U_CALENDAR_DEFAULT,
     eventDefaultClass: value.USER_CALENDAR_GENERAL.SOGO_U_EVENT_DEFAULT_CLASS,
     taskDefaultClass: value.USER_CALENDAR_GENERAL.SOGO_U_TASK_DEFAULT_CLASS,

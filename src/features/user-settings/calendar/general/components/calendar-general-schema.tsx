@@ -17,7 +17,11 @@ const schema = z.object({
   workdayEndTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/),
   busyOffHours: z.boolean(),
   calendarDaysShowed: z.number().min(0).max(6).array(),
-  calendarWeekNumberFormat: z.enum(['%U', '%W', '%V']),
+  calendarFirstWeekContainsDate: z.union([
+    z.literal(1),
+    z.literal(4),
+    z.literal(7),
+  ]),
   calendarDefault: z.string(),
   eventDefaultClass: z.enum(eventState),
   taskDefaultClass: z.enum(['PUBLIC', 'CONFIDENTIAL', 'PRIVATE']),

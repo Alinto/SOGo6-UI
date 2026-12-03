@@ -22,7 +22,7 @@ function makeGeneralSettings(
     workdayEndTime: '18:00',
     busyOffHours: false,
     calendarDaysShowed: [4],
-    calendarWeekNumberFormat: '%U',
+    calendarFirstWeekContainsDate: 1,
     calendarDefault: 'personal',
     eventDefaultClass: 'PUBLIC',
     taskDefaultClass: 'PUBLIC',
@@ -50,7 +50,7 @@ function makeApiPreferences(
       SOGO_U_WORKDAY_END_TIME: '18:00',
       SOGO_U_BUSY_OFF_HOURS: false,
       SOGO_U_CALENDAR_DAYS_SHOWED: 7,
-      SOGO_U_CALENDAR_WEEK_NUMBER_FORMAT: 'iso',
+      SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE: 4,
       SOGO_U_CALENDAR_DEFAULT: 'personal',
       SOGO_U_EVENT_DEFAULT_CLASS: 'PUBLIC',
       SOGO_U_TASK_DEFAULT_CLASS: 'PUBLIC',
@@ -93,7 +93,7 @@ describe('calendar-utils', () => {
         workdayEndTime: '17:00',
         busyOffHours: true,
         calendarDaysShowed: [2, 4],
-        calendarWeekNumberFormat: '%U',
+        calendarFirstWeekContainsDate: 1,
         calendarDefault: 'team',
         eventDefaultClass: 'PRIVATE',
         taskDefaultClass: 'CONFIDENTIAL',
@@ -110,7 +110,7 @@ describe('calendar-utils', () => {
       expect(result.SOGO_U_WORKDAY_END_TIME).toBe('17:00')
       expect(result.SOGO_U_BUSY_OFF_HOURS).toBe(true)
       expect(result.SOGO_U_CALENDAR_DAYS_SHOWED).toStrictEqual([2, 4])
-      expect(result.SOGO_U_CALENDAR_WEEK_NUMBER_FORMAT).toBe('%U')
+      expect(result.SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE).toBe(1)
       expect(result.SOGO_U_CALENDAR_DEFAULT).toBe('team')
       expect(result.SOGO_U_EVENT_DEFAULT_CLASS).toBe('PRIVATE')
       expect(result.SOGO_U_TASK_DEFAULT_CLASS).toBe('CONFIDENTIAL')
@@ -201,7 +201,7 @@ describe('calendar-utils', () => {
         SOGO_U_WORKDAY_END_TIME: '17:00',
         SOGO_U_BUSY_OFF_HOURS: true,
         SOGO_U_CALENDAR_DAYS_SHOWED: [4],
-        SOGO_U_CALENDAR_WEEK_NUMBER_FORMAT: '%U',
+        SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE: 1,
         SOGO_U_CALENDAR_DEFAULT: 'team',
         SOGO_U_EVENT_DEFAULT_CLASS: 'PRIVATE',
         SOGO_U_TASK_DEFAULT_CLASS: 'CONFIDENTIAL',
@@ -218,7 +218,7 @@ describe('calendar-utils', () => {
       expect(result.workdayEndTime).toBe('17:00')
       expect(result.busyOffHours).toBe(true)
       expect(result.calendarDaysShowed).toStrictEqual([4])
-      expect(result.calendarWeekNumberFormat).toBe('%U')
+      expect(result.calendarFirstWeekContainsDate).toBe(1)
       expect(result.calendarDefault).toBe('team')
       expect(result.eventDefaultClass).toBe('PRIVATE')
       expect(result.taskDefaultClass).toBe('CONFIDENTIAL')

@@ -48,7 +48,7 @@ function makeCalendarGeneral(overrides = {}): UserCalendarGeneral {
     SOGO_U_WORKDAY_END_TIME: '18:00',
     SOGO_U_BUSY_OFF_HOURS: false,
     SOGO_U_CALENDAR_DAYS_SHOWED: [1, 2, 3, 4, 5],
-    SOGO_U_CALENDAR_WEEK_NUMBER_FORMAT: '%V',
+    SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE: 4,
     SOGO_U_CALENDAR_DEFAULT: 'personal',
     SOGO_U_EVENT_DEFAULT_CLASS: 'PUBLIC',
     SOGO_U_TASK_DEFAULT_CLASS: 'PUBLIC',
@@ -183,7 +183,7 @@ describe('user-preferences-api-types runtime shape validation', () => {
       expect(typeof obj.SOGO_U_WORKDAY_END_TIME).toBe('string')
       expect(typeof obj.SOGO_U_BUSY_OFF_HOURS).toBe('boolean')
       expect(Array.isArray(obj.SOGO_U_CALENDAR_DAYS_SHOWED)).toBe(true)
-      expect(typeof obj.SOGO_U_CALENDAR_WEEK_NUMBER_FORMAT).toBe('string')
+      expect(typeof obj.SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE).toBe('number')
       expect(typeof obj.SOGO_U_CALENDAR_DEFAULT).toBe('string')
       expect(typeof obj.SOGO_U_EVENT_DEFAULT_CLASS).toBe('string')
       expect(typeof obj.SOGO_U_NO_INVITATION).toBe('boolean')
@@ -192,13 +192,13 @@ describe('user-preferences-api-types runtime shape validation', () => {
       expect(typeof obj.SOGO_U_DAV_FORCE_SYNC_FROM_CLIENT).toBe('boolean')
     })
 
-    it('accepts valid calendarWeekNumberFormat values', () => {
-      const validFormats: Array<'%U' | '%W' | '%V'> = ['%U', '%W', '%V']
-      for (const fmt of validFormats) {
+    it('accepts valid SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE values', () => {
+      const validValues: Array<1 | 4 | 7> = [1, 4, 7]
+      for (const value of validValues) {
         const obj = makeCalendarGeneral({
-          SOGO_U_CALENDAR_WEEK_NUMBER_FORMAT: fmt,
+          SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE: value,
         })
-        expect(obj.SOGO_U_CALENDAR_WEEK_NUMBER_FORMAT).toBe(fmt)
+        expect(obj.SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE).toBe(value)
       }
     })
 

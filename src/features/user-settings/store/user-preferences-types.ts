@@ -71,7 +71,7 @@ export interface CalendarGeneralSettings {
   workdayEndTime: string | '18:00' // SOGO_U_WORKDAY_END_TIME (e.g. "18:00")
   busyOffHours: boolean | false // SOGO_U_BUSY_OFF_HOURS
   calendarDaysShowed: number[] | [0, 1, 2, 3, 4, 5, 6] // SOGO_U_CALENDAR_DAYS_SHOWED (array of 0..6)
-  calendarWeekNumberFormat: '%U' | '%W' | '%V' // SOGO_U_CALENDAR_WEEK_NUMBER_FORMAT
+  calendarFirstWeekContainsDate: 1 | 4 | 7 // SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE (date-fns firstWeekContainsDate)
   calendarDefault: string | 'SOGO_DEFAULT_CALENDAR' // SOGO_U_CALENDAR_DEFAULT
 
   // Default classes and reminders
