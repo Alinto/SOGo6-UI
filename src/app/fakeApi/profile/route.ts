@@ -1,3 +1,4 @@
+import { DEFAULT_CALENDAR_CATEGORIES } from '@/app/fakeApi/utils/calendar-categories'
 import { NextRequest, NextResponse } from 'next/server'
 
 const data = {
@@ -71,21 +72,7 @@ const data = {
     prefs: {
       USER_CALENDAR_CATEGORY: {
         SOGO_U_CALENDAR_CATEGORIES: [
-          {
-            color: '#ef4444',
-            is_default: true,
-            name: 'Work',
-          },
-          {
-            color: '#8b5cf6',
-            is_default: true,
-            name: 'Family',
-          },
-          {
-            color: '#eab308',
-            is_default: true,
-            name: 'Friends',
-          },
+          ...DEFAULT_CALENDAR_CATEGORIES,
           {
             color: '#0c2e07',
             is_default: false,

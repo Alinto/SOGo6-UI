@@ -238,9 +238,28 @@
                     }
                 }
             },
-            "Work": "Work",
-            "Family": "Family",
-            "Friends": "Friends",
+            "Customer": "Customer",
+            "Calls": "Calls",
+            "Favorites": "Favorites",
+            "Meeting": "Meeting",
+            "Ideas": "Ideas",
+            "Miscellaneous": "Miscellaneous",
+            "Birthday": "Birthday",
+            "Anniversary": "Anniversary",
+            "Vacation": "Vacation",
+            "Travel": "Travel",
+            "Projects": "Projects",
+            "Suppliers": "Suppliers",
+            "Gifts": "Gifts",
+            "Clients": "Clients",
+            "Issues": "Issues",
+            "Business": "Business",
+            "Holidays": "Holidays",
+            "Personal": "Personal",
+            "Status": "Status",
+            "Competition": "Competition",
+            "FollowUp": "Follow up",
+            "PublicHoliday": "Public Holiday",
             "validation": {
                 "label-name-required": "Label name is required"
             }
