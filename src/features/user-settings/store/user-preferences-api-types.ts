@@ -87,9 +87,9 @@ export interface UserCalendarGeneral extends SkipNotification {
     | typeof PUBLIC
     | typeof CONFIDENTIAL
     | typeof PRIVATE
-  SOGO_U_EVENT_DEFAULT_REMINDER: string | null
-  SOGO_U_TASK_DEFAULT_REMINDER: string | null
-  SOGO_U_JOURNAL_DEFAULT_REMINDER: string | null
+  SOGO_U_EVENT_DEFAULT_REMINDER: number | null
+  SOGO_U_TASK_DEFAULT_REMINDER: number | null
+  SOGO_U_JOURNAL_DEFAULT_REMINDER: number | null
 
   // Invitation
   SOGO_U_NO_INVITATION: boolean

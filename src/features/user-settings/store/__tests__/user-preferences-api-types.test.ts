@@ -233,13 +233,13 @@ describe('user-preferences-api-types runtime shape validation', () => {
 
     it('accepts string values for reminder fields', () => {
       const obj = makeCalendarGeneral({
-        SOGO_U_EVENT_DEFAULT_REMINDER: '15',
-        SOGO_U_TASK_DEFAULT_REMINDER: '30',
-        SOGO_U_JOURNAL_DEFAULT_REMINDER: '60',
+        SOGO_U_EVENT_DEFAULT_REMINDER: 15,
+        SOGO_U_TASK_DEFAULT_REMINDER: 30,
+        SOGO_U_JOURNAL_DEFAULT_REMINDER: 60,
       })
-      expect(obj.SOGO_U_EVENT_DEFAULT_REMINDER).toBe('15')
-      expect(obj.SOGO_U_TASK_DEFAULT_REMINDER).toBe('30')
-      expect(obj.SOGO_U_JOURNAL_DEFAULT_REMINDER).toBe('60')
+      expect(obj.SOGO_U_EVENT_DEFAULT_REMINDER).toBe(15)
+      expect(obj.SOGO_U_TASK_DEFAULT_REMINDER).toBe(30)
+      expect(obj.SOGO_U_JOURNAL_DEFAULT_REMINDER).toBe(60)
     })
 
     it('accepts a non-empty whitelist array', () => {
