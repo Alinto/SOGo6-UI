@@ -3,6 +3,8 @@ export type MailboxTag = {
   name: string
   color?: string | null
   is_default: boolean
+  /** Text shown instead of the name (the IMAP keyword), set on categories only. */
+  label?: string
 }
 
 /** Color used for a tag that has none: follows the active UI theme. */
@@ -14,6 +16,18 @@ const SERVER_KEYWORDS = new Set(['junk', 'nonjunk'])
 /** The tag's own color, or the theme color when it has none. */
 export function tagColor(tag: Pick<MailboxTag, 'color'>): string {
   return tag.color?.trim() || DEFAULT_TAG_COLOR
+}
+
+/**
+ * Text shown for a tag: the translation of a built-in category (`$label1`..),
+ * else its display label, else the IMAP keyword itself.
+ */
+export function mailTagDisplayName(
+  tag: Pick<MailboxTag, 'name' | 'is_default' | 'label'>,
+  translateBuiltIn: (name: string) => string
+): string {
+  if (tag.is_default) return translateBuiltIn(tag.name)
+  return tag.label || tag.name
 }
 
 /**

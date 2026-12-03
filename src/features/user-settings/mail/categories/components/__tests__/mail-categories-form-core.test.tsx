@@ -12,7 +12,7 @@ jest.mock('../../../store/mail-utils', () => ({
 
 const mockData = {
   categories: [
-    { name: 'Work', color: '#8b5cf6', isDefault: true },
+    { name: '$label2', color: '#8b5cf6', isDefault: true },
     { name: 'Personal', color: '#3b82f6', isDefault: false },
   ],
 }
@@ -40,7 +40,7 @@ describe('MailCategoriesForm', () => {
   it('shows a built-in label translated, read-only and not deletable', () => {
     renderForm()
     const row = rows()[0]
-    expect(within(row).getByRole('textbox')).toHaveValue('labels.Work')
+    expect(within(row).getByRole('textbox')).toHaveValue('labels.$label2')
     expect(within(row).getByRole('textbox')).toHaveAttribute('readonly')
     expect(within(row).getByText('list.default.string')).toBeInTheDocument()
     expect(within(row).queryAllByRole('button', { name: /delete/ })).toEqual([])
@@ -124,6 +124,33 @@ describe('MailCategoriesForm', () => {
 
     expect(rows()).toHaveLength(2)
     expect(saveButton()).not.toBeInTheDocument()
+  })
+
+  it('edits the display label of a migrated label, not its IMAP keyword', async () => {
+    const update = jest.fn().mockResolvedValue({})
+    renderForm(update, {
+      categories: [
+        {
+          name: 'urgent_client',
+          color: '#14b8a6',
+          isDefault: false,
+          label: 'Urgent client',
+        },
+      ],
+    })
+
+    const input = within(rows()[0]).getByRole('textbox')
+    expect(input).toHaveValue('Urgent client')
+
+    await userEvent.clear(input)
+    await userEvent.type(input, 'Key client')
+    await userEvent.click(saveButton()!)
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
+    expect(update.mock.calls[0][0].categories[0]).toMatchObject({
+      name: 'urgent_client',
+      label: 'Key client',
+    })
   })
 
   it('shows an empty state when there is no label', () => {

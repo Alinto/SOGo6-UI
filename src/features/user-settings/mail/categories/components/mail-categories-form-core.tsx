@@ -54,11 +54,13 @@ function MailCategoriesForm({ data, update }: Props) {
     }
   }
 
-  // Built-in labels are stored under an English key, translated here.
+  // Built-in labels are stored under a key (the server default), translated here.
   const defaultNames: Record<string, string> = {
-    Work: t('labels.Work'),
-    Family: t('labels.Family'),
-    Friends: t('labels.Friends'),
+    $label1: t('labels.$label1'),
+    $label2: t('labels.$label2'),
+    $label3: t('labels.$label3'),
+    $label4: t('labels.$label4'),
+    $label5: t('labels.$label5'),
   }
 
   const { isDirty, isSubmitting } = form.formState

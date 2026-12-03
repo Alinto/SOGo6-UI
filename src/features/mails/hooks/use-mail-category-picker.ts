@@ -11,6 +11,7 @@ export type MailCategoryOption = {
   name: string
   color: string
   is_default: boolean
+  label?: string
 }
 
 /**

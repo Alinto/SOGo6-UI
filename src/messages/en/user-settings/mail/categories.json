@@ -49,9 +49,11 @@
             }
         },
         "labels": {
-            "Work": "Work",
-            "Family": "Family",
-            "Friends": "Friends",
+            "$label1": "Important",
+            "$label2": "Work",
+            "$label3": "Personal",
+            "$label4": "To Do",
+            "$label5": "Later",
             "validation": {
                 "label-name-required": "Label name is required"
             }

@@ -148,6 +148,7 @@ export interface UserMailCategoryContent {
   name: string
   color: string
   is_default: boolean
+  label?: string // shown instead of name (the IMAP keyword) when set
 }
 
 export interface UserMailCategory extends SkipNotification {

@@ -20,6 +20,7 @@ import {
   type SearchFormValues,
 } from '../utils/mail-search-form'
 import {
+  mailTagDisplayName,
   mergeLabelOptions,
   tagColor,
   toSearchableMailTags,
@@ -101,7 +102,9 @@ const SearchMoreOptions: React.FC<SearchMoreOptionsProps> = ({
       mergeLabelOptions(allCategories, toSearchableMailTags(mailboxTags)).map(
         (tag) => ({
           value: tag.name,
-          label: tag.is_default ? tCategories(`labels.${tag.name}`) : tag.name,
+          label: mailTagDisplayName(tag, (name) =>
+            tCategories(`labels.${name}`)
+          ),
           color: tagColor(tag),
         })
       ),

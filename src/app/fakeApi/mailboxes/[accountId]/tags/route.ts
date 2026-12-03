@@ -5,7 +5,7 @@ export async function GET() {
     error_code: 0,
     error_msg: '',
     data: [
-      { color: '#8b5cf6', is_default: true, name: 'Work' },
+      { color: '#ff9900', is_default: true, name: '$label2' },
       { color: '#ef4444', is_default: false, name: '56' },
       { color: '#22c55e', is_default: false, name: 'toto' },
       { color: '#3b82f6', is_default: false, name: 'tutu' },
