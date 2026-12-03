@@ -1,6 +1,5 @@
-import { createKillSwitchRoute, swPrecacheRevision } from '@/app/sw-build'
+import { swPrecacheRevision } from '@/app/sw-build'
 import { isBrokenPrecacheUrl } from '@/app/sw-runtime'
-import { isPwaEnabled } from '@/features/offline/flags'
 import { getLocales } from '@/lib/i18n/config'
 import { createSerwistRoute } from '@serwist/turbopack'
 
@@ -35,6 +34,8 @@ function createPwaRoute() {
   })
 }
 
-// PWA off: serve a self-unregistering worker so installed clients clean up.
+// Always built (the worker is bundled at build time). When the container has
+// PWA_ENABLED off, `src/proxy.ts` answers /serwist/sw.js with the kill-switch
+// worker instead, so the choice is made at runtime.
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
-  isPwaEnabled() ? createPwaRoute() : createKillSwitchRoute()
+  createPwaRoute()

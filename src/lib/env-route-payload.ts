@@ -5,7 +5,21 @@ export interface EnvRoutePayload {
   SSE_ENABLED: boolean
   LOGIN_PREFILL_EMAIL: string
   LOGIN_PREFILL_PASSWORD: string
+  PWA_ENABLED: boolean
+  PWA_OUTBOX: boolean
+  PWA_MAIL_CACHE: boolean
+  PWA_BG_SYNC: boolean
+  PWA_CALENDAR_CACHE: boolean
 }
+
+export type PwaFlags = Pick<
+  EnvRoutePayload,
+  | 'PWA_ENABLED'
+  | 'PWA_OUTBOX'
+  | 'PWA_MAIL_CACHE'
+  | 'PWA_BG_SYNC'
+  | 'PWA_CALENDAR_CACHE'
+>
 
 const defaultDevApiBaseUrl = 'http://127.0.0.1:5000/api/user/v1'
 
@@ -13,6 +27,34 @@ type EnvSource = Record<string, string | undefined>
 
 function isExplicitlyOn(value: string | undefined): boolean {
   return value === 'true' || value === '1'
+}
+
+function isExplicitlyOff(value: string | undefined): boolean {
+  return value === 'false' || value === '0'
+}
+
+/** Container variable `PWA_*`, else the legacy build-time `NEXT_PUBLIC_PWA_*`. */
+function pwaVar(env: EnvSource, name: string): string | undefined {
+  const value = env[`PWA_${name}`]?.trim()
+  if (value) return value
+  return env[`NEXT_PUBLIC_PWA_${name}`]?.trim() || undefined
+}
+
+/**
+ * Offline / PWA flags read from the container environment on each call.
+ * Master is off by default; outbox, mail cache and background sync follow it
+ * unless explicitly off; the calendar cache is opt-in.
+ */
+export function resolvePwaFlags(env: EnvSource = process.env): PwaFlags {
+  const enabled = isExplicitlyOn(pwaVar(env, 'ENABLED'))
+  return {
+    PWA_ENABLED: enabled,
+    PWA_OUTBOX: enabled && !isExplicitlyOff(pwaVar(env, 'OUTBOX')),
+    PWA_MAIL_CACHE: enabled && !isExplicitlyOff(pwaVar(env, 'MAIL_CACHE')),
+    PWA_BG_SYNC: enabled && !isExplicitlyOff(pwaVar(env, 'BG_SYNC')),
+    PWA_CALENDAR_CACHE:
+      enabled && isExplicitlyOn(pwaVar(env, 'CALENDAR_CACHE')),
+  }
 }
 
 /** Prefill is on in non-production, or in production when LOGIN_PREFILL_ENABLED=true. */
@@ -52,5 +94,6 @@ export function buildEnvRoutePayload(
     SSE_ENABLED: sseEnabled,
     LOGIN_PREFILL_EMAIL: loginPrefillEnabled ? loginPrefillEmail : '',
     LOGIN_PREFILL_PASSWORD: loginPrefillEnabled ? loginPrefillPassword : '',
+    ...resolvePwaFlags(env),
   }
 }

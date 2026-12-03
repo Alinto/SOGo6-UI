@@ -63,6 +63,8 @@ describe('proxy matcher', () => {
     // Mock API is always seen by the proxy (404 in production)
     '/fakeApi',
     '/fakeApi/auth/email',
+    // Service worker script: kill switch when the container has PWA off
+    '/serwist/sw.js',
   ])('runs the proxy on %s', (path) => {
     expect(runsProxy(path)).toBe(true)
   })
@@ -73,7 +75,6 @@ describe('proxy matcher', () => {
     '/api/user/v1/mailboxes',
     '/_next/static/chunks/main.js',
     '/_next/image',
-    '/serwist/sw.js',
     '/serwist/sw.js.map',
     '/~offline',
     '/manifest.webmanifest',

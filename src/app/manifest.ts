@@ -1,8 +1,11 @@
-import { isPwaEnabled } from '@/features/offline/flags'
 import { pwaStartUrl } from '@/features/offline/pwa-start-url'
 import { SHARE_TARGET_ACCEPT } from '@/features/offline/share/share-target-policy'
+import { resolvePwaFlags } from '@/lib/env-route-payload'
 import { getDefaultLocale } from '@/lib/i18n/config'
 import type { MetadataRoute } from 'next'
+
+// share_target / mailto: follow the container's PWA_ENABLED at request time.
+export const dynamic = 'force-dynamic'
 
 const PWA_THEME_COLOR = '#3b6868'
 const PWA_BACKGROUND_COLOR = '#1a1d23'
@@ -56,7 +59,7 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     // OS share sheet / mailto: handler only while the PWA is enabled.
-    ...(isPwaEnabled()
+    ...(resolvePwaFlags().PWA_ENABLED
       ? {
           share_target: {
             action: `/${locale}/share`,

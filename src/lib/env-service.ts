@@ -9,6 +9,12 @@ export interface EnvVariables {
   LOGIN_PREFILL_EMAIL?: string
   /** Runtime prefill for /auth/login/pwd. Empty in production unless LOGIN_PREFILL_ENABLED=true. */
   LOGIN_PREFILL_PASSWORD?: string
+  /** Offline / PWA flags (container `PWA_*`), resolved by GET /env. */
+  PWA_ENABLED?: boolean
+  PWA_OUTBOX?: boolean
+  PWA_MAIL_CACHE?: boolean
+  PWA_BG_SYNC?: boolean
+  PWA_CALENDAR_CACHE?: boolean
 }
 
 let envCache: EnvVariables | null = null
