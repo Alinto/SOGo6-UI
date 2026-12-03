@@ -4,6 +4,7 @@ import MailLabelBadge from '@/features/mails/components/mail/mail-label-badge'
 import { useMailListLabelFilter } from '@/features/mails/hooks/use-mail-list-label-filter'
 import { useMailActionMutation } from '@/features/mails/store/mails-api'
 import { matchMailLabels } from '@/features/mails/utils/match-mail-labels'
+import { mailTagDisplayName } from '@/features/mails/utils/searchable-mail-tags'
 import { useGetUserPreferencesQuery } from '@/features/user-settings/store/user-preferences-api'
 import { usePathname } from '@/lib/i18n/navigation'
 import { useTranslations } from 'next-intl'
@@ -80,9 +81,9 @@ export default function MailSubjectLabels({
           key={label.name}
           name={label.name}
           color={label.color}
-          displayName={
-            label.is_default ? tCategories(`labels.${label.name}`) : label.name
-          }
+          displayName={mailTagDisplayName(label, (name) =>
+            tCategories(`labels.${name}`)
+          )}
           onRemove={handleRemove}
           removeAriaLabel={t('label_dialog.remove_tag.string', {
             name: label.name,

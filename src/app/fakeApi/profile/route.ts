@@ -1,5 +1,6 @@
 import { DEFAULT_CALENDAR_CATEGORIES } from '@/app/fakeApi/utils/calendar-categories'
 import { DEFAULT_CONTACT_CATEGORIES } from '@/app/fakeApi/utils/contact-categories'
+import { DEFAULT_MAIL_CATEGORIES } from '@/app/fakeApi/utils/mail-categories'
 import { NextRequest, NextResponse } from 'next/server'
 
 const data = {
@@ -129,25 +130,12 @@ const data = {
       },
       USER_MAIL_CATEGORY_SETTINGS: {
         SOGO_U_MAIL_CATEGORIES: [
-          {
-            color: '#ef4444',
-            is_default: true,
-            name: 'Work',
-          },
-          {
-            color: '#8b5cf6',
-            is_default: true,
-            name: 'Family',
-          },
-          {
-            color: '#eab308',
-            is_default: true,
-            name: 'Friends',
-          },
+          ...DEFAULT_MAIL_CATEGORIES,
           {
             color: '#0c2e07',
             is_default: false,
             name: 'Alumni',
+            label: '',
           },
         ],
       },

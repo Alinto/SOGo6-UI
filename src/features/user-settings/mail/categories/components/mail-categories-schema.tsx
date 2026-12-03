@@ -16,6 +16,7 @@ const createSchema = (t: ReturnType<typeof useTranslations>) =>
         name: z.string().min(1, t('labels.validation.label-name-required')),
         color: z.string(),
         isDefault: z.boolean(),
+        label: z.string().optional(),
       })
     ),
   }) satisfies MailCategoriesSchema

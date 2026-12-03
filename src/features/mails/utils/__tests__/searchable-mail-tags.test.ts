@@ -1,5 +1,6 @@
 import {
   DEFAULT_TAG_COLOR,
+  mailTagDisplayName,
   mergeLabelOptions,
   tagColor,
   toSearchableMailTags,
@@ -77,4 +78,30 @@ describe('tagColor', () => {
       expect(tagColor({ color })).toBe(DEFAULT_TAG_COLOR)
     }
   )
+})
+
+describe('mailTagDisplayName', () => {
+  const translate = (name: string) => `translated:${name}`
+
+  it('translates a built-in label', () => {
+    expect(mailTagDisplayName(tag('$label1', '#ff0000', true), translate)).toBe(
+      'translated:$label1'
+    )
+  })
+
+  it('shows the display label of a custom category, else its keyword', () => {
+    expect(
+      mailTagDisplayName(
+        { name: 'urgent_client', is_default: false, label: 'Urgent client' },
+        translate
+      )
+    ).toBe('Urgent client')
+    expect(mailTagDisplayName(tag('Alumni'), translate)).toBe('Alumni')
+    expect(
+      mailTagDisplayName(
+        { name: 'Alumni', is_default: false, label: '' },
+        translate
+      )
+    ).toBe('Alumni')
+  })
 })

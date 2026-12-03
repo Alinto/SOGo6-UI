@@ -93,7 +93,7 @@ describe('buildMailSearchResponse', () => {
   })
 
   it('applies the non-criteria filters', () => {
-    expect(ids({ labels: ['Friends'], folders: ['all'] })).toEqual([
+    expect(ids({ labels: ['$label3'], folders: ['all'] })).toEqual([
       'inbox_003',
     ])
     expect(
@@ -114,7 +114,7 @@ describe('buildMailSearchResponse', () => {
   })
 
   it('combines the labels with the operator', () => {
-    const labels = ['Work', 'Friends']
+    const labels = ['$label2', '$label3']
     expect(ids({ labels, folders: ['all'] })).toEqual(['inbox_003'])
     expect(ids({ labels, operator: 'OR', folders: ['all'] }).sort()).toEqual([
       'inbox_002',

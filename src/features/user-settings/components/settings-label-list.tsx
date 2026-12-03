@@ -18,6 +18,8 @@ export interface SettingsLabel {
   name: string
   color: string
   isDefault: boolean
+  /** Shown and edited instead of name (an IMAP keyword) when set. */
+  label?: string
 }
 
 /** Shape of the forms using the list: their labels are in `categories`. */
@@ -101,7 +103,7 @@ export function SettingsLabelList<T extends SettingsLabelListValues>({
     const label = labels?.[index]
     if (!label) return messages.untitled
     if (label.isDefault) return messages.defaultName(label.name)
-    return label.name.trim() || messages.untitled
+    return (label.label || label.name).trim() || messages.untitled
   }
 
   const addLabel = () =>
@@ -154,7 +156,13 @@ export function SettingsLabelList<T extends SettingsLabelListValues>({
                 <>
                   <FormField
                     control={labelControl}
-                    name={`categories.${index}.name`}
+                    // A label with a display label (migrated from SOGo 5) edits
+                    // it: its name is the IMAP keyword already set on mails.
+                    name={
+                      label.label
+                        ? `categories.${index}.label`
+                        : `categories.${index}.name`
+                    }
                     render={({ field }) => (
                       <FormItem className="min-w-0 flex-1 space-y-1">
                         <FormControl>

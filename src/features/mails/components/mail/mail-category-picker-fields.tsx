@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { ColorPicker } from '@/components/ui/color-picker'
 import { Input } from '@/components/ui/input'
 import type { MailCategoryOption } from '@/features/mails/hooks/use-mail-category-picker'
+import { mailTagDisplayName } from '@/features/mails/utils/searchable-mail-tags'
 import { Loader2, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -36,9 +37,9 @@ export function MailCategoryList({
       {allCategories.map((category) => {
         const isIndeterminate = indeterminate?.has(category.name) ?? false
         const isSelected = selected.has(category.name)
-        const displayName = category.is_default
-          ? tCategories(`labels.${category.name}`)
-          : category.name
+        const displayName = mailTagDisplayName(category, (name) =>
+          tCategories(`labels.${name}`)
+        )
         return (
           <label
             key={category.name}

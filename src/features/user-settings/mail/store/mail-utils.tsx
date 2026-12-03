@@ -100,6 +100,7 @@ function mailCategoryToApi(value: MailCategory): UserMailCategoryContent {
     name: value.name,
     color: value.color,
     is_default: value.isDefault,
+    label: value.label,
   }
 }
 
@@ -116,6 +117,7 @@ function apiToMailCategory(value: UserMailCategoryContent): MailCategory {
     name: value.name,
     color: value.color,
     isDefault: value.is_default,
+    label: value.label,
   }
 }
 

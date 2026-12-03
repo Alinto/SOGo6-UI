@@ -1,6 +1,7 @@
 import { DEFAULT_CALENDAR_CATEGORIES } from '@/app/fakeApi/utils/calendar-categories'
 import { DEFAULT_CONTACT_CATEGORIES } from '@/app/fakeApi/utils/contact-categories'
 import { getDemoData, setDemoData } from '@/app/fakeApi/utils/demo-storage'
+import { DEFAULT_MAIL_CATEGORIES } from '@/app/fakeApi/utils/mail-categories'
 import { NextRequest, NextResponse } from 'next/server'
 
 const DEFAULT_PREFERENCES = {
@@ -62,25 +63,19 @@ const DEFAULT_PREFERENCES = {
   },
   USER_MAIL_CATEGORY_SETTINGS: {
     SOGO_U_MAIL_CATEGORIES: [
-      {
-        color: '#ef4444',
-        is_default: true,
-        name: 'Work',
-      },
-      {
-        color: '#8b5cf6',
-        is_default: true,
-        name: 'Family',
-      },
-      {
-        color: '#eab308',
-        is_default: true,
-        name: 'Friends',
-      },
+      ...DEFAULT_MAIL_CATEGORIES,
       {
         color: '#0c2e07',
         is_default: false,
         name: 'Alumni',
+        label: '',
+      },
+      // Custom label migrated from SOGo 5: keyword and display text differ
+      {
+        color: '#14b8a6',
+        is_default: false,
+        name: 'urgent_client',
+        label: 'Urgent client',
       },
     ],
   },

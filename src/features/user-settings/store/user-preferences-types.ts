@@ -105,6 +105,7 @@ export interface MailCategory {
   name: string
   color: string
   isDefault: boolean
+  label?: string // shown instead of name (the IMAP keyword) when set
 }
 
 export interface MailCategoriesSettings {
