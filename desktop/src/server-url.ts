@@ -8,9 +8,13 @@ export type ServerUrlResult =
 /**
  * Turns what the user typed ("webmail.example.com", "https://x/en/u/0") into
  * the origin of the SOGo6-UI instance. https is required, except on a local
- * development host.
+ * development host or when `allowInsecure` is set (development servers on the
+ * local network, see `--allow-insecure-server`).
  */
-export function normalizeServerUrl(input: string): ServerUrlResult {
+export function normalizeServerUrl(
+  input: string,
+  { allowInsecure = false }: { allowInsecure?: boolean } = {}
+): ServerUrlResult {
   const trimmed = input.trim()
   if (!trimmed) return { ok: false, error: 'empty' }
 
@@ -29,7 +33,11 @@ export function normalizeServerUrl(input: string): ServerUrlResult {
     return { ok: false, error: 'invalid' }
   }
   if (!url.hostname) return { ok: false, error: 'invalid' }
-  if (url.protocol === 'http:' && !LOCAL_HOSTS.has(url.hostname)) {
+  if (
+    url.protocol === 'http:' &&
+    !allowInsecure &&
+    !LOCAL_HOSTS.has(url.hostname)
+  ) {
     return { ok: false, error: 'insecure' }
   }
 
@@ -69,6 +77,14 @@ export function isHttpUrl(url: string): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * `--allow-insecure-server`: accept a plain http `--server-url` outside
+ * localhost (development server on the local network). Never saved.
+ */
+export function allowInsecureServerFromArgv(argv: readonly string[]): boolean {
+  return argv.includes('--allow-insecure-server')
 }
 
 /** Value of `--server-url=...` on the command line (development override). */

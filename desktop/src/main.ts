@@ -18,7 +18,11 @@ import { registerIpc } from './ipc'
 import { mailtoFromArgv } from './mailto'
 import { handleMailto } from './mailto-handler'
 import { hardenWebContents, setupPermissions } from './security'
-import { normalizeServerUrl, serverUrlFromArgv } from './server-url'
+import {
+  allowInsecureServerFromArgv,
+  normalizeServerUrl,
+  serverUrlFromArgv,
+} from './server-url'
 import { createTray } from './tray'
 import { openMain } from './windows'
 
@@ -27,7 +31,9 @@ const APP_ID = 'eu.alinto.sogo6.desktop'
 function resolveServerOrigin(): string | null {
   const override = serverUrlFromArgv(process.argv)
   if (override) {
-    const result = normalizeServerUrl(override)
+    const result = normalizeServerUrl(override, {
+      allowInsecure: allowInsecureServerFromArgv(process.argv),
+    })
     if (result.ok) return result.origin
     console.error(`Ignoring invalid --server-url: ${override}`)
   }
@@ -65,8 +71,23 @@ function loadInstanceInfo(): void {
   )
 }
 
+/**
+ * A plain http server outside localhost is not a secure context: Chromium
+ * would hide the Notification and service worker APIs from SOGo6-UI.
+ * Must run before `ready`.
+ */
+function treatInsecureServerAsSecure(origin: string | null): void {
+  if (!origin?.startsWith('http:')) return
+  app.commandLine.appendSwitch(
+    'unsafely-treat-insecure-origin-as-secure',
+    origin
+  )
+}
+
 function start(): void {
   state.config = loadConfig(configFile())
+  const serverOrigin = resolveServerOrigin()
+  treatInsecureServerAsSecure(serverOrigin)
   configureGpu()
   app.setAppUserModelId(APP_ID)
 
@@ -102,7 +123,7 @@ function start(): void {
     app.userAgentFallback = `${app.userAgentFallback} SOGo6Desktop/${app.getVersion()}`
     // A count left by a previous run (crash, kill) until the page sends one.
     app.setBadgeCount(0)
-    state.serverOrigin = resolveServerOrigin()
+    state.serverOrigin = serverOrigin
     loadInstanceInfo()
     setupPermissions()
     registerIpc()

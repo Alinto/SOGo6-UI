@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  allowInsecureServerFromArgv,
   isHttpUrl,
   isSameOrigin,
   isSecureUrl,
@@ -32,6 +33,24 @@ describe('normalizeServerUrl', () => {
       ok: false,
       error: 'insecure',
     })
+  })
+
+  it('accepts any http server when insecure servers are allowed', () => {
+    assert.deepEqual(
+      normalizeServerUrl('http://192.168.1.10:3000/en/auth/login', {
+        allowInsecure: true,
+      }),
+      { ok: true, origin: 'http://192.168.1.10:3000' }
+    )
+    assert.deepEqual(
+      normalizeServerUrl('file:///etc/passwd', { allowInsecure: true }),
+      { ok: false, error: 'invalid' }
+    )
+    assert.equal(
+      allowInsecureServerFromArgv(['x', '--allow-insecure-server']),
+      true
+    )
+    assert.equal(allowInsecureServerFromArgv(['x']), false)
   })
 
   it('rejects empty input and other schemes', () => {
