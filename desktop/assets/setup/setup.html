@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SOGo</title>
+    <link rel="stylesheet" href="setup.css" />
+  </head>
+  <body>
+    <main>
+      <img src="../icon.png" alt="" width="64" height="64" />
+      <h1 id="title"></h1>
+      <p id="intro"></p>
+      <form id="form" novalidate>
+        <label for="url" id="label"></label>
+        <input
+          id="url"
+          name="url"
+          type="text"
+          inputmode="url"
+          autocomplete="url"
+          spellcheck="false"
+          placeholder="webmail.example.com"
+          required
+        />
+        <p id="error" role="alert" hidden></p>
+        <button type="submit" id="submit"></button>
+      </form>
+    </main>
+    <script src="setup.js"></script>
+  </body>
+</html>

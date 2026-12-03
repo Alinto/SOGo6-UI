@@ -1,0 +1,37 @@
+appId: eu.alinto.sogo6.desktop
+productName: SOGo
+executableName: sogo6-desktop
+copyright: Copyright © Alinto
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - '!dist/**/__tests__/**'
+  - package.json
+
+protocols:
+  - name: Mail
+    schemes:
+      - mailto
+
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Network;Email
+  maintainer: Alinto
+  icon: ../public/icons/icon-512.png
+  desktop:
+    entry:
+      StartupWMClass: SOGo
+
+deb:
+  depends:
+    - libnotify4
+    - libappindicator3-1 | libayatana-appindicator3-1
+
+# Not part of the POC: Windows (NSIS/MSI + Authenticode signing) and
+# macOS (dmg + notarization) targets, and electron-updater publishing.
