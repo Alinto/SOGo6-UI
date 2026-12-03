@@ -111,3 +111,102 @@ export function stripEnvSecrets(data: unknown): Record<string, unknown> | null {
   for (const key of ENV_SECRET_KEYS) delete copy[key]
   return copy
 }
+
+/**
+ * HTML of the app pages (inbox at least), cached network-first so the app
+ * can cold-start offline. One cache per build: `app-shell-<revision>`.
+ */
+export const APP_SHELL_CACHE_PREFIX = 'app-shell'
+
+/** Same value as `PWA_INBOX_PATH` (pwa-start-url.ts pulls next-intl). */
+export const APP_SHELL_START_PATH = '/u/0/INBOX'
+
+/** Logged-in route groups whose HTML may be cached (never admin_panel). */
+const APP_SHELL_SECTIONS = [
+  'u',
+  'calendars',
+  'address_books',
+  'notes',
+  'tasks',
+  'user_settings',
+] as const
+
+export function appShellCacheName(revision: string): string {
+  return `${APP_SHELL_CACHE_PREFIX}-${revision}`
+}
+
+export function isAppShellCacheName(name: string): boolean {
+  return name.startsWith(`${APP_SHELL_CACHE_PREFIX}-`)
+}
+
+/** `/{locale}/u/…`, `/{locale}/calendars…`: logged-in pages of the app. */
+export function isAppShellPath(pathname: string): boolean {
+  const locales = OFFLINE_FALLBACK_LOCALES.join('|')
+  const sections = APP_SHELL_SECTIONS.join('|')
+  return new RegExp(`^/(?:${locales})/(?:${sections})(?:/|$)`).test(pathname)
+}
+
+/** `/` or `/{locale}`: entry points (the desktop client opens `/`). */
+export function isAppEntryPath(pathname: string): boolean {
+  const locales = OFFLINE_FALLBACK_LOCALES.join('|')
+  return new RegExp(`^/(?:(?:${locales})/?)?$`).test(pathname)
+}
+
+/** Cached inbox to open for `requestUrl`: its locale, else the default. */
+export function appShellStartPath(requestUrl: string): string {
+  const locale = localeFromRequestUrl(requestUrl) ?? DEFAULT_OFFLINE_LOCALE
+  return `/${locale}${APP_SHELL_START_PATH}`
+}
+
+/**
+ * Build revision of the running worker: the revision of the precached
+ * `/~offline` document (`swPrecacheRevision()` at build time).
+ */
+export function precacheBuildRevision(
+  entries: (string | { url: string; revision?: string | null })[] | undefined
+): string {
+  for (const entry of entries ?? []) {
+    if (typeof entry === 'string') continue
+    if (entry.url === '/~offline' && entry.revision) return entry.revision
+  }
+  return 'dev'
+}
+
+/** Paths of the precache entries under `/_next/static/` (hashed chunks). */
+export function precachedStaticPaths(
+  entries: (string | { url: string })[] | undefined
+): Set<string> {
+  const paths = new Set<string>()
+  for (const entry of entries ?? []) {
+    const url = typeof entry === 'string' ? entry : entry.url
+    const path = pathnameFromRequestUrl(url)
+    if (path.startsWith('/_next/static/')) paths.add(path)
+  }
+  return paths
+}
+
+const BUILD_ASSET_PATTERN = /\/_next\/static\/[^"'\s?#)\\]+?\.(?:js|css)\b/g
+
+/** Script and stylesheet paths of the build that an HTML document loads. */
+export function referencedBuildAssets(html: string): string[] {
+  return [...new Set(html.match(BUILD_ASSET_PATTERN) ?? [])]
+}
+
+/**
+ * Whether `html` belongs to the same build as this worker: it loads at
+ * least one build chunk, and every one of them is in the worker's precache.
+ * HTML from a newer deploy (fetched while an older worker still controls
+ * the page) fails this check and is not cached, so a cached document never
+ * points to chunks the worker cannot serve offline.
+ */
+export function htmlMatchesBuild(
+  html: string,
+  precachedPaths: ReadonlySet<string>
+): boolean {
+  const assets = referencedBuildAssets(html)
+  if (assets.length === 0) return false
+  return assets.every((path) => precachedPaths.has(path))
+}
+
+/** Client → worker: cache the inbox HTML now (login lands there client-side). */
+export const WARM_APP_SHELL_MESSAGE = 'WARM_APP_SHELL'
