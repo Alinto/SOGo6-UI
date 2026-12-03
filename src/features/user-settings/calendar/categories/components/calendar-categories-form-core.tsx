@@ -54,11 +54,30 @@ function CalendarCategoriesForm({ data, update }: Props) {
     }
   }
 
-  // Built-in labels are stored under an English key, translated here.
+  // Built-in labels are stored under a key (the server default), translated here.
   const defaultNames: Record<string, string> = {
-    Work: t('labels.Work'),
-    Family: t('labels.Family'),
-    Friends: t('labels.Friends'),
+    Customer: t('labels.Customer'),
+    Calls: t('labels.Calls'),
+    Favorites: t('labels.Favorites'),
+    Meeting: t('labels.Meeting'),
+    Ideas: t('labels.Ideas'),
+    Miscellaneous: t('labels.Miscellaneous'),
+    Birthday: t('labels.Birthday'),
+    Anniversary: t('labels.Anniversary'),
+    Vacation: t('labels.Vacation'),
+    Travel: t('labels.Travel'),
+    Projects: t('labels.Projects'),
+    Suppliers: t('labels.Suppliers'),
+    Gifts: t('labels.Gifts'),
+    Clients: t('labels.Clients'),
+    Issues: t('labels.Issues'),
+    Business: t('labels.Business'),
+    Holidays: t('labels.Holidays'),
+    Personal: t('labels.Personal'),
+    Status: t('labels.Status'),
+    Competition: t('labels.Competition'),
+    FollowUp: t('labels.FollowUp'),
+    PublicHoliday: t('labels.PublicHoliday'),
   }
 
   const { isDirty, isSubmitting } = form.formState
