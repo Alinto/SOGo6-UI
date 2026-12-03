@@ -4,11 +4,13 @@ import type { ImapFolder, ImapMessagesList } from '@/features/mails/mails-types'
 import { mailsApiEndpoints } from '@/features/mails/store/mails-api'
 import { useProfile } from '@/features/user-profile'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
+import { useLocale } from 'next-intl'
 import { useEffect } from 'react'
 import { getAuthUserId } from '../auth/get-auth-token'
 import { isPwaMailCacheEnabled } from '../flags'
 import { useMailCache } from '../hooks/use-mail-cache'
 import { useNetworkStatus } from '../network/use-network-status'
+import { requestAppShellWarmup } from './app-shell-warmup'
 import { scheduleIdle } from './folder-tree'
 import { prefetchInboxCache } from './inbox-prefetch'
 import { startQuery } from './start-query'
@@ -25,6 +27,15 @@ export function useInboxPrefetch() {
   const { isOnline, isProbing } = useNetworkStatus()
   const { cacheFolders, cacheHeaders, cacheBody } = useMailCache()
   const accountId = mainAccount?.id ?? '0'
+
+  const locale = useLocale()
+
+  // Offline start: cache the inbox HTML once signed in, and again when the
+  // language changes (the worker reads the locale from this page's URL).
+  useEffect(() => {
+    if (!userId || !isOnline || isProbing) return
+    requestAppShellWarmup()
+  }, [isOnline, isProbing, locale, userId])
 
   useEffect(() => {
     if (!isPwaMailCacheEnabled() || !userId || !isOnline || isProbing) return

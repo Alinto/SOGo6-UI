@@ -7,9 +7,16 @@ import { deleteOfflineDb } from './offline-db'
 
 /**
  * Runtime SW caches (see `SW_RUNTIME_CACHES` in sw-runtime.ts) that may hold
- * per-deployment data; `pages` is the legacy login-HTML cache.
+ * per-deployment data; `pages` is the legacy login-HTML cache, `app-shell`
+ * the per-build app page HTML (`app-shell-<revision>`, see sw.ts): after
+ * logout an offline start must not reopen the app.
  */
-export const RUNTIME_CACHE_NAMES = ['pages', 'env', 'manifest'] as const
+export const RUNTIME_CACHE_NAMES = [
+  'pages',
+  'env',
+  'manifest',
+  'app-shell',
+] as const
 
 /** How long a blocked deletion may hold logout/login before we move on. */
 export const DELETE_BLOCKED_TIMEOUT_MS = 3000

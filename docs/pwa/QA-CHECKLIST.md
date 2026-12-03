@@ -28,6 +28,20 @@ Run `npm run test:e2e:pwa` (dev server on :3100, fakeApi, PWA flags on).
 - [ ] Offline shell
 - [ ] Outbox flush on online
 
+## Offline start (app shell)
+
+With `PWA_ENABLED=true`, one online visit, then DevTools > Network > Offline:
+
+- [ ] Reload the inbox → cached inbox (not `/~offline`), cached mails listed
+- [ ] Open `/` and `/{locale}` → redirected to the cached inbox
+- [ ] Open a page never visited (e.g. `/{locale}/u/0/Junk`) → redirected to the cached inbox
+- [ ] Inbox → another folder → open a mail, offline: works from the IndexedDB cache
+- [ ] Application > Cache Storage: one `app-shell-<revision>` cache, entries without query string
+- [ ] Sign in, no reload: the inbox is already in `app-shell-<revision>`; change the language: the inbox of the new locale is added
+- [ ] Deploy a new build, let the new worker activate: old `app-shell-*` gone, inbox cached again under the new revision
+- [ ] Logout: `app-shell-*` deleted; offline reload then shows the login page or `/~offline`, never the app
+- [ ] Desktop client (`desktop/`) started offline → cached inbox
+
 ## iOS Safari
 
 - [ ] Add to Home Screen
