@@ -13,7 +13,7 @@ jest.mock('../../store/address-books-utils', () => ({
 const mockData = {
   creationNotification: false,
   categories: [
-    { name: 'Work', color: '#8b5cf6', isDefault: true },
+    { name: 'CONTACT_COLLEAGUE', color: '#8b5cf6', isDefault: true },
     { name: 'Personal', color: '#3b82f6', isDefault: false },
   ],
 }
@@ -46,7 +46,7 @@ describe('AddressBooksForm', () => {
   it('shows a built-in label translated, read-only and not deletable', () => {
     renderForm()
     const row = rows()[0]
-    expect(within(row).getByRole('textbox')).toHaveValue('labels.Work')
+    expect(within(row).getByRole('textbox')).toHaveValue('labels.CONTACT_COLLEAGUE')
     expect(within(row).getByRole('textbox')).toHaveAttribute('readonly')
     expect(within(row).getByText('list.default.string')).toBeInTheDocument()
     expect(deleteButtons()).toHaveLength(1)

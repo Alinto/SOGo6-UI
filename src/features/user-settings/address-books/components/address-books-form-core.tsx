@@ -56,11 +56,17 @@ function AddressBooksForm({ data, update }: Props) {
     }
   }
 
-  // Built-in labels are stored under an English key, translated here.
+  // Built-in labels are stored under a key (the server default), translated here.
   const defaultNames: Record<string, string> = {
-    Work: t('labels.Work'),
-    Family: t('labels.Family'),
-    Friends: t('labels.Friends'),
+    CONTACT_COLLEAGUE: t('labels.CONTACT_COLLEAGUE'),
+    CONTACT_COMPETITOR: t('labels.CONTACT_COMPETITOR'),
+    CONTACT_CUSTOMER: t('labels.CONTACT_CUSTOMER'),
+    CONTACT_FRIEND: t('labels.CONTACT_FRIEND'),
+    CONTACT_FAMILY: t('labels.CONTACT_FAMILY'),
+    CONTACT_BUSINESS_PARTNER: t('labels.CONTACT_BUSINESS_PARTNER'),
+    CONTACT_PROVIDER: t('labels.CONTACT_PROVIDER'),
+    CONTACT_PRESS: t('labels.CONTACT_PRESS'),
+    CONTACT_VIP: t('labels.CONTACT_VIP'),
   }
 
   const { isDirty, isSubmitting } = form.formState

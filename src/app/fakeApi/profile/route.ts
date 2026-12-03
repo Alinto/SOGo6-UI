@@ -1,4 +1,5 @@
 import { DEFAULT_CALENDAR_CATEGORIES } from '@/app/fakeApi/utils/calendar-categories'
+import { DEFAULT_CONTACT_CATEGORIES } from '@/app/fakeApi/utils/contact-categories'
 import { NextRequest, NextResponse } from 'next/server'
 
 const data = {
@@ -102,21 +103,7 @@ const data = {
       },
       USER_CONTACT_CATEGORY: {
         SOGO_U_CONTACT_CATEGORIES: [
-          {
-            color: '#ef4444',
-            is_default: true,
-            name: 'Work',
-          },
-          {
-            color: '#8b5cf6',
-            is_default: true,
-            name: 'Family',
-          },
-          {
-            color: '#eab308',
-            is_default: true,
-            name: 'Friends',
-          },
+          ...DEFAULT_CONTACT_CATEGORIES,
           {
             color: '#014bff',
             is_default: false,

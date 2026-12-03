@@ -1,4 +1,5 @@
 import { DEFAULT_CALENDAR_CATEGORIES } from '@/app/fakeApi/utils/calendar-categories'
+import { DEFAULT_CONTACT_CATEGORIES } from '@/app/fakeApi/utils/contact-categories'
 import { getDemoData, setDemoData } from '@/app/fakeApi/utils/demo-storage'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -35,21 +36,7 @@ const DEFAULT_PREFERENCES = {
   },
   USER_CONTACT_CATEGORY: {
     SOGO_U_CONTACT_CATEGORIES: [
-      {
-        color: '#ef4444',
-        is_default: true,
-        name: 'Work',
-      },
-      {
-        color: '#8b5cf6',
-        is_default: true,
-        name: 'Family',
-      },
-      {
-        color: '#eab308',
-        is_default: true,
-        name: 'Friends',
-      },
+      ...DEFAULT_CONTACT_CATEGORIES,
       {
         color: '#014bff',
         is_default: false,
