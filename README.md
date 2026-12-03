@@ -233,7 +233,7 @@ Reverse proxy (Nginx, Traefik, ingress, etc.) is configured by your platform tea
 | `npm run lint` | ESLint on `src` (tests excluded) |
 | `npm run type-check` | `tsc` (no emit) |
 | `npm test` | Jest suite |
-| `npm run test:fast` | Jest, fast path without coverage (run on git pre-push) |
+| `npm run test:fast` | Jest, fast path without coverage |
 | `npm run test:watch` | Jest watch mode |
 | `npm run test:coverage` | Jest with coverage |
 | `npm run test:changed` | Tests for files changed since the last commit |
