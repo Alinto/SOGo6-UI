@@ -1,3 +1,5 @@
+import { killSwitchWorkerResponse, SW_SCRIPT_PATH } from '@/app/sw-kill-switch'
+import { resolvePwaFlags } from '@/lib/env-route-payload'
 import { getLocales, routing } from '@/lib/i18n/config'
 import { detectLocale, LOCALE_COOKIE } from '@/lib/i18n/locales'
 import createMiddleware from 'next-intl/middleware'
@@ -13,6 +15,8 @@ export const config = {
     '/((?!(?:_next|api|fakeApi|serwist|~offline)(?:/|$)|env/?$|manifest\\.webmanifest$|(?:(?:icons|images|fonts)/)?[^/]+\\.(?:js|css|png|jpg|jpeg|svg|gif|ico|webp|woff|woff2|ttf|eot|otf|txt|webmanifest)$).*)',
     // Mock API: only reached to be blocked in production (see isFakeApiEnabled)
     '/fakeApi/:path*',
+    // Service worker script: swapped for the kill switch when the PWA is off
+    '/serwist/sw.js',
   ],
 }
 
@@ -104,6 +108,12 @@ export default async function proxy(req: NextRequest) {
   const pathname = req.nextUrl.pathname
   const locales = getLocales()
   const localeRegex = generateLocaleRegex(locales)
+
+  // PWA off in this container: installed workers update to one that
+  // unregisters itself (the real worker is prerendered at build time).
+  if (pathname === SW_SCRIPT_PATH && !resolvePwaFlags().PWA_ENABLED) {
+    return killSwitchWorkerResponse()
+  }
 
   if (isFakeApiPath(pathname)) {
     return isFakeApiEnabled()

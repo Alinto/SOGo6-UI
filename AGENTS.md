@@ -224,7 +224,7 @@ Details: [`docs/MULTI_DOMAIN.md`](./docs/MULTI_DOMAIN.md).
 
 ### Offline / PWA
 
-`src/features/offline/` and the service worker (`src/app/sw.ts`) are behind `NEXT_PUBLIC_PWA_*` flags, off by default. See [`docs/pwa/`](./docs/pwa/README.md).
+`src/features/offline/` and the service worker (`src/app/sw.ts`) are behind the runtime `PWA_*` flags (container variables served by `GET /env`, read through `src/features/offline/flags.ts`), off by default. See [`docs/pwa/`](./docs/pwa/README.md).
 
 ## UI Components (shadcn/ui)
 
@@ -291,7 +291,7 @@ See the README "Configuration" section and `.env.example`. Key points:
 - Runtime config is served by `GET /env` (unauthenticated: never put secrets there): `REACT_APP_API_BASE_URL`, `SSE_ENABLED`, `LOGIN_PREFILL_*`
 - `NEXT_PUBLIC_ADMIN_DOMAINS` - Comma-separated admin domain list
 - `FAKE_API_ENABLED` - Serve `/fakeApi` in production builds (demo only)
-- `NEXT_PUBLIC_PWA_*` - Offline / PWA feature flags (build time)
+- `PWA_ENABLED`, `PWA_*` - Offline / PWA feature flags (runtime, served by `GET /env`; legacy `NEXT_PUBLIC_PWA_*` still read as fallback)
 - Put local overrides in `.env.local` (git-ignored); `.env.development` is shared and versioned
 
 ---

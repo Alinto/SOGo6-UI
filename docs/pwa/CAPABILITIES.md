@@ -38,14 +38,16 @@ Periodic Background Sync is **not** implemented: the service worker must not hol
 
 ## Calendar (opt-in)
 
-- `NEXT_PUBLIC_PWA_CALENDAR_CACHE=true`: read-only events for today through +7 days
+- `PWA_CALENDAR_CACHE=true`: read-only events for today through +7 days
 - Offline calendar shows a simple agenda list when the week snapshot exists
 - Contacts and tasks stay on the honest reconnect overlay
 
 ## Feature flags
 
-- `NEXT_PUBLIC_PWA_ENABLED` (master, default off)
-- `NEXT_PUBLIC_PWA_OUTBOX` (default true when master on)
-- `NEXT_PUBLIC_PWA_MAIL_CACHE` (default true when master on)
-- `NEXT_PUBLIC_PWA_BG_SYNC` (default true when master on)
-- `NEXT_PUBLIC_PWA_CALENDAR_CACHE` (opt-in, default off even when master on)
+Container variables of the `ui` service, read at runtime and served by `GET /env` (no rebuild; restart the container to apply). Legacy `NEXT_PUBLIC_PWA_*` names are read as a fallback.
+
+- `PWA_ENABLED` (master, default off; turning it off makes installed workers unregister)
+- `PWA_OUTBOX` (default true when master on)
+- `PWA_MAIL_CACHE` (default true when master on)
+- `PWA_BG_SYNC` (default true when master on)
+- `PWA_CALENDAR_CACHE` (opt-in, default off even when master on)

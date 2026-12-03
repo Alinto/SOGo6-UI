@@ -1,5 +1,5 @@
 /**
- * Client side of the PWA kill switch (`NEXT_PUBLIC_PWA_ENABLED` off):
+ * Client side of the PWA kill switch (`PWA_ENABLED` off in GET /env):
  * unregister the app's service worker and drop its Cache Storage. Cache
  * Storage on this origin is only written by the service worker.
  */
