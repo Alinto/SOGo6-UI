@@ -11,6 +11,16 @@ import {
   CalendarGeneralSettings,
 } from '../../store/user-preferences-types'
 
+// The API stores a reminder as minutes before the start (like event reminders), null for none;
+// the reminder picker uses strings, '-1' for none.
+function reminderToApi(value: string): number | null {
+  return value === '-1' ? null : Number(value)
+}
+
+function reminderFromApi(value: number | null | undefined): string {
+  return value == null ? '-1' : String(value)
+}
+
 export function calendarGeneralToApi(
   value: CalendarGeneralSettings
 ): UserCalendarGeneral {
@@ -27,14 +37,11 @@ export function calendarGeneralToApi(
     SOGO_U_EVENT_DEFAULT_CLASS: value.eventDefaultClass,
     SOGO_U_TASK_DEFAULT_CLASS: value.taskDefaultClass,
     SOGO_U_JOURNAL_DEFAULT_CLASS: value.journalDefaultClass,
-    SOGO_U_EVENT_DEFAULT_REMINDER:
-      value.eventDefaultReminder === '-1' ? null : value.eventDefaultReminder,
-    SOGO_U_TASK_DEFAULT_REMINDER:
-      value.taskDefaultReminder === '-1' ? null : value.taskDefaultReminder,
-    SOGO_U_JOURNAL_DEFAULT_REMINDER:
-      value.journalDefaultReminder === '-1'
-        ? null
-        : value.journalDefaultReminder,
+    SOGO_U_EVENT_DEFAULT_REMINDER: reminderToApi(value.eventDefaultReminder),
+    SOGO_U_TASK_DEFAULT_REMINDER: reminderToApi(value.taskDefaultReminder),
+    SOGO_U_JOURNAL_DEFAULT_REMINDER: reminderToApi(
+      value.journalDefaultReminder
+    ),
     SOGO_U_NO_INVITATION: value.noInvitation,
     SOGO_U_NO_INVITATION_WHITELIST: value.noInvitationWhitelist,
     SOGO_U_DO_NOT_SEND_INVIT_FROM_DAV: value.doNotSendInvitFromDav,
@@ -61,12 +68,15 @@ export function apiToCalendarGeneral(
     taskDefaultClass: value.USER_CALENDAR_GENERAL.SOGO_U_TASK_DEFAULT_CLASS,
     journalDefaultClass:
       value.USER_CALENDAR_GENERAL.SOGO_U_JOURNAL_DEFAULT_CLASS,
-    eventDefaultReminder:
-      value.USER_CALENDAR_GENERAL.SOGO_U_EVENT_DEFAULT_REMINDER || '-1',
-    taskDefaultReminder:
-      value.USER_CALENDAR_GENERAL.SOGO_U_TASK_DEFAULT_REMINDER || '-1',
-    journalDefaultReminder:
-      value.USER_CALENDAR_GENERAL.SOGO_U_JOURNAL_DEFAULT_REMINDER || '-1',
+    eventDefaultReminder: reminderFromApi(
+      value.USER_CALENDAR_GENERAL.SOGO_U_EVENT_DEFAULT_REMINDER
+    ),
+    taskDefaultReminder: reminderFromApi(
+      value.USER_CALENDAR_GENERAL.SOGO_U_TASK_DEFAULT_REMINDER
+    ),
+    journalDefaultReminder: reminderFromApi(
+      value.USER_CALENDAR_GENERAL.SOGO_U_JOURNAL_DEFAULT_REMINDER
+    ),
     noInvitation: value.USER_CALENDAR_GENERAL.SOGO_U_NO_INVITATION,
     noInvitationWhitelist:
       value.USER_CALENDAR_GENERAL.SOGO_U_NO_INVITATION_WHITELIST || [],

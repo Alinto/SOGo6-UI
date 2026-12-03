@@ -154,16 +154,16 @@ describe('calendar-utils', () => {
           journalDefaultReminder: '5',
         })
         const result = calendarGeneralToApi(settings)
-        expect(result.SOGO_U_EVENT_DEFAULT_REMINDER).toBe('60')
-        expect(result.SOGO_U_TASK_DEFAULT_REMINDER).toBe('1440')
-        expect(result.SOGO_U_JOURNAL_DEFAULT_REMINDER).toBe('5')
+        expect(result.SOGO_U_EVENT_DEFAULT_REMINDER).toBe(60)
+        expect(result.SOGO_U_TASK_DEFAULT_REMINDER).toBe(1440)
+        expect(result.SOGO_U_JOURNAL_DEFAULT_REMINDER).toBe(5)
       })
 
       it('sends the event reminder even when the journal reminder is "-1"', () => {
         const result = calendarGeneralToApi(
           makeGeneralSettings({ eventDefaultReminder: '15' })
         )
-        expect(result.SOGO_U_EVENT_DEFAULT_REMINDER).toBe('15')
+        expect(result.SOGO_U_EVENT_DEFAULT_REMINDER).toBe(15)
         expect(result.SOGO_U_JOURNAL_DEFAULT_REMINDER).toBeNull()
       })
 
@@ -171,7 +171,7 @@ describe('calendar-utils', () => {
         const result = calendarGeneralToApi(
           makeGeneralSettings({ taskDefaultReminder: '10' })
         )
-        expect(result.SOGO_U_TASK_DEFAULT_REMINDER).toBe('10')
+        expect(result.SOGO_U_TASK_DEFAULT_REMINDER).toBe(10)
       })
 
       it('round-trips three different reminders through the API shape', () => {
@@ -256,6 +256,16 @@ describe('calendar-utils', () => {
           makeApiPreferences({ SOGO_U_EVENT_DEFAULT_REMINDER: undefined })
         )
         expect(result.eventDefaultReminder).toBe('-1')
+      })
+
+      it('keeps a reminder at the start time (0 minutes)', () => {
+        const result = apiToCalendarGeneral(
+          makeApiPreferences({ SOGO_U_EVENT_DEFAULT_REMINDER: 0 })
+        )
+        expect(result.eventDefaultReminder).toBe('0')
+        expect(calendarGeneralToApi(result).SOGO_U_EVENT_DEFAULT_REMINDER).toBe(
+          0
+        )
       })
     })
 
