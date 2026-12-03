@@ -69,9 +69,15 @@
         },
         "labels": {
             "title": "Labels",
-            "Work": "Work",
-            "Family": "Family",
-            "Friends": "Friends"
+            "CONTACT_COLLEAGUE": "Colleague",
+            "CONTACT_COMPETITOR": "Competitor",
+            "CONTACT_CUSTOMER": "Customer",
+            "CONTACT_FRIEND": "Friend",
+            "CONTACT_FAMILY": "Family",
+            "CONTACT_BUSINESS_PARTNER": "Business Partner",
+            "CONTACT_PROVIDER": "Provider",
+            "CONTACT_PRESS": "Press",
+            "CONTACT_VIP": "VIP"
         },
         "color": {
             "title": "Color"
