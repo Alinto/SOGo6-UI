@@ -27,7 +27,7 @@ npm test
 npm run check:translations
 ```
 
-`npm run build` succeeds despite type or lint issues (`typescript.ignoreBuildErrors` in `next.config.mjs`, and `next build` no longer runs ESLint). Reviewers still expect no new type or lint error in changed code. Git hooks run lint-staged on commit and `npm run test:fast` on push.
+`npm run build` succeeds despite type or lint issues (`typescript.ignoreBuildErrors` in `next.config.mjs`, and `next build` no longer runs ESLint). Reviewers still expect no new type or lint error in changed code.
 
 ## Pull requests
 

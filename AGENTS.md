@@ -135,7 +135,7 @@ src/
 
 ```bash
 npm test                 # All tests with coverage
-npm run test:fast        # Quick run without coverage (also run on git pre-push)
+npm run test:fast        # Quick run without coverage
 npm run test:related -- <files>   # Tests related to given files
 npm run test:watch       # Watch mode
 ```
@@ -250,7 +250,6 @@ Treat warnings in the code you write as errors.
 - Main branch: `main`
 - Development branch: `develop`
 - Use conventional commits when possible
-- Husky: `pre-push` runs `npm run test:fast`. No pre-commit hook: tests belong to CI on pull requests
 
 ## Common Gotchas
 

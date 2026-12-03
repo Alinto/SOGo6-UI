@@ -26,7 +26,6 @@
     "check:translations:missing": "node scripts/check-translation-keys.js --only-missing",
     "check:translations:quiet": "node scripts/check-translation-keys.js --quiet",
     "check:translations:file": "node scripts/check-translation-keys.js --file",
-    "prepare": "husky",
     "type-check": "tsc",
     "test:e2e:pwa": "playwright test"
   },
@@ -119,10 +118,8 @@
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.0.1",
     "fake-indexeddb": "^6.2.5",
-    "husky": "9.1.7",
     "jest": "30.2.0",
     "jest-environment-jsdom": "30.2.0",
-    "lint-staged": "16.2.7",
     "postcss": "8.5.6",
     "prettier": "3.7.4",
     "prettier-plugin-organize-imports": "4.3.0",
