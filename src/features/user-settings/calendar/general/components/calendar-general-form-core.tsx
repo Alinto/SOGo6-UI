@@ -249,16 +249,37 @@ function CalendarGeneralSettingsForm({ data, update }: Props) {
               </SettingsFieldRow>
             )}
           />
-          <SettingsSelectField
+          <FormField
             control={control}
-            name="calendarWeekNumberFormat"
-            label={t('calendarWeekNumberFormat.string')}
-            description={t('calendarWeekNumberFormat.description.string')}
-            options={[
-              { value: '%U', label: t('calendarWeekNumberFormat.%U') },
-              { value: '%W', label: t('calendarWeekNumberFormat.%W') },
-              { value: '%V', label: t('calendarWeekNumberFormat.%V') },
-            ]}
+            name="calendarFirstWeekContainsDate"
+            render={({ field }) => (
+              <SettingsFieldRow
+                label={t('calendarFirstWeekContainsDate.string')}
+                description={t(
+                  'calendarFirstWeekContainsDate.description.string'
+                )}
+                controlClassName="sm:w-60"
+              >
+                <SelectForm
+                  value={String(field.value ?? '')}
+                  onValueChange={(value) => field.onChange(Number(value))}
+                  options={[
+                    {
+                      value: '1',
+                      label: t('calendarFirstWeekContainsDate.1'),
+                    },
+                    {
+                      value: '4',
+                      label: t('calendarFirstWeekContainsDate.4'),
+                    },
+                    {
+                      value: '7',
+                      label: t('calendarFirstWeekContainsDate.7'),
+                    },
+                  ]}
+                />
+              </SettingsFieldRow>
+            )}
           />
           <FormField
             control={control}

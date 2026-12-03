@@ -62,7 +62,7 @@ function makeCalendarGeneralSettings(overrides = {}): CalendarGeneralSettings {
     workdayEndTime: '18:00',
     busyOffHours: false,
     calendarDaysShowed: [1, 2, 3, 4, 5],
-    calendarWeekNumberFormat: '%V',
+    calendarFirstWeekContainsDate: 4,
     calendarDefault: 'SOGO_DEFAULT_CALENDAR',
     eventDefaultClass: 'PUBLIC',
     taskDefaultClass: 'PUBLIC',
@@ -369,13 +369,13 @@ describe('user-preferences-types runtime shape validation', () => {
       expect(typeof obj.noInvitationWhitelist[0]).toBe('string')
     })
 
-    it('accepts all valid calendarWeekNumberFormat values', () => {
-      const formats: Array<'%U' | '%W' | '%V'> = ['%U', '%W', '%V']
-      for (const fmt of formats) {
+    it('accepts all valid calendarFirstWeekContainsDate values', () => {
+      const values: Array<1 | 4 | 7> = [1, 4, 7]
+      for (const value of values) {
         expect(
-          makeCalendarGeneralSettings({ calendarWeekNumberFormat: fmt })
-            .calendarWeekNumberFormat
-        ).toBe(fmt)
+          makeCalendarGeneralSettings({ calendarFirstWeekContainsDate: value })
+            .calendarFirstWeekContainsDate
+        ).toBe(value)
       }
     })
 

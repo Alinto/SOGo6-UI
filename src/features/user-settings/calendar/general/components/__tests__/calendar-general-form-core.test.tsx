@@ -62,7 +62,7 @@ const mockData = {
   workdayEndTime: '17:30',
   busyOffHours: false,
   calendarDaysShowed: [1, 2, 3, 4, 5],
-  calendarWeekNumberFormat: '%V',
+  calendarFirstWeekContainsDate: 4,
   calendarDefault: 'personal',
   eventDefaultClass: 'PUBLIC',
   taskDefaultClass: 'PUBLIC',

@@ -73,7 +73,7 @@ export interface UserCalendarGeneral extends SkipNotification {
   SOGO_U_WORKDAY_END_TIME: string
   SOGO_U_BUSY_OFF_HOURS: boolean
   SOGO_U_CALENDAR_DAYS_SHOWED: number[]
-  SOGO_U_CALENDAR_WEEK_NUMBER_FORMAT: '%U' | '%W' | '%V'
+  SOGO_U_CALENDAR_FIRST_WEEK_CONTAINS_DATE: 1 | 4 | 7
   SOGO_U_CALENDAR_DEFAULT: string
   SOGO_U_EVENT_DEFAULT_CLASS:
     | typeof PUBLIC

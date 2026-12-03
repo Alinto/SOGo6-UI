@@ -101,12 +101,12 @@
                 "context": "Description of the 'Days shown' setting"
             }
         },
-        "calendarWeekNumberFormat": {
-            "%U": "Starts on the first Sunday",
-            "%W": "Starts on the first Monday",
-            "%V": "First week with 4 days (ISO 8601)",
+        "calendarFirstWeekContainsDate": {
+            "1": "Starts on January 1st",
+            "4": "First week with 4 days (ISO 8601)",
+            "7": "First full week of the year",
             "string": "Week numbering",
-            "context": "Label for the setting that determines the week number format in calendar view (%U, %W or %V)",
+            "context": "Label and options of the setting that decides which week is week 1 when numbering the weeks of the year",
             "description": {
                 "string": "How the first week of the year is chosen.",
                 "context": "Description of the 'Week numbering' setting"
