@@ -1097,6 +1097,14 @@
             },
             "defaultSender": {
                 "string": "Unknown sender"
+            },
+            "notification": {
+                "hiddenTitle": {
+                    "string": "New message"
+                },
+                "hiddenBody": {
+                    "string": "You have received a new message."
+                }
             }
         },
         "invitation": {

@@ -4,6 +4,7 @@ import { PageLoader } from '@/components/lazy-components'
 import { useTranslations } from 'next-intl'
 import React from 'react'
 import GeneralSettingsForm from './components/general-form'
+import NewMailNotificationsSettings from './components/new-mail-notifications-settings'
 
 import { ThemeProvider } from '@/components/theme-provider'
 // import {
@@ -47,6 +48,7 @@ const GeneralSettings: React.FC = () => {
       ) : (
         <GeneralSettingsForm data={data?.data} update={saveSettings} />
       )}
+      <NewMailNotificationsSettings />
     </div>
   )
 }

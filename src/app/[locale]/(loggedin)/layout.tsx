@@ -2,6 +2,7 @@
 
 import AppHeader from '@/components/app-header'
 import { DemoWarningToast } from '@/components/demo-warning-toast'
+import DesktopIntegration from '@/components/desktop-integration'
 import { appCollisionDetection } from '@/components/dnd/collision'
 import { isMailDragData, type AppDragData } from '@/components/dnd/types'
 import MobileCreateFab from '@/components/mobile-create-fab'
@@ -22,6 +23,7 @@ import ReminderPoller from '@/features/calendars/components/reminder-poller'
 import FloatingComposeContainer from '@/features/mails/components/compose/floating-compose-container'
 import MailDragOverlay from '@/features/mails/components/mail-drag-overlay'
 import MailDragSession from '@/features/mails/components/mail-drag-session'
+import NewMailNotifications from '@/features/mails/components/new-mail-notifications'
 import { useMailDragEnd } from '@/features/mails/hooks/use-mail-drag-end'
 import { resolveDraggedMailIds } from '@/features/mails/utils/mail-folder-drop'
 import {
@@ -203,6 +205,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <LanguagePreference />
       <MailCachePrefetch />
       <ComposeDeepLink />
+      <DesktopIntegration />
+      <NewMailNotifications />
       <DemoWarningToast />
       <NotificationToaster />
       <NotificationProvider />
