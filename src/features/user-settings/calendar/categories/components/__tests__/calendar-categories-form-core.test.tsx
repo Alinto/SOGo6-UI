@@ -12,7 +12,7 @@ jest.mock('../../../store/calendar-utils', () => ({
 
 const mockData = {
   categories: [
-    { name: 'Business', color: '#8b5cf6', isDefault: true },
+    { name: 'CAL_BUSINESS', color: '#8b5cf6', isDefault: true },
     { name: 'Personal', color: '#3b82f6', isDefault: false },
   ],
 }
@@ -42,7 +42,7 @@ describe('CalendarCategoriesForm', () => {
   it('shows a built-in label translated, read-only and not deletable', () => {
     renderForm()
     const row = rows()[0]
-    expect(within(row).getByRole('textbox')).toHaveValue('labels.Business')
+    expect(within(row).getByRole('textbox')).toHaveValue('labels.CAL_BUSINESS')
     expect(within(row).getByRole('textbox')).toHaveAttribute('readonly')
     expect(
       within(row).getByText('labels.list.default.string')
