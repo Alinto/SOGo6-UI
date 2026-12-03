@@ -1,4 +1,6 @@
-import DesktopIntegration from '@/components/desktop-integration'
+import DesktopIntegration, {
+  UNREAD_POLL_MS,
+} from '@/components/desktop-integration'
 import type { ImapFolder } from '@/features/mails/mails-types'
 import { createDraft } from '@/features/mails/store/mail-compose-slice'
 import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
@@ -121,6 +123,16 @@ describe('DesktopIntegration', () => {
     expect(mockedUseGetFoldersQuery).toHaveBeenCalledWith(
       { accountId: '0' },
       expect.objectContaining({ skip: true })
+    )
+  })
+
+  it('reloads the folders on a timer in the desktop client', () => {
+    const { bridge } = createBridge()
+    window.sogoDesktop = bridge
+    render(<DesktopIntegration />)
+    expect(mockedUseGetFoldersQuery).toHaveBeenCalledWith(
+      { accountId: '0' },
+      expect.objectContaining({ skip: false, pollingInterval: UNREAD_POLL_MS })
     )
   })
 

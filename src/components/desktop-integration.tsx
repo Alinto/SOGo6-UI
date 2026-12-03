@@ -14,6 +14,13 @@ import { createClientId } from '@/lib/utils/create-client-id'
 import { memo, useEffect, useRef, useState } from 'react'
 
 /**
+ * The web UI reloads folders only on user actions (and SSE events). The
+ * desktop client lives in the tray for hours: reload them on a timer so the
+ * badge and the count-based notification follow new mail.
+ */
+export const UNREAD_POLL_MS = 60_000
+
+/**
  * With a live SSE stream, NewMailNotifications shows one notification per
  * message (with its sender and subject): the count-based one would double it.
  */
@@ -38,6 +45,7 @@ function DesktopIntegration() {
     { accountId: '0' },
     {
       skip: !bridge,
+      pollingInterval: UNREAD_POLL_MS,
       selectFromResult: ({ data }) => {
         const inbox = data?.find(
           (folder) => isInboxFolderType(folder.type) || folder.path === 'INBOX'
