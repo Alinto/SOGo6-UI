@@ -36,6 +36,7 @@ import {
   getFolderDisplayName,
 } from '@/features/mails/utils/folder-path-from-params'
 import { ADVANCED_SEARCH_ROUTE_SEGMENT } from '@/features/mails/utils/mail-search-form'
+import { useOfflineNav } from '@/features/offline/offline-nav-context'
 import { useMinWidth } from '@/hooks/use-min-width'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
@@ -63,9 +64,11 @@ const ListToolbar: React.FC = () => {
   const toolbarMode = useListToolbarMode()
   const dispatch = useAppDispatch()
   const { folder, account } = useParams()
-  const folderPath = folderPathFromParams(
-    folder as string | string[] | undefined
-  )
+  // Offline, a folder opens without leaving the URL (see OfflineNavProvider).
+  const { folderPathOverride } = useOfflineNav()
+  const folderPath =
+    folderPathOverride ??
+    folderPathFromParams(folder as string | string[] | undefined)
   const accountString = Array.isArray(account) ? account[0] : (account ?? '0')
   const { folderType: currentFolderType } = useCurrentFolder(
     folderPath,
@@ -106,9 +109,9 @@ const ListToolbar: React.FC = () => {
     [data, clientLabels]
   )
 
-  const displayedCount = clientFilterActive
-    ? filteredMails.length
-    : (data?.total ?? 0)
+  // Unknown without the server (offline list from the cache): no count
+  // rather than a wrong "0 messages".
+  const displayedCount = clientFilterActive ? filteredMails.length : data?.total
 
   const selectedIds = useAppSelector(
     (state: RootState) => state.mailLayout.selectedMailIds
@@ -358,9 +361,11 @@ const ListToolbar: React.FC = () => {
           folderPath={folderPath}
           fallbackTitle={folderTitle}
           suffix={
-            <span className="text-muted-foreground hidden text-sm leading-none md:inline">
-              {t('messages_number.string', { number: displayedCount })}
-            </span>
+            displayedCount === undefined ? undefined : (
+              <span className="text-muted-foreground hidden text-sm leading-none md:inline">
+                {t('messages_number.string', { number: displayedCount })}
+              </span>
+            )
           }
         />
       </div>
