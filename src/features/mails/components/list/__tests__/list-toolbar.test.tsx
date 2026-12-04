@@ -120,6 +120,11 @@ jest.mock('@/features/mails/components/list/list-breadcrumb', () => ({
   ),
 }))
 
+let mockFolderPathOverride: string | null = null
+jest.mock('@/features/offline/offline-nav-context', () => ({
+  useOfflineNav: () => ({ folderPathOverride: mockFolderPathOverride }),
+}))
+
 jest.mock('next/navigation', () => ({
   useParams: jest.fn(() => ({ folder: 'INBOX', account: '0' })),
   useSearchParams: jest.fn(() => new URLSearchParams()),
@@ -399,6 +404,38 @@ describe('ListToolbar', () => {
       render(<ListToolbar />)
       expect(screen.getByText('folders.inbox.string')).toBeInTheDocument()
       expect(screen.getByText('messages_number.string')).toBeInTheDocument()
+    })
+
+    it('shows the folder opened offline instead of the URL folder', () => {
+      mockFolderPathOverride = 'Sent'
+      try {
+        render(<ListToolbar />)
+        expect(screen.getByText('folders.sent.string')).toBeInTheDocument()
+        expect(
+          screen.queryByText('folders.inbox.string')
+        ).not.toBeInTheDocument()
+      } finally {
+        mockFolderPathOverride = null
+      }
+    })
+
+    it('hides the message count when the server total is unknown', () => {
+      const {
+        useFolderMessages,
+      } = require('@/features/mails/hooks/use-folder-messages')
+      const original = useFolderMessages.getMockImplementation()
+      useFolderMessages.mockImplementation(() => ({
+        ...original(),
+        data: undefined,
+      }))
+      try {
+        render(<ListToolbar />)
+        expect(
+          screen.queryByText('messages_number.string')
+        ).not.toBeInTheDocument()
+      } finally {
+        useFolderMessages.mockImplementation(original)
+      }
     })
 
     it('renders ListFilter when not mobile', () => {
