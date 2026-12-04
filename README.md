@@ -89,7 +89,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `LOGIN_PREFILL_EMAIL` | Prefills the email field on **`/auth/login`** (optional). Read at **runtime** by `GET /env`. |
 | `LOGIN_PREFILL_PASSWORD` | Prefills the password on **`/auth/login/pwd`** (same as above). |
 | `FAKE_API_ENABLED` | `/fakeApi` answers 404 in production builds unless set to `true` (demos only). Always served in development. |
-| `NEXT_PUBLIC_PWA_ENABLED`, `NEXT_PUBLIC_PWA_*` | Offline / PWA feature flags, off by default. Inlined at **build time**. See [`docs/pwa/`](./docs/pwa/README.md). |
+| `PWA_ENABLED`, `PWA_OUTBOX`, `PWA_MAIL_CACHE`, `PWA_BG_SYNC`, `PWA_CALENDAR_CACHE` | Offline / PWA flags, off by default. Read at **runtime** (served by `GET /env`): set them on the `ui` container and restart, same image. `PWA_ENABLED=false` makes installed service workers unregister. Legacy `NEXT_PUBLIC_PWA_*` names are still read as a fallback. See [`docs/pwa/`](./docs/pwa/README.md). |
 
 `GET /env` also falls back to legacy `NEXT_PUBLIC_LOGIN_PREFILL_EMAIL` / `NEXT_PUBLIC_LOGIN_PREFILL_PASSWORD` on the **server** if the `LOGIN_*` vars are unset (local `.env` compatibility).
 

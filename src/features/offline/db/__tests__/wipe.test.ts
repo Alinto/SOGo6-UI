@@ -13,6 +13,7 @@ import {
   deleteIndexedDb,
   wipeOfflineUserData,
   wipeOtherUsersOfflineData,
+  wipeRuntimeCaches,
 } from '../wipe'
 
 async function databaseNames(): Promise<string[]> {
@@ -112,5 +113,47 @@ describe('wipeOfflineUserData', () => {
     await wipeOfflineUserData('alice')
     expect(sessionStorage.getItem('sogo.reminder.notified')).toBeNull()
     expect(sessionStorage.getItem('sogo-env-vars')).toBe('{}')
+  })
+})
+
+describe('wipeRuntimeCaches', () => {
+  const original = (globalThis as { caches?: CacheStorage }).caches
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, 'caches', {
+      value: original,
+      configurable: true,
+    })
+  })
+
+  it('deletes per-deployment caches, app-shell HTML included', async () => {
+    const names = [
+      'pages',
+      'env',
+      'manifest',
+      'app-shell-sha1',
+      'app-shell-sha2',
+      'next-static',
+      'serwist-precache-v2-https://mail.test/',
+    ]
+    const deleted: string[] = []
+    Object.defineProperty(globalThis, 'caches', {
+      value: {
+        keys: async () => names,
+        delete: async (name: string) => {
+          deleted.push(name)
+          return true
+        },
+      },
+      configurable: true,
+    })
+    await wipeRuntimeCaches()
+    expect(deleted.sort()).toEqual([
+      'app-shell-sha1',
+      'app-shell-sha2',
+      'env',
+      'manifest',
+      'pages',
+    ])
   })
 })

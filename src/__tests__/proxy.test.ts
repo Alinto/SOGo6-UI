@@ -35,10 +35,28 @@ jest.mock('next/server', () => {
 
   class MockNextResponse {
     status: number
-    headers = { get: (_name: string): string | null => null }
+    body: unknown
+    headers: { get: (name: string) => string | null }
 
-    constructor(_body?: unknown, init?: { status?: number }) {
+    constructor(
+      body?: unknown,
+      init?: { status?: number; headers?: Record<string, string> }
+    ) {
       this.status = init?.status ?? 200
+      this.body = body
+      const headerMap = new Map(
+        Object.entries(init?.headers ?? {}).map(([key, value]) => [
+          key.toLowerCase(),
+          value,
+        ])
+      )
+      this.headers = {
+        get: (name: string) => headerMap.get(name.toLowerCase()) ?? null,
+      }
+    }
+
+    async text() {
+      return String(this.body ?? '')
     }
 
     static redirect(url: URL | string, status = 307) {
@@ -236,11 +254,43 @@ describe('proxy handler', () => {
   })
 
   it('does not locale-prefix serwist service worker paths', async () => {
-    const response = await proxy(createRequest('/serwist/sw.js'))
+    process.env.PWA_ENABLED = 'true'
+    try {
+      const response = await proxy(createRequest('/serwist/sw.js'))
 
-    expect(response.status).not.toBe(307)
-    expect(response.headers.get('location')).toBeNull()
-    expect(mockIntlMiddleware).not.toHaveBeenCalled()
+      expect(response.status).not.toBe(307)
+      expect(response.headers.get('location')).toBeNull()
+      expect(response.headers.get('Service-Worker-Allowed')).toBeNull()
+      expect(mockIntlMiddleware).not.toHaveBeenCalled()
+    } finally {
+      delete process.env.PWA_ENABLED
+    }
+  })
+
+  it('serves the kill-switch worker when the container has the PWA off', async () => {
+    process.env.PWA_ENABLED = 'false'
+    try {
+      const response = await proxy(createRequest('/serwist/sw.js'))
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('Service-Worker-Allowed')).toBe('/')
+      expect(
+        await (response as unknown as { text: () => Promise<string> }).text()
+      ).toContain('registration.unregister')
+      expect(mockIntlMiddleware).not.toHaveBeenCalled()
+    } finally {
+      delete process.env.PWA_ENABLED
+    }
+  })
+
+  it('serves the real worker when only the legacy NEXT_PUBLIC flag is on', async () => {
+    process.env.NEXT_PUBLIC_PWA_ENABLED = 'true'
+    try {
+      const response = await proxy(createRequest('/serwist/sw.js'))
+      expect(response.headers.get('Service-Worker-Allowed')).toBeNull()
+    } finally {
+      delete process.env.NEXT_PUBLIC_PWA_ENABLED
+    }
   })
 
   it('preserves query params when redirecting to default locale', async () => {
