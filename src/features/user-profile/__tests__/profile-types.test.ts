@@ -1,12 +1,12 @@
 import '@testing-library/jest-dom'
 import type {
+  DomainUISettings,
+  Identity,
+  Mailbox,
+  MailServerConfig,
   ProfileApiResponse,
   ProfileData,
-  Mailbox,
-  Identity,
-  MailServerConfig,
   UserPreferences,
-  DomainUISettings,
 } from '../profile-types'
 
 describe('Profile Types', () => {
@@ -95,9 +95,7 @@ describe('Profile Types', () => {
         SOGO_U_TIMEZONE: 'Europe/Paris',
         SOGO_U_FIRST_MODULE: 'mail',
       },
-      USER_SECURITY: {
-        SOGO_U_MFA_ENABLE: false,
-      },
+      USER_SECURITY: {},
     }
     expect(prefs.USER_GENERAL?.SOGO_U_LANGUAGE).toBe('en')
   })

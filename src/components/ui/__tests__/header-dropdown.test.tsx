@@ -390,7 +390,6 @@ jest.mock('@/features/user-profile/hooks/use-profile', () => ({
     language: null,
     timezone: null,
     firstModule: null,
-    mfaEnabled: false,
     uiSettings: null,
     canAddExternalAccount: false,
     identitiesEnabled: false,

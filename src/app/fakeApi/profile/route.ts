@@ -183,9 +183,7 @@ const data = {
         SOGO_U_SORT_BY_THREAD: false,
         SOGO_U_USE_SIGNATURE: ['new', 'reply'],
       },
-      USER_SECURITY: {
-        SOGO_U_MFA_ENABLE: false,
-      },
+      USER_SECURITY: {},
     },
     ui: {
       SOGO_D_ALLOW_EXT_MAIL_ACCOUNT: true,

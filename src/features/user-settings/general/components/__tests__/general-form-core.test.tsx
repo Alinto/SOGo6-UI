@@ -17,9 +17,7 @@ export const UserGeneralMock = {
   SOGO_U_PROFILE_PICTURE: 'default',
 }
 
-export const UserSecurityMock = {
-  SOGO_U_MFA_ENABLE: false,
-}
+export const UserSecurityMock = {}
 
 export const UserContactGeneralMock = {
   SOGO_U_ADDRESSBOOK_CREATION_NOTIF: false,
