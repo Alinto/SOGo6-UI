@@ -14,6 +14,7 @@ import {
 import { decodeJwtPayload } from '@/features/auth/utils'
 import { waitForLogoutWipe } from '@/features/offline/auth/logout-wipe'
 import LoginOfflineBanner from '@/features/offline/components/login-offline-banner'
+import { getDesktopBridge } from '@/lib/desktop/desktop-bridge'
 import { useEnvVars } from '@/lib/env-service'
 import { useRouter } from '@/lib/i18n/navigation'
 import {
@@ -92,6 +93,13 @@ export function LoginAuthForm({
       setValue('password', pre)
     }
   }, [envVars, setValue])
+
+  // The desktop client is the user's own app: keep the session across
+  // restarts (and offline starts) unless they untick the box. Set after
+  // mount, the bridge only exists in the browser.
+  React.useEffect(() => {
+    if (getDesktopBridge()) setValue('rememberMe', true)
+  }, [setValue])
 
   React.useEffect(() => {
     if (!email) {
