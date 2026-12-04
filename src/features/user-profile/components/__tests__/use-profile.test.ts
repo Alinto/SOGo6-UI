@@ -1,8 +1,8 @@
+import { useAppSelector } from '@/lib/redux/hooks'
 import '@testing-library/jest-dom'
 import { renderHook } from '@testing-library/react'
-import { useAppSelector } from '@/lib/redux/hooks'
-import { useGetUserProfileQuery } from '../../store/profile-api'
 import { useProfile } from '../../hooks/use-profile'
+import { useGetUserProfileQuery } from '../../store/profile-api'
 
 jest.mock('@/lib/redux/hooks', () => ({
   useAppSelector: jest.fn(),
@@ -208,9 +208,6 @@ describe('useProfile', () => {
             SOGO_U_TIMEZONE: 'America/New_York',
             SOGO_U_FIRST_MODULE: 'calendar',
           },
-          USER_SECURITY: {
-            SOGO_U_MFA_ENABLE: true,
-          },
         },
         ui: {},
       },
@@ -231,7 +228,6 @@ describe('useProfile', () => {
     expect(result.current.language).toBe('fr')
     expect(result.current.timezone).toBe('America/New_York')
     expect(result.current.firstModule).toBe('calendar')
-    expect(result.current.mfaEnabled).toBe(true)
   })
 
   it('should expose UI settings shortcuts', () => {

@@ -1,25 +1,38 @@
+import {
+  FAKE_JWT_TOKEN,
+  FAKE_MFA_TOKEN_ENROLL,
+  FAKE_MFA_TOKEN_VERIFY,
+  ok,
+  readMfaState,
+} from '@/app/fakeApi/utils/mfa-store'
 import { NextRequest, NextResponse } from 'next/server'
 
-const data = {
-  data: {
-    jwt_token:
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJzb2dvLXRlc3RzMUBleGFtcGxlLm9yZyIsImNuIjoiSm9obiBQYXVsIiwiZW1haWwiOiJzb2dvLXRlc3RzMUBleGFtcGxlLm9yZyIsInNlc3Npb25fa2V5IjoiRk9SX1RFU1RJTkciLCJpc3MiOiJTT0dvNiIsImV4cCI6MTc3NTI5Mzg0M30.INVALID_SIGNATURE_ONLY_FOR_TESTING',
-  },
-  error_code: 'S000000',
-  error_msg: 'No Error',
-}
+/**
+ * Like the backend: no user session while a second factor is needed.
+ * - username starting with "enroll": forced enrollment (MFA enforced, no method)
+ * - MFA set up in preferences (demo cookie): the code is asked
+ */
+export async function POST(req: NextRequest) {
+  const body = (await req.json().catch(() => ({}))) as { username?: string }
+  const username = body.username ?? ''
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ calendarId: string }> }
-) {
-  // const body = await req.json()
-
-  // Save in the cookie
-  const response = NextResponse.json(data)
-  return response
+  if (username.toLowerCase().startsWith('enroll')) {
+    return ok({
+      enrollment_required: true,
+      allowed_methods: ['totp'],
+      mfa_token: FAKE_MFA_TOKEN_ENROLL,
+    })
+  }
+  if (readMfaState(req).method) {
+    return ok({
+      mfa_required: true,
+      provider: 'totp',
+      mfa_token: FAKE_MFA_TOKEN_VERIFY,
+    })
+  }
+  return ok({ jwt_token: FAKE_JWT_TOKEN })
 }
 
 export async function OPTIONS() {
-  return NextResponse.json({ allow: ['GET'] }, { status: 200 })
+  return NextResponse.json({ allow: ['POST'] }, { status: 200 })
 }
