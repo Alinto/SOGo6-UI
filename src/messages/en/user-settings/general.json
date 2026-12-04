@@ -76,6 +76,32 @@
             "enable_external_avatar": {
                 "string": "Enable external avatar (e.g., Gravatar)"
             }
+        },
+        "mail_notifications": {
+            "title": {
+                "string": "Notifications on this device"
+            },
+            "description": {
+                "string": "New mail notifications follow the Enable Notifications setting above. Each browser or device must also allow them."
+            },
+            "allow": {
+                "string": "Allow notifications"
+            },
+            "allowed": {
+                "string": "Notifications are allowed on this device."
+            },
+            "blocked": {
+                "string": "Notifications are blocked for this site. Allow them in your browser settings."
+            },
+            "unsupported": {
+                "string": "This browser cannot show notifications."
+            },
+            "hide_content": {
+                "string": "Hide sender and subject"
+            },
+            "hide_content_description": {
+                "string": "The notification only says that a message has arrived."
+            }
         }
     }
 }

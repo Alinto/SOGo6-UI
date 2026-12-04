@@ -1,7 +1,8 @@
 # Server-Sent Events (SSE)
 
-Real-time push from the backend to the browser, used today only to insert newly
-received mails into the mail list cache. Code lives in `src/lib/redux/sse/`.
+Real-time push from the backend to the browser, used today to insert newly
+received mails into the mail list cache and to show a system notification for
+them. Code lives in `src/lib/redux/sse/`.
 
 ## Data flow
 
@@ -122,6 +123,29 @@ Minimal usage in a component (this is all `MailSSEListener` does):
 ```tsx
 useMailReceivedListener(folderPath, undefined, fallbacks)
 ```
+
+## New mail notifications
+
+`NewMailNotifications` (`src/features/mails/components/new-mail-notifications.tsx`),
+mounted in the logged-in layout, shows a web `Notification` for each
+`mail:received` event (title: sender; body: subject and `preview`; tag
+`sogo-mail-<id>`; a click opens `/u/0/INBOX/<id>`), only when:
+
+- the user preference "Enable Notifications" (`SOGO_U_BROWSER_NOTIF`) is on;
+- the browser permission is `granted` (asked from General settings, card
+  "Notifications on this device");
+- SOGo is in the background (`document.hidden` or not focused).
+
+"Hide sender and subject" (`sogo.new-mail-notifications` in localStorage, per
+device) replaces the content with a generic text. It subscribes through
+`useSSESubscription` (`hooks/use-sse-subscription.ts`), which follows the service
+instance: `connectSSE` replaces it on every connect, dropping subscriptions made
+on the previous one.
+
+In the desktop client (`desktop/`), Electron shows these as native
+notifications. Without a connected stream, `DesktopIntegration` falls back to a
+count-based notification (unread count of the INBOX going up); it stays quiet
+while the stream is `CONNECTED` to avoid duplicates.
 
 ## Fake endpoint
 

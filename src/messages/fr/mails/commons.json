@@ -884,6 +884,14 @@
             },
             "defaultSender": {
                 "string": "Expéditeur inconnu"
+            },
+            "notification": {
+                "hiddenTitle": {
+                    "string": "Nouveau message"
+                },
+                "hiddenBody": {
+                    "string": "Vous avez reçu un nouveau message."
+                }
             }
         },
         "invitation": {

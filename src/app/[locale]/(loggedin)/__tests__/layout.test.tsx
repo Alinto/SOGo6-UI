@@ -31,6 +31,16 @@ jest.mock('@/features/offline/hooks/use-compose-deep-link', () => ({
   useComposeDeepLink: jest.fn(),
 }))
 
+jest.mock('@/components/desktop-integration', () => ({
+  __esModule: true,
+  default: () => null,
+}))
+
+jest.mock('@/features/mails/components/new-mail-notifications', () => ({
+  __esModule: true,
+  default: () => null,
+}))
+
 jest.mock('@/features/offline/prefetch/use-inbox-prefetch', () => ({
   useInboxPrefetch: jest.fn(),
 }))

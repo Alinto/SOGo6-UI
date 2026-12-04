@@ -70,6 +70,32 @@
             "enable_notifications": {
                 "string": "Recevoir des notifications pour les nouveaux emails, événements de calendrier et autres."
             }
+        },
+        "mail_notifications": {
+            "title": {
+                "string": "Notifications sur cet appareil"
+            },
+            "description": {
+                "string": "Les notifications de nouveaux messages suivent le réglage Activer les notifications ci-dessus. Chaque navigateur ou appareil doit aussi les autoriser."
+            },
+            "allow": {
+                "string": "Autoriser les notifications"
+            },
+            "allowed": {
+                "string": "Les notifications sont autorisées sur cet appareil."
+            },
+            "blocked": {
+                "string": "Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur."
+            },
+            "unsupported": {
+                "string": "Ce navigateur ne peut pas afficher de notifications."
+            },
+            "hide_content": {
+                "string": "Masquer l'expéditeur et l'objet"
+            },
+            "hide_content_description": {
+                "string": "La notification indique seulement qu'un message est arrivé."
+            }
         }
     }
 }

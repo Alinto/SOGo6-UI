@@ -55,10 +55,10 @@ const setUrl = (hash: string, nonce: string | null = NONCE) => {
   window.history.replaceState(null, '', `/en/auth/login/sso${query}${hash}`)
 }
 
-const credentialsAction = (token: string, user: object) =>
+const credentialsAction = (token: string, user: object, rememberMe = false) =>
   expect.objectContaining({
     type: 'auth/setCredentials',
-    payload: { token, user, rememberMe: false },
+    payload: { token, user, rememberMe },
   })
 
 describe('LoginSsoCallback', () => {
@@ -86,6 +86,31 @@ describe('LoginSsoCallback', () => {
         email: 'user@example.com',
       })
     )
+  })
+
+  it('remembers the session in the desktop client', async () => {
+    window.sogoDesktop = {
+      version: 1,
+      platform: 'linux',
+      setUnreadCount: jest.fn(),
+      notifyNewMail: jest.fn(),
+      onOpenMailto: jest.fn(),
+    }
+    try {
+      setUrl(`#token=${encodeURIComponent(TOKEN)}`)
+      render(<LoginSsoCallback />)
+
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX'))
+      expect(mockDispatch).toHaveBeenCalledWith(
+        credentialsAction(
+          TOKEN,
+          { uid: 'user', cn: 'John Doe', email: 'user@example.com' },
+          true
+        )
+      )
+    } finally {
+      delete window.sogoDesktop
+    }
   })
 
   it('waits for the logout wipe and clears the API cache before storing the token', async () => {

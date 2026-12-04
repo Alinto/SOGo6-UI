@@ -1,0 +1,30 @@
+{
+  "name": "sogo6-desktop",
+  "productName": "SOGo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SOGo6 desktop client (POC): an Electron shell around a deployed SOGo6-UI instance",
+  "author": "Alinto",
+  "homepage": "https://github.com/Alinto/SOGo6-UI",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "main": "dist/main.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+    "start": "npm run build && electron .",
+    "dev": "npm run build && electron . --server-url=http://localhost:3000",
+    "type-check": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test \"dist/**/*.test.js\"",
+    "dist": "npm run build && electron-builder --linux AppImage deb"
+  },
+  "devDependencies": {
+    "@types/node": "24.9.1",
+    "electron": "45.5.0",
+    "electron-builder": "26.0.12",
+    "typescript": "5.9.3"
+  }
+}

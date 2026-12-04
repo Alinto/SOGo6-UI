@@ -17,6 +17,7 @@ import {
   type JwtPayload,
 } from '@/features/auth/utils'
 import { waitForLogoutWipe } from '@/features/offline/auth/logout-wipe'
+import { getDesktopBridge } from '@/lib/desktop/desktop-bridge'
 import { useRouter } from '@/lib/i18n/navigation'
 import { useAppDispatch, useAppStore } from '@/lib/redux/hooks'
 import { clearAuthenticatedApiCache } from '@/lib/redux/listeners/reset-cache-on-logout'
@@ -82,7 +83,9 @@ export function LoginSsoCallback() {
         setCredentials({
           token,
           user: { uid: payload.uid, cn: payload.cn, email: payload.email },
-          rememberMe: false,
+          // No "Remember me" box on SSO: the desktop client keeps its session
+          // across restarts, a browser keeps it for the tab only.
+          rememberMe: getDesktopBridge() !== null,
         })
       )
       push(await resolvePostLoginPath())

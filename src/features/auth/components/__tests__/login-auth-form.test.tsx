@@ -93,6 +93,27 @@ describe('LoginAuthForm - Step 2 (Password)', () => {
     expect(rememberMeCheckbox).toBeInTheDocument()
   })
 
+  it('leaves remember me unticked in a browser', () => {
+    renderWithProvider(<LoginAuthForm />)
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
+  })
+
+  it('ticks remember me in the desktop client', async () => {
+    window.sogoDesktop = {
+      version: 1,
+      platform: 'linux',
+      setUnreadCount: jest.fn(),
+      notifyNewMail: jest.fn(),
+      onOpenMailto: jest.fn(),
+    }
+    try {
+      renderWithProvider(<LoginAuthForm />)
+      await waitFor(() => expect(screen.getByRole('checkbox')).toBeChecked())
+    } finally {
+      delete window.sogoDesktop
+    }
+  })
+
   it('renders remember me label', () => {
     renderWithProvider(<LoginAuthForm />)
     const rememberMeLabel = screen.getByText(/remember_me.string/i)
@@ -182,7 +203,7 @@ describe('LoginAuthForm - Step 2 (Password)', () => {
         ],
         prefs: {},
         ui: {},
-      } as ProfileData)
+      } as ProfileData) as never
     )
     expect(store.getState().api.queries).not.toEqual({})
 
