@@ -127,9 +127,7 @@ const DEFAULT_PREFERENCES = {
     SOGO_U_SORT_BY_THREAD: false,
     SOGO_U_USE_SIGNATURE: ['new', 'reply'],
   },
-  USER_SECURITY: {
-    SOGO_U_MFA_ENABLE: false,
-  },
+  USER_SECURITY: {},
 }
 
 function buildResponsePayload(data: typeof DEFAULT_PREFERENCES) {

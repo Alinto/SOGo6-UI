@@ -33,11 +33,7 @@ function makeUserGeneral(overrides = {}): UserGeneral {
 }
 
 function makeUserSecurity(overrides = {}): UserSecurity {
-  return {
-    SOGO_U_MFA_ENABLE: false,
-    SOGO_U_MFA_METHOD: null,
-    ...overrides,
-  }
+  return { ...overrides }
 }
 
 function makeUserContactGeneral(overrides = {}): UserContactGeneral {
@@ -143,31 +139,15 @@ describe('user-preferences-api-types runtime shape validation', () => {
   // ── UserSecurity ─────────────────────────────────────────────────────────
 
   describe('UserSecurity', () => {
-    it('accepts MFA_METHOD as "totp"', () => {
-      const obj = makeUserSecurity({ SOGO_U_MFA_METHOD: 'totp' })
-      expect(obj.SOGO_U_MFA_METHOD).toBe('totp')
-    })
-
-    it('accepts MFA_METHOD as null', () => {
-      const obj = makeUserSecurity({ SOGO_U_MFA_METHOD: null })
-      expect(obj.SOGO_U_MFA_METHOD).toBeNull()
-    })
-
-    it('accepts optional MFA_PARAM when provided', () => {
-      const obj: UserSecurity = {
-        ...makeUserSecurity(),
-        SOGO_U_MFA_PARAM: { secret: 'abc123' },
-      }
-      expect(obj.SOGO_U_MFA_PARAM).toEqual({ secret: 'abc123' })
-    })
-
-    it('MFA_PARAM is absent when not provided', () => {
+    it('has no MFA field (MFA is managed through /mfa)', () => {
       const obj = makeUserSecurity()
-      expect(obj.SOGO_U_MFA_PARAM).toBeUndefined()
+      expect(obj).not.toHaveProperty('SOGO_U_MFA_ENABLE')
+      expect(obj).not.toHaveProperty('SOGO_U_MFA_METHOD')
     })
 
-    it('MFA_ENABLE is a boolean', () => {
-      expect(typeof makeUserSecurity().SOGO_U_MFA_ENABLE).toBe('boolean')
+    it('accepts the password recovery fields', () => {
+      const obj = makeUserSecurity({ SOGO_U_PWD_RECOVERY: 'question' })
+      expect(obj.SOGO_U_PWD_RECOVERY).toBe('question')
     })
   })
 
@@ -503,12 +483,6 @@ describe('user-preferences-api-types runtime shape validation', () => {
       const obj = makeUserPreferences()
       expect(typeof obj.USER_GENERAL.SOGO_U_LANGUAGE).toBe('string')
       expect(typeof obj.USER_GENERAL.SOGO_U_BROWSER_NOTIF).toBe('boolean')
-    })
-
-    it('USER_SECURITY contains MFA fields', () => {
-      const obj = makeUserPreferences()
-      expect(typeof obj.USER_SECURITY.SOGO_U_MFA_ENABLE).toBe('boolean')
-      expect([null, 'totp']).toContain(obj.USER_SECURITY.SOGO_U_MFA_METHOD)
     })
 
     it('USER_MAIL_GENERAL_SETTINGS and USER_MAIL_CATEGORY_SETTINGS use mail-specific keys', () => {
