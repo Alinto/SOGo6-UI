@@ -68,12 +68,12 @@
         },
         "developer_comment": ""
       },
-      "SOGO_D_OPENID_CLIENT_NAME": {
+      "SOGO_D_OPENID_CLIENT_ID": {
         "name": {
-          "string": "OpenID client name"
+          "string": "OpenID client ID"
         },
         "description": {
-          "string": "Name of your OpenID client"
+          "string": "Client ID registered for SOGo at your OpenID provider"
         },
         "developer_comment": ""
       },
