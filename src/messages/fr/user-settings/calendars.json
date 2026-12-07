@@ -136,10 +136,10 @@
             }
         },
         "davForceSyncFromClient": {
-            "string": "Toujours accepter les modifications de ces applications",
-            "help-tooltip": "Attention : si les événements du client sont plus récents, la synchronisation est forcée",
+            "string": "Accepter les mises à jour d'invitation même si l'organisateur a supprimé l'événement",
+            "help-tooltip": "Désactivé, une modification faite dans un client CalDAV sur une invitation dont l'événement n'existe plus dans l'agenda de l'organisateur est refusée",
             "description": {
-                "string": "Enregistre les événements envoyés par ces applications même s'ils sont en conflit avec la version du serveur."
+                "string": "Enregistre les modifications d'une invitation faites par ces applications, même si son événement n'existe plus dans l'agenda de l'organisateur."
             }
         },
         "labels": {

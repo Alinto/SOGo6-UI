@@ -181,12 +181,12 @@
             }
         },
         "davForceSyncFromClient": {
-            "string": "Always accept changes from these apps",
-            "help-tooltip": "Warning: if events from the client are more recent, force the sync anyway",
-            "context": "Label for the setting that determines whether to force synchronization of events created from CalDAV clients or not",
+            "string": "Accept invitation updates even if the organizer deleted the event",
+            "help-tooltip": "When off, a change made in a CalDAV client to an invitation whose event no longer exists in the organizer's calendar is refused",
+            "context": "Label for the setting that skips the check 'the event still exists in the organizer's calendar' when an attendee's CalDAV client updates an invitation",
             "description": {
-                "string": "Saves events sent by these apps even when they conflict with the version on the server.",
-                "context": "Description of the force synchronization setting of the CalDAV card"
+                "string": "Saves changes these apps make to an invitation, even when its event no longer exists in the organizer's calendar.",
+                "context": "Description of the 'accept invitation updates' setting of the CalDAV card"
             }
         },
         "labels": {
