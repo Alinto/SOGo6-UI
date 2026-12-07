@@ -46,7 +46,7 @@
             "data_type": "str",
             "default": null,
             "depends": "SOGO_D_AUTH_TYPE%%%equal%%%openid",
-            "name": "SOGO_D_OPENID_CLIENT_NAME",
+            "name": "SOGO_D_OPENID_CLIENT_ID",
             "required": false
           },
           {
