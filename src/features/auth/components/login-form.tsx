@@ -59,6 +59,12 @@ const createLoginSchema = (t: (key: string) => string) =>
 
 type LoginFormData = z.infer<ReturnType<typeof createLoginSchema>>
 
+function removeEmailParamFromHistory() {
+  const url = new URL(window.location.href)
+  url.searchParams.delete('email')
+  window.history.replaceState(window.history.state, '', url)
+}
+
 export function LoginForm({
   className,
   ...props
@@ -73,6 +79,10 @@ export function LoginForm({
   const [serverError, setServerError] = React.useState<string | null>(null)
   const [systemTimedOut, setSystemTimedOut] = React.useState(false)
   const searchParams = useSearchParams()
+  const [emailParam] = React.useState(
+    () => searchParams.get('email')?.trim() ?? ''
+  )
+  const emailParamSubmitted = React.useRef(false)
 
   const {
     isLoading: systemLoading,
@@ -98,16 +108,17 @@ export function LoginForm({
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: '',
+      email: emailParam,
     },
   })
 
   React.useEffect(() => {
+    if (emailParam) return
     const pre = envVars?.LOGIN_PREFILL_EMAIL?.trim()
     if (pre) {
       setValue('email', pre)
     }
-  }, [envVars, setValue])
+  }, [emailParam, envVars, setValue])
 
   React.useEffect(() => {
     if (!systemLoading) {
@@ -127,39 +138,52 @@ export function LoginForm({
     push(newPathname)
   }
 
-  const onSubmit = async (data: LoginFormData) => {
+  const onSubmit = React.useCallback(
+    async (data: LoginFormData) => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+      setIsLoading(true)
+      setServerError(null)
+
+      try {
+        const result = await getAuthMode({
+          username: data.email,
+          // Carries a nonce kept by this tab, checked when the user comes back (login CSRF)
+          redirect: createSsoRedirectUrl(window.location.origin, locale),
+        }).unwrap()
+        const { kind, location } = result.data
+
+        if (isAbsoluteHttpUrl(location)) {
+          redirectToExternalLogin(location)
+          return
+        }
+        if (kind === 'plain') {
+          push(`/auth/login/pwd?email=${encodeURIComponent(data.email)}`)
+          return
+        }
+        setServerError(t('error.unknown_provider.string'))
+      } catch (error) {
+        const code = getErrorCode(error)
+        setServerError(
+          isSsoErrorCode(code)
+            ? ssoErrorMessage(code)
+            : getErrorMessage(error) || t('error.generic.string')
+        )
+      } finally {
+        setIsLoading(false)
+      }
+    },
+    [getAuthMode, locale, push, ssoErrorMessage, t]
+  )
+
+  React.useEffect(() => {
+    if (!emailParam || emailParamSubmitted.current) return
+    if (systemLoading || systemError) return
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
-    setIsLoading(true)
-    setServerError(null)
-
-    try {
-      const result = await getAuthMode({
-        username: data.email,
-        // Carries a nonce kept by this tab, checked when the user comes back (login CSRF)
-        redirect: createSsoRedirectUrl(window.location.origin, locale),
-      }).unwrap()
-      const { kind, location } = result.data
-
-      if (isAbsoluteHttpUrl(location)) {
-        redirectToExternalLogin(location)
-        return
-      }
-      if (kind === 'plain') {
-        push(`/auth/login/pwd?email=${encodeURIComponent(data.email)}`)
-        return
-      }
-      setServerError(t('error.unknown_provider.string'))
-    } catch (error) {
-      const code = getErrorCode(error)
-      setServerError(
-        isSsoErrorCode(code)
-          ? ssoErrorMessage(code)
-          : getErrorMessage(error) || t('error.generic.string')
-      )
-    } finally {
-      setIsLoading(false)
-    }
-  }
+    emailParamSubmitted.current = true
+    // Drop ?email from the history entry so Back from the IdP or the password step does not auto-submit again.
+    removeEmailParamFromHistory()
+    void handleSubmit(onSubmit)()
+  }, [emailParam, systemLoading, systemError, handleSubmit, onSubmit])
 
   const handleRetrySystem = () => {
     setSystemTimedOut(false)
