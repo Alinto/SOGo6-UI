@@ -1077,27 +1077,13 @@
             "required": false
           },
           {
-            "constraints": null,
-            "data_type": "bool",
-            "default": true,
+            "constraints": {
+              "choices": ["all", "domain", "user_sources"]
+            },
+            "data_type": "str",
+            "default": "all",
             "depends": "SOGO_D_FORWARD_ENABLED%%%equal%%%True",
-            "name": "SOGO_D_FORWARD_ALLOW_USER_DOMAIN",
-            "required": false
-          },
-          {
-            "constraints": null,
-            "data_type": "bool",
-            "default": true,
-            "depends": "SOGO_D_FORWARD_ENABLED%%%equal%%%True",
-            "name": "SOGO_D_FORWARD_ALLOW_SOGO_DOMAIN",
-            "required": false
-          },
-          {
-            "constraints": null,
-            "data_type": "bool",
-            "default": true,
-            "depends": "SOGO_D_FORWARD_ENABLED%%%equal%%%True",
-            "name": "SOGO_D_FORWARD_ALLOW_EXT_DOMAIN",
+            "name": "SOGO_D_FORWARD_SCOPE",
             "required": false
           },
           {
@@ -1125,27 +1111,13 @@
             "required": false
           },
           {
-            "constraints": null,
-            "data_type": "bool",
-            "default": true,
+            "constraints": {
+              "choices": ["all", "domain", "user_sources"]
+            },
+            "data_type": "str",
+            "default": "all",
             "depends": "SOGO_D_NOTIFY_ENABLED%%%equal%%%True",
-            "name": "SOGO_D_NOTIFY_ALLOW_USER_DOMAIN",
-            "required": false
-          },
-          {
-            "constraints": null,
-            "data_type": "bool",
-            "default": true,
-            "depends": "SOGO_D_NOTIFY_ENABLED%%%equal%%%True",
-            "name": "SOGO_D_NOTIFY_ALLOW_SOGO_DOMAIN",
-            "required": false
-          },
-          {
-            "constraints": null,
-            "data_type": "bool",
-            "default": true,
-            "depends": "SOGO_D_NOTIFY_ENABLED%%%equal%%%True",
-            "name": "SOGO_D_NOTIFY_ALLOW_EXT_DOMAIN",
+            "name": "SOGO_D_NOTIFY_SCOPE",
             "required": false
           },
           {
