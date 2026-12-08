@@ -144,6 +144,9 @@ export function LoginAuthForm({
         setServerError(ssoErrorMessage(code))
       } else if (status === 401) {
         setServerError(t('error.invalid_credentials.string'))
+      } else if (status === 429) {
+        // Too many failed logins (S000219, SOGO_D_LOGIN_CHECK_*)
+        setServerError(t('error.too_many_failed_logins.string'))
       } else if (status === 404) {
         setServerError(t('error.route_not_found.string'))
       } else {
