@@ -45,15 +45,35 @@ import LoginErrorNotice, {
 
 const SYSTEM_LOAD_TIMEOUT_MS = 15_000
 
-const createLoginSchema = (t: (key: string) => string) =>
+// With login domains (SOGO_S_LOGIN_DOMAINS) the user types a login without domain (e.g. "john"),
+// so it is not an email anymore
+const createLoginSchema = (
+  t: (key: string) => string,
+  hasLoginDomains: boolean
+) =>
   z.object({
-    email: z
-      .string()
-      .min(1, t('email.error.required.string'))
-      .email(t('email.error.invalid.string')),
+    email: hasLoginDomains
+      ? z.string().trim().min(1, t('username.error.required.string'))
+      : z
+          .string()
+          .min(1, t('email.error.required.string'))
+          .email(t('email.error.invalid.string')),
+    domain: z.string(),
   })
 
 type LoginFormData = z.infer<ReturnType<typeof createLoginSchema>>
+
+/**
+ * Domain to send with the login: the picked one, unless the user typed a full login with its own domain.
+ */
+export function pickedLoginDomain(
+  login: string,
+  domain: string,
+  loginDomains: string[]
+): string | undefined {
+  if (!loginDomains.length || !domain || login.includes('@')) return undefined
+  return domain
+}
 
 export function LoginForm({
   className,
@@ -71,6 +91,7 @@ export function LoginForm({
   const searchParams = useSearchParams()
 
   const {
+    data: systemData,
     isLoading: systemLoading,
     isError: systemError,
     refetch: refetchSystem,
@@ -78,7 +99,16 @@ export function LoginForm({
   const [getAuthMode] = useLazyGetAuthModeQuery()
   const { envVars } = useEnvVars()
 
-  const loginSchema = React.useMemo(() => createLoginSchema(t), [t])
+  const loginDomains = React.useMemo(
+    () => systemData?.data?.system?.SOGO_S_LOGIN_DOMAINS ?? [],
+    [systemData]
+  )
+  const hasLoginDomains = loginDomains.length > 0
+
+  const loginSchema = React.useMemo(
+    () => createLoginSchema(t, hasLoginDomains),
+    [t, hasLoginDomains]
+  )
 
   React.useEffect(() => {
     if (searchParams.get('reason') === 'session') {
@@ -90,13 +120,24 @@ export function LoginForm({
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: '',
+      domain: '',
     },
   })
+
+  const selectedDomain = watch('domain')
+
+  // Default to the first login domain once /system is known
+  React.useEffect(() => {
+    if (hasLoginDomains && !loginDomains.includes(selectedDomain)) {
+      setValue('domain', loginDomains[0])
+    }
+  }, [hasLoginDomains, loginDomains, selectedDomain, setValue])
 
   React.useEffect(() => {
     const pre = envVars?.LOGIN_PREFILL_EMAIL?.trim()
@@ -123,10 +164,14 @@ export function LoginForm({
     setIsLoading(true)
     setServerError(null)
 
+    const login = data.email.trim()
+    const domain = pickedLoginDomain(login, data.domain, loginDomains)
+
     try {
       const result = await getAuthMode({
-        username: data.email,
+        username: login,
         redirect: buildSsoRedirectUrl(window.location.origin, locale),
+        domain,
       }).unwrap()
       const { kind, location } = result.data
 
@@ -135,7 +180,10 @@ export function LoginForm({
         return
       }
       if (kind === 'plain') {
-        push(`/auth/login/pwd?email=${encodeURIComponent(data.email)}`)
+        const domainParam = domain
+          ? `&domain=${encodeURIComponent(domain)}`
+          : ''
+        push(`/auth/login/pwd?email=${encodeURIComponent(login)}${domainParam}`)
         return
       }
       setServerError(t('error.unknown_provider.string'))
@@ -196,12 +244,18 @@ export function LoginForm({
           htmlFor="email"
           className="text-primary-foreground text-sm leading-none font-medium"
         >
-          {t('email.label.string')}
+          {hasLoginDomains
+            ? t('username.label.string')
+            : t('email.label.string')}
         </Label>
         <Input
           id="email"
-          type="email"
-          placeholder={t('email.placeholder.string')}
+          type={hasLoginDomains ? 'text' : 'email'}
+          placeholder={
+            hasLoginDomains
+              ? t('username.placeholder.string')
+              : t('email.placeholder.string')
+          }
           className={cn(
             'border-primary-foreground/60 text-primary-foreground placeholder:text-primary-foreground/70 focus-visible:ring-ring autofill:text-primary-foreground bg-transparent autofill:bg-transparent focus-visible:ring-2',
             errors.email && loginInvalidControlClassName
@@ -218,6 +272,37 @@ export function LoginForm({
           </p>
         )}
       </div>
+
+      {/* Login domain group (SOGO_S_LOGIN_DOMAINS) */}
+      {hasLoginDomains && (
+        <div className="mb-6 grid gap-2">
+          <Label
+            htmlFor="login-domain"
+            className="text-primary-foreground text-sm leading-none font-medium"
+          >
+            {t('domain.label.string')}
+          </Label>
+          <Select
+            value={selectedDomain}
+            onValueChange={(value) => setValue('domain', value)}
+          >
+            <SelectTrigger
+              id="login-domain"
+              className="border-primary-foreground/60 text-primary-foreground focus-visible:ring-ring bg-transparent focus-visible:ring-2"
+              disabled={isLoading || isOffline}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {loginDomains.map((loginDomain) => (
+                <SelectItem key={loginDomain} value={loginDomain}>
+                  {loginDomain}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       {/* Language selector group */}
       <div className="mb-6 grid gap-2">

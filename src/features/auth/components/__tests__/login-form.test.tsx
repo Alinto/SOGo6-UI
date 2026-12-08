@@ -2,7 +2,7 @@ import { redirectToExternalLogin } from '@/features/auth/utils'
 import '@testing-library/jest-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { LoginForm } from '../login-form'
+import { LoginForm, pickedLoginDomain } from '../login-form'
 
 jest.mock('@/features/auth/utils', () => {
   const actual = jest.requireActual<typeof import('@/features/auth/utils')>(
@@ -41,10 +41,18 @@ jest.mock('@/lib/i18n/navigation', () => ({
 }))
 
 const mockGetAuthMode = jest.fn()
+let mockLoginDomains: string[] = []
 
 jest.mock('@/features/auth/components/store/auth.api', () => ({
   useGetSystemQuery: () => ({
-    data: { data: { system: { SOGO_S_DIRECT_LOGIN: false } } },
+    data: {
+      data: {
+        system: {
+          SOGO_S_DIRECT_LOGIN: false,
+          SOGO_S_LOGIN_DOMAINS: mockLoginDomains,
+        },
+      },
+    },
     isLoading: false,
     isError: false,
     refetch: jest.fn(),
@@ -267,5 +275,78 @@ describe('LoginForm auth mode', () => {
     expect(
       screen.queryByText('SSO Redirect Url Not Allowed')
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('pickedLoginDomain', () => {
+  it('returns the picked domain for a login without domain', () => {
+    expect(pickedLoginDomain('john', 'acme.com', ['acme.com'])).toBe('acme.com')
+  })
+
+  it('ignores the picked domain for a full login', () => {
+    expect(
+      pickedLoginDomain('john@other.com', 'acme.com', ['acme.com'])
+    ).toBeUndefined()
+  })
+
+  it('ignores the domain when there is no login domain list', () => {
+    expect(pickedLoginDomain('john', 'acme.com', [])).toBeUndefined()
+  })
+})
+
+describe('LoginForm with login domains (SOGO_S_LOGIN_DOMAINS)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockLoginDomains = ['acme.com', 'example.org']
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: true,
+    })
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () => Promise.resolve({ data: { kind: 'plain', location: '' } }),
+    })
+  })
+
+  afterEach(() => {
+    mockLoginDomains = []
+  })
+
+  it('asks for a username and shows the domain list', () => {
+    render(<LoginForm />)
+    const input = screen.getByLabelText(/username.label.string/i)
+    expect(input).toHaveAttribute('type', 'text')
+    expect(screen.getByText('domain.label.string')).toBeInTheDocument()
+    // Radix renders the value twice (trigger + hidden native select)
+    expect(screen.getAllByText('acme.com').length).toBeGreaterThan(0)
+  })
+
+  it('sends the first domain with a login without domain', async () => {
+    const user = userEvent.setup()
+    render(<LoginForm />)
+    await user.type(screen.getByLabelText(/username.label.string/i), 'john')
+    await user.click(screen.getByRole('button', { name: /next.string/i }))
+
+    expect(mockGetAuthMode.mock.calls[0][0]).toMatchObject({
+      username: 'john',
+      domain: 'acme.com',
+    })
+    expect(mockPush).toHaveBeenCalledWith(
+      '/auth/login/pwd?email=john&domain=acme.com'
+    )
+  })
+
+  it('sends no domain with a full login', async () => {
+    const user = userEvent.setup()
+    render(<LoginForm />)
+    await user.type(
+      screen.getByLabelText(/username.label.string/i),
+      'john@other.com'
+    )
+    await user.click(screen.getByRole('button', { name: /next.string/i }))
+
+    expect(mockGetAuthMode.mock.calls[0][0].domain).toBeUndefined()
+    expect(mockPush).toHaveBeenCalledWith(
+      '/auth/login/pwd?email=john%40other.com'
+    )
   })
 })

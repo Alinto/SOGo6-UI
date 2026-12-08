@@ -53,6 +53,8 @@ export function LoginAuthForm({
   const { push } = useRouter()
   const searchParams = useSearchParams()
   const email = searchParams.get('email')
+  // Domain picked on the first step (SOGO_S_LOGIN_DOMAINS), sent apart from the login
+  const domain = searchParams.get('domain') || undefined
 
   const dispatch = useAppDispatch()
   const [login] = useLoginMutation()
@@ -106,6 +108,7 @@ export function LoginAuthForm({
       const result = await login({
         username: email,
         password: data.password,
+        ...(domain ? { domain } : {}),
       }).unwrap()
 
       const loginData = result.data
@@ -180,10 +183,12 @@ export function LoginAuthForm({
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
           </Button>
           <Label className="text-primary-foreground text-sm">
-            {t('email.label.string')}
+            {domain ? t('username.label.string') : t('email.label.string')}
           </Label>
         </div>
-        <p className="text-primary-foreground text-sm font-medium">{email}</p>
+        <p className="text-primary-foreground text-sm font-medium">
+          {domain ? `${email} (${domain})` : email}
+        </p>
       </div>
 
       <div className="mb-6 grid gap-2">

@@ -3,6 +3,8 @@ import { apiSlice } from '@/lib/redux/api/api-slice'
 export interface LoginRequest {
   username: string
   password: string
+  // Domain picked on the login page (SOGO_S_LOGIN_DOMAINS), username is then the login without domain
+  domain?: string
 }
 
 /** Login done, the user session is issued */
@@ -75,7 +77,13 @@ export interface AuthModeResponse {
 }
 
 export interface SystemResponse {
-  data: { system: { SOGO_S_DIRECT_LOGIN: boolean } }
+  data: {
+    system: {
+      SOGO_S_DIRECT_LOGIN: boolean
+      // Domains the user can pick on the login page, empty or absent: none
+      SOGO_S_LOGIN_DOMAINS?: string[]
+    }
+  }
   error_code: string
   error_msg: string
 }
@@ -99,11 +107,13 @@ export const authApi = apiSlice.injectEndpoints({
     // redirect: page where the API sends the user back after a SSO login (see login-sso-callback)
     getAuthMode: builder.query<
       AuthModeResponse,
-      { username: string; redirect?: string }
+      { username: string; redirect?: string; domain?: string }
     >({
-      query: ({ username, redirect }) => ({
+      query: ({ username, redirect, domain }) => ({
         url: 'auth/mode',
-        params: { username, redirect },
+        params: domain
+          ? { username, redirect, domain }
+          : { username, redirect },
       }),
       // Pas de cache — l'email change à chaque tentative de login
       keepUnusedDataFor: 0,

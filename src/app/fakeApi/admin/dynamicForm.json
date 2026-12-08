@@ -1355,6 +1355,14 @@
           },
           {
             "constraints": null,
+            "data_type": "list[str]",
+            "default": [],
+            "depends": null,
+            "name": "SOGO_S_LOGIN_DOMAINS",
+            "required": false
+          },
+          {
+            "constraints": null,
             "data_type": "bool",
             "default": false,
             "depends": null,
