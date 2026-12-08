@@ -403,3 +403,29 @@ describe('LoginAuthForm with a picked login domain', () => {
     )
   })
 })
+
+describe('LoginAuthForm with a blocked login', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('shows the too many failed logins message on 429', async () => {
+    mockLogin.mockReturnValue({
+      unwrap: () =>
+        Promise.reject({
+          status: 429,
+          data: { error_code: 'S000219', error_msg: 'Login Blocked' },
+        }),
+    })
+    renderWithProvider(<LoginAuthForm />)
+
+    fireEvent.change(screen.getByLabelText(/password.label.string/i), {
+      target: { value: 'secret' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /login.string/i }))
+
+    expect(
+      await screen.findByText('error.too_many_failed_logins.string')
+    ).toBeInTheDocument()
+  })
+})
