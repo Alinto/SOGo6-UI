@@ -844,18 +844,6 @@
           },
           {
             "constraints": {
-              "choices": [0, 1, 2, 5, 10, 20, 30, 60],
-              "len_max": 8,
-              "len_min": 1
-            },
-            "data_type": "list[number]",
-            "default": [0, 1, 2, 5, 10, 20, 30, 60],
-            "depends": null,
-            "name": "SOGO_D_MAIL_REFRESH_INTERVAL_ALLOWED",
-            "required": false
-          },
-          {
-            "constraints": {
               "choices": ["None", "mail"]
             },
             "data_type": "str",

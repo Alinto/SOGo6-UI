@@ -78,7 +78,6 @@
           "SOGO_D_IDENTITIES_CUSTOM_NAME_ENABLED": "default",
           "SOGO_D_IDENTITIES_CUSTOM_REPLY_TO_ENABLED": "default",
           "SOGO_D_IDENTITIES_ENABLED": "default",
-          "SOGO_D_MAIL_REFRESH_INTERVAL_ALLOWED": "default",
           "SOGO_D_MAPI_ACCESS": "default",
           "SOGO_D_MODULE_ACCESS": "sogo.nu"
         },
@@ -230,7 +229,6 @@
           "SOGO_D_IDENTITIES_CUSTOM_NAME_ENABLED": true,
           "SOGO_D_IDENTITIES_CUSTOM_REPLY_TO_ENABLED": true,
           "SOGO_D_IDENTITIES_ENABLED": true,
-          "SOGO_D_MAIL_REFRESH_INTERVAL_ALLOWED": [0, 1, 2, 5, 10, 20, 30, 60],
           "SOGO_D_MAPI_ACCESS": false,
           "SOGO_D_MODULE_ACCESS": ["mail", "calendar", "contact"]
         },
@@ -396,7 +394,6 @@
           "SOGO_D_IDENTITIES_CUSTOM_NAME_ENABLED": "default",
           "SOGO_D_IDENTITIES_CUSTOM_REPLY_TO_ENABLED": "default",
           "SOGO_D_IDENTITIES_ENABLED": "default",
-          "SOGO_D_MAIL_REFRESH_INTERVAL_ALLOWED": "default",
           "SOGO_D_MAPI_ACCESS": "default",
           "SOGO_D_MODULE_ACCESS": "default"
         },
@@ -513,7 +510,6 @@
           "SOGO_D_IDENTITIES_CUSTOM_NAME_ENABLED": true,
           "SOGO_D_IDENTITIES_CUSTOM_REPLY_TO_ENABLED": true,
           "SOGO_D_IDENTITIES_ENABLED": true,
-          "SOGO_D_MAIL_REFRESH_INTERVAL_ALLOWED": [0, 1, 2, 5, 10, 20, 30, 60],
           "SOGO_D_MAPI_ACCESS": false,
           "SOGO_D_MODULE_ACCESS": ["mail"]
         },
