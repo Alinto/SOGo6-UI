@@ -1157,30 +1157,12 @@
         },
         "developer_comment": ""
       },
-      "SOGO_D_FORWARD_ALLOW_USER_DOMAIN": {
+      "SOGO_D_FORWARD_SCOPE": {
         "name": {
-          "string": "Allow auto formard to user domain"
+          "string": "Auto forward allowed addresses"
         },
         "description": {
-          "string": "Allow user to set automatic forward to addresses within the same domain"
-        },
-        "developer_comment": ""
-      },
-      "SOGO_D_FORWARD_ALLOW_SOGO_DOMAIN": {
-        "name": {
-          "string": "Allow auto formard to sogo domain"
-        },
-        "description": {
-          "string": "Allow user to set automatic forward to addresses known by sogo"
-        },
-        "developer_comment": ""
-      },
-      "SOGO_D_FORWARD_ALLOW_EXT_DOMAIN": {
-        "name": {
-          "string": "Allow auto formard to external domain"
-        },
-        "description": {
-          "string": "Allow user to set automatic forward to external addresses"
+          "string": "all: any address. domain: only users the user can see (address book user sources, unit and domain visibility rules). user_sources: any user of the domain user sources, visibility rules ignored. Also applies to the redirect action of filters."
         },
         "developer_comment": ""
       },
@@ -1189,7 +1171,7 @@
           "string": "Auto forward whitelist domains"
         },
         "description": {
-          "string": "Set specific domains where user can forward"
+          "string": "Mail domains (or full addresses) always allowed for auto forward, whatever the allowed addresses setting"
         },
         "developer_comment": ""
       },
@@ -1198,7 +1180,7 @@
           "string": "Auto forward blacklist domains"
         },
         "description": {
-          "string": "Set specific domains where user are forbid to forward"
+          "string": "Mail domains (or full addresses) always refused for auto forward, even if whitelisted"
         },
         "developer_comment": ""
       },
@@ -1211,30 +1193,12 @@
         },
         "developer_comment": ""
       },
-      "SOGO_D_NOTIFY_ALLOW_USER_DOMAIN": {
+      "SOGO_D_NOTIFY_SCOPE": {
         "name": {
-          "string": "Allow notification to user domain"
+          "string": "Notification allowed addresses"
         },
         "description": {
-          "string": "Allow user to set notification to addresses within the same domain"
-        },
-        "developer_comment": ""
-      },
-      "SOGO_D_NOTIFY_ALLOW_SOGO_DOMAIN": {
-        "name": {
-          "string": "Allow notification to sogo domain"
-        },
-        "description": {
-          "string": "Allow user to set notification to addresses known by sogo"
-        },
-        "developer_comment": ""
-      },
-      "SOGO_D_NOTIFY_ALLOW_EXT_DOMAIN": {
-        "name": {
-          "string": "Allow notification to external domain"
-        },
-        "description": {
-          "string": "Allow user to set notification to external addresses"
+          "string": "Same as the auto forward allowed addresses, for notifications and the notify action of filters."
         },
         "developer_comment": ""
       },
@@ -1243,7 +1207,7 @@
           "string": "Notification whitelisted domains"
         },
         "description": {
-          "string": "Set specific domains where user can notify"
+          "string": "Mail domains (or full addresses) always allowed for notifications, whatever the allowed addresses setting"
         },
         "developer_comment": ""
       },
@@ -1252,7 +1216,7 @@
           "string": "Notification blacklisted domains"
         },
         "description": {
-          "string": "Set specific domains where user are forbid to notify"
+          "string": "Mail domains (or full addresses) always refused for notifications, even if whitelisted"
         },
         "developer_comment": ""
       },
