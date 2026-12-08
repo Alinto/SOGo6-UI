@@ -369,3 +369,37 @@ describe('LoginAuthForm - Step 2 (Password)', () => {
     expect(screen.getByRole('button', { name: /login.string/i })).toBeDisabled()
   })
 })
+
+describe('LoginAuthForm with a picked login domain', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockSearchParams.set('email', 'john')
+    mockSearchParams.set('domain', 'acme.com')
+  })
+
+  afterEach(() => {
+    mockSearchParams.set('email', 'test@example.com')
+    mockSearchParams.delete('domain')
+  })
+
+  it('shows the domain and sends it apart from the login', async () => {
+    mockLogin.mockReturnValue({
+      unwrap: () => Promise.reject({ status: 401 }),
+    })
+    renderWithProvider(<LoginAuthForm />)
+
+    expect(screen.getByText('john (acme.com)')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/password.label.string/i), {
+      target: { value: 'secret' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /login.string/i }))
+
+    await waitFor(() =>
+      expect(mockLogin).toHaveBeenCalledWith({
+        username: 'john',
+        password: 'secret',
+        domain: 'acme.com',
+      })
+    )
+  })
+})

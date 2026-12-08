@@ -4,6 +4,7 @@ const data = {
   data: {
     system: {
       SOGO_S_DIRECT_LOGIN: false,
+      SOGO_S_LOGIN_DOMAINS: [],
     },
   },
   error_code: 'S000000',
