@@ -941,15 +941,6 @@
         },
         "developer_comment": ""
       },
-      "SOGO_D_MAIL_REFRESH_INTERVAL_ALLOWED": {
-        "name": {
-          "string": "Set allowed auto-refresh interval for mail"
-        },
-        "description": {
-          "string": "Set values the users can choose for the 'auto-refresh mail' value"
-        },
-        "developer_comment": ""
-      },
       "SOGO_D_MAIL_JUNK_SETTINGS": {
         "name": {
           "string": "Set kind of trigger for ham/spam"
