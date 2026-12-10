@@ -268,7 +268,6 @@ Shared, versioned configuration (personal overrides go in `.claude/settings.loca
 - **Hooks** (`.claude/settings.json`, scripts in `.claude/hooks/`, require `jq`)
   - After each file edit under `src/`: ESLint `--fix` + Prettier on that file. Remaining errors block; warnings (e.g. `react/jsx-no-literals`) are sent back as context.
   - Before Claude ends a turn: TypeScript errors, related Jest tests and missing translation keys, **limited to the files changed vs `HEAD`** (the repo has pre-existing type errors elsewhere). Failures send Claude back to fix them; a passing state is cached in `.git/claude-verify/`.
-- **Skill `/ticket <id>`**: reads the OpenProject work package, proposes a plan, implements after approval, verifies, and drafts the commit message and OpenProject comment (nothing is posted or committed without approval).
 - **Permissions**: read-only and check commands are pre-allowed; editing `.env*` / `.mcp.json` and force-pushing are denied.
 
 ## Documentation

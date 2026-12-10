@@ -4,8 +4,6 @@ export const PRIVATE = 'PRIVATE'
 
 export const IMAP = 'IMAP'
 export const SMTP = 'SMTP'
-export const TOTP = 'totp'
-
 export const INLINE = 'inline'
 export const ATTACHMENT = 'attachment'
 
@@ -53,10 +51,15 @@ export interface UserProfile extends SkipNotification {
     | typeof PP_USERSOURCE
 }
 
+/**
+ * MFA is not a preference: it is managed through the /mfa endpoints
+ * (see features/user-settings/security/store/mfa-api.ts)
+ */
 export interface UserSecurity extends SkipNotification {
-  SOGO_U_MFA_ENABLE: boolean
-  SOGO_U_MFA_METHOD: typeof TOTP | null
-  SOGO_U_MFA_PARAM?: Record<string, unknown>
+  SOGO_U_PWD_RECOVERY?: string
+  SOGO_U_PWD_QUESTION?: string
+  SOGO_U_PWD_QUESTION_ANSWER?: string
+  SOGO_U_PWD_SECOND_MAIL?: string
 }
 
 export interface UserContactGeneral extends SkipNotification {

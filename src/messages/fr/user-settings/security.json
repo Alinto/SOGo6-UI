@@ -9,33 +9,6 @@
                 "string": "Votre mot de passe et la façon de prouver votre identité à la connexion.",
                 "context": "Description under the title of the Security section of the Account settings"
             }
-        },
-        "sections": {
-            "two_factor": {
-                "string": "Authentification à deux facteurs",
-                "context": "Card title: settings of the second sign-in step"
-            }
-        },
-        "totp": {
-            "title": {
-                "string": "Application d'authentification (TOTP)",
-                "context": "Switch label: require a code from an authenticator app at sign-in"
-            },
-            "description": {
-                "string": "À chaque connexion, demander aussi un code généré par une application d'authentification sur votre téléphone."
-            },
-            "qr_code": {
-                "string": "QR code à scanner avec votre application d'authentification",
-                "context": "Accessible name of the TOTP QR code image"
-            },
-            "verification_code": {
-                "title": {
-                    "string": "Code de vérification"
-                },
-                "description": {
-                    "string": "Scannez le QR code avec votre application d'authentification, puis saisissez le code qu'elle affiche."
-                }
-            }
         }
     }
 }

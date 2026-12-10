@@ -1,0 +1,158 @@
+{
+  "MFA": {
+    "code": {
+      "label": {
+        "string": "Code de vérification",
+        "context": "Label of the field for a code from the authenticator app"
+      }
+    },
+    "password": {
+      "label": {
+        "string": "Mot de passe",
+        "context": "Label of the field for the account password, asked before setting up the first MFA method"
+      }
+    },
+    "back_to_login": {
+      "string": "Retour à la connexion",
+      "context": "Button to leave the second login step"
+    },
+    "verify": {
+      "title": {
+        "string": "Authentification à deux facteurs",
+        "context": "Title of the second login step"
+      },
+      "description": {
+        "string": "Saisissez le code affiché dans votre application d'authentification."
+      },
+      "submit": {
+        "string": "Vérifier",
+        "context": "Button to check the code at login"
+      }
+    },
+    "enroll": {
+      "title": {
+        "string": "Configurer l'authentification à deux facteurs",
+        "context": "Title of the forced setup at login"
+      },
+      "description": {
+        "string": "L'authentification à deux facteurs est obligatoire pour votre compte. Configurez une méthode pour continuer."
+      },
+      "start": {
+        "string": "Configurer {method}",
+        "context": "Button to start the setup of a method, {method} is e.g. totp"
+      }
+    },
+    "setup": {
+      "scan": {
+        "string": "Scannez ce QR code avec votre application d'authentification."
+      },
+      "manual": {
+        "string": "Ou saisissez cette clé dans votre application d'authentification :"
+      },
+      "confirm": {
+        "string": "Confirmer",
+        "context": "Button to confirm the setup with a code"
+      }
+    },
+    "settings": {
+      "title": {
+        "string": "Authentification à deux facteurs",
+        "context": "Title of the MFA section in security settings"
+      },
+      "not_available": {
+        "string": "L'authentification à deux facteurs n'est pas disponible pour votre compte."
+      },
+      "inactive": {
+        "string": "L'authentification à deux facteurs n'est pas activée."
+      },
+      "active": {
+        "string": "Méthode active : {method}"
+      },
+      "created_at": {
+        "string": "Configurée le : {date}"
+      },
+      "last_used_at": {
+        "string": "Dernière utilisation : {date}"
+      },
+      "enforced": {
+        "string": "L'authentification à deux facteurs est imposée par votre administrateur."
+      },
+      "enable": {
+        "string": "Activer {method}"
+      },
+      "replace": {
+        "string": "Changer {method}",
+        "context": "Button to set up a new MFA method in place of the current one, when MFA is enforced"
+      },
+      "password": {
+        "string": "Saisissez votre mot de passe pour configurer l'authentification à deux facteurs."
+      },
+      "disable": {
+        "string": "Désactiver",
+        "context": "Button to remove the MFA method"
+      },
+      "current_code": {
+        "string": "Saisissez un code de votre méthode actuelle pour la changer."
+      },
+      "disable_code": {
+        "string": "Saisissez un code de votre méthode actuelle pour la désactiver."
+      },
+      "continue": {
+        "string": "Continuer"
+      },
+      "cancel": {
+        "string": "Annuler"
+      },
+      "enabled_ok": {
+        "string": "L'authentification à deux facteurs est activée."
+      },
+      "disabled_ok": {
+        "string": "L'authentification à deux facteurs est désactivée."
+      },
+      "already_set": {
+        "string": "L'authentification à deux facteurs a déjà été configurée depuis une autre session.",
+        "context": "Shown when the user starts a setup while a method was set up meanwhile (e.g. in another tab)"
+      },
+      "sessions_revoked": {
+        "string": "Vos autres sessions ont été déconnectées.",
+        "context": "Shown after enabling, replacing or disabling MFA: the backend revokes every other session of the user"
+      }
+    },
+    "error": {
+      "generic": {
+        "string": "Une erreur est survenue. Veuillez réessayer."
+      },
+      "session_invalid": {
+        "string": "Votre session de connexion a expiré. Veuillez vous reconnecter."
+      },
+      "session_killed": {
+        "string": "Trop de codes erronés. Veuillez vous reconnecter.",
+        "context": "At login, the second step was cancelled after too many wrong codes"
+      },
+      "code_invalid": {
+        "string": "Code invalide."
+      },
+      "too_many_attempts": {
+        "string": "Trop de tentatives. Veuillez réessayer plus tard."
+      },
+      "enforced": {
+        "string": "L'authentification à deux facteurs est obligatoire et ne peut pas être désactivée."
+      },
+      "no_pending_enrollment": {
+        "string": "La configuration a expiré. Veuillez recommencer."
+      },
+      "code_required": {
+        "string": "Un code de votre méthode actuelle est requis."
+      },
+      "password_required": {
+        "string": "Votre mot de passe est requis pour configurer l'authentification à deux facteurs."
+      },
+      "password_invalid": {
+        "string": "Mot de passe invalide."
+      },
+      "secret_unreadable": {
+        "string": "Votre méthode d'authentification à deux facteurs ne peut plus être lue. Contactez votre administrateur."
+      }
+    }
+  }
+}

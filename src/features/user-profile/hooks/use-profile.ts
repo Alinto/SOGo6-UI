@@ -55,7 +55,6 @@ export function useProfile() {
     language: profile?.prefs?.USER_GENERAL?.SOGO_U_LANGUAGE,
     timezone: profile?.prefs?.USER_GENERAL?.SOGO_U_TIMEZONE,
     firstModule: profile?.prefs?.USER_GENERAL?.SOGO_U_FIRST_MODULE,
-    mfaEnabled: profile?.prefs?.USER_SECURITY?.SOGO_U_MFA_ENABLE,
 
     // UI settings (domain) - Feature toggles
     uiSettings: profile?.ui,

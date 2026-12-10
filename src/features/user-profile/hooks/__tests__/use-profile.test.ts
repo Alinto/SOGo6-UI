@@ -161,11 +161,6 @@ describe('useProfile hook', () => {
       expect(fileContent).toContain('SOGO_U_FIRST_MODULE')
       expect(fileContent).toContain('firstModule:')
     })
-
-    it('should return mfaEnabled from USER_SECURITY', () => {
-      expect(fileContent).toContain('SOGO_U_MFA_ENABLE')
-      expect(fileContent).toContain('mfaEnabled:')
-    })
   })
 
   describe('UI settings and feature toggles', () => {
@@ -242,7 +237,6 @@ describe('useProfile hook', () => {
       expect(fileContent).toContain('SOGO_D_JITSI_BASE_URL')
       expect(fileContent).toMatch(/jitsiBaseUrl[\s\S]*?\?\?\s*null/)
     })
-
     ;(it('should derive folder sharing and export from module lists', () => {
       expect(fileContent).toContain('moduleDisabled')
       expect(fileContent).toContain('SOGO_D_FOLDER_DISABLE_SHARING')

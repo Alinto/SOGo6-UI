@@ -66,9 +66,6 @@ export interface UserPreferences {
       | typeof PP_USERSOURCE
   }
   USER_SECURITY?: {
-    SOGO_U_MFA_ENABLE?: boolean
-    SOGO_U_MFA_METHOD?: string
-    SOGO_U_MFA_PARAM?: Record<string, unknown>
     SOGO_U_PWD_RECOVERY?: string
     SOGO_U_PWD_QUESTION?: string
     SOGO_U_PWD_QUESTION_ANSWER?: string
