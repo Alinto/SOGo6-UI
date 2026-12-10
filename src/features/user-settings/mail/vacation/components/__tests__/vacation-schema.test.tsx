@@ -12,7 +12,11 @@ describe('vacation-schema', () => {
   })
 
   it('requires message when enabled', () => {
-    const values = { ...createEmptyVacation(), enabled: true, autoReplyText: '' }
+    const values = {
+      ...createEmptyVacation(),
+      enabled: true,
+      autoReplyText: '',
+    }
     const result = schema.safeParse(values)
     expect(result.success).toBe(false)
   })

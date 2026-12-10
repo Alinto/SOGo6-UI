@@ -116,10 +116,7 @@ const createFilterItemSchema = (t: FiltersTranslator) =>
         if (rule.condition === 'EXISTS' || rule.condition === 'NOT_EXISTS') {
           return
         }
-        if (
-          rule.condition === 'SIZE_OVER' ||
-          rule.condition === 'SIZE_UNDER'
-        ) {
+        if (rule.condition === 'SIZE_OVER' || rule.condition === 'SIZE_UNDER') {
           if (!rule.value.trim()) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
@@ -149,9 +146,7 @@ export const createSingleFilterSchema = (t: FiltersTranslator) =>
 
 export const defaultFilterValues = createEmptyFilter()
 
-export type FiltersFormValues = z.infer<
-  ReturnType<typeof createFiltersSchema>
->
+export type FiltersFormValues = z.infer<ReturnType<typeof createFiltersSchema>>
 export type SingleFilterFormValues = z.infer<
   ReturnType<typeof createSingleFilterSchema>
 >

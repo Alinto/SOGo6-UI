@@ -252,8 +252,7 @@ function mapApiActionToUi(action: ApiFilterAction): MailFilterAction {
   }
 
   if (uiAction === 'forward') {
-    const address =
-      args.addresses?.[0] ?? args.address ?? ''
+    const address = args.addresses?.[0] ?? args.address ?? ''
     return {
       id: stableActionIdFromApi(action),
       action: 'forward',
@@ -286,9 +285,7 @@ function mapUiActionToApi(action: MailFilterAction): ApiFilterAction | null {
   if (action.action === 'reject') {
     return {
       method: 'reject',
-      arguments: action.value.trim()
-        ? { message: action.value }
-        : {},
+      arguments: action.value.trim() ? { message: action.value } : {},
     }
   }
 

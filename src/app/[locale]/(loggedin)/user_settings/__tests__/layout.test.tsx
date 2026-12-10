@@ -28,12 +28,6 @@ describe('User Settings Layout', () => {
     expect(layoutDiv).toHaveClass('overflow-y-auto')
   })
 
-  it('should have padding class', () => {
-    const { container } = render(<Layout>{mockChildren}</Layout>)
-    const layoutDiv = container.firstChild as HTMLElement
-    expect(layoutDiv).toHaveClass('p-2')
-  })
-
   it('should render multiple children', () => {
     render(
       <Layout>
@@ -52,10 +46,9 @@ describe('User Settings Layout', () => {
     const layoutDiv = container.firstChild as HTMLElement
     expect(layoutDiv).toHaveClass(
       'h-[calc(100vh-var(--header-height))]',
-      'overflow-y-auto',
-      'p-2',
-      'pb-24'
+      'overflow-y-auto'
     )
+    expect(layoutDiv).toHaveAttribute('data-settings-scroll-root')
   })
 
   it('should render with empty children', () => {

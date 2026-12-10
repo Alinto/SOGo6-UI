@@ -4,6 +4,32 @@
             "string": "Paramètres généraux",
             "context": "Title for the general settings page"
         },
+        "page": {
+            "description": {
+                "string": "Langue, formats de date et ce que vous voyez à la connexion.",
+                "context": "Description under the title of the Preferences section of the Account settings"
+            }
+        },
+        "sections": {
+            "language_region": {
+                "string": "Langue et région",
+                "context": "Card title: language and time zone settings"
+            },
+            "date_time": {
+                "string": "Formats de date et d'heure",
+                "context": "Card title: how dates and times are written"
+            },
+            "interface": {
+                "string": "Interface",
+                "context": "Card title: start module, notifications and avatars"
+            }
+        },
+        "placeholders": {
+            "timezone": {
+                "string": "Choisir un fuseau horaire",
+                "context": "Placeholder of the time zone dropdown"
+            }
+        },
         "labels": {
             "language": {
                 "string": "Langue"
@@ -12,28 +38,33 @@
                 "string": "Fuseau horaire"
             },
             "short_date_style": {
-                "string": "Style de date court"
+                "string": "Date courte",
+                "context": "Dropdown label: format of short dates, options are sample dates"
             },
             "long_date_style": {
-                "string": "Style de date long"
+                "string": "Date longue",
+                "context": "Dropdown label: format of long dates, options are sample dates"
             },
             "time_style": {
-                "string": "Style d'heure"
+                "string": "Heure",
+                "context": "Dropdown label: format of times, options are sample times"
             },
             "default_view": {
-                "string": "Vue par défaut"
+                "string": "Module de démarrage",
+                "context": "Dropdown label: module opened after signing in"
             },
             "refresh_frequency": {
                 "string": "Fréquence de rafraîchissement"
             },
             "enable_notifications": {
-                "string": "Activer les notifications"
+                "string": "Notifications du bureau",
+                "context": "Switch label: show browser notifications"
             },
             "saved": {
                 "string": "Paramètres généraux enregistrés"
             },
             "mail": {
-                "string": "Mail"
+                "string": "Messagerie"
             },
             "calendar": {
                 "string": "Calendrier"
@@ -42,15 +73,20 @@
                 "string": "Contacts"
             },
             "last": {
-                "string": "Dernier module affiché"
+                "string": "Dernier module utilisé",
+                "context": "Start module option: reopen the module used last"
+            },
+            "enable_external_avatar": {
+                "string": "Avatars externes",
+                "context": "Switch label: load contact pictures from services such as Gravatar"
             }
         },
         "descriptions": {
             "language": {
-                "string": "La langue utilisée dans l'application."
+                "string": "Langue des menus, des boutons et des messages."
             },
             "timezone": {
-                "string": "Le fuseau horaire dans lequel vous vous trouvez."
+                "string": "Sert à afficher l'heure de vos messages et événements."
             },
             "short_date_style": {
                 "string": "Comment les dates sont affichées dans l'application."
@@ -62,13 +98,16 @@
                 "string": "Comment l'heure est affichée dans l'application."
             },
             "default_view": {
-                "string": "La vue par défaut lorsque vous ouvrez l'application."
+                "string": "Ouvert lorsque vous vous connectez."
             },
             "refresh_frequency": {
-                "string": "À quelle fréquence l'application devrait-elle vérifier les nouveaux emails, événements de calendrier et autres ?"
+                "string": "À quelle fréquence l'application vérifie les nouveaux messages, événements et autres."
             },
             "enable_notifications": {
-                "string": "Recevoir des notifications pour les nouveaux emails, événements de calendrier et autres."
+                "string": "Recevoir une notification du navigateur pour les nouveaux messages, événements et autres."
+            },
+            "enable_external_avatar": {
+                "string": "Afficher les photos des contacts issues de services comme Gravatar."
             }
         }
     }

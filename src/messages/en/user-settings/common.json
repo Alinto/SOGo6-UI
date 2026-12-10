@@ -2,6 +2,52 @@
     "US_USER_SETTINGS": {
         "unsaved_changes": {
             "string": "You have unsaved changes"
+        },
+        "go_to_section": {
+            "string": "Go to {section}",
+            "context": "Accessible name of a section name in the settings save bar: scrolls to that section"
+        },
+        "groups": {
+            "account": {
+                "description": {
+                    "string": "Your identity, sign-in security and display preferences.",
+                    "context": "Description under the title of the Account settings page"
+                }
+            },
+            "mail": {
+                "description": {
+                    "string": "Reading, writing and sorting your mail, and what happens when you are away.",
+                    "context": "Description under the title of the Mail settings page"
+                }
+            },
+            "calendars": {
+                "description": {
+                    "string": "How your calendars are displayed and how events are created.",
+                    "context": "Description under the title of the Calendar settings page"
+                }
+            },
+            "contacts": {
+                "description": {
+                    "string": "Options of your address books and contact labels.",
+                    "context": "Description under the title of the Contacts settings page"
+                }
+            }
+        },
+        "actions": {
+            "discard": {
+                "string": "Discard",
+                "context": "Button of the settings save bar: drops the unsaved changes"
+            },
+            "save": {
+                "string": "Save",
+                "context": "Button of the settings save bar: saves the changes"
+            }
+        },
+        "errors": {
+            "load_failed": {
+                "string": "These settings could not be loaded. Reload the page to try again.",
+                "context": "Error shown instead of a settings form when the server request fails"
+            }
         }
     }
 }

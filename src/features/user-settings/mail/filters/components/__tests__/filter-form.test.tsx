@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
 import { Suspense } from 'react'
-import type { MailFilter } from '../../mail-filters-types'
 import { createEmptyFilter } from '../../mail-filters-utils'
 
 jest.mock('@/components/lazy-components', () => ({
@@ -17,20 +16,16 @@ jest.mock('@/components/lazy-components', () => ({
 
 jest.mock('../filter-form-core', () => ({
   __esModule: true,
-  default: ({
-    open,
-    accountId,
-  }: {
-    open: boolean
-    accountId: string
-  }) =>
+  default: ({ open, accountId }: { open: boolean; accountId: string }) =>
     open ? (
       <div data-testid="filter-form-core" data-account-id={accountId} />
     ) : null,
 }))
 
 async function renderDialog(
-  props: Partial<React.ComponentProps<typeof import('../filter-form').default>> = {}
+  props: Partial<
+    React.ComponentProps<typeof import('../filter-form').default>
+  > = {}
 ) {
   const FilterEditDialog = (await import('../filter-form')).default
   render(

@@ -1,11 +1,13 @@
 'use client'
 
 import { useProfile } from '@/features/user-profile'
-import { SettingsAsyncPage } from '@/features/user-settings/components/settings-async-page'
+import SettingsBlock from '@/features/user-settings/components/settings-block'
+import SettingsSectionsSkeleton from '@/features/user-settings/components/settings-skeleton'
 import { useTranslations } from 'next-intl'
 import React from 'react'
-import MailNotificationsSettingForm from './components/notifications-form'
-import NotificationsSettingsSkeleton from './components/notifications-skeleton'
+import MailNotificationsSettingForm, {
+  NOTIFICATIONS_SKELETON_SECTIONS,
+} from './components/notifications-form'
 import {
   useGetMailNotificationSettingsQuery,
   useUpdateMailNotificationSettingsMutation,
@@ -16,27 +18,29 @@ const MailNotificationsSettings: React.FC = () => {
   const { mainAccount } = useProfile()
   const accountId = mainAccount?.id ?? '0'
 
+  // isLoading, not isFetching: the refetch after a save must not unmount the form
   const { data, error, isLoading } = useGetMailNotificationSettingsQuery({
     accountId,
   })
   const [updateData] = useUpdateMailNotificationSettingsMutation()
 
   return (
-    <SettingsAsyncPage
-      title={t('title.string')}
+    <SettingsBlock
       description={t('page.description.string')}
       error={error}
       isLoading={isLoading}
       featureDisabledMessage={t('errors_api.feature_disabled.string')}
       loadFailedMessage={t('errors_api.load_failed.string')}
-      skeleton={<NotificationsSettingsSkeleton />}
+      skeleton={
+        <SettingsSectionsSkeleton sections={NOTIFICATIONS_SKELETON_SECTIONS} />
+      }
     >
       <MailNotificationsSettingForm
         data={data}
         accountId={accountId}
         update={updateData}
       />
-    </SettingsAsyncPage>
+    </SettingsBlock>
   )
 }
 

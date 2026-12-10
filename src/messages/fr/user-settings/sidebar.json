@@ -1,0 +1,76 @@
+{
+    "US_SIDEBAR": {
+        "groups": {
+            "account": {
+                "string": "Compte",
+                "context": "Group label in the settings sidebar"
+            },
+            "mail": {
+                "string": "Messagerie",
+                "context": "Group label in the settings sidebar"
+            },
+            "calendar": {
+                "string": "Calendrier",
+                "context": "Group label in the settings sidebar"
+            },
+            "contacts": {
+                "string": "Contacts",
+                "context": "Group label in the settings sidebar"
+            }
+        },
+        "items": {
+            "profile": {
+                "string": "Profil",
+                "context": "Link to the profile settings in the settings sidebar"
+            },
+            "security": {
+                "string": "Sécurité",
+                "context": "Link to the password and two-factor settings in the settings sidebar"
+            },
+            "preferences": {
+                "string": "Préférences",
+                "context": "Link to the general preferences (language, time zone, date formats) in the settings sidebar"
+            },
+            "mail_general": {
+                "string": "Général",
+                "context": "Link to the general mail settings, under the Mail group of the settings sidebar"
+            },
+            "mail_labels": {
+                "string": "Étiquettes",
+                "context": "Link to the mail labels settings, under the Mail group of the settings sidebar"
+            },
+            "external_accounts": {
+                "string": "Comptes externes",
+                "context": "Link to the external mail accounts settings in the settings sidebar"
+            },
+            "filters": {
+                "string": "Filtres",
+                "context": "Link to the mail filters settings in the settings sidebar"
+            },
+            "vacation": {
+                "string": "Absence",
+                "context": "Link to the out-of-office auto reply settings in the settings sidebar"
+            },
+            "forward": {
+                "string": "Transfert",
+                "context": "Link to the mail forwarding settings in the settings sidebar"
+            },
+            "notifications": {
+                "string": "Notifications",
+                "context": "Link to the new-mail notification settings in the settings sidebar"
+            },
+            "calendar_general": {
+                "string": "Général",
+                "context": "Link to the general calendar settings, under the Calendar group of the settings sidebar"
+            },
+            "calendar_labels": {
+                "string": "Étiquettes",
+                "context": "Link to the calendar labels settings, under the Calendar group of the settings sidebar"
+            },
+            "address_books": {
+                "string": "Carnets d'adresses",
+                "context": "Link to the address books settings in the settings sidebar"
+            }
+        }
+    }
+}

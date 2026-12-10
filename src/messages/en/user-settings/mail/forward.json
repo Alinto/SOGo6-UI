@@ -10,21 +10,21 @@
     },
     "labels": {
       "transfer_incoming": {
-        "string": "Transfer incoming messages"
+        "string": "Forward incoming messages"
       },
       "email": {
-        "string": "Email address"
+        "string": "Forward to"
       },
       "always_forward": {
-        "string": "Always forward"
+        "string": "Forward before filters"
       },
       "keep_copy": {
-        "string": "Keep a copy in this inbox"
+        "string": "Keep a copy in this mailbox"
       }
     },
     "description": {
       "transfer_incoming": {
-        "string": "Automatically forward new messages to another email address"
+        "string": "Send a copy of new messages to other email addresses."
       },
       "email": {
         "string": "Forward to these addresses (up to {max} addresses). Add multiple addresses separated by comma, semicolon, or press Enter/Tab."
@@ -32,12 +32,12 @@
     },
     "help": {
       "email": {
-        "string": "We'll forward new messages to these addresses"
+        "string": "Up to 10 addresses. Press Enter, Tab or a comma after each one."
       }
     },
     "placeholders": {
       "email": {
-        "string": "Add email address and press Enter"
+        "string": "name@example.com"
       }
     },
     "errors": {
@@ -78,10 +78,10 @@
     },
     "tooltip": {
       "always_forward": {
-        "string": "Incoming mail is forwarded before applying your filters."
+        "string": "Messages are forwarded before your filters run."
       },
       "keep_copy": {
-        "string": "Keep a copy of forwarded messages in your inbox. Useful if you want to maintain a local archive."
+        "string": "Without it, forwarded messages are not kept here."
       }
     },
     "errors_api": {
@@ -121,6 +121,12 @@
       },
       "suggestions": {
         "string": "Suggested addresses"
+      }
+    },
+    "sections": {
+      "addresses": {
+        "string": "Addresses",
+        "context": "Card title: the addresses messages are forwarded to, and forwarding options"
       }
     }
   }

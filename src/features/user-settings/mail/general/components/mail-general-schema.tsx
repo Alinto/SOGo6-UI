@@ -1,6 +1,6 @@
 'use client'
-import { z, ZodObject, ZodType } from 'zod'
 import { MailGeneralSettings } from '@/features/user-settings/store/user-preferences-types'
+import { z, ZodObject, ZodType } from 'zod'
 
 type GeneralMailSettingsSchema = ZodObject<{
   [K in keyof Partial<MailGeneralSettings>]: K extends keyof MailGeneralSettings

@@ -1,7 +1,4 @@
-import type {
-  ApiForward,
-  ApiForwardLegacy,
-} from './mail-forward-api-types'
+import type { ApiForward, ApiForwardLegacy } from './mail-forward-api-types'
 import { DEFAULT_FORWARD } from './mail-forward-constants'
 import type { ForwardFormValues, MailForward } from './mail-forward-types'
 
@@ -62,7 +59,9 @@ export function mapMailForwardToFormValues(ui: MailForward): ForwardFormValues {
   }
 }
 
-export function mapFormValuesToMailForward(values: ForwardFormValues): MailForward {
+export function mapFormValuesToMailForward(
+  values: ForwardFormValues
+): MailForward {
   return {
     enabled: values.enabled,
     addresses: values.emails.map((item) => item.value),

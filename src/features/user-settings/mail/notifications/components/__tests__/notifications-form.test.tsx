@@ -16,13 +16,7 @@ jest.mock('@/components/lazy-components', () => ({
 
 jest.mock('../notifications-form-core', () => ({
   __esModule: true,
-  default: ({
-    data,
-    accountId,
-  }: {
-    data: unknown
-    accountId: string
-  }) => (
+  default: ({ data, accountId }: { data: unknown; accountId: string }) => (
     <div
       data-testid="notifications-form-core"
       data-account-id={accountId}

@@ -1,4 +1,5 @@
 import { createApiNotificationHandler } from '@/features/notifications/api-notification-handler'
+import { unwrapBackendResponse } from '@/lib/api/backend-response'
 import {
   apiSlice,
   MAIL_FILTERS_SETTINGS_SLICE,
@@ -6,11 +7,7 @@ import {
 import type { UnknownAction } from '@reduxjs/toolkit'
 import type { Dispatch } from 'redux'
 import type { MailFilter } from '../mail-filters-types'
-import { unwrapBackendResponse } from '@/lib/api/backend-response'
-import {
-  mapApiFiltersToUi,
-  mapUiFiltersToApi,
-} from '../mail-filters-utils'
+import { mapApiFiltersToUi, mapUiFiltersToApi } from '../mail-filters-utils'
 
 const mailFiltersOnQueryStarted = async (
   _arg: unknown,
@@ -42,7 +39,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       query: (arg) => {
         const accountId =
           arg && typeof arg === 'object' && 'accountId' in arg
-            ? arg.accountId ?? '0'
+            ? (arg.accountId ?? '0')
             : '0'
         return getMailFiltersUrl(accountId)
       },

@@ -1,34 +1,46 @@
 {
     "FORM_PROFILE": {
         "title": "Profile",
-        "description": "Manage your profile information and settings.",
+        "description": "Your picture, your account details and the identities you send messages with.",
         "sections": {
-            "basicInfo": "Basic Information",
-            "identities": "Identities"
+            "basicInfo": "Basic information",
+            "identities": "Sending identities",
+            "identitiesDescription": {
+                "string": "The names and addresses your messages can be sent from.",
+                "context": "Description of the Sending identities card of the profile settings"
+            },
+            "personalInfo": {
+                "string": "Personal information",
+                "context": "Title of the card holding the profile picture and the account details"
+            },
+            "personalInfoDescription": {
+                "string": "Your account details are managed by your administrator.",
+                "context": "Description of the Personal information card: the name, address and user ID are read-only"
+            }
         },
         "firstname": {
-            "string": "First Name",
+            "string": "First name",
             "description": "Label for the first name input field."
         },
         "lastname": {
-            "string": "Last Name",
+            "string": "Last name",
             "description": "Label for the last name input field."
         },
         "basicInfo": {
-            "title": "Basic Information",
+            "title": "Basic information",
             "uid": "User ID",
-            "email": "Email",
-            "fullName": "Name",
-            "aliases": "Email Aliases"
+            "email": "Email address",
+            "fullName": "Full name",
+            "aliases": "Email aliases"
         },
         "extraInfo": {
-            "title": "Extra Information",
+            "title": "Extra information",
             "company": "Company",
             "team": "Team"
         },
         "profilePictureSource": {
-            "title": "Profile Picture",
-            "description": "Choose how your profile picture is displayed. You can upload a custom image, use your Gravatar, Libravatar or use the default avatar.",
+            "title": "Profile picture",
+            "description": "Choose where your picture comes from.",
             "useDefault": "Default",
             "useGravatar": "Gravatar",
             "useLibravatar": "Libravatar",
@@ -43,7 +55,7 @@
                 "string": "Loading"
             },
             "load_failed": {
-                "string": "Failed to load profile. Please try again later."
+                "string": "Failed to load your profile. Reload the page to try again."
             },
             "update_failed": {
                 "string": "Failed to update profile. Please try again."

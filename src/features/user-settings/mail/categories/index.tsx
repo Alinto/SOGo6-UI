@@ -1,32 +1,45 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import React from 'react'
-import LabelsFormSkeleton from './components/skeleton'
-
+import SettingsBlock from '@/features/user-settings/components/settings-block'
+import SettingsSectionsSkeleton from '@/features/user-settings/components/settings-skeleton'
 import {
   useGetUserPreferencesQuery,
   useUpdateUserPreferencesMailCategoryMutation,
 } from '@/features/user-settings/store/user-preferences-api'
-
-import { MailCategoriesSettingsForm } from './components/mail-categories-form'
+import type { UserMailCategory } from '@/features/user-settings/store/user-preferences-api-types'
+import { useTranslations } from 'next-intl'
+import React, { useCallback } from 'react'
+import {
+  MAIL_CATEGORIES_SKELETON_SECTIONS,
+  MailCategoriesSettingsForm,
+} from './components/mail-categories-form'
 
 const MailCategoriesSettings: React.FC = () => {
   const t = useTranslations('US_MAIL_CATEGORY_LABELS')
-  const { data, error, isFetching } = useGetUserPreferencesQuery()
+  const settingsT = useTranslations('US_USER_SETTINGS')
+  // isLoading, not isFetching: the refetch after a save must not unmount the form
+  const { data, error, isLoading } = useGetUserPreferencesQuery()
   const [updateMail] = useUpdateUserPreferencesMailCategoryMutation()
-  if (error) {
-    return 'ERROR' //TODO
-  }
+
+  const save = useCallback(
+    (settings: UserMailCategory) => updateMail(settings).unwrap(),
+    [updateMail]
+  )
+
   return (
-    <div className="grid grid-cols-1 gap-4">
-      <h2 className="text-2xl">{t('title.string')}</h2>
-      {isFetching ? (
-        <LabelsFormSkeleton />
-      ) : (
-        <MailCategoriesSettingsForm data={data?.data} update={updateMail} />
-      )}
-    </div>
+    <SettingsBlock
+      description={t('page.description.string')}
+      error={error}
+      isLoading={isLoading}
+      loadFailedMessage={settingsT('errors.load_failed.string')}
+      skeleton={
+        <SettingsSectionsSkeleton
+          sections={MAIL_CATEGORIES_SKELETON_SECTIONS}
+        />
+      }
+    >
+      <MailCategoriesSettingsForm data={data?.data} update={save} />
+    </SettingsBlock>
   )
 }
 

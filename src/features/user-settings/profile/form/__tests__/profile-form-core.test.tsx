@@ -1,6 +1,11 @@
 import { useProfile } from '@/features/user-profile/hooks/use-profile'
-import { render, screen, waitFor } from '@testing-library/react'
-import { PP_GRAVATAR } from '../../../store/user-preferences-api-types'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useSyncExternalStore } from 'react'
+import {
+  PP_GRAVATAR,
+  PP_LIBRAVATAR,
+} from '../../../store/user-preferences-api-types'
 import ProfileFormCore from '../profile-form-core'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
@@ -50,39 +55,29 @@ jest.mock('../../form/profile-schema', () => {
 jest.mock('@/features/user-profile/hooks/use-profile')
 const mockUseProfile = useProfile as jest.MockedFunction<typeof useProfile>
 
+// The cards have their own tests: keep a way to change a value.
 jest.mock('../../components/basic-info-tab', () => ({
-  BasicInfoTab: () => <div data-testid="basic-info-tab" />,
+  BasicInfoTab: ({ form }: any) => (
+    <div data-testid="basic-info-tab">
+      <span data-testid="picture-source">
+        {form.watch('profilePictureSource')}
+      </span>
+      <button
+        type="button"
+        onClick={() =>
+          form.setValue('profilePictureSource', 'libravatar-value', {
+            shouldDirty: true,
+          })
+        }
+      >
+        change picture
+      </button>
+    </div>
+  ),
 }))
 
 jest.mock('../../components/identities-tab', () => ({
   IdentitiesTab: () => <div data-testid="identities-tab" />,
-}))
-
-jest.mock('@/components/ui/forms/fixed-form-button-group', () => ({
-  __esModule: true,
-  default: ({
-    onReset,
-    disableReset,
-    disableSubmit,
-  }: {
-    onReset: () => void
-    disableReset: boolean
-    disableSubmit: boolean
-  }) => (
-    <div>
-      <button
-        type="reset"
-        onClick={onReset}
-        disabled={disableReset}
-        aria-label="reset"
-      >
-        Reset
-      </button>
-      <button type="submit" disabled={disableSubmit} aria-label="submit">
-        Submit
-      </button>
-    </div>
-  ),
 }))
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -109,200 +104,182 @@ const LOADED_PROFILE = {
   },
 }
 
+// Make useProfile behave like a store: a change re-renders the form
+function mockProfileStore() {
+  let state: unknown = LOADED_PROFILE
+  const listeners = new Set<() => void>()
+  mockUseProfile.mockImplementation(
+    () =>
+      useSyncExternalStore(
+        (listener) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+        () => state
+      ) as ReturnType<typeof useProfile>
+  )
+  return (next: unknown) =>
+    act(() => {
+      state = next
+      listeners.forEach((listener) => listener())
+    })
+}
+
+const saveButton = () =>
+  screen.queryByRole('button', { name: 'actions.save.string' })
+
+async function changeAndSave() {
+  await userEvent.click(screen.getByRole('button', { name: 'change picture' }))
+  await userEvent.click(saveButton()!)
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('ProfileFormCore', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockUseProfile.mockReturnValue(LOADED_PROFILE as any)
     mockUpdateMailboxProfile.mockReturnValue({
       unwrap: () => Promise.resolve(),
     })
     mockUpdatePreferences.mockReturnValue({ unwrap: () => Promise.resolve() })
   })
 
-  describe('loading state', () => {
-    it('renders the loading message', () => {
-      mockUseProfile.mockReturnValue({
-        ...LOADED_PROFILE,
-        isLoading: true,
-        profile: null,
-      } as any)
-      render(<ProfileFormCore />)
-      expect(screen.getByText('api.loading.string')).toBeInTheDocument()
-    })
-
-    it('does not render the form when loading', () => {
-      mockUseProfile.mockReturnValue({
-        ...LOADED_PROFILE,
-        isLoading: true,
-        profile: null,
-      } as any)
-      render(<ProfileFormCore />)
-      expect(screen.queryByTestId('basic-info-tab')).not.toBeInTheDocument()
-    })
+  it('renders the two cards', () => {
+    render(<ProfileFormCore />)
+    expect(screen.getByTestId('basic-info-tab')).toBeInTheDocument()
+    expect(screen.getByTestId('identities-tab')).toBeInTheDocument()
   })
 
-  describe('error state', () => {
-    it('renders the error message', () => {
-      mockUseProfile.mockReturnValue({
-        ...LOADED_PROFILE,
-        isError: true,
-        profile: null,
-      } as any)
-      render(<ProfileFormCore />)
-      expect(screen.getByText('api.load_failed.string')).toBeInTheDocument()
-    })
+  it('uses the saved picture source, or the default one', () => {
+    const { unmount } = render(<ProfileFormCore />)
+    expect(screen.getByTestId('picture-source')).toHaveTextContent(PP_GRAVATAR)
+    unmount()
 
-    it('does not render the form when in error state', () => {
-      mockUseProfile.mockReturnValue({
-        ...LOADED_PROFILE,
-        isError: true,
-        profile: null,
-      } as any)
-      render(<ProfileFormCore />)
-      expect(screen.queryByTestId('basic-info-tab')).not.toBeInTheDocument()
-    })
+    mockUseProfile.mockReturnValue({
+      ...LOADED_PROFILE,
+      preferences: { USER_GENERAL: {} },
+    } as any)
+    render(<ProfileFormCore />)
+    expect(screen.getByTestId('picture-source')).not.toHaveTextContent(
+      PP_GRAVATAR
+    )
   })
 
-  describe('loaded state', () => {
-    beforeEach(() => {
-      mockUseProfile.mockReturnValue(LOADED_PROFILE as any)
-    })
-
-    it('renders BasicInfoTab', () => {
-      render(<ProfileFormCore />)
-      expect(screen.getByTestId('basic-info-tab')).toBeInTheDocument()
-    })
-
-    it('renders IdentitiesTab', () => {
-      render(<ProfileFormCore />)
-      expect(screen.getByTestId('identities-tab')).toBeInTheDocument()
-    })
-
-    it('renders the form description', () => {
-      render(<ProfileFormCore />)
-      expect(screen.getByText('description')).toBeInTheDocument()
-    })
-
-    it('renders the identities section heading', () => {
-      render(<ProfileFormCore />)
-      expect(screen.getByText('sections.identities')).toBeInTheDocument()
-    })
-
-    it('renders reset and submit buttons', () => {
-      render(<ProfileFormCore />)
-      expect(screen.getByLabelText('reset')).toBeInTheDocument()
-      expect(screen.getByLabelText('submit')).toBeInTheDocument()
-    })
-
-    it('disables submit and reset when form is not dirty', () => {
-      render(<ProfileFormCore />)
-      expect(screen.getByLabelText('reset')).toBeDisabled()
-      expect(screen.getByLabelText('submit')).toBeDisabled()
-    })
+  it('handles a missing main account', () => {
+    mockUseProfile.mockReturnValue({
+      ...LOADED_PROFILE,
+      mainAccount: undefined,
+    } as any)
+    render(<ProfileFormCore />)
+    expect(screen.getByTestId('identities-tab')).toBeInTheDocument()
   })
 
-  describe('form defaults', () => {
-    it('uses PP_DEFAULT when no profile picture preference is set', () => {
-      mockUseProfile.mockReturnValue({
-        ...LOADED_PROFILE,
-        preferences: { USER_GENERAL: { SOGO_U_PROFILE_PICTURE: undefined } },
-      } as any)
-      // Should not crash — PP_DEFAULT is used as fallback
-      render(<ProfileFormCore />)
-      expect(screen.getByTestId('basic-info-tab')).toBeInTheDocument()
-    })
+  it('shows the save bar only once a value changes', async () => {
+    render(<ProfileFormCore />)
+    expect(saveButton()).not.toBeInTheDocument()
 
-    it('uses empty identity defaults when mainAccount has no identities', () => {
-      mockUseProfile.mockReturnValue({
-        ...LOADED_PROFILE,
-        mainAccount: { identities: [] },
-      } as any)
-      render(<ProfileFormCore />)
-      expect(screen.getByTestId('identities-tab')).toBeInTheDocument()
-    })
+    await userEvent.click(
+      screen.getByRole('button', { name: 'change picture' })
+    )
 
-    it('handles missing mainAccount gracefully', () => {
-      mockUseProfile.mockReturnValue({
-        ...LOADED_PROFILE,
-        mainAccount: null,
-      } as any)
-      render(<ProfileFormCore />)
-      expect(screen.getByTestId('identities-tab')).toBeInTheDocument()
-    })
+    expect(screen.getByText('unsaved_changes.string')).toBeInTheDocument()
+    expect(saveButton()).toBeEnabled()
   })
 
-  describe('form submission', () => {
-    beforeEach(() => {
-      mockUseProfile.mockReturnValue(LOADED_PROFILE as any)
-    })
+  it('saves the identities then the picture, then hides the save bar', async () => {
+    render(<ProfileFormCore />)
+    await changeAndSave()
 
-    it('calls updateMailboxProfile and updatePreferences on submit', async () => {
-      render(<ProfileFormCore />)
-
-      // Trigger submit via form — since buttons are disabled when not dirty,
-      // we submit the form element directly
-      const form = document.querySelector('form')!
-      form.dispatchEvent(new Event('submit', { bubbles: true }))
-
-      await waitFor(() => {
-        expect(mockUpdateMailboxProfile).toHaveBeenCalled()
+    await waitFor(() => expect(mockUpdatePreferences).toHaveBeenCalledTimes(1))
+    expect(mockUpdateMailboxProfile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: '0',
+        _skipNotification: true,
+        identities: LOADED_PROFILE.mainAccount.identities,
       })
-      expect(mockUpdatePreferences).toHaveBeenCalled()
+    )
+    expect(mockUpdatePreferences).toHaveBeenCalledWith({
+      SOGO_U_PROFILE_PICTURE: 'libravatar-value',
     })
-
-    it('calls updateMailboxProfile with id "0" and _skipNotification true', async () => {
-      render(<ProfileFormCore />)
-      const form = document.querySelector('form')!
-      form.dispatchEvent(new Event('submit', { bubbles: true }))
-
-      await waitFor(() => {
-        expect(mockUpdateMailboxProfile).toHaveBeenCalledWith(
-          expect.objectContaining({ id: '0', _skipNotification: true })
-        )
-      })
-    })
-
-    it('calls updatePreferences with the profilePictureSource', async () => {
-      render(<ProfileFormCore />)
-      const form = document.querySelector('form')!
-      form.dispatchEvent(new Event('submit', { bubbles: true }))
-
-      await waitFor(() => {
-        expect(mockUpdatePreferences).toHaveBeenCalledWith(
-          expect.objectContaining({
-            SOGO_U_PROFILE_PICTURE: expect.any(String),
-          })
-        )
-      })
-    })
-
-    it('does not throw when updateMailboxProfile rejects', async () => {
-      mockUpdateMailboxProfile.mockReturnValue({
-        unwrap: () => Promise.reject(new Error('Network error')),
-      })
-      render(<ProfileFormCore />)
-      const form = document.querySelector('form')!
-
-      await expect(async () => {
-        form.dispatchEvent(new Event('submit', { bubbles: true }))
-        await waitFor(() => expect(mockUpdateMailboxProfile).toHaveBeenCalled())
-      }).not.toThrow()
-    })
+    expect(mockUpdateMailboxProfile.mock.invocationCallOrder[0]).toBeLessThan(
+      mockUpdatePreferences.mock.invocationCallOrder[0]
+    )
+    await waitFor(() => expect(saveButton()).not.toBeInTheDocument())
+    expect(screen.getByTestId('picture-source')).toHaveTextContent(
+      'libravatar-value'
+    )
   })
 
-  describe('profile reset on data change', () => {
-    it('resets the form when profile data changes', async () => {
-      const { rerender } = render(<ProfileFormCore />)
-      mockUseProfile.mockReturnValue({
-        ...LOADED_PROFILE,
-        profile: { company: 'NewCorp', team: 'Design', aliases: [] },
-      } as any)
-      rerender(<ProfileFormCore />)
-      // Form still renders without crashing after reset
-      await waitFor(() => {
-        expect(screen.getByTestId('basic-info-tab')).toBeInTheDocument()
-      })
+  it('keeps the changes and the save bar when the identities fail to save', async () => {
+    mockUpdateMailboxProfile.mockReturnValue({
+      unwrap: () => Promise.reject(new Error('500')),
     })
+    render(<ProfileFormCore />)
+    await changeAndSave()
+
+    await waitFor(() =>
+      expect(mockUpdateMailboxProfile).toHaveBeenCalledTimes(1)
+    )
+    expect(mockUpdatePreferences).not.toHaveBeenCalled()
+    await waitFor(() => expect(saveButton()).toBeEnabled())
+    expect(screen.getByTestId('picture-source')).toHaveTextContent(
+      'libravatar-value'
+    )
+  })
+
+  it('keeps the changes when the picture fails to save', async () => {
+    mockUpdatePreferences.mockReturnValue({
+      unwrap: () => Promise.reject(new Error('500')),
+    })
+    render(<ProfileFormCore />)
+    await changeAndSave()
+
+    await waitFor(() => expect(mockUpdatePreferences).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(saveButton()).toBeEnabled())
+  })
+
+  it('discards the changes', async () => {
+    render(<ProfileFormCore />)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'change picture' })
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'actions.discard.string' })
+    )
+
+    expect(saveButton()).not.toBeInTheDocument()
+    expect(screen.getByTestId('picture-source')).toHaveTextContent(PP_GRAVATAR)
+  })
+
+  it('resets the form when the saved data changes', async () => {
+    const setProfile = mockProfileStore()
+    render(<ProfileFormCore />)
+    setProfile({
+      ...LOADED_PROFILE,
+      profile: { company: 'NewCorp', team: 'Design', aliases: [] },
+      preferences: { USER_GENERAL: { SOGO_U_PROFILE_PICTURE: PP_LIBRAVATAR } },
+    })
+    await waitFor(() =>
+      expect(screen.getByTestId('picture-source')).toHaveTextContent(
+        PP_LIBRAVATAR
+      )
+    )
+  })
+
+  it('does not reset the changes on a re-render with the same data', async () => {
+    const setProfile = mockProfileStore()
+    render(<ProfileFormCore />)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'change picture' })
+    )
+    // useProfile returns a new `user` object on every render
+    setProfile({
+      ...LOADED_PROFILE,
+      user: { ...LOADED_PROFILE.user },
+    })
+    expect(screen.getByTestId('picture-source')).toHaveTextContent(
+      'libravatar-value'
+    )
   })
 })

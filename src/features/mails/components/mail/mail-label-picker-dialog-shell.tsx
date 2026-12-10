@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { MailCategoryOption } from '@/features/mails/hooks/use-mail-category-picker'
+import { settingsSectionHref } from '@/features/user-settings/settings-groups'
 import { Link } from '@/lib/i18n/navigation'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -97,7 +98,7 @@ export default function MailLabelPickerDialogShell({
 
         <DialogFooter className="flex-row justify-between sm:justify-between">
           <Button variant="link" className="h-auto p-0" asChild>
-            <Link href="/user_settings/mail/categories">
+            <Link href={settingsSectionHref('mail', 'labels')}>
               {t('label_dialog.configure.string')}
             </Link>
           </Button>

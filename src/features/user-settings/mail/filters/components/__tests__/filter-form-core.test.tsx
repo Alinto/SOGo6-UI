@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { useTranslations } from 'next-intl'
 import { createEmptyFilter } from '../../mail-filters-utils'
 
@@ -47,6 +48,9 @@ jest.mock('@/components/ui/dialog', () => ({
   DialogTitle: ({ children }: { children: React.ReactNode }) => (
     <h2>{children}</h2>
   ),
+  DialogDescription: ({ children }: { children: React.ReactNode }) => (
+    <p>{children}</p>
+  ),
 }))
 
 jest.mock('@/components/ui/button', () => ({
@@ -59,14 +63,22 @@ jest.mock('@/components/ui/input', () => ({
   Input: (props: React.ComponentProps<'input'>) => <input {...props} />,
 }))
 
-jest.mock('@/components/ui/checkbox', () => ({
-  Checkbox: (props: React.ComponentProps<'input'>) => (
-    <input type="checkbox" {...props} />
+jest.mock('@/components/ui/switch', () => ({
+  Switch: ({
+    checked,
+    disabled,
+  }: {
+    checked?: boolean
+    disabled?: boolean
+  }) => (
+    <input
+      type="checkbox"
+      role="switch"
+      checked={checked}
+      disabled={disabled}
+      readOnly
+    />
   ),
-}))
-
-jest.mock('@/components/ui/separator', () => ({
-  Separator: () => <hr />,
 }))
 
 jest.mock('@/components/ui/tooltip', () => ({
@@ -136,7 +148,9 @@ jest.mock('@/components/ui/form', () => ({
       },
     })
   },
-  FormItem: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  FormItem: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
   FormLabel: ({ children }: { children: React.ReactNode }) => (
     <label>{children}</label>
   ),
@@ -147,7 +161,10 @@ jest.mock('@/components/ui/form', () => ({
 }))
 
 jest.mock('@hookform/resolvers/zod', () => ({
-  zodResolver: jest.fn(() => async (values: unknown) => ({ values, errors: {} })),
+  zodResolver: jest.fn(() => async (values: unknown) => ({
+    values,
+    errors: {},
+  })),
 }))
 
 const mockReset = jest.fn()
@@ -171,7 +188,11 @@ const mockHandleSubmit = jest.fn(
   }
 )
 
-const mockWatch = jest.fn((name?: string) => {
+const mockWatch = jest.fn((name?: string): unknown => {
+  if (name === 'rules') {
+    return [{ field: 'header', condition: 'CONTAINS', value: 'value' }]
+  }
+  if (name === 'actions') return [{ action: 'move', value: 'INBOX' }]
   if (name === 'operator') return 'AND'
   if (name === 'name') return 'My filter'
   if (name === 'rules.0.field') return 'header'
@@ -184,7 +205,7 @@ const stableForm = {
   reset: mockReset,
   handleSubmit: mockHandleSubmit,
   watch: mockWatch,
-  formState: { isDirty: true, isSubmitting: false },
+  formState: { isDirty: true, isSubmitting: false, errors: {} },
 }
 
 jest.mock('react-hook-form', () => ({
@@ -229,11 +250,14 @@ describe('FilterEditDialog', () => {
           'rules.subject.string': 'Subject',
           'rules.header.string': 'Header',
           'conditions.contains.string': 'Contains',
+          'editor.add_condition.string': 'Add condition',
+          'editor.remove_condition.string': 'Remove condition',
+          'editor.add_action.string': 'Add action',
+          'editor.remove_action.string': 'Remove action',
+          'editor.cancel.string': 'Cancel',
+          'editor.apply.string': 'Apply',
         },
-        FORM_COMMONS: {
-          'cancel.default.string': 'Cancel',
-          'save.default.string': 'Save',
-        },
+        FORM_COMMONS: {},
       }
       return (key: string, values?: Record<string, string>) => {
         const raw = map[namespace]?.[key] ?? key
@@ -292,5 +316,66 @@ describe('FilterEditDialog', () => {
     )
 
     expect(mockReset).toHaveBeenCalled()
+  })
+
+  it('uses a switch to create a missing folder', () => {
+    render(
+      <FilterEditDialog
+        open
+        filter={createEmptyFilter()}
+        accountId="0"
+        onOpenChange={onOpenChange}
+        onSave={onSave}
+      />
+    )
+
+    expect(screen.getByRole('switch')).toBeInTheDocument()
+    expect(screen.getByText('Create folder if missing')).toBeInTheDocument()
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+  })
+
+  it('names its add buttons and sections', () => {
+    render(
+      <FilterEditDialog
+        open
+        filter={createEmptyFilter()}
+        accountId="0"
+        onOpenChange={onOpenChange}
+        onSave={onSave}
+      />
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'Add condition' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Add action' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Match the following conditions' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Perform the following actions' })
+    ).toBeInTheDocument()
+  })
+
+  it('hands the edited filter back and closes on apply', async () => {
+    const user = userEvent.setup()
+    render(
+      <FilterEditDialog
+        open
+        filter={createEmptyFilter()}
+        accountId="0"
+        onOpenChange={onOpenChange}
+        onSave={onSave}
+      />
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'My filter' })
+    )
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 })

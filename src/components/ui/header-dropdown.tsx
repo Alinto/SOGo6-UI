@@ -32,6 +32,10 @@ import { useOutboxList } from '@/features/offline/hooks/use-outbox'
 import { useOfflineNav } from '@/features/offline/offline-nav-context'
 import { ProfileAvatar } from '@/features/user-profile/components/profile-avatar'
 import { useProfile } from '@/features/user-profile/hooks/use-profile'
+import {
+  SETTINGS_GROUPS,
+  settingsSectionHref,
+} from '@/features/user-settings/settings-groups'
 import { PP_DEFAULT } from '@/features/user-settings/store/user-preferences-api-types'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useRouter } from '@/lib/i18n/navigation'
@@ -161,14 +165,18 @@ const HeaderDropdown: React.FC = () => {
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="cursor-pointer"
-            onClick={() => navigateApp('/user_settings/profile')}
+            onClick={() =>
+              navigateApp(settingsSectionHref('account', 'profile'))
+            }
           >
             <CircleUserRound className="pr-2" />
             {t('account.profile.string')}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="cursor-pointer"
-            onClick={() => navigateApp('/user_settings/security')}
+            onClick={() =>
+              navigateApp(settingsSectionHref('account', 'security'))
+            }
           >
             <UserRoundCog className="pr-2" />
             {t('account.security.string')}
@@ -178,27 +186,29 @@ const HeaderDropdown: React.FC = () => {
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="cursor-pointer"
-            onClick={() => navigateApp('/user_settings/general')}
+            onClick={() =>
+              navigateApp(settingsSectionHref('account', 'preferences'))
+            }
           >
             <UserRoundCog className="pr-2" />
             {t('settings.general.string')}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="cursor-pointer"
-            onClick={() => navigateApp('/user_settings/calendars/general')}
+            onClick={() => navigateApp(SETTINGS_GROUPS.calendars)}
           >
             <CalendarCog className="pr-2" />
             {t('settings.calendar.string')}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="cursor-pointer"
-            onClick={() => navigateApp('/user_settings/address_books')}
+            onClick={() => navigateApp(SETTINGS_GROUPS.contacts)}
           >
             <BookA className="pr-2" /> {t('settings.address_books.string')}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="cursor-pointer"
-            onClick={() => navigateApp('/user_settings/mail/general')}
+            onClick={() => navigateApp(SETTINGS_GROUPS.mail)}
           >
             <Mail className="pr-2" /> {t('settings.email.string')}
           </DropdownMenuItem>

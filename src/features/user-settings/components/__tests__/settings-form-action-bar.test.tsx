@@ -1,7 +1,13 @@
 import '@testing-library/jest-dom'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ComponentProps, FormEvent } from 'react'
 import SettingsFormActionBar from '../settings-form-action-bar'
+import {
+  SettingsBlockContext,
+  SettingsSaveContext,
+  createSettingsSaveStore,
+} from '../settings-save-context'
 
 describe('SettingsFormActionBar', () => {
   const defaultProps = {
@@ -10,6 +16,7 @@ describe('SettingsFormActionBar', () => {
     disableSubmit: false,
     resetLabel: 'Reset',
     submitLabel: 'Save',
+    visible: true,
   }
 
   beforeEach(() => {
@@ -39,11 +46,7 @@ describe('SettingsFormActionBar', () => {
 
   it('disables buttons when disableReset or disableSubmit is true', () => {
     render(
-      <SettingsFormActionBar
-        {...defaultProps}
-        disableReset
-        disableSubmit
-      />
+      <SettingsFormActionBar {...defaultProps} disableReset disableSubmit />
     )
     expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
@@ -58,9 +61,74 @@ describe('SettingsFormActionBar', () => {
   })
 
   it('renders optional hint text', () => {
-    render(
-      <SettingsFormActionBar {...defaultProps} hint="Unsaved changes" />
-    )
+    render(<SettingsFormActionBar {...defaultProps} hint="Unsaved changes" />)
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
+  })
+})
+
+describe('SettingsFormActionBar inside a settings group page', () => {
+  const baseProps = {
+    disableReset: false,
+    resetLabel: 'Reset',
+    submitLabel: 'Save',
+  }
+
+  function renderRegistered(
+    props: Partial<ComponentProps<typeof SettingsFormActionBar>> = {},
+    onSubmit = jest.fn((event: FormEvent) => event.preventDefault())
+  ) {
+    const store = createSettingsSaveStore()
+    const onReset = jest.fn()
+    const view = render(
+      <SettingsSaveContext.Provider value={store}>
+        <SettingsBlockContext.Provider
+          value={{ id: 'filters', title: 'Filters' }}
+        >
+          <form onSubmit={onSubmit}>
+            <SettingsFormActionBar
+              {...baseProps}
+              onReset={onReset}
+              disableSubmit={false}
+              visible
+              {...props}
+            />
+          </form>
+        </SettingsBlockContext.Provider>
+      </SettingsSaveContext.Provider>
+    )
+    return { store, onReset, onSubmit, view }
+  }
+
+  it('shows no bar of its own', () => {
+    renderRegistered()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('hands its state and section to the page save bar', () => {
+    const { store } = renderRegistered({ isLoading: true })
+    expect(store.getSnapshot()).toEqual([
+      expect.objectContaining({
+        sectionId: 'filters',
+        sectionTitle: 'Filters',
+        dirty: true,
+        saving: true,
+        canSubmit: false,
+      }),
+    ])
+  })
+
+  it('lets the page bar submit and reset the form', () => {
+    const { store, onReset, onSubmit } = renderRegistered()
+    const [entry] = store.getSnapshot()
+    act(() => entry.submit())
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    act(() => entry.reset())
+    expect(onReset).toHaveBeenCalledTimes(1)
+  })
+
+  it('unregisters when the form goes away', () => {
+    const { store, view } = renderRegistered()
+    view.unmount()
+    expect(store.getSnapshot()).toEqual([])
   })
 })

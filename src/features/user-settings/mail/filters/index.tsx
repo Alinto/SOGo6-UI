@@ -1,12 +1,14 @@
 'use client'
 
-import { useProfile } from '@/features/user-profile'
 import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
-import { SettingsAsyncPage } from '@/features/user-settings/components/settings-async-page'
+import { useProfile } from '@/features/user-profile'
+import SettingsBlock from '@/features/user-settings/components/settings-block'
+import SettingsSectionsSkeleton from '@/features/user-settings/components/settings-skeleton'
 import { useTranslations } from 'next-intl'
 import React from 'react'
-import MailFiltersSettingsForm from './components/filters-form'
-import FiltersSettingsSkeleton from './components/filters-skeleton'
+import MailFiltersSettingsForm, {
+  FILTERS_SKELETON_SECTIONS,
+} from './components/filters-form'
 import {
   useGetMailFiltersSettingsQuery,
   useUpdateMailFiltersSettingsMutation,
@@ -17,6 +19,7 @@ const MailFiltersSettings: React.FC = () => {
   const { mainAccount } = useProfile()
   const accountId = mainAccount?.id ?? '0'
 
+  // isLoading, not isFetching: the refetch after a save must not unmount the form
   const { data, error, isLoading } = useGetMailFiltersSettingsQuery({
     accountId,
   })
@@ -26,21 +29,22 @@ const MailFiltersSettings: React.FC = () => {
   useGetFoldersQuery({ accountId })
 
   return (
-    <SettingsAsyncPage
-      title={t('title.string')}
+    <SettingsBlock
       description={t('page.description.string')}
       error={error}
       isLoading={isLoading}
       featureDisabledMessage={t('errors_api.feature_disabled.string')}
       loadFailedMessage={t('errors_api.load_failed.string')}
-      skeleton={<FiltersSettingsSkeleton />}
+      skeleton={
+        <SettingsSectionsSkeleton sections={FILTERS_SKELETON_SECTIONS} />
+      }
     >
       <MailFiltersSettingsForm
         data={data}
         accountId={accountId}
         update={updateData}
       />
-    </SettingsAsyncPage>
+    </SettingsBlock>
   )
 }
 

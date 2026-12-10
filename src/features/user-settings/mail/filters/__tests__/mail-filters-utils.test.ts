@@ -311,9 +311,7 @@ describe('mail-filters-utils', () => {
         name: 'Filter 2',
         operator: 'AND',
         enabled: false,
-        rules: [
-          { id: 'r1', field: 'subject', condition: 'IS', value: 'test' },
-        ],
+        rules: [{ id: 'r1', field: 'subject', condition: 'IS', value: 'test' }],
         actions: [
           { id: 'a1', action: 'flag', value: '\\Flagged' },
           { id: 'a2', action: 'reject', value: 'Blocked' },

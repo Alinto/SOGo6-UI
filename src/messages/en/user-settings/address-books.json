@@ -1,12 +1,58 @@
 {
     "US_ADDRESS_BOOKS": {
         "create": {
-            "string": "Add contact label",
+            "string": "Add label",
             "context": "Button text to add a new address book label"
         },
         "title": {
             "string": "Address Books",
             "context": "Title for the address books settings page"
+        },
+        "page": {
+            "description": {
+                "string": "Notifications and labels of your contacts.",
+                "context": "Description of the address books settings section"
+            }
+        },
+        "sections": {
+            "notifications": {
+                "string": "Notifications",
+                "context": "Title of the card holding the address book notification settings"
+            }
+        },
+        "creation_notification": {
+            "string": "Address book creation",
+            "context": "Label of the switch sending an email notification when an address book is created",
+            "description": {
+                "string": "Send an email notification when an address book is created.",
+                "context": "Description of the address book creation notification switch"
+            }
+        },
+        "list": {
+            "title": {
+                "string": "Contact labels",
+                "context": "Title of the card listing the contact labels"
+            },
+            "empty": {
+                "string": "No labels yet.",
+                "context": "Shown in the contact labels list when there is no label"
+            },
+            "default": {
+                "string": "Default",
+                "context": "Hint next to a built-in label, which cannot be renamed or deleted"
+            },
+            "name": {
+                "string": "Label name",
+                "context": "Accessible name and placeholder of the label name input"
+            },
+            "untitled": {
+                "string": "new label",
+                "context": "Stands for a label without a name yet, in 'Delete {name}' and 'Color of {name}'"
+            },
+            "color": {
+                "string": "Color of {name}",
+                "context": "Accessible name of the button choosing the color of a label"
+            }
         },
         "accessibility": {
             "icon": {

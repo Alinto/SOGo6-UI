@@ -1,4 +1,5 @@
-import { FormLoader, LazyWrapper } from '@/components/lazy-components'
+import { LazyWrapper } from '@/components/lazy-components'
+import SettingsSectionsSkeleton from '@/features/user-settings/components/settings-skeleton'
 import type React from 'react'
 import { lazy } from 'react'
 import type { MailVacation } from '../mail-vacation-types'
@@ -14,8 +15,15 @@ interface Props {
 
 const LazyVacationFormCore = lazy(() => import('./vacation-form-core'))
 
+// Master switch, auto reply, schedule and options cards
+export const VACATION_SKELETON_SECTIONS = [1, 2, 3, 2]
+
 const MailVacationSettingsForm: React.FC<Props> = (props) => (
-  <LazyWrapper fallback={<FormLoader />}>
+  <LazyWrapper
+    fallback={
+      <SettingsSectionsSkeleton sections={VACATION_SKELETON_SECTIONS} />
+    }
+  >
     <LazyVacationFormCore {...props} />
   </LazyWrapper>
 )

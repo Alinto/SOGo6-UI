@@ -1,7 +1,4 @@
-import type {
-  ApiVacation,
-  ApiVacationLegacy,
-} from './mail-vacation-api-types'
+import type { ApiVacation, ApiVacationLegacy } from './mail-vacation-api-types'
 import {
   DEFAULT_VACATION,
   EMPTY_WEEKDAYS,
@@ -21,9 +18,7 @@ function toBoolean(value: boolean | 0 | 1 | undefined): boolean {
   return Boolean(value)
 }
 
-function normalizeApiVacation(
-  api: ApiVacationInput
-): ApiVacation | null {
+function normalizeApiVacation(api: ApiVacationInput): ApiVacation | null {
   if (!api) return null
 
   const legacy = api as ApiVacationLegacy
@@ -74,7 +69,9 @@ export function formatDateForApi(date: Date): string {
   return `${year}-${month}-${day}`
 }
 
-export function parseApiDate(value: string | null | undefined): Date | undefined {
+export function parseApiDate(
+  value: string | null | undefined
+): Date | undefined {
   if (!value) return undefined
   const datePart = value.split('T')[0]
   const [year, month, day] = datePart.split('-').map(Number)
@@ -121,7 +118,8 @@ export function mapApiVacationToUi(api: ApiVacationInput): MailVacation {
     normalized.weekdays_enabled || normalized.weekday.length > 0
 
   const customSubject =
-    normalized.custom_subject_enabled || normalized.custom_subject.trim().length > 0
+    normalized.custom_subject_enabled ||
+    normalized.custom_subject.trim().length > 0
       ? normalized.custom_subject
       : ''
 

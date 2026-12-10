@@ -1,8 +1,10 @@
-import MailGeneralSettings from '@/features/user-settings/mail/general'
-import React from 'react'
+import { redirectLegacySettingsUrl } from '@/features/user-settings/legacy-redirect'
 
-const Page: React.FC = () => {
-  return <MailGeneralSettings />
+// Former page, now a section of its group page.
+export default function Page({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}) {
+  return redirectLegacySettingsUrl(params, '/user_settings/mail/general')
 }
-
-export default Page

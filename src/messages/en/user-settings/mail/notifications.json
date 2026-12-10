@@ -10,10 +10,10 @@
     },
     "labels": {
       "enabled": {
-        "string": "Enable mail notifications"
+        "string": "Send notifications"
       },
       "email": {
-        "string": "Email addresses"
+        "string": "Notify these addresses"
       },
       "message": {
         "string": "Notification message"
@@ -21,12 +21,15 @@
     },
     "description": {
       "enabled": {
-        "string": "Notify external addresses when a filter rule matches incoming mail."
+        "string": "Send an email to other addresses when a filter matches an incoming message."
       }
     },
     "help": {
       "email": {
-        "string": "We'll send notifications to these addresses when filters are triggered"
+        "string": "Up to 10 addresses. Press Enter, Tab or a comma after each one."
+      },
+      "message": {
+        "string": "Text of the notification email."
       }
     },
     "hints": {
@@ -36,10 +39,10 @@
     },
     "placeholders": {
       "email": {
-        "string": "Add email address and press Enter"
+        "string": "name@example.com"
       },
       "message": {
-        "string": "Enter notification message"
+        "string": "You have new mail"
       }
     },
     "errors": {
@@ -89,6 +92,12 @@
       },
       "email_input_group": {
         "string": "Email addresses for notifications"
+      }
+    },
+    "sections": {
+      "details": {
+        "string": "Recipients and message",
+        "context": "Card title: who receives the notifications and their text"
       }
     }
   }

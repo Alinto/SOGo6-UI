@@ -1,7 +1,6 @@
 'use client'
 
 import SortableContainer from '@/components/dnd/sortable-container'
-import SortableItem from '@/components/dnd/sortable-item'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,27 +11,23 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { Form } from '@/components/ui/form'
 import SettingsFormActionBar from '@/features/user-settings/components/settings-form-action-bar'
+import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
 import { createEmptyFilter } from '@/features/user-settings/mail/filters/mail-filters-utils'
+import { cn } from '@/lib/utils'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Filter, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { memo, useEffect, useMemo, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import type { MailFilter } from '../mail-filters-types'
 import type { useUpdateMailFiltersSettingsMutation } from '../store/mail-filters-settings-api'
-import FilterLineForm from './filter-line-form'
 import FilterEditDialog from './filter-form'
+import FilterLineForm from './filter-line-form'
 import { createFiltersSchema, type FiltersFormValues } from './filters-schema'
 
 interface Props {
@@ -41,13 +36,43 @@ interface Props {
   update: ReturnType<typeof useUpdateMailFiltersSettingsMutation>[0]
 }
 
-const MailFiltersSettingsForm: React.FC<Props> = ({
-  data,
-  accountId,
-  update,
-}) => {
+interface SortableFilterItemProps {
+  id: string
+  children: React.ReactElement<{
+    attributes?: Record<string, unknown>
+    listeners?: Record<string, unknown>
+  }>
+}
+
+/** A list item that can be dragged; its child gets the drag handle props. */
+function SortableFilterItem({ id, children }: SortableFilterItemProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id })
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn(
+        isDragging && 'bg-card relative z-10 rounded-xl border shadow-lg'
+      )}
+    >
+      {React.cloneElement(children, {
+        attributes: attributes as unknown as Record<string, unknown>,
+        listeners,
+      })}
+    </li>
+  )
+}
+
+function MailFiltersSettingsForm({ data, accountId, update }: Props) {
   const t = useTranslations('US_MAIL_FILTERS')
-  const formT = useTranslations('FORM_COMMONS')
   const settingsT = useTranslations('US_USER_SETTINGS')
   const schema = useMemo(() => createFiltersSchema(t), [t])
   const [deleteIndex, setDeleteIndex] = useState<number | null>(null)
@@ -59,7 +84,7 @@ const MailFiltersSettingsForm: React.FC<Props> = ({
     defaultValues: { filters: data ?? [] },
   })
 
-  const { reset } = form
+  const { control, reset } = form
 
   useEffect(() => {
     if (data) {
@@ -67,8 +92,14 @@ const MailFiltersSettingsForm: React.FC<Props> = ({
     }
   }, [data, reset])
 
-  const { fields, remove, move, insert, update: updateField } = useFieldArray({
-    control: form.control,
+  const {
+    fields,
+    remove,
+    move,
+    insert,
+    update: updateField,
+  } = useFieldArray({
+    control,
     name: 'filters',
     keyName: 'fieldKey',
   })
@@ -81,9 +112,9 @@ const MailFiltersSettingsForm: React.FC<Props> = ({
         accountId,
         filters: values.filters,
       }).unwrap()
-      form.reset({ filters: saved })
-    } catch (error) {
-      console.error('Failed to save mail filters:', error)
+      reset({ filters: saved })
+    } catch {
+      // The error notification is shown by the API layer; keep the changes.
     }
   }
 
@@ -105,98 +136,76 @@ const MailFiltersSettingsForm: React.FC<Props> = ({
   }
 
   const editingFilter =
-    editingIndex !== null ? form.getValues(`filters.${editingIndex}`) : undefined
+    editingIndex !== null
+      ? form.getValues(`filters.${editingIndex}`)
+      : undefined
 
   return (
     <>
       <Form {...form}>
-        <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
-          {fields.length === 0 ? (
-            <Card className="border-dashed shadow-none">
-              <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
-                <div className="bg-muted flex h-12 w-12 items-center justify-center rounded-full">
-                  <Filter className="text-muted-foreground h-6 w-6" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-base font-medium">
-                    {t('empty_state.title.string')}
-                  </h3>
-                  <p className="text-muted-foreground max-w-sm text-sm">
-                    {t('empty_state.description.string')}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  onClick={() => setIsCreating(true)}
-                  className="gap-2"
-                >
-                  <Plus className="h-4 w-4" />
-                  {t('empty_state.add_button.string')}
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card className="shadow-none">
-              <CardHeader className="pb-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <CardTitle className="text-base">
-                        {t('list.section_title.string')}
-                      </CardTitle>
-                      <Badge
-                        variant="secondary"
-                        className="size-5 shrink-0 justify-center p-0 font-normal tabular-nums"
-                      >
-                        {fields.length}
-                      </Badge>
-                    </div>
-                    <CardDescription>
-                      {t('list.section_description.string')}
-                    </CardDescription>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setIsCreating(true)}
-                    className="shrink-0 gap-2"
-                  >
-                    <Plus className="h-4 w-4" />
-                    {t('list.add_filter.string')}
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2 pb-4">
-                <SortableContainer
-                  items={fields.map((field) => field.fieldKey)}
-                  setItem={move}
-                >
+        <form className="space-y-8" onSubmit={form.handleSubmit(onSubmit)}>
+          <SettingsSection
+            title={t('list.section_title.string')}
+            description={
+              fields.length > 0
+                ? t('list.section_description.string')
+                : undefined
+            }
+            actions={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsCreating(true)}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                {t('list.add_filter.string')}
+              </Button>
+            }
+          >
+            {fields.length === 0 ? (
+              <div className="space-y-1 px-4 py-8 text-center sm:px-5">
+                <p className="text-sm font-medium">
+                  {t('empty_state.title.string')}
+                </p>
+                <p className="text-muted-foreground text-sm">
+                  {t('empty_state.description.string')}
+                </p>
+              </div>
+            ) : (
+              <SortableContainer
+                items={fields.map((field) => field.fieldKey)}
+                setItem={move}
+              >
+                <ul className="divide-y">
                   {fields.map((field, index) => (
-                    <SortableItem key={field.fieldKey} id={field.fieldKey}>
+                    <SortableFilterItem
+                      key={field.fieldKey}
+                      id={field.fieldKey}
+                    >
                       <FilterLineForm
                         field={field}
-                        control={form.control}
+                        control={control}
                         index={index}
                         onEdit={() => setEditingIndex(index)}
                         onDelete={() => setDeleteIndex(index)}
                       />
-                    </SortableItem>
+                    </SortableFilterItem>
                   ))}
-                </SortableContainer>
-              </CardContent>
-            </Card>
-          )}
+                </ul>
+              </SortableContainer>
+            )}
+          </SettingsSection>
 
           <SettingsFormActionBar
-            onReset={() => form.reset({ filters: data ?? [] })}
+            visible={isDirty || isSubmitting}
+            hint={settingsT('unsaved_changes.string')}
+            onReset={() => reset({ filters: data ?? [] })}
             disableReset={!isDirty || isSubmitting}
             disableSubmit={!isDirty || isSubmitting}
-            visible={isDirty}
             isLoading={isSubmitting}
-            hint={settingsT('unsaved_changes.string')}
-            resetLabel={formT('reset.default.string')}
-            submitLabel={formT('save.default.string')}
+            resetLabel={settingsT('actions.discard.string')}
+            submitLabel={settingsT('actions.save.string')}
           />
         </form>
       </Form>
@@ -212,7 +221,10 @@ const MailFiltersSettingsForm: React.FC<Props> = ({
           }
         }}
         onSave={(filter) =>
-          handleSaveFilter(filter, isCreating ? undefined : editingIndex ?? undefined)
+          handleSaveFilter(
+            filter,
+            isCreating ? undefined : (editingIndex ?? undefined)
+          )
         }
       />
 
@@ -243,4 +255,4 @@ const MailFiltersSettingsForm: React.FC<Props> = ({
   )
 }
 
-export default MailFiltersSettingsForm
+export default memo(MailFiltersSettingsForm)

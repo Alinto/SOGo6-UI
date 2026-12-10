@@ -1,7 +1,7 @@
+import { useProfile } from '@/features/user-profile'
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
 import { useTranslations } from 'next-intl'
-import { useProfile } from '@/features/user-profile'
 import MailVacationSettings from '../index'
 import {
   useGetMailVacationSettingsQuery,
@@ -23,6 +23,7 @@ jest.mock('../store/mail-vacation-settings-api', () => ({
 
 jest.mock('../components/vacation-form', () => ({
   __esModule: true,
+  VACATION_SKELETON_SECTIONS: [1],
   default: ({
     accountId,
     vacationAllowResponseAlways,
@@ -38,7 +39,7 @@ jest.mock('../components/vacation-form', () => ({
   ),
 }))
 
-jest.mock('../components/vacation-skeleton', () => ({
+jest.mock('@/features/user-settings/components/settings-skeleton', () => ({
   __esModule: true,
   default: () => <div data-testid="vacation-skeleton" />,
 }))
@@ -60,7 +61,7 @@ describe('MailVacationSettings', () => {
     ])
   })
 
-  it('renders page title and description', () => {
+  it('renders the section description', () => {
     ;(useGetMailVacationSettingsQuery as jest.Mock).mockReturnValue({
       data: undefined,
       error: undefined,
@@ -69,7 +70,6 @@ describe('MailVacationSettings', () => {
 
     render(<MailVacationSettings />)
 
-    expect(screen.getByText('title.string')).toBeInTheDocument()
     expect(screen.getByText('page.description.string')).toBeInTheDocument()
   })
 
@@ -125,7 +125,9 @@ describe('MailVacationSettings', () => {
 
     render(<MailVacationSettings />)
 
-    expect(screen.getByText('errors_api.load_failed.string')).toBeInTheDocument()
+    expect(
+      screen.getByText('errors_api.load_failed.string')
+    ).toBeInTheDocument()
   })
 
   it('passes vacationAllowResponseAlways to form', () => {

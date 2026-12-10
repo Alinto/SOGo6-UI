@@ -1,7 +1,7 @@
+import { useProfile } from '@/features/user-profile'
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
 import { useTranslations } from 'next-intl'
-import { useProfile } from '@/features/user-profile'
 import MailForwardSettings from '../index'
 import {
   useGetMailForwardSettingsQuery,
@@ -28,7 +28,7 @@ jest.mock('../components/forward-form', () => ({
   ),
 }))
 
-jest.mock('../components/forward-skeleton', () => ({
+jest.mock('@/features/user-settings/components/settings-skeleton', () => ({
   __esModule: true,
   default: () => <div data-testid="forward-skeleton" />,
 }))
@@ -48,7 +48,7 @@ describe('MailForwardSettings', () => {
     ])
   })
 
-  it('renders page title and description', () => {
+  it('renders the section description', () => {
     ;(useGetMailForwardSettingsQuery as jest.Mock).mockReturnValue({
       data: undefined,
       error: undefined,
@@ -57,7 +57,6 @@ describe('MailForwardSettings', () => {
 
     render(<MailForwardSettings />)
 
-    expect(screen.getByText('title.string')).toBeInTheDocument()
     expect(screen.getByText('page.description.string')).toBeInTheDocument()
   })
 
@@ -113,6 +112,8 @@ describe('MailForwardSettings', () => {
 
     render(<MailForwardSettings />)
 
-    expect(screen.getByText('errors_api.load_failed.string')).toBeInTheDocument()
+    expect(
+      screen.getByText('errors_api.load_failed.string')
+    ).toBeInTheDocument()
   })
 })

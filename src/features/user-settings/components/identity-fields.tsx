@@ -70,7 +70,7 @@ export function IdentityFields<T extends FieldValues>({
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-3 md:space-x-10">
+      <div className="grid gap-4 md:grid-cols-3">
         <FormField
           control={form.control}
           name={`identities.${index}.name` as Path<T>}

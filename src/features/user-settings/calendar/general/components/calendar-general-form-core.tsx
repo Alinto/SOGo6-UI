@@ -1,42 +1,41 @@
 'use client'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-} from '@/components/ui/form'
 
-import { Checkbox } from '@/components/ui/checkbox'
-import FixedFormButtonGroup from '@/components/ui/forms/fixed-form-button-group'
+import { EmailsTagInput } from '@/components/ui/emails-tag-input'
+import { Form, FormControl, FormField } from '@/components/ui/form'
 import SelectForm from '@/components/ui/forms/select-form'
-import { HelpTooltip } from '@/components/ui/help-tooltip'
 import { ReminderPicker } from '@/components/ui/reminder-picker'
 import { TimePicker } from '@/components/ui/time-picker'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useGetCalendarsQuery } from '@/features/calendars/store/calendars-api'
 import {
+  SettingsFieldRow,
+  SettingsSelectField,
+  SettingsSwitchField,
+} from '@/features/user-settings/components/settings-field-row'
+import SettingsFormActionBar from '@/features/user-settings/components/settings-form-action-bar'
+import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
+import type {
   UserCalendarGeneral,
   UserPreferences,
 } from '@/features/user-settings/store/user-preferences-api-types'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
-import React, { useEffect, useMemo } from 'react'
-import { useForm } from 'react-hook-form'
+import { memo, useEffect, useMemo } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import {
   apiToCalendarGeneral,
   calendarGeneralToApi,
 } from '../../store/calendar-utils'
-import { eventState, schema } from './calendar-general-schema'
+import { schema } from './calendar-general-schema'
+
+type CalendarGeneralFormValues = z.infer<typeof schema>
 
 interface Props {
   data: UserPreferences | undefined
-  update: (data: UserCalendarGeneral) => void
+  /** Saves the settings; rejects when the server refuses them. */
+  update: (data: UserCalendarGeneral) => Promise<unknown>
 }
-
-import { EmailsTagInput } from '@/components/ui/emails-tag-input'
-
-import { MultiSelect } from '@/components/ui/combomultiple'
-import { useGetCalendarsQuery } from '@/features/calendars/store/calendars-api'
 
 type CalendarOptionSource = {
   key?: string
@@ -80,418 +79,375 @@ export function buildCalendarDefaultOptions(
   return options
 }
 
-const LabelsForm: React.FC<Props> = ({ data, update }) => {
+/** "HH:MM" <-> TimePicker value (undefined lets the picker use its default). */
+export function parseTime(value: string | undefined) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value ?? '')
+  return match
+    ? { hours: Number(match[1]), minutes: Number(match[2]) }
+    : undefined
+}
+
+function formatTime({ hours, minutes }: { hours: number; minutes: number }) {
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+}
+
+/** Days 0..6 in display order, starting at the chosen first day of the week. */
+export function orderWeekdays<T>(days: T[], firstDay: number) {
+  const start = Number.isInteger(firstDay) ? ((firstDay % 7) + 7) % 7 : 0
+  return [...days.slice(start), ...days.slice(0, start)]
+}
+
+function CalendarGeneralSettingsForm({ data, update }: Props) {
   const t = useTranslations('US_CALENDARS')
-  const formT = useTranslations('FORM_COMMONS')
+  const settingsT = useTranslations('US_USER_SETTINGS')
   const { data: calendars } = useGetCalendarsQuery()
 
-  const calendarDaysShowedOptions = useMemo(
-    () =>
-      (['0', '1', '2', '3', '4', '5', '6'] as const).map((v) => ({
-        value: v,
-        label: t(`calendarDaysShowed.${v}`),
-      })),
-    [t]
-  )
-
-  const fetchedData = data ? apiToCalendarGeneral(data) : undefined
-
-  const form = useForm<z.infer<typeof schema>>({
+  const form = useForm<CalendarGeneralFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: fetchedData,
+    defaultValues: data ? apiToCalendarGeneral(data) : undefined,
   })
-
-  const watchNoInvitation = form.watch('noInvitation')
+  const { control, reset } = form
 
   useEffect(() => {
     if (data) {
-      form.reset(apiToCalendarGeneral(data))
+      reset(apiToCalendarGeneral(data))
     }
-  }, [data])
+  }, [data, reset])
 
-  function onSubmit(values: z.infer<typeof schema>) {
-    update(calendarGeneralToApi(values))
+  async function onSubmit(values: CalendarGeneralFormValues) {
+    try {
+      await update(calendarGeneralToApi(values))
+      reset(values)
+    } catch {
+      // The error notification is shown by the API layer; keep the changes.
+    }
   }
+
+  const firstDay = useWatch({ control, name: 'calendarViewFirstDay' })
+  const noInvitation = useWatch({ control, name: 'noInvitation' })
+
+  const firstDayOptions = useMemo(
+    () => [
+      { value: '0', label: t('calendarViewFirstDay.0') },
+      { value: '1', label: t('calendarViewFirstDay.1') },
+      { value: '2', label: t('calendarViewFirstDay.2') },
+      { value: '3', label: t('calendarViewFirstDay.3') },
+      { value: '4', label: t('calendarViewFirstDay.4') },
+      { value: '5', label: t('calendarViewFirstDay.5') },
+      { value: '6', label: t('calendarViewFirstDay.6') },
+    ],
+    [t]
+  )
+
+  const weekdays = useMemo(
+    () =>
+      orderWeekdays(
+        [
+          {
+            value: '0',
+            label: t('calendarDaysShowed.0'),
+            short: t('calendarDaysShowed.short.0'),
+          },
+          {
+            value: '1',
+            label: t('calendarDaysShowed.1'),
+            short: t('calendarDaysShowed.short.1'),
+          },
+          {
+            value: '2',
+            label: t('calendarDaysShowed.2'),
+            short: t('calendarDaysShowed.short.2'),
+          },
+          {
+            value: '3',
+            label: t('calendarDaysShowed.3'),
+            short: t('calendarDaysShowed.short.3'),
+          },
+          {
+            value: '4',
+            label: t('calendarDaysShowed.4'),
+            short: t('calendarDaysShowed.short.4'),
+          },
+          {
+            value: '5',
+            label: t('calendarDaysShowed.5'),
+            short: t('calendarDaysShowed.short.5'),
+          },
+          {
+            value: '6',
+            label: t('calendarDaysShowed.6'),
+            short: t('calendarDaysShowed.short.6'),
+          },
+        ],
+        Number(firstDay)
+      ),
+    [t, firstDay]
+  )
+
+  const classOptions = useMemo(
+    () => [
+      { value: 'PUBLIC', label: t('calendarStatus.PUBLIC') },
+      { value: 'CONFIDENTIAL', label: t('calendarStatus.CONFIDENTIAL') },
+      { value: 'PRIVATE', label: t('calendarStatus.PRIVATE') },
+    ],
+    [t]
+  )
 
   const { isDirty, isSubmitting } = form.formState
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit, (err) => {
-          if (process.env.NODE_ENV === 'development') {
-            console.warn('errors submit', err)
-          }
-        })}
-      >
-        <div className="grid gap-4 p-4 lg:grid-cols-3 lg:space-x-10">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <SettingsSection title={t('general_sections.week.string')}>
           <FormField
-            control={form.control}
+            control={control}
             name="calendarViewFirstDay"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('calendarViewFirstDay.string')}</FormLabel>
+              <SettingsFieldRow
+                label={t('calendarViewFirstDay.string')}
+                controlClassName="sm:w-60"
+              >
                 <SelectForm
+                  value={String(field.value ?? '')}
                   onValueChange={(value) => field.onChange(Number(value))}
-                  value={field.value.toString()}
-                  options={[
-                    { value: '0', label: t('calendarViewFirstDay.0') },
-                    { value: '1', label: t('calendarViewFirstDay.1') },
-                    { value: '2', label: t('calendarViewFirstDay.2') },
-                    { value: '3', label: t('calendarViewFirstDay.3') },
-                    { value: '4', label: t('calendarViewFirstDay.4') },
-                    { value: '5', label: t('calendarViewFirstDay.5') },
-                    { value: '6', label: t('calendarViewFirstDay.6') },
-                  ]}
+                  options={firstDayOptions}
                 />
-              </FormItem>
-            )}
-          />
-
-          <div className="p-4">
-            <FormField
-              control={form.control}
-              name="calendarCreationNotif"
-              render={({ field }) => (
-                <FormItem className="flex w-full flex-row items-start space-y-0 space-x-3">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                  <div className="min-w-0 flex-1">
-                    <FormLabel className="mb-2 block wrap-break-word">
-                      {t('calendarCreationNotif.string')}
-                    </FormLabel>
-                  </div>
-                </FormItem>
-              )}
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-4 p-4 lg:grid-cols-3 lg:space-x-10">
-          <FormField
-            control={form.control}
-            name="workdayStartTime"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('workdayStartTime.string')}</FormLabel>
-                <TimePicker
-                  value={{
-                    hours: Number(field.value?.split(':')[0]),
-                    minutes: Number(field.value?.split(':')[1] ?? 0),
-                  }}
-                  onChange={(values) =>
-                    field.onChange(
-                      values.hours.toString().padStart(2, '0') +
-                        ':' +
-                        values.minutes.toString().padStart(2, '0')
-                    )
-                  }
-                  defaultHours={9}
-                  defaultMinutes={0}
-                />
-              </FormItem>
+              </SettingsFieldRow>
             )}
           />
           <FormField
-            control={form.control}
-            name="workdayEndTime"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('workdayEndTime.string')}</FormLabel>
-                <TimePicker
-                  value={{
-                    hours: Number(field.value?.split(':')[0]),
-                    minutes: Number(field.value?.split(':')[1] ?? 0),
-                  }}
-                  onChange={(values) =>
-                    field.onChange(
-                      values.hours.toString().padStart(2, '0') +
-                        ':' +
-                        values.minutes.toString().padStart(2, '0')
-                    )
-                  }
-                  defaultHours={9}
-                  defaultMinutes={0}
-                />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="busyOffHours"
-            render={({ field }) => (
-              <FormItem className="flex w-full flex-row items-start space-y-0 space-x-3 p-4">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="min-w-0 flex-1">
-                  <FormLabel className="mb-2 block wrap-break-word">
-                    {t('busyOffHours.string')}
-                  </FormLabel>
-                </div>
-              </FormItem>
-            )}
-          />
-        </div>
-        <div className="grid gap-4 p-4 lg:grid-cols-3 lg:space-x-10">
-          <FormField
-            control={form.control}
+            control={control}
             name="calendarDaysShowed"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('calendarDaysShowed.string')}</FormLabel>
-                <MultiSelect
-                  options={calendarDaysShowedOptions}
-                  selected={field.value.map(String)}
-                  onChange={(values) => field.onChange(values.map(Number))}
-                />
-              </FormItem>
+              <SettingsFieldRow
+                label={t('calendarDaysShowed.string')}
+                description={t('calendarDaysShowed.description.string')}
+              >
+                <ToggleGroup
+                  type="multiple"
+                  variant="outline"
+                  size="sm"
+                  aria-label={t('calendarDaysShowed.string')}
+                  className="w-full sm:w-auto"
+                  value={(field.value ?? []).map(String)}
+                  onValueChange={(values) =>
+                    field.onChange(values.map(Number).sort((a, b) => a - b))
+                  }
+                >
+                  {weekdays.map((day) => (
+                    <ToggleGroupItem
+                      key={day.value}
+                      value={day.value}
+                      aria-label={day.label}
+                      title={day.label}
+                      className="px-2"
+                    >
+                      {day.short}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </SettingsFieldRow>
             )}
           />
-          <FormField
-            control={form.control}
+          <SettingsSelectField
+            control={control}
             name="calendarWeekNumberFormat"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('calendarWeekNumberFormat.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value.toString()}
-                  options={[
-                    { value: '%U', label: t('calendarWeekNumberFormat.%U') },
-                    { value: '%W', label: t('calendarWeekNumberFormat.%W') },
-                    { value: '%V', label: t('calendarWeekNumberFormat.%V') },
-                  ]}
-                />
-              </FormItem>
-            )}
+            label={t('calendarWeekNumberFormat.string')}
+            description={t('calendarWeekNumberFormat.description.string')}
+            options={[
+              { value: '%U', label: t('calendarWeekNumberFormat.%U') },
+              { value: '%W', label: t('calendarWeekNumberFormat.%W') },
+              { value: '%V', label: t('calendarWeekNumberFormat.%V') },
+            ]}
           />
           <FormField
-            control={form.control}
+            control={control}
+            name="workdayStartTime"
+            render={({ field: start }) => (
+              <SettingsFieldRow label={t('workingHours.string')}>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <div role="group" aria-label={t('workdayStartTime.string')}>
+                    <TimePicker
+                      value={parseTime(start.value)}
+                      onChange={(value) => start.onChange(formatTime(value))}
+                      defaultHours={9}
+                    />
+                  </div>
+                  <span className="text-muted-foreground text-sm">
+                    {t('workingHours.separator.string')}
+                  </span>
+                  <FormField
+                    control={control}
+                    name="workdayEndTime"
+                    render={({ field: end }) => (
+                      <div role="group" aria-label={t('workdayEndTime.string')}>
+                        <TimePicker
+                          value={parseTime(end.value)}
+                          onChange={(value) => end.onChange(formatTime(value))}
+                          defaultHours={18}
+                        />
+                      </div>
+                    )}
+                  />
+                </div>
+              </SettingsFieldRow>
+            )}
+          />
+          <SettingsSwitchField
+            control={control}
+            name="busyOffHours"
+            label={t('busyOffHours.string')}
+            description={t('busyOffHours.description.string')}
+          />
+        </SettingsSection>
+
+        <SettingsSection title={t('general_sections.new_items.string')}>
+          <FormField
+            control={control}
             name="calendarDefault"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('calendarDefault.string')}</FormLabel>
+              <SettingsFieldRow
+                label={t('calendarDefault.string')}
+                description={t('calendarDefault.description.string')}
+                controlClassName="sm:w-60"
+              >
                 <SelectForm
+                  value={field.value ?? ''}
                   onValueChange={field.onChange}
-                  value={field.value.toString()}
                   options={buildCalendarDefaultOptions(
-                    field.value?.toString() ?? '',
+                    field.value ?? '',
                     calendars,
                     t
                   )}
                 />
-              </FormItem>
+              </SettingsFieldRow>
             )}
           />
-        </div>
-
-        <div className="grid gap-4 p-4 lg:grid-cols-3 lg:space-x-10">
-          <FormField
-            control={form.control}
+          <SettingsSelectField
+            control={control}
             name="eventDefaultClass"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('eventDefaultClass.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value.toString()}
-                  options={eventState.map((state) => ({
-                    value: state,
-                    label: t(`calendarStatus.${state}`),
-                  }))}
-                />
-              </FormItem>
-            )}
+            label={t('eventDefaultClass.string')}
+            options={classOptions}
           />
-          <FormField
-            control={form.control}
+          <SettingsSelectField
+            control={control}
             name="taskDefaultClass"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('taskDefaultClass.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value.toString()}
-                  options={eventState.map((state) => ({
-                    value: state,
-                    label: t(`calendarStatus.${state}`),
-                  }))}
-                />
-              </FormItem>
-            )}
+            label={t('taskDefaultClass.string')}
+            options={classOptions}
           />
-          <FormField
-            control={form.control}
+          <SettingsSelectField
+            control={control}
             name="journalDefaultClass"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('journalDefaultClass.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value.toString()}
-                  options={eventState.map((state) => ({
-                    value: state,
-                    label: t(`calendarStatus.${state}`),
-                  }))}
-                />
-              </FormItem>
-            )}
+            label={t('journalDefaultClass.string')}
+            options={classOptions}
           />
-        </div>
+        </SettingsSection>
 
-        {/* //TODO */}
-        <div className="grid gap-4 p-4 lg:grid-cols-3 lg:space-x-10">
+        <SettingsSection title={t('general_sections.reminders.string')}>
           <FormField
-            control={form.control}
+            control={control}
             name="eventDefaultReminder"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('eventDefaultReminder.string')}</FormLabel>
-                <ReminderPicker
-                  value={field.value}
-                  onChange={(val) => field.onChange(val)}
-                />
-              </FormItem>
+              <SettingsFieldRow
+                label={t('eventDefaultReminder.string')}
+                controlClassName="sm:w-60"
+              >
+                <ReminderPicker value={field.value} onChange={field.onChange} />
+              </SettingsFieldRow>
             )}
           />
           <FormField
-            control={form.control}
+            control={control}
             name="taskDefaultReminder"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('taskDefaultReminder.string')}</FormLabel>
-                <ReminderPicker
-                  value={field.value}
-                  onChange={(val) => field.onChange(val)}
-                />
-              </FormItem>
+              <SettingsFieldRow
+                label={t('taskDefaultReminder.string')}
+                controlClassName="sm:w-60"
+              >
+                <ReminderPicker value={field.value} onChange={field.onChange} />
+              </SettingsFieldRow>
             )}
           />
           <FormField
-            control={form.control}
+            control={control}
             name="journalDefaultReminder"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('journalDefaultReminder.string')}</FormLabel>
-                <ReminderPicker
-                  value={field.value}
-                  onChange={(val) => field.onChange(val)}
-                />
-              </FormItem>
+              <SettingsFieldRow
+                label={t('journalDefaultReminder.string')}
+                controlClassName="sm:w-60"
+              >
+                <ReminderPicker value={field.value} onChange={field.onChange} />
+              </SettingsFieldRow>
             )}
           />
-        </div>
+        </SettingsSection>
 
-        <div className="grid gap-4 p-4 pb-0 md:grid-cols-2 md:space-x-10">
-          <FormField
-            control={form.control}
+        <SettingsSection title={t('general_sections.invitations.string')}>
+          <SettingsSwitchField
+            control={control}
             name="noInvitation"
-            render={({ field }) => (
-              <FormItem className="flex w-full flex-row items-start space-y-0 space-x-3">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="min-w-0 flex-1">
-                  <FormLabel className="mb-2 block wrap-break-word">
-                    {t('noInvitation.string')}
-                  </FormLabel>
-                </div>
-              </FormItem>
-            )}
+            label={t('noInvitation.string')}
+            description={t('noInvitation.description.string')}
           />
-        </div>
-
-        {/* Email whitelist — rendered when noInvitation is checked */}
-        <div className="grid gap-4 p-4 pt-1 pl-14 md:grid-cols-2 md:space-x-10">
-          <FormField
-            control={form.control}
-            name="noInvitationWhitelist"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('noInvitationWhitelist.string')}</FormLabel>
-                <FormControl>
-                  <EmailsTagInput
-                    value={field.value}
-                    onChange={(emails: string[]) => field.onChange(emails)}
-                    maxEmails={20}
-                    disabled={!watchNoInvitation}
-                  ></EmailsTagInput>
-                </FormControl>
-              </FormItem>
-            )}
-          />
-        </div>
-
-        {/* doNotSendInvitFromDav */}
-        <div className="grid gap-4 p-4 md:grid-cols-2 md:space-x-10">
-          <FormField
-            control={form.control}
-            name="doNotSendInvitFromDav"
-            render={({ field }) => (
-              <FormItem className="flex w-full flex-row items-start space-y-0 space-x-3">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="min-w-0 flex-1">
-                  <FormLabel className="mb-2 block wrap-break-word">
-                    {t('doNotSendInvitFromDav.string')}
-                  </FormLabel>
-                </div>
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="davForceSyncFromClient"
-            render={({ field }) => (
-              <FormItem className="flex w-full flex-row items-start space-y-0 space-x-3">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="min-w-0 flex-1">
-                  <FormLabel className="mb-2 flex items-center gap-1.5 wrap-break-word">
-                    {t('davForceSyncFromClient.string')}
-                    <HelpTooltip
-                      message={t('davForceSyncFromClient.help-tooltip')}
+          {noInvitation ? (
+            <FormField
+              control={control}
+              name="noInvitationWhitelist"
+              render={({ field }) => (
+                <SettingsFieldRow
+                  label={t('noInvitationWhitelist.string')}
+                  description={t('noInvitationWhitelist.description.string')}
+                  layout="stacked"
+                >
+                  <FormControl>
+                    <EmailsTagInput
+                      value={field.value}
+                      onChange={field.onChange}
+                      maxEmails={20}
                     />
-                  </FormLabel>
-                </div>
-              </FormItem>
-            )}
+                  </FormControl>
+                </SettingsFieldRow>
+              )}
+            />
+          ) : null}
+          <SettingsSwitchField
+            control={control}
+            name="calendarCreationNotif"
+            label={t('calendarCreationNotif.string')}
           />
-        </div>
+        </SettingsSection>
 
-        <div className="mt-6">
-          <FixedFormButtonGroup
-            onReset={() => form.reset()}
-            disableReset={!isDirty || isSubmitting}
-            disableSubmit={!isDirty || isSubmitting}
-            showLabels
-            resetLabel={formT('reset.default.string')}
-            submitLabel={formT('save.default.string')}
+        <SettingsSection
+          title={t('general_sections.caldav.string')}
+          description={t('general_sections.caldav.description.string')}
+        >
+          <SettingsSwitchField
+            control={control}
+            name="doNotSendInvitFromDav"
+            label={t('doNotSendInvitFromDav.string')}
+            description={t('doNotSendInvitFromDav.description.string')}
           />
-        </div>
+          <SettingsSwitchField
+            control={control}
+            name="davForceSyncFromClient"
+            label={t('davForceSyncFromClient.string')}
+            description={t('davForceSyncFromClient.description.string')}
+          />
+        </SettingsSection>
+
+        <SettingsFormActionBar
+          visible={isDirty || isSubmitting}
+          hint={settingsT('unsaved_changes.string')}
+          onReset={() => reset()}
+          disableReset={!isDirty || isSubmitting}
+          disableSubmit={!isDirty || isSubmitting}
+          isLoading={isSubmitting}
+          resetLabel={settingsT('actions.discard.string')}
+          submitLabel={settingsT('actions.save.string')}
+        />
       </form>
     </Form>
   )
 }
 
-export default LabelsForm
+export default memo(CalendarGeneralSettingsForm)

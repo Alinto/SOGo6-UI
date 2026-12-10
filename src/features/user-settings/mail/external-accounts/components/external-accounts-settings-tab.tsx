@@ -1,25 +1,33 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import SelectForm from '@/components/ui/forms/select-form'
+import { FormControl, FormField } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Separator } from '@/components/ui/separator'
+import { Switch } from '@/components/ui/switch'
 import {
   IdentityCard,
   SignaturesSection,
 } from '@/features/user-settings/components/identity-card'
 import { emptyIdentity } from '@/features/user-settings/components/identity-fields'
-import { useFieldArray, UseFormReturn } from 'react-hook-form'
+import {
+  SettingsFieldRow,
+  SettingsSelectField,
+  SettingsSwitchField,
+} from '@/features/user-settings/components/settings-field-row'
+import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
+import {
+  AUTHMECH_LOGIN,
+  AUTHMECH_PLAIN,
+  SOCKET_ENC_EXPLICIT_TLS,
+  SOCKET_ENC_IMPLICIT_TLS,
+  SOCKET_ENC_PLAIN,
+} from '@/features/user-settings/mail/external-accounts/store/mailboxes-api-types'
+import type { MailboxSettings } from '@/features/user-settings/mail/external-accounts/store/mailboxes-form-types'
+import { Eye, EyeOff, Plus } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { useEffect, useId, useState } from 'react'
+import { useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form'
 import {
   FAKE_PASSWORD_SENTINEL,
   MAIL_OUTGOING,
@@ -27,317 +35,212 @@ import {
   MODE_CREATE,
   MODE_EDIT,
 } from '../external-accounts-utils'
-
-import {
-  AUTHMECH_LOGIN,
-  AUTHMECH_PLAIN,
-  Mailbox,
-  SOCKET_ENC_EXPLICIT_TLS,
-  SOCKET_ENC_IMPLICIT_TLS,
-  SOCKET_ENC_PLAIN,
-} from '@/features/user-settings/mail/external-accounts/store/mailboxes-api-types'
-import { Eye, EyeOff, Plus } from 'lucide-react'
-import { useTranslations } from 'next-intl'
-import React, { useEffect, useState } from 'react'
 import { schemaType } from './external-accounts-schema'
 
 interface ExternalAccountSettingsTabProps {
   form: UseFormReturn<schemaType>
   mode: typeof MODE_EDIT | typeof MODE_CREATE
-  mailboxData?: Mailbox
+  mailboxData?: MailboxSettings
 }
 
-// ---------------------------------------------------------------------------
-// SectionSeparator
-// ---------------------------------------------------------------------------
-function SectionSeparator({
-  label,
-  description,
-}: {
-  label: string
-  description?: string
-}) {
-  return (
-    <div className="relative my-12">
-      <Separator />
-      <span className="bg-background text-muted-foreground absolute top-1/2 left-4 -translate-y-1/2 px-2 text-xs font-medium tracking-wider uppercase">
-        <h3 className="text-lg font-medium">{label}</h3>
-        {description && (
-          <Label className="cursor-pointer font-normal">{description}</Label>
-        )}
-      </span>
-    </div>
-  )
-}
+const ENCRYPTION_OPTIONS = [
+  SOCKET_ENC_EXPLICIT_TLS,
+  SOCKET_ENC_IMPLICIT_TLS,
+  SOCKET_ENC_PLAIN,
+].map((value) => ({ value, label: value }))
 
-// ---------------------------------------------------------------------------
-// PasswordField — handles the fake-password sentinel for edit mode
-// ---------------------------------------------------------------------------
-interface PasswordFieldProps {
-  value: string
-  onChange: (value: string) => void
-  isEdit: boolean
-  showPassword: boolean
-  onTogglePassword: () => void
-  placeholder?: string
-  sameAsIncoming?: boolean
-  onToggleSameAsIncoming?: () => void
-  showSameAsIncoming?: boolean
-}
-
-function PasswordField({
+const AUTH_MECH_OPTIONS = [AUTHMECH_PLAIN, AUTHMECH_LOGIN].map((value) => ({
   value,
-  onChange,
-  isEdit,
-  showPassword,
-  onTogglePassword,
-  placeholder = '••••••••',
-  sameAsIncoming,
-  onToggleSameAsIncoming,
-  showSameAsIncoming = false,
-}: PasswordFieldProps) {
-  const t = useTranslations('US_MAIL_EXTERNAL_ACCOUNTS')
-
-  // The sentinel represents the untouched API password — it must never be
-  // revealed in clear text. Once the user types something new, normal
-  // show/hide behaviour applies.
-  const isSentinel = isEdit && value === FAKE_PASSWORD_SENTINEL
-  const displayValue = isSentinel ? '' : value
-  const canToggleVisibility = !isSentinel // eye button only when user has typed
-
-  const handleFocus = () => {
-    if (isSentinel) onChange('')
-  }
-
-  const handleBlur = () => {
-    // Nothing typed → restore sentinel so the field stays "untouched"
-    if (isEdit && value === '') onChange(FAKE_PASSWORD_SENTINEL)
-  }
-
-  return (
-    <div className="space-y-2">
-      <div className="relative">
-        <Input
-          value={displayValue}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
-          // Sentinel is always masked; user-typed value follows the toggle
-          type={canToggleVisibility && showPassword ? 'text' : 'password'}
-          placeholder={isSentinel ? '••••••••' : placeholder}
-          disabled={sameAsIncoming}
-          className="pr-10"
-        />
-        {/* Eye toggle: always shown, but only functional once sentinel is cleared */}
-        <button
-          type="button"
-          onClick={canToggleVisibility ? onTogglePassword : undefined}
-          className={`absolute top-0 right-0 flex h-full items-center pr-3 ${
-            canToggleVisibility
-              ? 'text-muted-foreground hover:text-foreground'
-              : 'text-muted-foreground/30 cursor-default'
-          }`}
-          tabIndex={canToggleVisibility ? 0 : -1}
-          aria-hidden={!canToggleVisibility}
-        >
-          {showPassword && canToggleVisibility ? (
-            <EyeOff className="h-4 w-4" />
-          ) : (
-            <Eye className="h-4 w-4" />
-          )}
-        </button>
-      </div>
-
-      {showSameAsIncoming && onToggleSameAsIncoming && (
-        <div className="flex items-center space-x-2">
-          <Checkbox
-            id="smtp-same-as-imap"
-            checked={!!sameAsIncoming}
-            onCheckedChange={onToggleSameAsIncoming}
-          />
-          <Label
-            htmlFor="smtp-same-as-imap"
-            className="cursor-pointer text-xs font-normal opacity-70"
-          >
-            {t('labels.sameAsIncoming')}
-          </Label>
-        </div>
-      )}
-    </div>
-  )
-}
+  label: value,
+}))
 
 // ---------------------------------------------------------------------------
-// ServerSection — reused for IMAP and SMTP
+// ServerSection — one card for the IMAP or the SMTP server
 // ---------------------------------------------------------------------------
 interface ServerSectionProps {
   form: UseFormReturn<schemaType>
   prefix: typeof MAIL_SERVER | typeof MAIL_OUTGOING
+  title: string
   isEdit: boolean
-  showPassword: boolean
-  onTogglePassword: () => void
+  /** SMTP in create mode: reuse the IMAP password. */
   sameAsIncoming?: boolean
-  onToggleSameAsIncoming?: () => void
-  mode: typeof MODE_EDIT | typeof MODE_CREATE
+  onSameAsIncomingChange?: (checked: boolean) => void
 }
 
 function ServerSection({
   form,
   prefix,
+  title,
   isEdit,
-  showPassword,
-  onTogglePassword,
   sameAsIncoming,
-  onToggleSameAsIncoming,
-  mode,
+  onSameAsIncomingChange,
 }: ServerSectionProps) {
   const t = useTranslations('US_MAIL_EXTERNAL_ACCOUNTS')
+  const [showPassword, setShowPassword] = useState(false)
+  const sameAsIncomingId = useId()
   const isImap = prefix === MAIL_SERVER
-  const isSmtp = prefix === MAIL_OUTGOING
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-2 md:space-x-10">
-        <FormField
-          control={form.control}
-          name={`${prefix}.server`}
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('labels.server.string')}</FormLabel>
-              <FormControl>
-                <Input
-                  {...field}
-                  type="text"
-                  placeholder={isImap ? 'imap.example.com' : 'smtp.example.com'}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name={`${prefix}.port`}
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('labels.port.string')}</FormLabel>
-              <FormControl>
-                <Input
-                  {...field}
-                  type="number"
-                  min={1}
-                  max={65535}
-                  placeholder={isImap ? '993' : '587'}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    e.target.value === ''
-                      ? field.onChange(undefined)
-                      : field.onChange(Number(e.target.value))
-                  }
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 md:space-x-10">
-        <FormField
-          control={form.control}
-          name={`${prefix}.encryption`}
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('labels.encryption.string')}</FormLabel>
-              <FormControl>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value}
-                  options={[
-                    {
-                      value: SOCKET_ENC_EXPLICIT_TLS,
-                      label: SOCKET_ENC_EXPLICIT_TLS,
-                    },
-                    {
-                      value: SOCKET_ENC_IMPLICIT_TLS,
-                      label: SOCKET_ENC_IMPLICIT_TLS,
-                    },
-                    { value: SOCKET_ENC_PLAIN, label: SOCKET_ENC_PLAIN },
-                  ]}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name={`${prefix}.auth_mech`}
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('labels.authType.string')}</FormLabel>
-              <FormControl>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value}
-                  options={[
-                    { value: AUTHMECH_PLAIN, label: AUTHMECH_PLAIN },
-                    { value: AUTHMECH_LOGIN, label: AUTHMECH_LOGIN },
-                  ]}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 md:space-x-10">
-        <FormField
-          control={form.control}
-          name={`${prefix}.username`}
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('labels.username.string')}</FormLabel>
-              <FormControl>
-                <Input {...field} type="text" placeholder="user@example.com" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name={`${prefix}.password`}
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('labels.password.string')}</FormLabel>
-              <FormControl>
-                <PasswordField
-                  value={field.value ?? ''}
-                  onChange={field.onChange}
-                  isEdit={isEdit}
-                  showPassword={showPassword}
-                  onTogglePassword={onTogglePassword}
-                  showSameAsIncoming={isSmtp && mode === MODE_CREATE}
-                  sameAsIncoming={sameAsIncoming}
-                  onToggleSameAsIncoming={onToggleSameAsIncoming}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-    </div>
+    <SettingsSection title={title}>
+      <FormField
+        control={form.control}
+        name={`${prefix}.server`}
+        render={({ field }) => (
+          <SettingsFieldRow
+            label={t('labels.server.string')}
+            controlClassName="sm:w-60"
+          >
+            <FormControl>
+              <Input
+                {...field}
+                type="text"
+                autoComplete="off"
+                placeholder={isImap ? 'imap.example.com' : 'smtp.example.com'}
+              />
+            </FormControl>
+          </SettingsFieldRow>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name={`${prefix}.port`}
+        render={({ field }) => (
+          <SettingsFieldRow label={t('labels.port.string')} layout="compact">
+            <FormControl>
+              <Input
+                {...field}
+                value={field.value ?? ''}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={65535}
+                placeholder={isImap ? '993' : '587'}
+                className="w-24"
+                onChange={(e) =>
+                  field.onChange(
+                    e.target.value === '' ? undefined : Number(e.target.value)
+                  )
+                }
+              />
+            </FormControl>
+          </SettingsFieldRow>
+        )}
+      />
+      <SettingsSelectField
+        control={form.control}
+        name={`${prefix}.encryption`}
+        label={t('labels.encryption.string')}
+        options={ENCRYPTION_OPTIONS}
+      />
+      <SettingsSelectField
+        control={form.control}
+        name={`${prefix}.auth_mech`}
+        label={t('labels.authType.string')}
+        options={AUTH_MECH_OPTIONS}
+      />
+      <FormField
+        control={form.control}
+        name={`${prefix}.username`}
+        render={({ field }) => (
+          <SettingsFieldRow
+            label={t('labels.username.string')}
+            controlClassName="sm:w-60"
+          >
+            <FormControl>
+              <Input
+                {...field}
+                type="text"
+                autoComplete="off"
+                placeholder="user@example.com"
+              />
+            </FormControl>
+          </SettingsFieldRow>
+        )}
+      />
+      {onSameAsIncomingChange ? (
+        <div className="flex flex-row items-center justify-between gap-4 px-4 py-4 sm:gap-8 sm:px-5">
+          <Label htmlFor={sameAsIncomingId} className="leading-snug">
+            {t('labels.sameAsIncoming')}
+          </Label>
+          <Switch
+            id={sameAsIncomingId}
+            checked={!!sameAsIncoming}
+            onCheckedChange={onSameAsIncomingChange}
+          />
+        </div>
+      ) : null}
+      <FormField
+        control={form.control}
+        name={`${prefix}.password`}
+        render={({ field }) => {
+          // The sentinel stands for the stored password: it is never shown.
+          // Focusing the field clears it; leaving it empty restores it.
+          const value = field.value ?? ''
+          const isSentinel = isEdit && value === FAKE_PASSWORD_SENTINEL
+          const canToggle = !isSentinel && value !== ''
+          return (
+            <SettingsFieldRow
+              label={t('labels.password.string')}
+              controlClassName="sm:w-60"
+            >
+              <div className="relative w-full">
+                <FormControl>
+                  <Input
+                    ref={field.ref}
+                    name={field.name}
+                    value={isSentinel ? '' : value}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    onFocus={() => {
+                      if (isSentinel) field.onChange('')
+                    }}
+                    onBlur={() => {
+                      if (isEdit && value === '') {
+                        field.onChange(FAKE_PASSWORD_SENTINEL)
+                      }
+                      field.onBlur()
+                    }}
+                    type={canToggle && showPassword ? 'text' : 'password'}
+                    placeholder="••••••••"
+                    autoComplete="new-password"
+                    disabled={!!sameAsIncoming}
+                    className="pr-10"
+                  />
+                </FormControl>
+                {canToggle && !sameAsIncoming ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground absolute top-0 right-0 h-full"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={
+                      showPassword
+                        ? t('aria.hide_password.string')
+                        : t('aria.show_password.string')
+                    }
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                ) : null}
+              </div>
+            </SettingsFieldRow>
+          )
+        }}
+      />
+    </SettingsSection>
   )
 }
 
 // ---------------------------------------------------------------------------
-// ReceiptsEditor
+// ReceiptsSection — master switch, then one policy per case
 // ---------------------------------------------------------------------------
-function ReceiptsEditor({ form }: { form: UseFormReturn<schemaType> }) {
+function ReceiptsSection({ form }: { form: UseFormReturn<schemaType> }) {
   const t = useTranslations('US_MAIL_EXTERNAL_ACCOUNTS')
-  const enabled = form.watch('receipts.enabled')
+  const enabled = useWatch({ control: form.control, name: 'receipts.enabled' })
 
   const policyOptions = [
     { value: 'never', label: t('labels.receipts.never') },
@@ -346,106 +249,43 @@ function ReceiptsEditor({ form }: { form: UseFormReturn<schemaType> }) {
   ]
 
   return (
-    <div className="space-y-4">
-      <FormField
+    <SettingsSection
+      title={t('sections.receipts.string')}
+      description={t('sections.receipts.description')}
+    >
+      <SettingsSwitchField
         control={form.control}
         name="receipts.enabled"
-        render={({ field }) => (
-          <FormItem className="space-y-2">
-            <FormControl>
-              <RadioGroup
-                value={field.value ? 'selective' : 'never'}
-                onValueChange={(val) => field.onChange(val === 'selective')}
-                className="space-y-2"
-              >
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="never" id="receipts-never" />
-                  <Label
-                    htmlFor="receipts-never"
-                    className="cursor-pointer font-normal"
-                  >
-                    {t('labels.receipts.neverSend')}
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="selective" id="receipts-selective" />
-                  <Label
-                    htmlFor="receipts-selective"
-                    className="cursor-pointer font-normal"
-                  >
-                    {t('labels.receipts.allowSome')}
-                  </Label>
-                </div>
-              </RadioGroup>
-            </FormControl>
-          </FormItem>
-        )}
+        label={t('labels.receipts.allowSome')}
       />
-
-      {enabled && (
-        <div className="bg-muted/30 space-y-4 rounded-md border p-4">
-          <FormField
+      {enabled ? (
+        <>
+          <SettingsSelectField
             control={form.control}
             name="receipts.not_to_cc"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-muted-foreground text-xs">
-                  {t('labels.receipts.notToCc')}
-                </FormLabel>
-                <FormControl>
-                  <SelectForm
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    options={policyOptions}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
+            label={t('labels.receipts.notToCc')}
+            options={policyOptions}
           />
-          <FormField
+          <SettingsSelectField
             control={form.control}
             name="receipts.outside_domain"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-muted-foreground text-xs">
-                  {t('labels.receipts.outsideDomain')}
-                </FormLabel>
-                <FormControl>
-                  <SelectForm
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    options={policyOptions}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
+            label={t('labels.receipts.outsideDomain')}
+            options={policyOptions}
           />
-          <FormField
+          <SettingsSelectField
             control={form.control}
             name="receipts.other"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-muted-foreground text-xs">
-                  {t('labels.receipts.other')}
-                </FormLabel>
-                <FormControl>
-                  <SelectForm
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    options={policyOptions}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
+            label={t('labels.receipts.other')}
+            options={policyOptions}
           />
-        </div>
-      )}
-    </div>
+        </>
+      ) : null}
+    </SettingsSection>
   )
 }
 
 // ---------------------------------------------------------------------------
-// ExternalAccountSettingsTab — main component
+// ExternalAccountSettingsTab — the cards of the account form
 // ---------------------------------------------------------------------------
 function ExternalAccountSettingsTab({
   form,
@@ -454,8 +294,6 @@ function ExternalAccountSettingsTab({
 }: ExternalAccountSettingsTabProps) {
   const t = useTranslations('US_MAIL_EXTERNAL_ACCOUNTS')
   const t_identities = useTranslations('IDENTITY_COMPONENT')
-  const [showImapPassword, setShowImapPassword] = useState(false)
-  const [showSmtpPassword, setShowSmtpPassword] = useState(false)
   const [smtpSameAsImap, setSmtpSameAsImap] = useState(false)
   const [collapsedIdentities, setCollapsedIdentities] = useState<
     Record<number, boolean>
@@ -469,26 +307,28 @@ function ExternalAccountSettingsTab({
     remove: removeIdentity,
   } = useFieldArray({ control: form.control, name: 'identities' })
 
-  // "Same as incoming" — keep SMTP password in sync with IMAP password
-  const imapPassword = form.watch('mail_server.password')
+  // "Same as incoming": keep the SMTP password in sync with the IMAP one
+  const imapPassword = useWatch({
+    control: form.control,
+    name: 'mail_server.password',
+  })
 
   useEffect(() => {
     if (!smtpSameAsImap) return
     form.setValue('mail_outgoing.password', imapPassword, { shouldDirty: true })
   }, [smtpSameAsImap, imapPassword, form])
 
-  const handleToggleSameAsImap = () => {
-    const next = !smtpSameAsImap
-    setSmtpSameAsImap(next)
+  const handleSameAsImapChange = (checked: boolean) => {
+    setSmtpSameAsImap(checked)
     form.setValue(
       'mail_outgoing.password',
-      next ? imapPassword : isEdit ? FAKE_PASSWORD_SENTINEL : '',
+      checked ? imapPassword : isEdit ? FAKE_PASSWORD_SENTINEL : '',
       { shouldDirty: true }
     )
   }
 
   // Ensure at least one identity is always default
-  const identityValues = form.watch('identities')
+  const identityValues = useWatch({ control: form.control, name: 'identities' })
   const hasDefault = identityValues?.some((id) => id.isDefault)
 
   useEffect(() => {
@@ -520,88 +360,88 @@ function ExternalAccountSettingsTab({
 
   return (
     <div className="space-y-8">
-      {/* Mailbox name — create mode only */}
+      {/* Account name — create mode only */}
       {!isEdit && (
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('labels.name')}</FormLabel>
-              <FormControl>
-                <Input
-                  {...field}
-                  type="text"
-                  placeholder={t('placeholders.nameAccount')}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <SettingsSection title={t('sections.account.string')}>
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <SettingsFieldRow
+                label={t('labels.name')}
+                controlClassName="sm:w-60"
+              >
+                <FormControl>
+                  <Input
+                    {...field}
+                    type="text"
+                    autoComplete="off"
+                    placeholder={t('placeholders.nameAccount')}
+                  />
+                </FormControl>
+              </SettingsFieldRow>
+            )}
+          />
+        </SettingsSection>
       )}
 
-      {/* IMAP */}
-      <SectionSeparator label={t('sections.imap.string')} />
       <ServerSection
         form={form}
-        mode={mode}
         prefix={MAIL_SERVER}
+        title={t('sections.imap.string')}
         isEdit={isEdit}
-        showPassword={showImapPassword}
-        onTogglePassword={() => setShowImapPassword((v) => !v)}
       />
 
-      {/* SMTP */}
-      <SectionSeparator label={t('sections.smtp.string')} />
       <ServerSection
         form={form}
-        mode={mode}
         prefix={MAIL_OUTGOING}
+        title={t('sections.smtp.string')}
         isEdit={isEdit}
-        showPassword={showSmtpPassword}
-        onTogglePassword={() => setShowSmtpPassword((v) => !v)}
         sameAsIncoming={smtpSameAsImap}
-        onToggleSameAsIncoming={handleToggleSameAsImap}
+        onSameAsIncomingChange={
+          mode === MODE_CREATE ? handleSameAsImapChange : undefined
+        }
       />
 
-      {/* Identities — single render loop for both create and edit */}
-      <SectionSeparator label={t('sections.identity.string')} />
-      <div className="space-y-4">
-        {identityFields.map((identityField, i) => (
-          <IdentityCard
-            key={identityField.id}
-            form={form}
-            index={i}
-            identityCount={identityFields.length}
-            isCollapsed={!!collapsedIdentities[i]}
-            onToggleCollapse={() =>
-              setCollapsedIdentities((prev) => ({ ...prev, [i]: !prev[i] }))
-            }
-            onSetDefault={() => handleSetDefault(i)}
-            onRemove={() => handleRemoveIdentity(i)}
+      <SettingsSection
+        title={t('sections.identity.string')}
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => appendIdentity(emptyIdentity)}
           >
-            <SignaturesSection form={form} identityIndex={i} />
-          </IdentityCard>
-        ))}
+            <Plus className="h-4 w-4" />
+            {t_identities('labels.addIdentity')}
+          </Button>
+        }
+      >
+        <ul className="divide-y">
+          {identityFields.map((identityField, i) => (
+            <li key={identityField.id} className="p-3 sm:p-4">
+              <IdentityCard
+                form={form}
+                index={i}
+                identityCount={identityFields.length}
+                isCollapsed={!!collapsedIdentities[i]}
+                onToggleCollapse={() =>
+                  setCollapsedIdentities((prev) => ({
+                    ...prev,
+                    [i]: !prev[i],
+                  }))
+                }
+                onSetDefault={() => handleSetDefault(i)}
+                onRemove={() => handleRemoveIdentity(i)}
+              >
+                <SignaturesSection form={form} identityIndex={i} />
+              </IdentityCard>
+            </li>
+          ))}
+        </ul>
+      </SettingsSection>
 
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={() => appendIdentity(emptyIdentity)}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          {t_identities('labels.addIdentity')}
-        </Button>
-      </div>
-
-      {/* Receipts */}
-      <SectionSeparator
-        label={t('sections.receipts.string')}
-        description={t('sections.receipts.description')}
-      />
-      <ReceiptsEditor form={form} />
+      <ReceiptsSection form={form} />
     </div>
   )
 }

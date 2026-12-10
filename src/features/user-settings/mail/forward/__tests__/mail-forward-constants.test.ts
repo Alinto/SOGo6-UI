@@ -1,4 +1,7 @@
-import { DEFAULT_FORWARD, MAX_FORWARD_ADDRESSES } from '../mail-forward-constants'
+import {
+  DEFAULT_FORWARD,
+  MAX_FORWARD_ADDRESSES,
+} from '../mail-forward-constants'
 
 describe('mail-forward-constants', () => {
   it('limits forward addresses count', () => {

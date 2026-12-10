@@ -1,247 +1,134 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useTranslations } from 'next-intl'
-import LabelsForm from '../mail-categories-form-core'
+import MailCategoriesForm from '../mail-categories-form-core'
 
-// ─── Mocks ────────────────────────────────────────────────────────────────────
+// next-intl comes from the root __mocks__: t(key) returns the key.
 
-jest.mock('next-intl', () => ({
-  useTranslations: jest.fn(),
-}))
-
-jest.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => (
-    <button {...props}>{children}</button>
-  ),
-}))
-
-jest.mock('@/components/ui/input', () => ({
-  Input: (props: any) => <input {...props} />,
-}))
-
-jest.mock('@/components/ui/form', () => ({
-  Form: ({ children }: any) => <div>{children}</div>,
-  FormControl: ({ children }: any) => <div>{children}</div>,
-  FormField: ({ render }: any) =>
-    render({ field: { value: '', onChange: jest.fn() } }),
-  FormItem: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  FormMessage: () => null,
-}))
-
-jest.mock('@/components/ui/popover', () => ({
-  Popover: ({ children }: any) => <div>{children}</div>,
-  PopoverTrigger: ({ children }: any) => <div>{children}</div>,
-  PopoverContent: ({ children }: any) => <div>{children}</div>,
-}))
-
-jest.mock('@/components/ui/forms/fixed-form-button-group', () => {
-  return function MockFixedFormButtonGroup(props: any) {
-    return (
-      <div data-testid="button-group">
-        <button
-          type="button"
-          onClick={props.onReset}
-          disabled={props.disableReset}
-          data-testid="reset-btn"
-        >
-          Reset
-        </button>
-        <button
-          type="submit"
-          disabled={props.disableSubmit}
-          data-testid="submit-btn"
-        >
-          Submit
-        </button>
-      </div>
-    )
-  }
-})
-
-jest.mock('@radix-ui/react-accessible-icon', () => ({
-  AccessibleIcon: ({ children, label }: any) => (
-    <div aria-label={label}>{children}</div>
-  ),
-}))
-
-jest.mock('lucide-react', () => ({
-  Trash2: () => <svg data-testid="trash-icon" />,
-  Check: () => <svg data-testid="check-icon" />,
-}))
-
+// The API <-> form mapping has its own tests: use form values directly.
 jest.mock('../../../store/mail-utils', () => ({
   mapApiToMailCategorySettings: jest.fn((data) => data),
   mapMailCategorySettingsToApi: jest.fn((data) => data),
 }))
 
-jest.mock('../mail-categories-schema', () => ({
-  createSchema: jest.fn(() => ({
-    parse: jest.fn((v) => v),
-  })),
-}))
-
-jest.mock('@hookform/resolvers/zod', () => ({
-  zodResolver: jest.fn(() => async (values: any) => ({ values, errors: {} })),
-}))
-
-// ─── Fixtures ─────────────────────────────────────────────────────────────────
-
-const mockUpdate = jest.fn()
-
-const dataWithCategories = {
+const mockData = {
   categories: [
-    { name: 'Work', color: '#3b82f6', isDefault: false },
-    { name: 'Personal', color: '#ef4444', isDefault: false },
+    { name: 'Work', color: '#8b5cf6', isDefault: true },
+    { name: 'Personal', color: '#3b82f6', isDefault: false },
   ],
 }
 
-// ─── Setup ────────────────────────────────────────────────────────────────────
+const renderForm = (
+  update = jest.fn().mockResolvedValue({}),
+  data: unknown = mockData
+) => render(<MailCategoriesForm data={data as any} update={update} />)
 
-beforeEach(() => {
-  jest.clearAllMocks()
-  ;(useTranslations as jest.Mock).mockImplementation((namespace: string) => {
-    const translations: Record<string, Record<string, string>> = {
-      US_MAIL_CATEGORY_LABELS: {
-        'create.string': 'Create',
-        'accessibility.icon.delete.string': 'Delete {{name}}',
-      },
-    }
-    return (key: string, variables?: Record<string, string>) => {
-      let result = translations[namespace]?.[key] ?? key
-      if (variables) {
-        Object.entries(variables).forEach(([k, v]) => {
-          result = result.replace(`{{${k}}}`, v)
-        })
-      }
-      return result
-    }
-  })
-})
-
-// ─── Tests ────────────────────────────────────────────────────────────────────
+const saveButton = () =>
+  screen.queryByRole('button', { name: 'actions.save.string' })
+const rows = () => screen.getAllByRole('listitem')
+const deleteButtons = () =>
+  screen.getAllByRole('button', { name: 'accessibility.icon.delete.string' })
 
 describe('MailCategoriesForm', () => {
-  describe('rendering', () => {
-    it('renders without crashing when data is undefined', () => {
-      render(<LabelsForm data={undefined} update={mockUpdate} />)
-
-      expect(
-        screen.getByRole('button', { name: /create/i })
-      ).toBeInTheDocument()
-    })
-
-    it('renders the form element with correct base styles', () => {
-      const { container } = render(
-        <LabelsForm data={undefined} update={mockUpdate} />
-      )
-
-      expect(container.querySelector('form')).toHaveClass('p-4')
-    })
-
-    it('renders the create button', () => {
-      render(<LabelsForm data={undefined} update={mockUpdate} />)
-
-      expect(
-        screen.getByRole('button', { name: /create/i })
-      ).toBeInTheDocument()
-    })
-
-    it('renders the fixed button group with reset and submit', () => {
-      render(<LabelsForm data={undefined} update={mockUpdate} />)
-
-      expect(screen.getByTestId('button-group')).toBeInTheDocument()
-      expect(screen.getByTestId('reset-btn')).toBeInTheDocument()
-      expect(screen.getByTestId('submit-btn')).toBeInTheDocument()
-    })
-
-    it('renders the categories grid container', () => {
-      render(
-        <LabelsForm data={dataWithCategories as any} update={mockUpdate} />
-      )
-
-      expect(
-        document.querySelector('.grid.gap-4.lg\\:grid-cols-2')
-      ).toBeInTheDocument()
-    })
-
-    it('renders no category rows when data is undefined', () => {
-      render(<LabelsForm data={undefined} update={mockUpdate} />)
-
-      expect(screen.queryAllByTestId('trash-icon')).toHaveLength(0)
-    })
+  it('lists the labels in a titled card, without a page title', () => {
+    renderForm()
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual([
+      'list.title.string',
+    ])
+    expect(rows()).toHaveLength(2)
   })
 
-  describe('with category data', () => {
-    it('renders a trash icon for each category', () => {
-      render(
-        <LabelsForm data={dataWithCategories as any} update={mockUpdate} />
-      )
-
-      expect(screen.getAllByTestId('trash-icon')).toHaveLength(2)
-    })
-
-    it('renders a text input for each category name', () => {
-      render(
-        <LabelsForm data={dataWithCategories as any} update={mockUpdate} />
-      )
-
-      expect(screen.getAllByPlaceholderText('Key')).toHaveLength(2)
-    })
-
-    it('renders accessible delete labels with interpolated category names', () => {
-      render(
-        <LabelsForm data={dataWithCategories as any} update={mockUpdate} />
-      )
-
-      expect(screen.getByLabelText('Delete Work')).toBeInTheDocument()
-      expect(screen.getByLabelText('Delete Personal')).toBeInTheDocument()
-    })
+  it('shows a built-in label translated, read-only and not deletable', () => {
+    renderForm()
+    const row = rows()[0]
+    expect(within(row).getByRole('textbox')).toHaveValue('labels.Work')
+    expect(within(row).getByRole('textbox')).toHaveAttribute('readonly')
+    expect(within(row).getByText('list.default.string')).toBeInTheDocument()
+    expect(within(row).queryAllByRole('button', { name: /delete/ })).toEqual([])
+    expect(deleteButtons()).toHaveLength(1)
   })
 
-  describe('interactions', () => {
-    it('adds a new category row when the create button is clicked', async () => {
-      const user = userEvent.setup()
-
-      render(
-        <LabelsForm data={dataWithCategories as any} update={mockUpdate} />
-      )
-
-      const before = screen.getAllByTestId('trash-icon').length
-
-      await user.click(screen.getByRole('button', { name: /create/i }))
-
-      expect(screen.getAllByTestId('trash-icon').length).toBe(before + 1)
-    })
-
-    it('removes a category row when a delete button is clicked', async () => {
-      const user = userEvent.setup()
-
-      render(
-        <LabelsForm data={dataWithCategories as any} update={mockUpdate} />
-      )
-
-      const deleteButton = screen
-        .getAllByTestId('trash-icon')[0]
-        .closest('button')!
-
-      await user.click(deleteButton)
-
-      expect(screen.getAllByTestId('trash-icon')).toHaveLength(1)
-    })
-
-    it('disables reset and submit buttons when the form is pristine', () => {
-      render(<LabelsForm data={undefined} update={mockUpdate} />)
-
-      expect(screen.getByTestId('reset-btn')).toBeDisabled()
-      expect(screen.getByTestId('submit-btn')).toBeDisabled()
-    })
+  it('uses a translated placeholder for the name of a custom label', () => {
+    renderForm()
+    expect(within(rows()[1]).getByRole('textbox')).toHaveAttribute(
+      'placeholder',
+      'list.name.string'
+    )
   })
 
-  describe('translations', () => {
-    it('calls useTranslations with the correct namespace', () => {
-      render(<LabelsForm data={undefined} update={mockUpdate} />)
+  it('deletes a label without saving, then shows the save bar', async () => {
+    const update = jest.fn().mockResolvedValue({})
+    renderForm(update)
+    expect(saveButton()).not.toBeInTheDocument()
 
-      expect(useTranslations).toHaveBeenCalledWith('US_MAIL_CATEGORY_LABELS')
+    await userEvent.click(deleteButtons()[0])
+
+    expect(rows()).toHaveLength(1)
+    expect(update).not.toHaveBeenCalled()
+    expect(screen.getByText('unsaved_changes.string')).toBeInTheDocument()
+    expect(saveButton()).toBeEnabled()
+  })
+
+  it('adds a label, focuses its name and saves it', async () => {
+    const update = jest.fn().mockResolvedValue({})
+    renderForm(update)
+
+    await userEvent.click(screen.getByRole('button', { name: 'create.string' }))
+    const input = within(rows()[2]).getByRole('textbox')
+    expect(input).toHaveFocus()
+
+    await userEvent.type(input, 'Urgent')
+    await userEvent.click(saveButton()!)
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
+    expect(update.mock.calls[0][0].categories).toHaveLength(3)
+    expect(update.mock.calls[0][0].categories[2]).toMatchObject({
+      name: 'Urgent',
+      isDefault: false,
     })
+    await waitFor(() => expect(saveButton()).not.toBeInTheDocument())
+    expect(rows()).toHaveLength(3)
+  })
+
+  it('does not save a label without a name', async () => {
+    const update = jest.fn().mockResolvedValue({})
+    renderForm(update)
+
+    await userEvent.click(screen.getByRole('button', { name: 'create.string' }))
+    await userEvent.click(saveButton()!)
+
+    expect(
+      await screen.findByText('labels.validation.label-name-required')
+    ).toBeInTheDocument()
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('keeps the changes and the save bar when the save fails', async () => {
+    const update = jest.fn().mockRejectedValue(new Error('500'))
+    renderForm(update)
+
+    await userEvent.click(deleteButtons()[0])
+    await userEvent.click(saveButton()!)
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
+    expect(saveButton()).toBeEnabled()
+    expect(rows()).toHaveLength(1)
+  })
+
+  it('discards the changes', async () => {
+    renderForm()
+
+    await userEvent.click(deleteButtons()[0])
+    await userEvent.click(
+      screen.getByRole('button', { name: 'actions.discard.string' })
+    )
+
+    expect(rows()).toHaveLength(2)
+    expect(saveButton()).not.toBeInTheDocument()
+  })
+
+  it('shows an empty state when there is no label', () => {
+    renderForm(undefined, { categories: [] })
+    expect(screen.getByText('list.empty.string')).toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 })

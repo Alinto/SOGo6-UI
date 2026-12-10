@@ -93,4 +93,8 @@ export const FILTER_NAME_MAX_LENGTH = 128
 
 export const DEFAULT_IMAP_FLAG = '\\Flagged'
 
-export const ADVANCED_FILTER_FIELDS = new Set<string>(['cc', 'to or cc', 'body'])
+export const ADVANCED_FILTER_FIELDS = new Set<string>([
+  'cc',
+  'to or cc',
+  'body',
+])

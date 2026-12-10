@@ -4,30 +4,61 @@
             "string": "General Settings",
             "context": "Title for the general settings page"
         },
+        "page": {
+            "description": {
+                "string": "Language, date formats and what you see when you sign in.",
+                "context": "Description under the title of the Preferences section of the Account settings"
+            }
+        },
+        "sections": {
+            "language_region": {
+                "string": "Language and region",
+                "context": "Card title: language and time zone settings"
+            },
+            "date_time": {
+                "string": "Date and time formats",
+                "context": "Card title: how dates and times are written"
+            },
+            "interface": {
+                "string": "Interface",
+                "context": "Card title: start module, notifications and avatars"
+            }
+        },
+        "placeholders": {
+            "timezone": {
+                "string": "Select a time zone",
+                "context": "Placeholder of the time zone dropdown"
+            }
+        },
         "labels": {
             "language": {
                 "string": "Language"
             },
             "timezone": {
-                "string": "Timezone"
+                "string": "Time zone"
             },
             "short_date_style": {
-                "string": "Short Date Style"
+                "string": "Short date",
+                "context": "Dropdown label: format of short dates, options are sample dates"
             },
             "long_date_style": {
-                "string": "Long Date Style"
+                "string": "Long date",
+                "context": "Dropdown label: format of long dates, options are sample dates"
             },
             "time_style": {
-                "string": "Time Style"
+                "string": "Time",
+                "context": "Dropdown label: format of times, options are sample times"
             },
             "default_view": {
-                "string": "Default View"
+                "string": "Start module",
+                "context": "Dropdown label: module opened after signing in"
             },
             "refresh_frequency": {
-                "string": "Refresh Frequency"
+                "string": "Refresh frequency"
             },
             "enable_notifications": {
-                "string": "Enable Notifications"
+                "string": "Desktop notifications",
+                "context": "Switch label: show browser notifications"
             },
             "saved": {
                 "string": "General settings saved"
@@ -42,18 +73,20 @@
                 "string": "Contacts"
             },
             "last": {
-                "string": "Last displayed module"
+                "string": "Last module used",
+                "context": "Start module option: reopen the module used last"
             },
             "enable_external_avatar": {
-                "string": "Enable external avatar"
+                "string": "External avatars",
+                "context": "Switch label: load contact pictures from services such as Gravatar"
             }
         },
         "descriptions": {
             "language": {
-                "string": "The language used in the app."
+                "string": "Language of the menus, buttons and messages."
             },
             "timezone": {
-                "string": "The time zone you are in."
+                "string": "Used to show the time of your messages and events."
             },
             "short_date_style": {
                 "string": "How dates are displayed in the app."
@@ -65,16 +98,16 @@
                 "string": "How time is displayed in the app."
             },
             "default_view": {
-                "string": "The default view when you open the app."
+                "string": "Opened when you sign in."
             },
             "refresh_frequency": {
-                "string": " How often the app should check for new emails, calendar events, and more."
+                "string": "How often the app should check for new emails, calendar events, and more."
             },
             "enable_notifications": {
-                "string": "Receive notifications for new emails, calendar events, and more."
+                "string": "Get a browser notification for new messages, events and more."
             },
             "enable_external_avatar": {
-                "string": "Enable external avatar (e.g., Gravatar)"
+                "string": "Show contact pictures from services such as Gravatar."
             }
         }
     }

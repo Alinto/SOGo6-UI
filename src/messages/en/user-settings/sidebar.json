@@ -1,85 +1,75 @@
 {
     "US_SIDEBAR": {
-        "account": {
-            "title": {
+        "groups": {
+            "account": {
                 "string": "Account",
-                "context": "Section title for the settings sidebar"
+                "context": "Group label in the settings sidebar"
             },
+            "mail": {
+                "string": "Mail",
+                "context": "Group label in the settings sidebar"
+            },
+            "calendar": {
+                "string": "Calendar",
+                "context": "Group label in the settings sidebar"
+            },
+            "contacts": {
+                "string": "Contacts",
+                "context": "Group label in the settings sidebar"
+            }
+        },
+        "items": {
             "profile": {
                 "string": "Profile",
-                "context": "Link to the account profile in the settings sidebar"
+                "context": "Link to the profile settings in the settings sidebar"
             },
             "security": {
                 "string": "Security",
-                "context": "Link to the account security in the settings sidebar"
-            }
-        },
-        "settings": {
-            "title": {
-                "string": "Settings",
-                "context": "Section title for the settings sidebar"
+                "context": "Link to the password and two-factor settings in the settings sidebar"
             },
-            "general": {
+            "preferences": {
+                "string": "Preferences",
+                "context": "Link to the general preferences (language, time zone, date formats) in the settings sidebar"
+            },
+            "mail_general": {
                 "string": "General",
-                "context": "Link to the general settings in the settings sidebar"
+                "context": "Link to the general mail settings, under the Mail group of the settings sidebar"
+            },
+            "mail_labels": {
+                "string": "Labels",
+                "context": "Link to the mail labels settings, under the Mail group of the settings sidebar"
+            },
+            "external_accounts": {
+                "string": "External accounts",
+                "context": "Link to the external mail accounts settings in the settings sidebar"
+            },
+            "filters": {
+                "string": "Filters",
+                "context": "Link to the mail filters settings in the settings sidebar"
+            },
+            "vacation": {
+                "string": "Vacation",
+                "context": "Link to the out-of-office auto reply settings in the settings sidebar"
+            },
+            "forward": {
+                "string": "Forward",
+                "context": "Link to the mail forwarding settings in the settings sidebar"
+            },
+            "notifications": {
+                "string": "Notifications",
+                "context": "Link to the new-mail notification settings in the settings sidebar"
+            },
+            "calendar_general": {
+                "string": "General",
+                "context": "Link to the general calendar settings, under the Calendar group of the settings sidebar"
+            },
+            "calendar_labels": {
+                "string": "Labels",
+                "context": "Link to the calendar labels settings, under the Calendar group of the settings sidebar"
             },
             "address_books": {
-                "title": {
-                    "string": "Address books",
-                    "context": "Section title for the settings sidebar"
-                },
-                "general": {
-                    "string": "General",
-                    "context": "Link to the general address books settings in the settings sidebar"
-                }
-            },
-            "calendars": {
-                "title": {
-                    "string": "Calendar",
-                    "context": "Section title for the settings sidebar"
-                },
-                "general": {
-                    "string": "General",
-                    "context": "Link to the general calendars settings in the settings sidebar"
-                },
-                "labels": {
-                    "string": "Labels",
-                    "context": "Link to the labels calendars settings in the settings sidebar"
-                }
-            },
-            "email": {
-                "title": {
-                    "string": "Email",
-                    "context": "Section title for the settings sidebar"
-                },
-                "notifications": {
-                    "string": "Notifications",
-                    "context": "Link to the notifications settings in the settings sidebar"
-                },
-                "general": {
-                    "string": "General",
-                    "context": "Link to the general email settings in the settings sidebar"
-                },
-                "labels": {
-                    "string": "Labels",
-                    "context": "Link to the labels email settings in the settings sidebar"
-                },
-                "filters": {
-                    "string": "Filters",
-                    "context": "Link to the filters email settings in the settings sidebar"
-                },
-                "vacation": {
-                    "string": "Vacation",
-                    "context": "Link to the vacation email settings in the settings sidebar"
-                },
-                "external_accounts": {
-                    "string": "External accounts",
-                    "context": "Link to the external accounts email settings in the settings sidebar"
-                },
-                "forward": {
-                    "string": "Forward",
-                    "context": "Link to the forward email settings in the settings sidebar"
-                }
+                "string": "Address books",
+                "context": "Link to the address books settings in the settings sidebar"
             }
         }
     }

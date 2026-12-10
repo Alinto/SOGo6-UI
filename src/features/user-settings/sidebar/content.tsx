@@ -3,29 +3,71 @@
 import { useProfile } from '@/features/user-profile'
 import type { LucideIcon } from 'lucide-react'
 import {
+  AtSign,
+  Bell,
   Calendar,
   Contact,
+  Filter,
+  Forward,
   Mail,
-  SettingsIcon,
-  ShieldUser,
+  MountainSnow,
+  ShieldCheck,
+  SlidersHorizontal,
+  Tag,
+  TreePalm,
   User,
-  UserCog,
 } from 'lucide-react'
 import { useMemo } from 'react'
+import { SETTINGS_GROUPS, type SettingsGroupId } from '../settings-groups'
 
-interface NavItem {
+export interface SettingsNavLink {
+  /** Section id: the anchor of the section in its group page. */
+  id: string
   title: string
-  url?: string
-  icon?: LucideIcon
-  collapsedIcon?: LucideIcon
-  isActive?: boolean
-  items?: NavItem[]
+  url: string
+  icon: LucideIcon
 }
 
-const when = (condition: boolean, item: NavItem): NavItem[] =>
+export interface SettingsNavGroup {
+  id: SettingsGroupId
+  title: string
+  /** The group page. */
+  url: string
+  items: SettingsNavLink[]
+}
+
+type Item = Omit<SettingsNavLink, 'url'>
+
+/** Absence icon by season: a palm tree from April to September, a snowy
+ * mountain from October to March. */
+export function vacationIcon(date = new Date()): LucideIcon {
+  const month = date.getMonth()
+  return month >= 3 && month <= 8 ? TreePalm : MountainSnow
+}
+
+const when = (condition: boolean, item: Item): Item[] =>
   condition ? [item] : []
 
-export function useNavItems(): NavItem[] {
+const group = (
+  id: SettingsGroupId,
+  title: string,
+  items: Item[]
+): SettingsNavGroup => ({
+  id,
+  title,
+  url: SETTINGS_GROUPS[id],
+  items: items.map((item) => ({
+    ...item,
+    url: `${SETTINGS_GROUPS[id]}#${item.id}`,
+  })),
+})
+
+/**
+ * Settings navigation: one group per page, one link per section of that page.
+ * Every link has an icon so the collapsed sidebar can show it. Sections the
+ * server disables are left out, here and on the page.
+ */
+export function useNavGroups(): SettingsNavGroup[] {
   const {
     forwardEnabled,
     vacationEnabled,
@@ -36,100 +78,75 @@ export function useNavItems(): NavItem[] {
 
   return useMemo(
     () => [
-      {
-        title: 'US_SIDEBAR.account.title.string',
-        isActive: true,
-        collapsedIcon: User,
-        items: [
-          {
-            title: 'US_SIDEBAR.account.profile.string',
-            url: '/user_settings/profile',
-            icon: User,
-          },
-          ...when(passwordChangeEnabled, {
-            title: 'US_SIDEBAR.account.security.string',
-            url: '/user_settings/security',
-            icon: ShieldUser,
-          }),
-        ],
-      },
-      {
-        title: 'US_SIDEBAR.settings.title.string',
-        isActive: true,
-        collapsedIcon: SettingsIcon,
-        items: [
-          {
-            title: 'US_SIDEBAR.settings.general.string',
-            url: '/user_settings/general',
-            icon: UserCog,
-            collapsedIcon: UserCog,
-          },
-          {
-            title: 'US_SIDEBAR.settings.address_books.title.string',
-            icon: Contact,
-            collapsedIcon: Contact,
-            isActive: true,
-            items: [
-              {
-                title: 'US_SIDEBAR.settings.address_books.general.string',
-                url: '/user_settings/address_books',
-              },
-            ],
-          },
-          {
-            title: 'US_SIDEBAR.settings.calendars.title.string',
-            icon: Calendar,
-            collapsedIcon: Calendar,
-            isActive: true,
-            items: [
-              {
-                title: 'US_SIDEBAR.settings.calendars.general.string',
-                url: '/user_settings/calendars/general',
-              },
-              {
-                title: 'US_SIDEBAR.settings.calendars.labels.string',
-                url: '/user_settings/calendars/categories',
-              },
-            ],
-          },
-          {
-            title: 'US_SIDEBAR.settings.email.title.string',
-            icon: Mail,
-            collapsedIcon: Mail,
-            isActive: true,
-            items: [
-              {
-                title: 'US_SIDEBAR.settings.email.general.string',
-                url: '/user_settings/mail/general',
-              },
-              {
-                title: 'US_SIDEBAR.settings.email.labels.string',
-                url: '/user_settings/mail/categories',
-              },
-              {
-                title: 'US_SIDEBAR.settings.email.external_accounts.string',
-                url: '/user_settings/mail/external_accounts',
-              },
-              ...when(mailFilteringEnabled, {
-                title: 'US_SIDEBAR.settings.email.filters.string',
-                url: '/user_settings/mail/filters',
-              }),
-              ...when(vacationEnabled, {
-                title: 'US_SIDEBAR.settings.email.vacation.string',
-                url: '/user_settings/mail/vacation',
-              }),
-              ...when(forwardEnabled, {
-                title: 'US_SIDEBAR.settings.email.forward.string',
-                url: '/user_settings/mail/forward',
-              }),
-              ...when(notifyEnabled, {
-                title: 'US_SIDEBAR.settings.email.notifications.string',
-                url: '/user_settings/mail/notifications',
-              }),
-            ],
-          },
-        ],
-      },
+      group('account', 'US_SIDEBAR.groups.account.string', [
+        { id: 'profile', title: 'US_SIDEBAR.items.profile.string', icon: User },
+        ...when(passwordChangeEnabled, {
+          id: 'security',
+          title: 'US_SIDEBAR.items.security.string',
+          icon: ShieldCheck,
+        }),
+        {
+          id: 'preferences',
+          title: 'US_SIDEBAR.items.preferences.string',
+          icon: SlidersHorizontal,
+        },
+      ]),
+      group('mail', 'US_SIDEBAR.groups.mail.string', [
+        {
+          id: 'general',
+          title: 'US_SIDEBAR.items.mail_general.string',
+          icon: Mail,
+        },
+        {
+          id: 'labels',
+          title: 'US_SIDEBAR.items.mail_labels.string',
+          icon: Tag,
+        },
+        {
+          id: 'external-accounts',
+          title: 'US_SIDEBAR.items.external_accounts.string',
+          icon: AtSign,
+        },
+        ...when(mailFilteringEnabled, {
+          id: 'filters',
+          title: 'US_SIDEBAR.items.filters.string',
+          icon: Filter,
+        }),
+        ...when(vacationEnabled, {
+          id: 'vacation',
+          title: 'US_SIDEBAR.items.vacation.string',
+          icon: vacationIcon(),
+        }),
+        ...when(forwardEnabled, {
+          id: 'forward',
+          title: 'US_SIDEBAR.items.forward.string',
+          icon: Forward,
+        }),
+        ...when(notifyEnabled, {
+          id: 'notifications',
+          title: 'US_SIDEBAR.items.notifications.string',
+          icon: Bell,
+        }),
+      ]),
+      group('calendars', 'US_SIDEBAR.groups.calendar.string', [
+        {
+          id: 'general',
+          title: 'US_SIDEBAR.items.calendar_general.string',
+          icon: Calendar,
+        },
+        {
+          id: 'labels',
+          title: 'US_SIDEBAR.items.calendar_labels.string',
+          icon: Tag,
+        },
+      ]),
+      group('contacts', 'US_SIDEBAR.groups.contacts.string', [
+        {
+          id: 'address-books',
+          title: 'US_SIDEBAR.items.address_books.string',
+          icon: Contact,
+        },
+      ]),
     ],
     [
       forwardEnabled,

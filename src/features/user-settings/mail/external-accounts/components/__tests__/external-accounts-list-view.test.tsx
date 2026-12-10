@@ -1,505 +1,168 @@
 import { MailboxSettings } from '@/features/user-settings/mail/external-accounts/store/mailboxes-form-types'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useTranslations } from 'next-intl'
+import type { ComponentProps } from 'react'
 import ExternalAccountsListView from '../external-accounts-list-view'
 
-// ── Mocks ─────────────────────────────────────────────────────────────────────
+// next-intl comes from the root __mocks__: t(key) returns the key.
 
-jest.mock('next-intl', () => ({
-  useTranslations: jest.fn(),
-}))
-
-// Mock UI components
 jest.mock('@/components/ui/alert-dialog', () => ({
   AlertDialog: ({ children, open }: any) =>
-    open ? <div data-testid="alert-dialog">{children}</div> : null,
+    open ? <div role="alertdialog">{children}</div> : null,
   AlertDialogAction: ({ children, onClick, disabled }: any) => (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      data-testid="alert-dialog-action"
-    >
+    <button onClick={onClick} disabled={disabled}>
       {children}
     </button>
   ),
   AlertDialogCancel: ({ children, disabled }: any) => (
-    <button disabled={disabled} data-testid="alert-dialog-cancel">
-      {children}
-    </button>
+    <button disabled={disabled}>{children}</button>
   ),
-  AlertDialogContent: ({ children }: any) => (
-    <div data-testid="alert-dialog-content">{children}</div>
-  ),
-  AlertDialogDescription: ({ children }: any) => (
-    <div data-testid="alert-dialog-description">{children}</div>
-  ),
-  AlertDialogFooter: ({ children }: any) => (
-    <div data-testid="alert-dialog-footer">{children}</div>
-  ),
-  AlertDialogHeader: ({ children }: any) => (
-    <div data-testid="alert-dialog-header">{children}</div>
-  ),
-  AlertDialogTitle: ({ children }: any) => (
-    <h2 data-testid="alert-dialog-title">{children}</h2>
-  ),
+  AlertDialogContent: ({ children }: any) => <div>{children}</div>,
+  AlertDialogDescription: ({ children }: any) => <p>{children}</p>,
+  AlertDialogFooter: ({ children }: any) => <div>{children}</div>,
+  AlertDialogHeader: ({ children }: any) => <div>{children}</div>,
+  AlertDialogTitle: ({ children }: any) => <h2>{children}</h2>,
 }))
 
-jest.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, disabled, variant, size, ...props }: any) => (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      data-variant={variant}
-      data-size={size}
-      {...props}
-    >
-      {children}
-    </button>
-  ),
-}))
+const server = (name: string) => ({
+  server: `${name}.example.com`,
+  port: 993,
+  encryption: 'StartTLS' as const,
+  password: 'secret',
+  username: 'user',
+  auth_mech: 'plain' as const,
+})
 
-jest.mock('@/components/ui/card', () => ({
-  Card: ({ children }: any) => <div data-testid="card">{children}</div>,
-  CardContent: ({ children }: any) => (
-    <div data-testid="card-content">{children}</div>
-  ),
-  CardHeader: ({ children }: any) => (
-    <div data-testid="card-header">{children}</div>
-  ),
-  CardTitle: ({ children }: any) => (
-    <h1 data-testid="card-title">{children}</h1>
-  ),
-}))
+const account = (id: string, name: string): MailboxSettings => ({
+  id,
+  name,
+  mail_server: server('imap'),
+  mail_outgoing: server('smtp'),
+  identities: [],
+  receipts: { enabled: false },
+})
 
-jest.mock('@/components/ui/skeleton', () => ({
-  Skeleton: ({ className }: any) => (
-    <div data-testid="skeleton" className={className} />
-  ),
-}))
+const accounts = [account('1', 'Work'), account('2', 'Personal')]
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-const mockT = (key: string, options?: any) => {
-  const map: Record<string, string> = {
-    'list.title.string': 'External Accounts',
-    'list.add_button.string': 'Add Account',
-    'list.empty.string': 'No accounts configured',
-    'list.edit_button_aria.string': 'Edit account',
-    'list.delete_button_aria.string': 'Delete account',
-    'list.delete_confirm_title.string': 'Delete account',
-    'list.delete_confirm_desc.string': 'Are you sure?',
-    'list.cancel_button.string': 'Cancel',
-    'list.confirm_delete_button.string': 'Delete',
-    'notifications.errors_api.load_failed.string': 'Failed to load',
+const renderList = (
+  props: Partial<ComponentProps<typeof ExternalAccountsListView>> = {}
+) => {
+  const handlers = {
+    onEdit: jest.fn(),
+    onAdd: jest.fn(),
+    deleteMailbox: jest.fn().mockResolvedValue({}),
   }
-  return map[key] ?? key
+  render(<ExternalAccountsListView data={accounts} {...handlers} {...props} />)
+  return handlers
 }
-
-function mockMailbox(overrides = {}): MailboxSettings {
-  return {
-    id: 'mailbox-1',
-    name: 'account@example.com',
-    mail_server: {
-      server: 'imap.example.com',
-      port: 993,
-      encryption: 'implicit_tls',
-      auth_mech: 'plain',
-      username: 'user',
-      password: 'pass',
-    },
-    mail_outgoing: {
-      server: 'smtp.example.com',
-      port: 587,
-      encryption: 'explicit_tls',
-      auth_mech: 'login',
-      username: 'user',
-      password: 'pass',
-    },
-    identities: [
-      {
-        mail: 'account@example.com',
-        name: 'Main Account',
-        replyTo: 'reply@example.com',
-        isDefault: true,
-        signatures: {},
-      },
-    ],
-    receipts: {
-      enabled: false,
-      not_to_cc: 'never',
-      outside_domain: 'never',
-      other: 'never',
-    },
-    ...overrides,
-  }
-}
-
-// ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('ExternalAccountsListView', () => {
-  const mockOnAdd = jest.fn()
-  const mockOnEdit = jest.fn()
-  const mockDeleteMailbox = jest.fn()
+  it('renders a titled card with one row per account', () => {
+    renderList()
 
-  beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useTranslations as jest.Mock).mockReturnValue(mockT)
+    expect(
+      screen.getByRole('heading', { name: 'list.title.string' })
+    ).toBeInTheDocument()
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('Work')
+    expect(items[0]).toHaveTextContent('list.server_summary.string')
+    expect(items[1]).toHaveTextContent('Personal')
   })
 
-  // ── rendering ─────────────────────────────────────────────────────────────
+  it('shows an empty state when there is no account', () => {
+    renderList({ data: [] })
 
-  describe('rendering', () => {
-    it('renders the component without crashing', () => {
-      render(
-        <ExternalAccountsListView
-          data={[]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      expect(screen.getByTestId('card')).toBeInTheDocument()
-    })
-
-    it('displays the title', () => {
-      render(
-        <ExternalAccountsListView
-          data={[]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      expect(screen.getByText('External Accounts')).toBeInTheDocument()
-    })
-
-    it('displays the add button', () => {
-      render(
-        <ExternalAccountsListView
-          data={[]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      expect(screen.getByText('Add Account')).toBeInTheDocument()
-    })
+    expect(screen.getByText('list.empty.string')).toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 
-  // ── loading state ─────────────────────────────────────────────────────────
+  it('calls onAdd from the "Add account" button', async () => {
+    const user = userEvent.setup()
+    const { onAdd } = renderList()
 
-  describe('loading state', () => {
-    it('displays skeleton loaders when isLoading is true', () => {
-      render(
-        <ExternalAccountsListView
-          data={undefined}
-          isLoading={true}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      const skeletons = screen.getAllByTestId('skeleton')
-      expect(skeletons.length).toBeGreaterThan(0)
-    })
-
-    it('displays multiple skeleton loaders', () => {
-      render(
-        <ExternalAccountsListView
-          data={undefined}
-          isLoading={true}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      const skeletons = screen.getAllByTestId('skeleton')
-      expect(skeletons.length).toBeGreaterThanOrEqual(3)
-    })
+    await user.click(
+      screen.getByRole('button', { name: 'list.add_button.string' })
+    )
+    expect(onAdd).toHaveBeenCalled()
   })
 
-  // ── empty state ───────────────────────────────────────────────────────────
+  it('calls onEdit with the account id', async () => {
+    const user = userEvent.setup()
+    const { onEdit } = renderList()
 
-  describe('empty state', () => {
-    it('displays empty state message when data is empty', () => {
-      render(
-        <ExternalAccountsListView
-          data={[]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      expect(screen.getByText('No accounts configured')).toBeInTheDocument()
+    const editButtons = screen.getAllByRole('button', {
+      name: 'list.edit_button_aria.string',
     })
+    await user.click(editButtons[1])
+    expect(onEdit).toHaveBeenCalledWith('2')
   })
 
-  // ── data display ──────────────────────────────────────────────────────────
+  it('asks for confirmation before deleting, then deletes', async () => {
+    const user = userEvent.setup()
+    const { deleteMailbox } = renderList()
 
-  describe('data display', () => {
-    it('displays accounts in the list', () => {
-      const accounts = [
-        mockMailbox({ id: '1', name: 'account1@example.com' }),
-        mockMailbox({ id: '2', name: 'account2@example.com' }),
-      ]
-      render(
-        <ExternalAccountsListView
-          data={accounts}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      expect(screen.getByText('account1@example.com')).toBeInTheDocument()
-      expect(screen.getByText('account2@example.com')).toBeInTheDocument()
-    })
+    await user.click(
+      screen.getAllByRole('button', {
+        name: 'list.delete_button_aria.string',
+      })[0]
+    )
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(deleteMailbox).not.toHaveBeenCalled()
 
-    it('displays account names correctly', () => {
-      const account = mockMailbox({ name: 'mymail@domain.com' })
-      render(
-        <ExternalAccountsListView
-          data={[account]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      expect(screen.getByText('mymail@domain.com')).toBeInTheDocument()
-    })
-
-    it('displays multiple accounts', () => {
-      const accounts = Array.from({ length: 5 }, (_, i) =>
-        mockMailbox({ id: `${i}`, name: `account${i}@example.com` })
-      )
-      render(
-        <ExternalAccountsListView
-          data={accounts}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      accounts.forEach((account) => {
-        expect(screen.getByText(account.name)).toBeInTheDocument()
-      })
-    })
+    await user.click(
+      screen.getByRole('button', { name: 'list.confirm_delete_button.string' })
+    )
+    expect(deleteMailbox).toHaveBeenCalledWith({ id: '1' })
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    )
   })
 
-  // ── user interactions ─────────────────────────────────────────────────────
+  it('keeps the confirmation open when the deletion fails', async () => {
+    const user = userEvent.setup()
+    const deleteMailbox = jest.fn().mockRejectedValue(new Error('boom'))
+    renderList({ deleteMailbox })
 
-  describe('user interactions', () => {
-    it('calls onAdd when add button is clicked', async () => {
-      const user = userEvent.setup()
-      render(
-        <ExternalAccountsListView
-          data={[]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      const addButton = screen.getByText('Add Account')
-      await user.click(addButton)
-      expect(mockOnAdd).toHaveBeenCalledTimes(1)
-    })
+    await user.click(
+      screen.getAllByRole('button', {
+        name: 'list.delete_button_aria.string',
+      })[0]
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'list.confirm_delete_button.string' })
+    )
 
-    it('calls onEdit with account id when edit button is clicked', async () => {
-      const user = userEvent.setup()
-      const account = mockMailbox({ id: 'test-id' })
-      render(
-        <ExternalAccountsListView
-          data={[account]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      const editButtons = screen
-        .getAllByRole('button')
-        .filter((btn) => btn.getAttribute('data-variant') === 'ghost')
-      await user.click(editButtons[0])
-      expect(mockOnEdit).toHaveBeenCalledWith('test-id')
-    })
-
-    it('opens delete confirmation dialog when delete button is clicked', async () => {
-      const user = userEvent.setup()
-      const account = mockMailbox({ id: 'test-id', name: 'test@example.com' })
-      render(
-        <ExternalAccountsListView
-          data={[account]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      // Find delete button (Trash2 icon button, second button in the actions)
-      const buttons = screen.getAllByRole('button')
-      const deleteButton = buttons[buttons.length - 1]
-      await user.click(deleteButton)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('alert-dialog')).toBeInTheDocument()
-      })
-    })
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: 'list.confirm_delete_button.string',
+        })
+      ).toBeEnabled()
+    )
+    expect(deleteMailbox).toHaveBeenCalledWith({ id: '1' })
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
   })
 
-  // ── delete confirmation ───────────────────────────────────────────────────
+  it('focuses "Add account" when shown again after creating', () => {
+    renderList({ focusOnMount: { kind: 'add' } })
 
-  describe('delete confirmation', () => {
-    it('displays confirmation dialog with account name', async () => {
-      const user = userEvent.setup()
-      const account = mockMailbox({ id: 'test-id', name: 'test@example.com' })
-      render(
-        <ExternalAccountsListView
-          data={[account]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      const deleteButton =
-        screen.getAllByRole('button')[screen.getAllByRole('button').length - 1]
-      await user.click(deleteButton)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('alert-dialog-title')).toBeInTheDocument()
-      })
-    })
-
-    it('calls deleteMailbox when confirming deletion', async () => {
-      const user = userEvent.setup()
-      const account = mockMailbox({ id: 'mailbox-123' })
-      render(
-        <ExternalAccountsListView
-          data={[account]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      const deleteButton =
-        screen.getAllByRole('button')[screen.getAllByRole('button').length - 1]
-      await user.click(deleteButton)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('alert-dialog-action')).toBeInTheDocument()
-      })
-
-      const confirmButton = screen.getByTestId('alert-dialog-action')
-      await user.click(confirmButton)
-
-      await waitFor(() => {
-        expect(mockDeleteMailbox).toHaveBeenCalledWith({ id: 'mailbox-123' })
-      })
-    })
-
-    it('closes dialog when cancel is clicked', async () => {
-      const user = userEvent.setup()
-      const account = mockMailbox({ id: 'test-id' })
-      const { rerender } = render(
-        <ExternalAccountsListView
-          data={[account]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      const deleteButton =
-        screen.getAllByRole('button')[screen.getAllByRole('button').length - 1]
-      await user.click(deleteButton)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('alert-dialog-cancel')).toBeInTheDocument()
-      })
-
-      const cancelButton = screen.getByTestId('alert-dialog-cancel')
-      await user.click(cancelButton)
-
-      expect(mockDeleteMailbox).not.toHaveBeenCalled()
-    })
+    expect(
+      screen.getByRole('button', { name: 'list.add_button.string' })
+    ).toHaveFocus()
   })
 
-  // ── error state ───────────────────────────────────────────────────────────
+  it('focuses the edited row when shown again after editing', () => {
+    renderList({ focusOnMount: { kind: 'edit', id: '2' } })
 
-  describe('error state', () => {
-    it('displays error message when error prop is provided', () => {
-      const errorMessage = 'Failed to load external accounts'
-      render(
-        <ExternalAccountsListView
-          data={undefined}
-          isLoading={false}
-          error={errorMessage}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      expect(screen.getByText(/Failed to load/)).toBeInTheDocument()
-    })
-
-    it('displays error with API error details', () => {
-      const apiError = 'API Error: 500 Internal Server Error'
-      render(
-        <ExternalAccountsListView
-          data={undefined}
-          isLoading={false}
-          error={apiError}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      expect(screen.getByText(new RegExp(apiError))).toBeInTheDocument()
-    })
+    expect(
+      screen.getAllByRole('button', { name: 'list.edit_button_aria.string' })[1]
+    ).toHaveFocus()
   })
 
-  // ── accessibility ─────────────────────────────────────────────────────────
+  it('does not move the focus on first display', () => {
+    renderList()
 
-  describe('accessibility', () => {
-    it('has aria labels on action buttons', () => {
-      const account = mockMailbox({ name: 'test@example.com' })
-      render(
-        <ExternalAccountsListView
-          data={[account]}
-          isLoading={false}
-          error={null}
-          onEdit={mockOnEdit}
-          onAdd={mockOnAdd}
-          deleteMailbox={mockDeleteMailbox}
-        />
-      )
-      // Both edit and delete buttons should have aria-labels
-      const buttons = screen.getAllByRole('button')
-      expect(buttons.some((btn) => btn.hasAttribute('aria-label'))).toBe(true)
-    })
+    expect(document.body).toHaveFocus()
   })
 })

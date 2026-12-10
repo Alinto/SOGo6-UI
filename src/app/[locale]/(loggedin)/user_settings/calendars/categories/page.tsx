@@ -1,8 +1,13 @@
-import CalendarsCategoriesSettings from '@/features/user-settings/calendar/categories'
-import React from 'react'
+import { redirectLegacySettingsUrl } from '@/features/user-settings/legacy-redirect'
 
-const Page: React.FC = () => {
-  return <CalendarsCategoriesSettings />
+// Former page, now a section of its group page.
+export default function Page({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}) {
+  return redirectLegacySettingsUrl(
+    params,
+    '/user_settings/calendars/categories'
+  )
 }
-
-export default Page

@@ -1,8 +1,8 @@
+import { Form } from '@/components/ui/form'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useForm } from 'react-hook-form'
 import { IdentityCard, SignaturesSection } from '../identity-card'
-import { Form } from '@/components/ui/form'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
@@ -120,7 +120,7 @@ describe('IdentityCard', () => {
         )
       }
       render(<Wrapper />)
-      expect(screen.getByText('New Identity')).toBeInTheDocument()
+      expect(screen.getByText('labels.newIdentity')).toBeInTheDocument()
     })
 
     it('shows "—" when email is empty', () => {
@@ -146,12 +146,12 @@ describe('IdentityCard', () => {
 
     it('renders the default badge when isDefault is true and showDefaultBadge is true', () => {
       render(<IdentityCardWrapper showDefaultBadge />)
-      expect(screen.getByText('Default')).toBeInTheDocument()
+      expect(screen.getByText('labels.default')).toBeInTheDocument()
     })
 
     it('hides the default badge when showDefaultBadge is false', () => {
       render(<IdentityCardWrapper showDefaultBadge={false} />)
-      expect(screen.queryByText('Default')).not.toBeInTheDocument()
+      expect(screen.queryByText('labels.default')).not.toBeInTheDocument()
     })
 
     it('uses tProp for labels when provided', () => {
@@ -194,10 +194,17 @@ describe('IdentityCard', () => {
 
   describe('remove button', () => {
     it('renders the remove button by default', () => {
-      render(<IdentityCardWrapper />)
-      expect(screen.getByRole('button', { name: '' })).toBeDefined()
-      // Trash icon button exists
-      expect(document.querySelector('svg.text-destructive')).toBeInTheDocument()
+      render(<IdentityCardWrapper identityCount={2} />)
+      expect(
+        screen.getByRole('button', { name: 'labels.removeIdentity' })
+      ).toBeInTheDocument()
+    })
+
+    it('explains why the last identity cannot be removed', () => {
+      render(<IdentityCardWrapper identityCount={1} />)
+      expect(
+        screen.getByRole('button', { name: 'labels.atLeastOneIdentity' })
+      ).toBeDisabled()
     })
 
     it('hides the remove button when showRemoveButton is false', () => {
@@ -239,6 +246,45 @@ describe('IdentityCard', () => {
         </IdentityCardWrapper>
       )
       expect(screen.queryByTestId('custom-child')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('row variant', () => {
+    it('opens the fields with a labelled edit button', async () => {
+      const onToggleCollapse = jest.fn()
+      render(
+        <IdentityCardWrapper
+          variant="row"
+          isCollapsed
+          onToggleCollapse={onToggleCollapse}
+        />
+      )
+      const edit = screen.getByRole('button', {
+        name: 'labels.editIdentity.string',
+      })
+      expect(edit).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.queryByTestId('identity-fields')).not.toBeInTheDocument()
+      await userEvent.click(edit)
+      expect(onToggleCollapse).toHaveBeenCalledTimes(1)
+    })
+
+    it('shows the fields when open', () => {
+      render(<IdentityCardWrapper variant="row" isCollapsed={false} />)
+      expect(
+        screen.getByRole('button', { name: 'labels.editIdentity.string' })
+      ).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByTestId('identity-fields')).toBeInTheDocument()
+    })
+
+    it('shows the default badge and extra actions', () => {
+      render(
+        <IdentityCardWrapper
+          variant="row"
+          actions={<button type="button">extra</button>}
+        />
+      )
+      expect(screen.getByText('labels.default')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'extra' })).toBeInTheDocument()
     })
   })
 })

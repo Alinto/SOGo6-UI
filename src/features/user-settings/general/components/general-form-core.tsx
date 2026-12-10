@@ -1,19 +1,20 @@
 'use client'
-import { Checkbox } from '@/components/ui/checkbox'
+
 import { TimezoneSelect } from '@/components/ui/dates/timezones'
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import FixedFormButtonGroup from '@/components/ui/forms/fixed-form-button-group'
+import { Form, FormField } from '@/components/ui/form'
 import SelectForm from '@/components/ui/forms/select-form'
-import type { UserGeneral } from '@/features/user-settings/store/user-preferences-api-types'
-import { UserPreferences } from '@/features/user-settings/store/user-preferences-api-types'
+import {
+  SettingsFieldRow,
+  SettingsSelectField,
+  SettingsSwitchField,
+} from '@/features/user-settings/components/settings-field-row'
+import SettingsFormActionBar from '@/features/user-settings/components/settings-form-action-bar'
+import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
+import {
+  PP_DEFAULT,
+  type UserGeneral,
+  type UserPreferences,
+} from '@/features/user-settings/store/user-preferences-api-types'
 import {
   DateFormats,
   MODULES,
@@ -23,7 +24,7 @@ import { getLocales } from '@/lib/i18n/config'
 import { LOCALE_NAMES, localeFromPreference } from '@/lib/i18n/locales'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useLocale, useTranslations } from 'next-intl'
-import { useEffect } from 'react'
+import { memo, useCallback, useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import {
@@ -32,19 +33,67 @@ import {
 } from '../store/general-utils'
 import { schema } from './general-schema'
 
+type GeneralFormValues = z.infer<typeof schema>
+
 /** Translated share of each language, computed at build (see next.config). */
 const PROGRESS: Record<string, number> = JSON.parse(
   process.env.TRANSLATION_PROGRESS || '{}'
 )
 
-interface Props {
-  data: UserPreferences | undefined
-  update: (data: UserGeneral) => void
+/**
+ * Today's date written in each date format, as option labels. Names are in
+ * English, like formatDate() in the settings utils.
+ */
+function dateFormatSamples(date: Date) {
+  const day = String(date.getDate()).padStart(2, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const year = String(date.getFullYear())
+  const shortYear = year.slice(-2)
+  const shortMonth = date.toLocaleString('en-US', { month: 'short' })
+  const longMonth = date.toLocaleString('en-US', { month: 'long' })
+  const dayName = date.toLocaleString('en-US', { weekday: 'long' })
+
+  return {
+    short: [
+      {
+        value: DateFormats.DD_MMM_YY,
+        label: `${day}-${shortMonth}-${shortYear}`,
+      },
+      { value: DateFormats.MM_DD_YY, label: `${month}/${day}/${shortYear}` },
+      { value: DateFormats.DD_MM_YY, label: `${day}/${month}/${shortYear}` },
+    ],
+    long: [
+      {
+        value: DateFormats.FULL_LONG_US,
+        label: `${dayName}, ${longMonth} ${day}, ${year}`,
+      },
+      {
+        value: DateFormats.FULL_LONG_EU,
+        label: `${dayName}, ${day} ${longMonth} ${year}`,
+      },
+      {
+        value: DateFormats.MMM_DD_YYYY,
+        label: `${shortMonth} ${day}, ${year}`,
+      },
+    ],
+  }
 }
 
-export function GeneralSettingsForm({ data, update }: Props) {
+const TIME_FORMAT_OPTIONS = [
+  { value: TIMEFORMAT.HOUR_PM, label: '3:02 PM' },
+  { value: TIMEFORMAT.HOUR, label: '15:02' },
+  { value: TIMEFORMAT.HOUR_SECONDS, label: '15:02:00' },
+]
+
+interface Props {
+  data: UserPreferences | undefined
+  /** Saves the settings; rejects when the server refuses them. */
+  update: (data: UserGeneral) => Promise<unknown>
+}
+
+function GeneralSettingsForm({ data, update }: Props) {
   const t = useTranslations('US_GENERAL')
-  const formT = useTranslations('FORM_COMMONS')
+  const settingsT = useTranslations('US_USER_SETTINGS')
   const locale = useLocale()
 
   // Only the languages the app serves.
@@ -54,298 +103,148 @@ export function GeneralSettingsForm({ data, update }: Props) {
     labelRight: code in PROGRESS ? `${PROGRESS[code]}%` : undefined,
   }))
 
-  const today = new Date()
-  const day = String(today.getDate()).padStart(2, '0')
-  const month = String(today.getMonth() + 1).padStart(2, '0')
-  const year_short = String(today.getFullYear()).slice(-2)
-  const month_short = today.toLocaleString('en', { month: 'short' })
-
-  const dayName = today.toLocaleString('en', { weekday: 'long' })
-  const month_long = today.toLocaleString('en', { month: 'long' })
-  const year = today.getFullYear()
+  const dateSamples = useMemo(() => dateFormatSamples(new Date()), [])
 
   // Until the user chooses a language, theirs is the one on screen.
-  const toFormValues = (preferences: UserPreferences) => ({
-    ...mapApiToGeneralSettings(preferences),
-    language:
-      localeFromPreference(preferences.USER_GENERAL.SOGO_U_LANGUAGE) ?? locale,
-  })
+  const toFormValues = useCallback(
+    (preferences: UserPreferences): GeneralFormValues => ({
+      ...mapApiToGeneralSettings(preferences),
+      language:
+        localeFromPreference(preferences.USER_GENERAL.SOGO_U_LANGUAGE) ??
+        locale,
+    }),
+    [locale]
+  )
 
-  const fetchedData = data ? toFormValues(data) : undefined
-
-  const form = useForm<z.infer<typeof schema>>({
+  const form = useForm<GeneralFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: fetchedData,
+    defaultValues: data ? toFormValues(data) : undefined,
   })
+  const { control, reset } = form
 
   useEffect(() => {
     if (data) {
-      form.reset(toFormValues(data))
+      reset(toFormValues(data))
     }
-  }, [data])
+  }, [data, reset, toFormValues])
 
-  function onSubmit(values: z.infer<typeof schema>) {
-    update(mapGeneralSettingsToApi(values))
+  async function onSubmit(values: GeneralFormValues) {
+    try {
+      // The profile picture is edited elsewhere: send back the saved one.
+      const profilePictureSource = data
+        ? mapApiToGeneralSettings(data).profilePictureSource
+        : PP_DEFAULT
+      await update(mapGeneralSettingsToApi({ ...values, profilePictureSource }))
+      reset(values)
+    } catch {
+      // The error notification is shown by the API layer; keep the changes.
+    }
   }
 
   const { isDirty, isSubmitting } = form.formState
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit, (err) =>
-          console.log('errors sbmit', err)
-        )}
-      >
-        <div className="grid gap-4 space-y-5">
-          <div className="grid grid-cols-2 gap-4 space-x-10">
-            <FormField
-              control={form.control}
-              name="language"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('labels.language.string')}</FormLabel>
-                  <SelectForm
-                    onValueChange={field.onChange}
-                    value={field.value ?? 'en'}
-                    options={languageOptions}
-                  />
-                  <FormMessage />
-                  <FormDescription>
-                    {t('descriptions.language.string')}
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="timezone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('labels.timezone.string')}</FormLabel>
-                  <TimezoneSelect
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    className="w-70"
-                  />
-                  <FormMessage />
-                  <FormDescription>
-                    {t('descriptions.timezone.string')}
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-
-            {/* <FormField
-              control={form.control}
-              name="timezone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('labels.timezone.string')}</FormLabel>
-                  <SelectForm
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    options={[
-                      { value: 'Europe/Paris', label: 'Europe/Paris' },
-                      { value: 'America/New_York', label: 'America/New_York' },
-                    ]}
-                  />
-                  <FormMessage />
-                  <FormDescription>
-                    {t('descriptions.timezone.string')}
-                  </FormDescription>
-                </FormItem>
-              )}
-            /> */}
-          </div>
-          <div className="grid gap-4 lg:grid-cols-3 lg:space-x-10">
-            <FormField
-              control={form.control}
-              name="shortDateStyle"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('labels.short_date_style.string')}</FormLabel>
-                  <SelectForm
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    options={[
-                      {
-                        value: DateFormats.DD_MMM_YY,
-                        label: `${day}-${month_short}-${year_short}`,
-                      },
-                      {
-                        value: DateFormats.MM_DD_YY,
-                        label: `${month}/${year}/${year}`,
-                      },
-                      {
-                        value: DateFormats.DD_MM_YY,
-                        label: `${day}/${month}/${year}`,
-                      },
-                    ]}
-                  />
-                  <FormMessage />
-                  <FormDescription>
-                    {t('descriptions.short_date_style.string')}
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="longDateStyle"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('labels.long_date_style.string')}</FormLabel>
-                  <SelectForm
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    options={[
-                      {
-                        value: DateFormats.FULL_LONG_US,
-                        label: `${dayName}, ${month_long} ${day}, ${year}`,
-                      },
-                      {
-                        value: DateFormats.FULL_LONG_EU,
-                        label: `${dayName}, ${day} ${month_long} ${year}`,
-                      },
-                      {
-                        value: DateFormats.MMM_DD_YYYY,
-                        label: `${month_long} ${day}, ${year}`,
-                      },
-                    ]}
-                  />
-                  <FormMessage />
-                  <FormDescription>
-                    {t('descriptions.long_date_style.string')}
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="timeStyle"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('labels.time_style.string')}</FormLabel>
-                  <SelectForm
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    options={[
-                      {
-                        value: TIMEFORMAT.HOUR_PM,
-                        label: '3:02 PM',
-                      },
-                      {
-                        value: TIMEFORMAT.HOUR,
-                        label: '15:02',
-                      },
-                      {
-                        value: TIMEFORMAT.HOUR_SECONDS,
-                        label: '15:02:00',
-                      },
-                    ]}
-                  />
-                  <FormMessage />
-                  <FormDescription>
-                    {t('descriptions.time_style.string')}
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4 space-x-10">
-            <FormField
-              control={form.control}
-              name="defaultView"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('labels.default_view.string')}</FormLabel>
-                  <SelectForm
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    options={[
-                      { value: MODULES.MAIL, label: t('labels.mail.string') },
-                      {
-                        value: MODULES.CALENDAR,
-                        label: t('labels.calendar.string'),
-                      },
-                      {
-                        value: MODULES.CONTACTS,
-                        label: t('labels.contacts.string'),
-                      },
-                      { value: MODULES.LAST, label: t('labels.last.string') },
-                    ]}
-                  />
-                  <FormMessage />
-                  <FormDescription>
-                    {t('descriptions.default_view.string')}
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4 space-x-10">
-            <FormField
-              control={form.control}
-              name="enableNotifications"
-              render={({ field }) => (
-                <FormItem className="flex w-full flex-row items-start space-y-0 space-x-3">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                  <div className="min-w-0 flex-1">
-                    <FormLabel className="mb-2 block wrap-break-word">
-                      {t('labels.enable_notifications.string')}
-                    </FormLabel>
-                    <FormMessage />
-                    <FormDescription className="wrap-break-word">
-                      {t('descriptions.enable_notifications.string')}
-                    </FormDescription>
-                  </div>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="avatarEnabled"
-              render={({ field }) => (
-                <FormItem className="flex w-full flex-row items-start space-y-0 space-x-3">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                  <div className="min-w-0 flex-1">
-                    <FormLabel className="mb-2 block wrap-break-word">
-                      {t('labels.enable_external_avatar.string')}
-                    </FormLabel>
-                    <FormMessage />
-                    <FormDescription className="wrap-break-word">
-                      {t('descriptions.enable_external_avatar.string')}
-                    </FormDescription>
-                  </div>
-                </FormItem>
-              )}
-            />
-          </div>
-        </div>
-        <div className="mt-6">
-          <FixedFormButtonGroup
-            onReset={() => form.reset()}
-            disableReset={!isDirty || isSubmitting}
-            disableSubmit={!isDirty || isSubmitting}
-            showLabels
-            resetLabel={formT('reset.default.string')}
-            submitLabel={formT('save.default.string')}
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <SettingsSection title={t('sections.language_region.string')}>
+          <FormField
+            control={control}
+            name="language"
+            render={({ field }) => (
+              <SettingsFieldRow
+                label={t('labels.language.string')}
+                description={t('descriptions.language.string')}
+                controlClassName="sm:w-60"
+              >
+                <SelectForm
+                  value={field.value ?? 'en'}
+                  onValueChange={field.onChange}
+                  options={languageOptions}
+                />
+              </SettingsFieldRow>
+            )}
           />
-        </div>
+          <FormField
+            control={control}
+            name="timezone"
+            render={({ field }) => (
+              <SettingsFieldRow
+                label={t('labels.timezone.string')}
+                description={t('descriptions.timezone.string')}
+                controlClassName="sm:w-60"
+              >
+                <TimezoneSelect
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  placeholder={t('placeholders.timezone.string')}
+                  className="w-full"
+                />
+              </SettingsFieldRow>
+            )}
+          />
+        </SettingsSection>
+
+        <SettingsSection title={t('sections.date_time.string')}>
+          <SettingsSelectField
+            control={control}
+            name="shortDateStyle"
+            label={t('labels.short_date_style.string')}
+            options={dateSamples.short}
+          />
+          <SettingsSelectField
+            control={control}
+            name="longDateStyle"
+            label={t('labels.long_date_style.string')}
+            options={dateSamples.long}
+          />
+          <SettingsSelectField
+            control={control}
+            name="timeStyle"
+            label={t('labels.time_style.string')}
+            options={TIME_FORMAT_OPTIONS}
+          />
+        </SettingsSection>
+
+        <SettingsSection title={t('sections.interface.string')}>
+          <SettingsSelectField
+            control={control}
+            name="defaultView"
+            label={t('labels.default_view.string')}
+            description={t('descriptions.default_view.string')}
+            options={[
+              { value: MODULES.MAIL, label: t('labels.mail.string') },
+              { value: MODULES.CALENDAR, label: t('labels.calendar.string') },
+              { value: MODULES.CONTACTS, label: t('labels.contacts.string') },
+              { value: MODULES.LAST, label: t('labels.last.string') },
+            ]}
+          />
+          <SettingsSwitchField
+            control={control}
+            name="enableNotifications"
+            label={t('labels.enable_notifications.string')}
+            description={t('descriptions.enable_notifications.string')}
+          />
+          <SettingsSwitchField
+            control={control}
+            name="avatarEnabled"
+            label={t('labels.enable_external_avatar.string')}
+            description={t('descriptions.enable_external_avatar.string')}
+          />
+        </SettingsSection>
+
+        <SettingsFormActionBar
+          visible={isDirty || isSubmitting}
+          hint={settingsT('unsaved_changes.string')}
+          onReset={() => reset()}
+          disableReset={!isDirty || isSubmitting}
+          disableSubmit={!isDirty || isSubmitting}
+          isLoading={isSubmitting}
+          resetLabel={settingsT('actions.discard.string')}
+          submitLabel={settingsT('actions.save.string')}
+        />
       </form>
     </Form>
   )
 }
 
-export default GeneralSettingsForm
+export default memo(GeneralSettingsForm)

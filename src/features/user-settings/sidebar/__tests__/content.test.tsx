@@ -6,22 +6,13 @@ jest.mock('@/features/user-profile', () => ({
   useProfile: jest.fn(),
 }))
 
-jest.mock('lucide-react', () => ({
-  Calendar: 'Calendar',
-  Contact: 'Contact',
-  Mail: 'Mail',
-  SettingsIcon: 'SettingsIcon',
-  ShieldUser: 'ShieldUser',
-  User: 'User',
-  UserCog: 'UserCog',
-}))
-
 // --- Imports after mocks ---
 
 import { useProfile } from '@/features/user-profile'
-import { useNavItems } from '../content'
+import { MountainSnow, TreePalm } from 'lucide-react'
+import { useNavGroups, vacationIcon, type SettingsNavGroup } from '../content'
 
-// --- Helper ---
+// --- Helpers ---
 
 const mockProfile = (overrides = {}) => {
   ;(useProfile as jest.Mock).mockReturnValue({
@@ -34,404 +25,124 @@ const mockProfile = (overrides = {}) => {
   })
 }
 
+const groups = (overrides = {}): SettingsNavGroup[] => {
+  mockProfile(overrides)
+  return renderHook(() => useNavGroups()).result.current
+}
+
+const group = (all: SettingsNavGroup[], key: string) =>
+  all.find((g) => g.title === `US_SIDEBAR.groups.${key}.string`)
+
+const urls = (g: SettingsNavGroup | undefined) =>
+  g?.items.map((item) => item.url) ?? []
+
 // --- Tests ---
 
-describe('useNavItems', () => {
+describe('useNavGroups', () => {
   beforeEach(() => {
     jest.clearAllMocks()
   })
 
-  // --- Top-level structure ---
-
-  describe('Top-level structure', () => {
-    it('returns an array', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(Array.isArray(result.current)).toBe(true)
-    })
-
-    it('returns exactly 2 sections', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current).toHaveLength(2)
-    })
-
-    it('first section is the account section', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[0].title).toBe('US_SIDEBAR.account.title.string')
-    })
-
-    it('second section is the settings section', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].title).toBe('US_SIDEBAR.settings.title.string')
-    })
-
-    it('both sections are active', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[0].isActive).toBe(true)
-      expect(result.current[1].isActive).toBe(true)
-    })
-
-    it('account section has a collapsedIcon', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[0].collapsedIcon).toBeDefined()
-    })
-
-    it('settings section has a collapsedIcon', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].collapsedIcon).toBeDefined()
-    })
+  it('returns the four flat groups in order', () => {
+    expect(groups().map((g) => g.title)).toEqual([
+      'US_SIDEBAR.groups.account.string',
+      'US_SIDEBAR.groups.mail.string',
+      'US_SIDEBAR.groups.calendar.string',
+      'US_SIDEBAR.groups.contacts.string',
+    ])
   })
 
-  // --- Account section ---
-
-  describe('Account section', () => {
-    it('always includes the Profile item', () => {
-      mockProfile({ passwordChangeEnabled: false })
-      const { result } = renderHook(() => useNavItems())
-      const profileItem = result.current[0].items?.find(
-        (i) => i.title === 'US_SIDEBAR.account.profile.string'
-      )
-      expect(profileItem).toBeDefined()
-    })
-
-    it('Profile item has the correct url', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const profileItem = result.current[0].items?.find(
-        (i) => i.title === 'US_SIDEBAR.account.profile.string'
-      )
-      expect(profileItem?.url).toBe('/user_settings/profile')
-    })
-
-    it('Profile item has an icon', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const profileItem = result.current[0].items?.find(
-        (i) => i.title === 'US_SIDEBAR.account.profile.string'
-      )
-      expect(profileItem?.icon).toBeDefined()
-    })
-
-    it('includes Security item when passwordChangeEnabled is true', () => {
-      mockProfile({ passwordChangeEnabled: true })
-      const { result } = renderHook(() => useNavItems())
-      const securityItem = result.current[0].items?.find(
-        (i) => i.title === 'US_SIDEBAR.account.security.string'
-      )
-      expect(securityItem).toBeDefined()
-    })
-
-    it('Security item has the correct url', () => {
-      mockProfile({ passwordChangeEnabled: true })
-      const { result } = renderHook(() => useNavItems())
-      const securityItem = result.current[0].items?.find(
-        (i) => i.title === 'US_SIDEBAR.account.security.string'
-      )
-      expect(securityItem?.url).toBe('/user_settings/security')
-    })
-
-    it('Security item has an icon', () => {
-      mockProfile({ passwordChangeEnabled: true })
-      const { result } = renderHook(() => useNavItems())
-      const securityItem = result.current[0].items?.find(
-        (i) => i.title === 'US_SIDEBAR.account.security.string'
-      )
-      expect(securityItem?.icon).toBeDefined()
-    })
-
-    it('excludes Security item when passwordChangeEnabled is false', () => {
-      mockProfile({ passwordChangeEnabled: false })
-      const { result } = renderHook(() => useNavItems())
-      const securityItem = result.current[0].items?.find(
-        (i) => i.title === 'US_SIDEBAR.account.security.string'
-      )
-      expect(securityItem).toBeUndefined()
-    })
-
-    it('has 2 items when passwordChangeEnabled is true', () => {
-      mockProfile({ passwordChangeEnabled: true })
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[0].items).toHaveLength(2)
-    })
-
-    it('has 1 item when passwordChangeEnabled is false', () => {
-      mockProfile({ passwordChangeEnabled: false })
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[0].items).toHaveLength(1)
-    })
+  it('gives every link a url and an icon, and no nested items', () => {
+    for (const g of groups()) {
+      expect(g.items.length).toBeGreaterThan(0)
+      for (const item of g.items) {
+        expect(item.url).toMatch(/^\/user_settings\//)
+        expect(item.icon).toBeDefined()
+        expect(item).not.toHaveProperty('items')
+      }
+    }
   })
 
-  // --- Settings section top-level items ---
-
-  describe('Settings section top-level items', () => {
-    it('has exactly 4 top-level items', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].items).toHaveLength(4)
-    })
-
-    it('first item is General with correct url', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[0]
-      expect(item?.title).toBe('US_SIDEBAR.settings.general.string')
-      expect(item?.url).toBe('/user_settings/general')
-    })
-
-    it('General item has icon and collapsedIcon', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[0]
-      expect(item?.icon).toBeDefined()
-      expect(item?.collapsedIcon).toBeDefined()
-    })
-
-    it('second item is Address Books subsection', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].items?.[1].title).toBe(
-        'US_SIDEBAR.settings.address_books.title.string'
-      )
-    })
-
-    it('third item is Calendars subsection', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].items?.[2].title).toBe(
-        'US_SIDEBAR.settings.calendars.title.string'
-      )
-    })
-
-    it('fourth item is Email subsection', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].items?.[3].title).toBe(
-        'US_SIDEBAR.settings.email.title.string'
-      )
-    })
+  it('points every link to a section anchor of its group page', () => {
+    for (const g of groups()) {
+      for (const item of g.items) {
+        expect(item.url).toBe(`${g.url}#${item.id}`)
+      }
+    }
+    expect(groups().map((g) => g.url)).toEqual([
+      '/user_settings/account',
+      '/user_settings/mail',
+      '/user_settings/calendars',
+      '/user_settings/contacts',
+    ])
   })
 
-  // --- Address books subsection ---
-
-  describe('Address books subsection', () => {
-    it('has icon and collapsedIcon', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const addressBooks = result.current[1].items?.[1]
-      expect(addressBooks?.icon).toBeDefined()
-      expect(addressBooks?.collapsedIcon).toBeDefined()
-    })
-
-    it('has exactly 1 sub-item', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].items?.[1].items).toHaveLength(1)
-    })
-
-    it('first sub-item is General with the unchanged url', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[1].items?.[0]
-      expect(item?.title).toBe(
-        'US_SIDEBAR.settings.address_books.general.string'
-      )
-      expect(item?.url).toBe('/user_settings/address_books')
-    })
+  it('lists every settings section once when all features are enabled', () => {
+    const all = groups().flatMap(urls)
+    expect(all).toEqual([
+      '/user_settings/account#profile',
+      '/user_settings/account#security',
+      '/user_settings/account#preferences',
+      '/user_settings/mail#general',
+      '/user_settings/mail#labels',
+      '/user_settings/mail#external-accounts',
+      '/user_settings/mail#filters',
+      '/user_settings/mail#vacation',
+      '/user_settings/mail#forward',
+      '/user_settings/mail#notifications',
+      '/user_settings/calendars#general',
+      '/user_settings/calendars#labels',
+      '/user_settings/contacts#address-books',
+    ])
+    expect(new Set(all).size).toBe(all.length)
   })
 
-  // --- Calendars subsection ---
-
-  describe('Calendars subsection', () => {
-    it('has icon and collapsedIcon', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const calendars = result.current[1].items?.[2]
-      expect(calendars?.icon).toBeDefined()
-      expect(calendars?.collapsedIcon).toBeDefined()
-    })
-
-    it('is active', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].items?.[2].isActive).toBe(true)
-    })
-
-    it('has exactly 2 sub-items', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].items?.[2].items).toHaveLength(2)
-    })
-
-    it('first sub-item is Calendars General with correct url', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[2].items?.[0]
-      expect(item?.title).toBe('US_SIDEBAR.settings.calendars.general.string')
-      expect(item?.url).toBe('/user_settings/calendars/general')
-    })
-
-    it('second sub-item is Calendars Categories with correct url', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[2].items?.[1]
-      expect(item?.title).toBe('US_SIDEBAR.settings.calendars.labels.string')
-      expect(item?.url).toBe('/user_settings/calendars/categories')
-    })
+  it('hides Security when password change is disabled', () => {
+    expect(
+      urls(group(groups({ passwordChangeEnabled: false }), 'account'))
+    ).toEqual([
+      '/user_settings/account#profile',
+      '/user_settings/account#preferences',
+    ])
   })
 
-  // --- Email subsection ---
+  it.each([
+    ['mailFilteringEnabled', '/user_settings/mail#filters'],
+    ['vacationEnabled', '/user_settings/mail#vacation'],
+    ['forwardEnabled', '/user_settings/mail#forward'],
+    ['notifyEnabled', '/user_settings/mail#notifications'],
+  ])('hides the mail page when %s is false', (flag, url) => {
+    expect(urls(group(groups(), 'mail'))).toContain(url)
+    expect(urls(group(groups({ [flag]: false }), 'mail'))).not.toContain(url)
+  })
 
-  describe('Email subsection', () => {
-    it('has icon and collapsedIcon', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const email = result.current[1].items?.[3]
-      expect(email?.icon).toBeDefined()
-      expect(email?.collapsedIcon).toBeDefined()
-    })
-
-    it('is active', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].items?.[3].isActive).toBe(true)
-    })
-
-    it('always includes General at index 0', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[3].items?.[0]
-      expect(item?.title).toBe('US_SIDEBAR.settings.email.general.string')
-      expect(item?.url).toBe('/user_settings/mail/general')
-    })
-
-    it('always includes Categories at index 1', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[3].items?.[1]
-      expect(item?.title).toBe('US_SIDEBAR.settings.email.labels.string')
-      expect(item?.url).toBe('/user_settings/mail/categories')
-    })
-
-    it('always includes IMAP Accounts at index 2', () => {
-      mockProfile()
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[3].items?.[2]
-      expect(item?.title).toBe(
-        'US_SIDEBAR.settings.email.external_accounts.string'
-      )
-      expect(item?.url).toBe('/user_settings/mail/external_accounts')
-    })
-
-    it('includes Notifications when notifyEnabled is true', () => {
-      mockProfile({ notifyEnabled: true })
-      const { result } = renderHook(() => useNavItems())
-      const items = result.current[1].items?.[3].items ?? []
-      const item = items.find(
-        (i) => i.title === 'US_SIDEBAR.settings.email.notifications.string'
-      )
-      expect(item?.url).toBe('/user_settings/mail/notifications')
-    })
-
-    it('excludes Notifications when notifyEnabled is false', () => {
-      mockProfile({ notifyEnabled: false })
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[3].items?.find(
-        (i) => i.title === 'US_SIDEBAR.settings.email.notifications.string'
-      )
-      expect(item).toBeUndefined()
-    })
-
-    it('has 7 items when all conditional flags are enabled', () => {
-      mockProfile({
-        forwardEnabled: true,
-        vacationEnabled: true,
-        mailFilteringEnabled: true,
-        notifyEnabled: true,
-      })
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].items?.[3].items).toHaveLength(7)
-    })
-
-    it('has 3 items when all conditional flags are disabled', () => {
-      mockProfile({
+  it('keeps the three always-on mail pages when every flag is off', () => {
+    const mail = group(
+      groups({
         forwardEnabled: false,
         vacationEnabled: false,
         mailFilteringEnabled: false,
         notifyEnabled: false,
-      })
-      const { result } = renderHook(() => useNavItems())
-      expect(result.current[1].items?.[3].items).toHaveLength(3)
-    })
+      }),
+      'mail'
+    )
+    expect(urls(mail)).toEqual([
+      '/user_settings/mail#general',
+      '/user_settings/mail#labels',
+      '/user_settings/mail#external-accounts',
+    ])
+  })
+})
+
+describe('vacationIcon', () => {
+  it('is a palm tree from April to September', () => {
+    expect(vacationIcon(new Date(2026, 3, 1))).toBe(TreePalm)
+    expect(vacationIcon(new Date(2026, 8, 30))).toBe(TreePalm)
   })
 
-  // --- Email conditional items ---
-
-  describe('Email conditional items (mailFilteringEnabled)', () => {
-    it('includes Filters when mailFilteringEnabled is true', () => {
-      mockProfile({ mailFilteringEnabled: true })
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[3].items?.find(
-        (i) => i.title === 'US_SIDEBAR.settings.email.filters.string'
-      )
-      expect(item).toBeDefined()
-      expect(item?.url).toBe('/user_settings/mail/filters')
-    })
-
-    it('excludes Filters when mailFilteringEnabled is false', () => {
-      mockProfile({ mailFilteringEnabled: false })
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[3].items?.find(
-        (i) => i.title === 'US_SIDEBAR.settings.email.filters.string'
-      )
-      expect(item).toBeUndefined()
-    })
-  })
-
-  describe('Email conditional items (vacationEnabled)', () => {
-    it('includes Vacation when vacationEnabled is true', () => {
-      mockProfile({ vacationEnabled: true })
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[3].items?.find(
-        (i) => i.title === 'US_SIDEBAR.settings.email.vacation.string'
-      )
-      expect(item).toBeDefined()
-      expect(item?.url).toBe('/user_settings/mail/vacation')
-    })
-
-    it('excludes Vacation when vacationEnabled is false', () => {
-      mockProfile({ vacationEnabled: false })
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[3].items?.find(
-        (i) => i.title === 'US_SIDEBAR.settings.email.vacation.string'
-      )
-      expect(item).toBeUndefined()
-    })
-  })
-
-  describe('Email conditional items (forwardEnabled)', () => {
-    it('includes Forward when forwardEnabled is true', () => {
-      mockProfile({ forwardEnabled: true })
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[3].items?.find(
-        (i) => i.title === 'US_SIDEBAR.settings.email.forward.string'
-      )
-      expect(item).toBeDefined()
-      expect(item?.url).toBe('/user_settings/mail/forward')
-    })
-
-    it('excludes Forward when forwardEnabled is false', () => {
-      mockProfile({ forwardEnabled: false })
-      const { result } = renderHook(() => useNavItems())
-      const item = result.current[1].items?.[3].items?.find(
-        (i) => i.title === 'US_SIDEBAR.settings.email.forward.string'
-      )
-      expect(item).toBeUndefined()
-    })
+  it('is a snowy mountain from October to March', () => {
+    expect(vacationIcon(new Date(2026, 9, 1))).toBe(MountainSnow)
+    expect(vacationIcon(new Date(2026, 11, 10))).toBe(MountainSnow)
+    expect(vacationIcon(new Date(2027, 2, 31))).toBe(MountainSnow)
   })
 })

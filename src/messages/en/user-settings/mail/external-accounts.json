@@ -1,14 +1,18 @@
 {
   "US_MAIL_EXTERNAL_ACCOUNTS": {
     "title": {
-      "string": "External Accounts"
+      "string": "External accounts"
     },
     "sections": {
+      "account": {
+        "string": "Account",
+        "context": "Card title in the new external account form: the account name"
+      },
       "imap": {
-        "string": "Incoming Mail (IMAP)"
+        "string": "Incoming mail (IMAP)"
       },
       "smtp": {
-        "string": "Outgoing Mail (SMTP)"
+        "string": "Outgoing mail (SMTP)"
       },
       "identity": {
         "string": "Identities"
@@ -17,19 +21,20 @@
         "string": "Preferences"
       },
       "certificate": {
-        "string": "S/MIME Certificate"
+        "string": "S/MIME certificate"
       },
       "receipts": {
-        "string": "Receipts",
+        "string": "Return receipts",
         "description": "When I receive a request for a return receipt"
       }
     },
     "list": {
       "title": {
-        "string": "Your external Accounts"
+        "string": "Accounts",
+        "context": "Title of the card listing the external mail accounts"
       },
       "add_button": {
-        "string": "Add Account"
+        "string": "Add account"
       },
       "edit_button": {
         "string": "Edit"
@@ -41,7 +46,7 @@
         "string": "Delete account {email}"
       },
       "delete_confirm_title": {
-        "string": "{name}"
+        "string": "Delete {name}?"
       },
       "delete_confirm_desc": {
         "string": "Are you sure you want to delete {name}? This action cannot be undone."
@@ -53,15 +58,20 @@
         "string": "Delete"
       },
       "empty": {
-        "string": "No IMAP accounts configured yet. Add your first account to get started."
+        "string": "No external account yet. Add one to read its mail here."
+      },
+      "server_summary": {
+        "string": "{username} on {server}",
+        "context": "Second line of an external account in the list: IMAP user name and IMAP server"
       }
     },
     "edit": {
       "title": {
-        "string": "Edit External Account"
+        "string": "Edit account"
       },
       "back_button": {
-        "string": "Back to list"
+        "string": "Back to accounts",
+        "context": "Accessible name of the back arrow of the account form: returns to the account list"
       },
       "readonly_notice": {
         "string": "Most settings are read-only."
@@ -69,20 +79,22 @@
     },
     "new": {
       "title": {
-        "string": "New External Account"
+        "string": "New account"
       },
       "description": {
         "string": "Configure a new external IMAP account"
       },
       "back_button": {
-        "string": "Cancel"
+        "string": "Cancel",
+        "context": "Button of the account form: leaves the form without saving"
       },
       "create_button": {
-        "string": "Create Account"
+        "string": "Add account",
+        "context": "Submit button of the new account form"
       }
     },
     "labels": {
-      "sameAsIncoming": "Use the same settings as the incoming server",
+      "sameAsIncoming": "Use the incoming server password",
       "name": "Name",
       "email": "Email",
       "replyTo": "Reply to",
@@ -109,16 +121,16 @@
         "string": "Authentication type"
       },
       "smtpServer": {
-        "string": "SMTP Server"
+        "string": "SMTP server"
       },
       "smtpPort": {
         "string": "Port"
       },
       "smtpAuth": {
-        "string": "SMTP Authentication"
+        "string": "SMTP authentication"
       },
       "smtpEncryption": {
-        "string": "SMTP Encryption"
+        "string": "SMTP encryption"
       },
       "username": {
         "string": "Username"
@@ -130,22 +142,23 @@
         "string": "Always use default identity for this account"
       },
       "readReceipts": {
-        "string": "Read Receipts"
+        "string": "Read receipts"
       },
       "certificateName": {
-        "string": "Certificate Name"
+        "string": "Certificate name"
       },
       "certificateFingerprint": {
-        "string": "Certificate Fingerprint"
+        "string": "Certificate fingerprint"
       },
       "certificateFile": {
-        "string": "S/MIME Certificate File"
+        "string": "Certificate file"
       },
       "certificatePassword": {
-        "string": "Certificate Import Password"
+        "string": "Import password"
       },
       "selectedFile": {
-        "string": "Selected file"
+        "string": "Selected file: {name}",
+        "context": "Shown under the certificate file input, with the name of the chosen file"
       }
     },
     "placeholders": {
@@ -169,7 +182,7 @@
         "string": "Auto-generated after certificate upload"
       },
       "certificatePassword": {
-        "string": "Enter certificate import password"
+        "string": "Certificate password"
       },
       "signatureName": "Name"
     },
@@ -184,10 +197,10 @@
         "string": "Name of the certificate"
       },
       "certificateFile": {
-        "string": "Upload your S/MIME certificate file"
+        "string": "Your S/MIME certificate: a .p12, .pfx, .pem, .crt or .cer file."
       },
       "certificatePassword": {
-        "string": "Password required to import the certificate file"
+        "string": "Password required to import the certificate file."
       }
     },
     "encryption": {

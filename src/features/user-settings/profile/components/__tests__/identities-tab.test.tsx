@@ -1,6 +1,7 @@
 import { Form } from '@/components/ui/form'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { IdentitiesTab } from '../identities-tab'
 
@@ -10,35 +11,8 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
 
-// Mock IdentityCard and SignaturesSection to avoid deep rendering
-jest.mock('@/features/user-settings/components/identity-card', () => ({
-  IdentityCard: ({
-    index,
-    isCollapsed,
-    onToggleCollapse,
-    onSetDefault,
-    onRemove,
-    showRemoveButton,
-    children,
-  }: any) => (
-    <div data-testid={`identity-card-${index}`}>
-      <button onClick={onToggleCollapse} aria-label={`toggle-${index}`}>
-        {isCollapsed ? 'Expand' : 'Collapse'}
-      </button>
-      <button onClick={onSetDefault} aria-label={`set-default-${index}`}>
-        Set Default
-      </button>
-      {showRemoveButton && (
-        <button onClick={onRemove} aria-label={`remove-${index}`}>
-          Remove
-        </button>
-      )}
-      {children}
-    </div>
-  ),
-  SignaturesSection: ({ identityIndex }: any) => (
-    <div data-testid={`signatures-${identityIndex}`} />
-  ),
+jest.mock('@/features/mails/components/compose/editor-core', () => ({
+  CustomEditorCore: () => <textarea aria-label="editor" />,
 }))
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -59,6 +33,8 @@ const SECOND_IDENTITY = {
   signatures: {},
 }
 
+const formRef: { current?: any } = {}
+
 function Wrapper({
   identities = [DEFAULT_IDENTITY],
   uiConfig = {},
@@ -69,6 +45,9 @@ function Wrapper({
   const form = useForm({
     defaultValues: { identities },
   })
+  useEffect(() => {
+    formRef.current = form
+  })
 
   return (
     <Form {...form}>
@@ -77,152 +56,189 @@ function Wrapper({
   )
 }
 
+const rows = () => within(screen.getByRole('list')).getAllByRole('listitem')
+const editButtons = () =>
+  screen.getAllByRole('button', { name: 'labels.editIdentity.string' })
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('IdentitiesTab', () => {
-  describe('rendering identities', () => {
-    it('renders a card for each identity', () => {
+  it('is a titled card', () => {
+    render(<Wrapper />)
+    expect(
+      screen.getByRole('heading', { name: 'sections.identities' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('sections.identitiesDescription.string')
+    ).toBeInTheDocument()
+  })
+
+  describe('rows', () => {
+    it('shows one row per identity with its name and address', () => {
       render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
-      expect(screen.getByTestId('identity-card-0')).toBeInTheDocument()
-      expect(screen.getByTestId('identity-card-1')).toBeInTheDocument()
+      expect(rows()).toHaveLength(2)
+      expect(within(rows()[0]).getByText('John Doe')).toBeInTheDocument()
+      expect(
+        within(rows()[0]).getByText('john@example.com')
+      ).toBeInTheDocument()
+      expect(within(rows()[1]).getByText('Jane Doe')).toBeInTheDocument()
     })
 
-    it('renders a single card when there is one identity', () => {
-      render(<Wrapper />)
-      expect(screen.getByTestId('identity-card-0')).toBeInTheDocument()
-      expect(screen.queryByTestId('identity-card-1')).not.toBeInTheDocument()
+    it('marks the default identity with a badge', () => {
+      render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
+      expect(within(rows()[0]).getByText('labels.default')).toBeInTheDocument()
+      expect(
+        within(rows()[1]).queryByText('labels.default')
+      ).not.toBeInTheDocument()
     })
 
-    it('renders SignaturesSection for each identity', () => {
-      render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
-      expect(screen.getByTestId('signatures-0')).toBeInTheDocument()
-      expect(screen.getByTestId('signatures-1')).toBeInTheDocument()
+    it('shows an empty state when there are no identities', () => {
+      render(<Wrapper identities={[]} />)
+      expect(screen.queryByRole('list')).not.toBeInTheDocument()
+      expect(screen.getByText('labels.noIdentities.string')).toBeInTheDocument()
     })
   })
 
-  describe('add identity button', () => {
-    it('does not render the add button when SOGO_D_IDENTITIES_ENABLED is false', () => {
-      render(<Wrapper uiConfig={{ SOGO_D_IDENTITIES_ENABLED: false }} />)
-      expect(screen.queryByText('labels.addIdentity')).not.toBeInTheDocument()
+  describe('editing', () => {
+    it('starts with the rows closed', () => {
+      render(<Wrapper />)
+      expect(screen.queryByPlaceholderText('John Doe')).not.toBeInTheDocument()
+      expect(editButtons()[0]).toHaveAttribute('aria-expanded', 'false')
     })
 
-    it('renders the add button when SOGO_D_IDENTITIES_ENABLED is true', () => {
-      render(<Wrapper uiConfig={{ SOGO_D_IDENTITIES_ENABLED: true }} />)
-      expect(screen.getByText('labels.addIdentity')).toBeInTheDocument()
+    it('opens and closes the fields and signatures of a row', async () => {
+      render(<Wrapper />)
+      await userEvent.click(editButtons()[0])
+      expect(editButtons()[0]).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByPlaceholderText('John Doe')).toHaveValue('John Doe')
+      expect(screen.getByText('labels.signatures')).toBeInTheDocument()
+
+      await userEvent.click(editButtons()[0])
+      expect(screen.queryByPlaceholderText('John Doe')).not.toBeInTheDocument()
     })
 
-    it('adds a new identity card when the add button is clicked', async () => {
-      render(<Wrapper uiConfig={{ SOGO_D_IDENTITIES_ENABLED: true }} />)
-      await userEvent.click(screen.getByText('labels.addIdentity'))
-      expect(screen.getByTestId('identity-card-1')).toBeInTheDocument()
+    it('hides the default checkbox: the star button sets the default', async () => {
+      render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
+      await userEvent.click(editButtons()[1])
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     })
 
-    it('shows allowsCustom hint when identities enabled and only one identity exists', () => {
-      render(<Wrapper uiConfig={{ SOGO_D_IDENTITIES_ENABLED: true }} />)
-      expect(screen.getByText('labels.allowsCustom')).toBeInTheDocument()
+    it('locks the fields the administrator does not allow to change', async () => {
+      render(
+        <Wrapper
+          identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]}
+          uiConfig={{
+            SOGO_D_IDENTITIES_CUSTOM_NAME_ENABLED: false,
+            SOGO_D_IDENTITIES_CUSTOM_FROM_ENABLED: true,
+            SOGO_D_IDENTITIES_CUSTOM_REPLY_TO_ENABLED: true,
+          }}
+        />
+      )
+      await userEvent.click(editButtons()[1])
+      const row = rows()[1]
+      expect(within(row).getByPlaceholderText('John Doe')).toBeDisabled()
+      expect(within(row).getByPlaceholderText('user@example.com')).toBeEnabled()
+      expect(
+        within(row).getByPlaceholderText('noreply@example.com')
+      ).toBeEnabled()
     })
 
-    it('hides allowsCustom hint when there are multiple identities', async () => {
-      render(<Wrapper uiConfig={{ SOGO_D_IDENTITIES_ENABLED: true }} />)
-      await userEvent.click(screen.getByText('labels.addIdentity'))
-      expect(screen.queryByText('labels.allowsCustom')).not.toBeInTheDocument()
+    it('never lets the main address be changed', async () => {
+      render(
+        <Wrapper uiConfig={{ SOGO_D_IDENTITIES_CUSTOM_FROM_ENABLED: true }} />
+      )
+      await userEvent.click(editButtons()[0])
+      expect(screen.getByPlaceholderText('user@example.com')).toBeDisabled()
     })
   })
 
-  describe('collapse / expand', () => {
-    it('cards start expanded by default', () => {
-      render(<Wrapper />)
-      expect(screen.getByText('Collapse')).toBeInTheDocument()
+  describe('default identity', () => {
+    it('offers "set as default" on the other identities only', () => {
+      render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
+      expect(
+        within(rows()[0]).queryByRole('button', {
+          name: 'labels.setAsDefault',
+        })
+      ).not.toBeInTheDocument()
+      expect(
+        within(rows()[1]).getByRole('button', { name: 'labels.setAsDefault' })
+      ).toBeInTheDocument()
     })
 
-    it('toggles collapse state when the toggle button is clicked', async () => {
-      render(<Wrapper />)
-      await userEvent.click(screen.getByLabelText('toggle-0'))
-      expect(screen.getByText('Expand')).toBeInTheDocument()
+    it('moves the default to the chosen identity', async () => {
+      render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
+      await userEvent.click(
+        within(rows()[1]).getByRole('button', { name: 'labels.setAsDefault' })
+      )
+      expect(within(rows()[1]).getByText('labels.default')).toBeInTheDocument()
+      expect(
+        within(rows()[0]).queryByText('labels.default')
+      ).not.toBeInTheDocument()
+      expect(formRef.current.getValues('identities.0.isDefault')).toBe(false)
+      expect(formRef.current.getValues('identities.1.isDefault')).toBe(true)
     })
 
-    it('re-expands when toggled again', async () => {
-      render(<Wrapper />)
-      await userEvent.click(screen.getByLabelText('toggle-0'))
-      await userEvent.click(screen.getByLabelText('toggle-0'))
-      expect(screen.getByText('Collapse')).toBeInTheDocument()
+    it('makes the first identity default when none is', async () => {
+      render(
+        <Wrapper
+          identities={[
+            { ...DEFAULT_IDENTITY, isDefault: false },
+            { ...SECOND_IDENTITY, isDefault: false },
+          ]}
+        />
+      )
+      await waitFor(() =>
+        expect(formRef.current.getValues('identities.0.isDefault')).toBe(true)
+      )
     })
   })
 
   describe('remove identity', () => {
-    it('does not show remove button for the main identity (index 0) when there are multiple', () => {
+    it('cannot remove the main identity', () => {
       render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
-      // index 0 → showRemoveButton=false (isMainIdentity)
-      expect(screen.queryByLabelText('remove-0')).not.toBeInTheDocument()
+      expect(
+        within(rows()[0]).queryByRole('button', {
+          name: 'labels.removeIdentity',
+        })
+      ).not.toBeInTheDocument()
     })
 
-    it('shows remove button for non-main identities when there are multiple', () => {
+    it('removes another identity', async () => {
       render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
-      expect(screen.getByLabelText('remove-1')).toBeInTheDocument()
-    })
-
-    it('removes an identity when remove is clicked', async () => {
-      render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
-      await userEvent.click(screen.getByLabelText('remove-1'))
-      expect(screen.queryByTestId('identity-card-1')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('set default', () => {
-    it('calls handleSetDefault and updates isDefault on the selected identity', async () => {
-      render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
-      // Click "Set Default" on second identity
-      await userEvent.click(screen.getByLabelText('set-default-1'))
-      // No crash and card still renders
-      expect(screen.getByTestId('identity-card-1')).toBeInTheDocument()
-    })
-  })
-
-  describe('auto-default enforcement', () => {
-    it('sets the first identity as default when no identity has isDefault=true', async () => {
-      const noDefault = [
-        { ...DEFAULT_IDENTITY, isDefault: false },
-        { ...SECOND_IDENTITY, isDefault: false },
-      ]
-      render(<Wrapper identities={noDefault} />)
-      // The useEffect should fire and set identities.0.isDefault = true
-      await waitFor(() => {
-        // Cards still render — we trust the effect ran without error
-        expect(screen.getByTestId('identity-card-0')).toBeInTheDocument()
-      })
-    })
-
-    it('does not crash when identities list is empty', () => {
-      expect(() => render(<Wrapper identities={[]} />)).not.toThrow()
-    })
-  })
-
-  describe('uiConfig field permissions', () => {
-    it('renders cards with uiConfig disabled (all flags false)', () => {
-      render(
-        <Wrapper
-          uiConfig={{
-            SOGO_D_IDENTITIES_CUSTOM_NAME_ENABLED: false,
-            SOGO_D_IDENTITIES_CUSTOM_FROM_ENABLED: false,
-            SOGO_D_IDENTITIES_CUSTOM_REPLY_TO_ENABLED: false,
-          }}
-        />
+      await userEvent.click(
+        within(rows()[1]).getByRole('button', {
+          name: 'labels.removeIdentity',
+        })
       )
-      expect(screen.getByTestId('identity-card-0')).toBeInTheDocument()
+      expect(rows()).toHaveLength(1)
+      expect(screen.queryByText('Jane Doe')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('add identity', () => {
+    it('is not offered when custom identities are disabled', () => {
+      render(<Wrapper uiConfig={{ SOGO_D_IDENTITIES_ENABLED: false }} />)
+      expect(
+        screen.queryByRole('button', { name: 'labels.addIdentity' })
+      ).not.toBeInTheDocument()
     })
 
-    it('renders cards with uiConfig enabled (all flags true)', () => {
-      render(
-        <Wrapper
-          uiConfig={{
-            SOGO_D_IDENTITIES_CUSTOM_NAME_ENABLED: true,
-            SOGO_D_IDENTITIES_CUSTOM_FROM_ENABLED: true,
-            SOGO_D_IDENTITIES_CUSTOM_REPLY_TO_ENABLED: true,
-            SOGO_D_IDENTITIES_ENABLED: true,
-          }}
-        />
+    it('adds a row and opens its fields', async () => {
+      render(<Wrapper uiConfig={{ SOGO_D_IDENTITIES_ENABLED: true }} />)
+      await userEvent.click(
+        screen.getByRole('button', { name: 'labels.addIdentity' })
       )
-      expect(screen.getByTestId('identity-card-0')).toBeInTheDocument()
+      expect(rows()).toHaveLength(2)
+      expect(
+        within(rows()[1]).getByText('labels.newIdentity')
+      ).toBeInTheDocument()
+      await waitFor(() =>
+        expect(
+          within(rows()[1]).getByPlaceholderText('John Doe')
+        ).toBeInTheDocument()
+      )
+      // The first row stays closed
+      expect(editButtons()[0]).toHaveAttribute('aria-expanded', 'false')
     })
   })
 })

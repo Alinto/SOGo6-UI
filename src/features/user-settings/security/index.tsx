@@ -1,36 +1,41 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import React from 'react'
-
-import LabelsFormSkeleton from '@/components/ui/skeletons/inputs'
+import SettingsBlock from '@/features/user-settings/components/settings-block'
+import SettingsSectionsSkeleton from '@/features/user-settings/components/settings-skeleton'
 import {
   useGetUserPreferencesQuery,
   useUpdateUserPreferencesSecurityMutation,
 } from '@/features/user-settings/store/user-preferences-api'
+import type { UserSecurity } from '@/features/user-settings/store/user-preferences-api-types'
+import { useTranslations } from 'next-intl'
+import React, { useCallback } from 'react'
 import PasswordForm from './components/password-form'
 import TotpSettingsForm from './components/totp-form'
 
-const TotpSettings: React.FC = () => {
+const SecuritySettings: React.FC = () => {
   const t = useTranslations('US_SECURITY')
-  const { data, error, isFetching } = useGetUserPreferencesQuery()
+  // isLoading, not isFetching: the refetch after a save must not unmount the form
+  const { data, error, isLoading } = useGetUserPreferencesQuery()
   const [updateSecurity] = useUpdateUserPreferencesSecurityMutation()
-  if (error) {
-    return 'ERROR' //TODO
-  }
+
+  const saveSecurity = useCallback(
+    (settings: UserSecurity) => updateSecurity(settings).unwrap(),
+    [updateSecurity]
+  )
+
   return (
-    <div className="grid grid-cols-1 gap-4">
-      <h2 className="text-2xl">{t('title.string')}</h2>
-      {isFetching ? (
-        <LabelsFormSkeleton />
-      ) : (
-        <div className="grid grid-cols-1 gap-4">
-          <PasswordForm />
-          <TotpSettingsForm data={data?.data} update={updateSecurity} />
-        </div>
-      )}
-    </div>
+    <SettingsBlock
+      description={t('page.description.string')}
+      error={error}
+      isLoading={isLoading}
+      skeleton={<SettingsSectionsSkeleton sections={[4, 1]} />}
+    >
+      <div className="space-y-8">
+        <PasswordForm />
+        <TotpSettingsForm data={data?.data} update={saveSecurity} />
+      </div>
+    </SettingsBlock>
   )
 }
 
-export default TotpSettings
+export default SecuritySettings

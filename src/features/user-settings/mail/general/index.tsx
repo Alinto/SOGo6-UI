@@ -1,31 +1,42 @@
 'use client'
 
-import { PageLoader } from '@/components/lazy-components'
+import SettingsBlock from '@/features/user-settings/components/settings-block'
+import SettingsSectionsSkeleton from '@/features/user-settings/components/settings-skeleton'
 import {
   useGetUserPreferencesQuery,
   useUpdateUserPreferencesMailGeneralMutation,
 } from '@/features/user-settings/store/user-preferences-api'
+import type { UserMailGeneral } from '@/features/user-settings/store/user-preferences-api-types'
 import { useTranslations } from 'next-intl'
-import React from 'react'
-import MailGeneralSettingsForm from './components/mail-general-form'
+import React, { useCallback } from 'react'
+import MailGeneralSettingsForm, {
+  MAIL_GENERAL_SKELETON_SECTIONS,
+} from './components/mail-general-form'
 
 const MailGeneralSettings: React.FC = () => {
   const t = useTranslations('US_MAIL_GENERAL')
-  const { data, error, isFetching } = useGetUserPreferencesQuery()
+  const settingsT = useTranslations('US_USER_SETTINGS')
+  // isLoading, not isFetching: the refetch after a save must not unmount the form
+  const { data, error, isLoading } = useGetUserPreferencesQuery()
   const [updateData] = useUpdateUserPreferencesMailGeneralMutation()
-  if (error) {
-    console.log(error)
-    return 'ERROR'
-  }
+
+  const save = useCallback(
+    (settings: UserMailGeneral) => updateData(settings).unwrap(),
+    [updateData]
+  )
+
   return (
-    <div className="grid grid-cols-1 gap-4">
-      <h2 className="text-2xl">{t('title.string')}</h2>
-      {isFetching ? (
-        <PageLoader />
-      ) : (
-        <MailGeneralSettingsForm data={data?.data} update={updateData} />
-      )}
-    </div>
+    <SettingsBlock
+      description={t('page.description.string')}
+      error={error}
+      isLoading={isLoading}
+      loadFailedMessage={settingsT('errors.load_failed.string')}
+      skeleton={
+        <SettingsSectionsSkeleton sections={MAIL_GENERAL_SKELETON_SECTIONS} />
+      }
+    >
+      <MailGeneralSettingsForm data={data?.data} update={save} />
+    </SettingsBlock>
   )
 }
 

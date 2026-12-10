@@ -1,24 +1,20 @@
 'use client'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-} from '@/components/ui/form'
+
+import { Form } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import QRCode from '@/components/ui/qrcode'
-import type { UserSecurity } from '@/features/user-settings/store/user-preferences-api-types'
-import { UserPreferences } from '@/features/user-settings/store/user-preferences-api-types'
+import { SettingsSwitchField } from '@/features/user-settings/components/settings-field-row'
+import SettingsFormActionBar from '@/features/user-settings/components/settings-form-action-bar'
+import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
+import type {
+  UserPreferences,
+  UserSecurity,
+} from '@/features/user-settings/store/user-preferences-api-types'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
-import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-
+import { memo, useEffect, useId } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import {
   mapApiToSecuritySettings,
@@ -26,84 +22,98 @@ import {
 } from '../store/security-utils'
 import { schema } from './totp-schema'
 
+type TotpFormValues = z.infer<typeof schema>
+
 interface Props {
   data: UserPreferences | undefined
-  update: (data: UserSecurity) => void
+  /** Saves the settings; rejects when the server refuses them. */
+  update: (data: UserSecurity) => Promise<unknown>
 }
 
-export function TotpSettingsForm({ data, update }: Props) {
-  const formT = useTranslations('FORM_COMMONS')
+function TotpSettingsForm({ data, update }: Props) {
   const t = useTranslations('US_SECURITY')
+  const settingsT = useTranslations('US_USER_SETTINGS')
+  const codeId = useId()
+  const codeDescriptionId = useId()
 
-  const fetchedData = data ? mapApiToSecuritySettings(data) : undefined
-
-  const form = useForm<z.infer<typeof schema>>({
+  const form = useForm<TotpFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: fetchedData,
+    defaultValues: data ? mapApiToSecuritySettings(data) : undefined,
   })
+  const { control, reset } = form
 
   useEffect(() => {
     if (data) {
-      form.reset(mapApiToSecuritySettings(data))
+      reset(mapApiToSecuritySettings(data))
     }
-  }, [data])
+  }, [data, reset])
 
-  function onSubmit(values: z.infer<typeof schema>) {
-    update(mapSecuritySettingsToApi(values))
+  async function onSubmit(values: TotpFormValues) {
+    try {
+      await update(mapSecuritySettingsToApi(values))
+      reset(values)
+    } catch {
+      // The error notification is shown by the API layer; keep the changes.
+    }
   }
-  const { totp } = form.getValues()
+
+  const totp = useWatch({ control, name: 'totp' })
+  const { isDirty, isSubmitting } = form.formState
+
   return (
     <Form {...form}>
-      <form
-        className="rounded-md border p-4 shadow-sm"
-        onSubmit={form.handleSubmit(onSubmit, (err) =>
-          console.log('errors sbmit', err)
-        )}
-      >
-        <div>
-          <FormField
-            control={form.control}
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <SettingsSection title={t('sections.two_factor.string')}>
+          <SettingsSwitchField
+            control={control}
             name="totp"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-3 p-4">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>{t('totp.title.string')}</FormLabel>
-                  <FormDescription>
-                    {t('totp.description.string')}
-                  </FormDescription>
-                </div>
-              </FormItem>
-            )}
+            label={t('totp.title.string')}
+            description={t('totp.description.string')}
           />
-        </div>
-        {totp ? (
-          <div className="flex">
-            <QRCode text="https://github.com/Alinto/" />
-            <div className="m-auto ml-3">
-              <div>
-                <Label>{t('totp.verification_code.title.string')}</Label>
-                <Input />
-                <FormDescription>
+          {totp ? (
+            <div className="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:gap-6 sm:px-5">
+              <div
+                role="img"
+                aria-label={t('totp.qr_code.string')}
+                className="shrink-0 self-center overflow-hidden rounded-lg border sm:self-auto"
+              >
+                <QRCode text="https://github.com/Alinto/" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <Label htmlFor={codeId}>
+                  {t('totp.verification_code.title.string')}
+                </Label>
+                <p
+                  id={codeDescriptionId}
+                  className="text-muted-foreground text-sm"
+                >
                   {t('totp.verification_code.description.string')}
-                </FormDescription>
+                </p>
+                <Input
+                  id={codeId}
+                  aria-describedby={codeDescriptionId}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  className="sm:w-60"
+                />
               </div>
             </div>
-          </div>
-        ) : null}
-        <div className="flex justify-end">
-          <Button className="text-background">
-            {formT('save.default.string')}
-          </Button>
-        </div>
+          ) : null}
+        </SettingsSection>
+
+        <SettingsFormActionBar
+          visible={isDirty || isSubmitting}
+          hint={settingsT('unsaved_changes.string')}
+          onReset={() => reset()}
+          disableReset={!isDirty || isSubmitting}
+          disableSubmit={!isDirty || isSubmitting}
+          isLoading={isSubmitting}
+          resetLabel={settingsT('actions.discard.string')}
+          submitLabel={settingsT('actions.save.string')}
+        />
       </form>
     </Form>
   )
 }
 
-export default TotpSettingsForm
+export default memo(TotpSettingsForm)
