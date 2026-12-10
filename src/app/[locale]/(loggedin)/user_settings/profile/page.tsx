@@ -1,14 +1,10 @@
-'use client'
+import { redirectLegacySettingsUrl } from '@/features/user-settings/legacy-redirect'
 
-import ProfileForm from '@/features/user-settings/profile/form/profile-form'
-
-const ProfilePage = () => {
-  return (
-    <div className="grid grid-cols-1 gap-4">
-      <h2 className="text-2xl">Profile</h2>
-      <ProfileForm />
-    </div>
-  )
+// Former page, now a section of its group page.
+export default function Page({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}) {
+  return redirectLegacySettingsUrl(params, '/user_settings/profile')
 }
-
-export default ProfilePage

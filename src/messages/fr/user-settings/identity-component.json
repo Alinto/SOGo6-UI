@@ -1,0 +1,53 @@
+{
+    "IDENTITY_COMPONENT": {
+        "labels": {
+            "name": "Nom",
+            "email": "Adresse e-mail",
+            "replyTo": "Adresse de réponse",
+            "newIdentity": "Nouvelle identité",
+            "default": "Par défaut",
+            "removeIdentity": "Supprimer l'identité",
+            "atLeastOneIdentity": "Au moins une identité est requise",
+            "useDefaultIdentity": {
+                "string": "Utiliser comme identité par défaut"
+            },
+            "setAsDefault": "Définir par défaut",
+            "defaultDescription": "Cette identité sera utilisée par défaut pour rédiger les nouveaux messages",
+            "mainIdentityEmail": "Ceci est votre adresse e-mail principale, elle ne peut pas être modifiée",
+            "nameNotEditable": "La modification du nom est désactivée par l'administrateur",
+            "replyToNotEditable": "La modification de l'adresse de réponse est désactivée par l'administrateur",
+            "signatures": "Signatures",
+            "signaturesDescription": "Créez et gérez les signatures de cette identité",
+            "signaturePlaceholder": "Nom de la nouvelle signature",
+            "addSignature": {
+                "string": "Ajouter une signature",
+                "context": "Accessible name of the + button next to the new signature name field"
+            },
+            "removeSignature": {
+                "string": "Supprimer la signature",
+                "context": "Accessible name of the trash button of a signature"
+            },
+            "editIdentity": {
+                "string": "Modifier l'identité",
+                "context": "Accessible name of the pencil button of an identity row: shows or hides its fields"
+            },
+            "noIdentities": {
+                "string": "Aucune identité pour l'instant.",
+                "context": "Empty state of the sending identities list"
+            },
+            "addIdentity": "Ajouter une identité",
+            "allowsCustom": "Vous pouvez ajouter et gérer d'autres identités"
+        },
+        "description": {
+            "useDefaultIdentity": {
+                "string": "Cette identité sera sélectionnée par défaut pour rédiger les nouveaux messages"
+            }
+        },
+        "accessibility": {
+            "toggleCollapse": "Afficher ou masquer les détails de l'identité",
+            "expandIdentity": "Déplier",
+            "collapseIdentity": "Replier",
+            "removeIcon": "Bouton de suppression de l'identité"
+        }
+    }
+}

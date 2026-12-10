@@ -1,0 +1,190 @@
+'use client'
+
+import { Button } from '@/components/ui/button'
+import { ColorPicker, DEFAULT_COLORS } from '@/components/ui/color-picker'
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import { Plus, Trash2 } from 'lucide-react'
+import { useId } from 'react'
+import { useFieldArray, useWatch, type Control } from 'react-hook-form'
+import { SettingsSection } from './settings-page-layout'
+
+export interface SettingsLabel {
+  name: string
+  color: string
+  isDefault: boolean
+}
+
+/** Shape of the forms using the list: their labels are in `categories`. */
+interface SettingsLabelListValues {
+  categories: SettingsLabel[]
+}
+
+export interface SettingsLabelListMessages {
+  /** Title of the card. */
+  title: string
+  description?: string
+  /** "Add label" button. */
+  add: string
+  /** Shown in the card when there is no label. */
+  empty: string
+  /** Hint next to a built-in label, which cannot be renamed or deleted. */
+  defaultHint: string
+  /** Accessible name and placeholder of the name input. */
+  nameLabel: string
+  /** Stands for the name of a label not named yet. */
+  untitled: string
+  /** Accessible name of the colour button, e.g. "Color of Work". */
+  colorLabel: (name: string) => string
+  /** Accessible name of the delete button, e.g. "Delete Work". */
+  deleteLabel: (name: string) => string
+  /** Translated name of a built-in label (its stored name is a key). */
+  defaultName: (name: string) => string
+}
+
+interface SettingsLabelListProps<T extends SettingsLabelListValues> {
+  control: Control<T>
+  messages: SettingsLabelListMessages
+}
+
+interface DefaultLabelNameProps {
+  name: string
+  messages: SettingsLabelListMessages
+}
+
+function DefaultLabelName({ name, messages }: DefaultLabelNameProps) {
+  const hintId = useId()
+
+  return (
+    <>
+      <Input
+        type="text"
+        readOnly
+        value={messages.defaultName(name)}
+        aria-label={messages.nameLabel}
+        aria-describedby={hintId}
+        className="bg-muted/40 min-w-0 flex-1"
+      />
+      <span
+        id={hintId}
+        className="text-muted-foreground flex h-9 min-w-9 shrink-0 items-center justify-center text-xs"
+      >
+        {messages.defaultHint}
+      </span>
+    </>
+  )
+}
+
+/**
+ * Editable list of coloured labels (mail, calendar or contact labels), drawn
+ * as a SettingsSection card with one row per label and an "Add" button.
+ * Built-in labels keep their name; the others can be renamed and deleted.
+ */
+export function SettingsLabelList<T extends SettingsLabelListValues>({
+  control,
+  messages,
+}: SettingsLabelListProps<T>) {
+  // The list only touches `categories`, whatever the other fields of the form.
+  const labelControl = control as unknown as Control<SettingsLabelListValues>
+  const { fields, append, remove } = useFieldArray({
+    control: labelControl,
+    name: 'categories',
+  })
+  const labels = useWatch({ control: labelControl, name: 'categories' })
+
+  const displayName = (index: number) => {
+    const label = labels?.[index]
+    if (!label) return messages.untitled
+    if (label.isDefault) return messages.defaultName(label.name)
+    return label.name.trim() || messages.untitled
+  }
+
+  const addLabel = () =>
+    append(
+      { name: '', color: DEFAULT_COLORS[0], isDefault: false },
+      { focusName: `categories.${fields.length}.name` }
+    )
+
+  return (
+    <SettingsSection
+      title={messages.title}
+      description={messages.description}
+      actions={
+        <Button type="button" variant="outline" size="sm" onClick={addLabel}>
+          <Plus className="size-4" aria-hidden="true" />
+          {messages.add}
+        </Button>
+      }
+    >
+      {fields.length === 0 ? (
+        <p className="text-muted-foreground px-4 py-8 text-center text-sm sm:px-5">
+          {messages.empty}
+        </p>
+      ) : (
+        <ul className="divide-y">
+          {fields.map((label, index) => (
+            <li
+              key={label.id}
+              className="flex items-start gap-3 px-4 py-3 sm:px-5"
+            >
+              <FormField
+                control={labelControl}
+                name={`categories.${index}.color`}
+                render={({ field }) => (
+                  // A label names the colour button of the picker.
+                  <label className="flex shrink-0">
+                    <span className="sr-only">
+                      {messages.colorLabel(displayName(index))}
+                    </span>
+                    <ColorPicker
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  </label>
+                )}
+              />
+              {label.isDefault ? (
+                <DefaultLabelName name={label.name} messages={messages} />
+              ) : (
+                <>
+                  <FormField
+                    control={labelControl}
+                    name={`categories.${index}.name`}
+                    render={({ field }) => (
+                      <FormItem className="min-w-0 flex-1 space-y-1">
+                        <FormControl>
+                          <Input
+                            {...field}
+                            type="text"
+                            aria-label={messages.nameLabel}
+                            placeholder={messages.nameLabel}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-destructive shrink-0"
+                    aria-label={messages.deleteLabel(displayName(index))}
+                    onClick={() => remove(index)}
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </Button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </SettingsSection>
+  )
+}

@@ -1,12 +1,12 @@
 {
     "IDENTITY_COMPONENT": {
         "labels": {
-            "name": "Identity Name",
-            "email": "Email Address",
-            "replyTo": "Reply To",
-            "newIdentity": "New Identity",
+            "name": "Name",
+            "email": "Email address",
+            "replyTo": "Reply-to address",
+            "newIdentity": "New identity",
             "default": "Default",
-            "removeIdentity": "Remove Identity",
+            "removeIdentity": "Remove identity",
             "atLeastOneIdentity": "At least one identity is required",
             "useDefaultIdentity": {
                 "string": "Use as default identity"
@@ -18,8 +18,24 @@
             "replyToNotEditable": "Reply-To editing is disabled by administrator",
             "signatures": "Signatures",
             "signaturesDescription": "Create and manage email signatures for this identity",
-            "signaturePlaceholder": "Enter signature name",
-            "addIdentity": "Add an identity",
+            "signaturePlaceholder": "New signature name",
+            "addSignature": {
+                "string": "Add signature",
+                "context": "Accessible name of the + button next to the new signature name field"
+            },
+            "removeSignature": {
+                "string": "Remove signature",
+                "context": "Accessible name of the trash button of a signature"
+            },
+            "editIdentity": {
+                "string": "Edit identity",
+                "context": "Accessible name of the pencil button of an identity row: shows or hides its fields"
+            },
+            "noIdentities": {
+                "string": "No identities yet.",
+                "context": "Empty state of the sending identities list"
+            },
+            "addIdentity": "Add identity",
             "allowsCustom": "You can add and manage additional identities"
         },
         "description": {

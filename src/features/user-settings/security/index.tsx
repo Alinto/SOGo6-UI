@@ -1,21 +1,22 @@
 'use client'
 
+import SettingsBlock from '@/features/user-settings/components/settings-block'
 import { useTranslations } from 'next-intl'
 import React from 'react'
-
 import MfaSettings from './components/mfa-settings'
 import PasswordForm from './components/password-form'
 
+// Each form loads its own data (MFA status comes from the MFA API)
 const SecuritySettings: React.FC = () => {
   const t = useTranslations('US_SECURITY')
+
   return (
-    <div className="grid grid-cols-1 gap-4">
-      <h2 className="text-2xl">{t('title.string')}</h2>
-      <div className="grid grid-cols-1 gap-4">
+    <SettingsBlock description={t('page.description.string')}>
+      <div className="space-y-8">
         <PasswordForm />
         <MfaSettings />
       </div>
-    </div>
+    </SettingsBlock>
   )
 }
 

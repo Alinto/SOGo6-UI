@@ -7,6 +7,7 @@ import MfaCodeForm from '@/features/auth/mfa/mfa-code-form'
 import { MFA_ERROR, mfaErrorKey } from '@/features/auth/mfa/mfa-errors'
 import MfaPasswordForm from '@/features/auth/mfa/mfa-password-form'
 import MfaSetupStep from '@/features/auth/mfa/mfa-setup-step'
+import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
 import { getErrorCode } from '@/lib/redux/api/error-handlers'
 import { useTranslations } from 'next-intl'
 import React from 'react'
@@ -241,22 +242,31 @@ export function MfaSettings() {
   }
 
   return (
-    <div className="rounded-md border p-4 shadow-sm">
-      <h3 className="mb-2 text-lg">{t('settings.title.string')}</h3>
-      {error && <p className="text-destructive mb-2 text-sm">{error}</p>}
-      {info && <p className="mb-2 text-sm">{info}</p>}
-      {body}
-      {step.kind !== 'idle' && (
-        <Button
-          type="button"
-          variant="link"
-          className="mt-2 px-0"
-          onClick={reset}
-        >
-          {t('settings.cancel.string')}
-        </Button>
-      )}
-    </div>
+    <SettingsSection title={t('settings.title.string')}>
+      <div className="space-y-3 px-4 py-4 sm:px-5">
+        {error && (
+          <p role="alert" className="text-destructive text-sm">
+            {error}
+          </p>
+        )}
+        {info && (
+          <p role="status" className="text-sm">
+            {info}
+          </p>
+        )}
+        {body}
+        {step.kind !== 'idle' && (
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto px-0"
+            onClick={reset}
+          >
+            {t('settings.cancel.string')}
+          </Button>
+        )}
+      </div>
+    </SettingsSection>
   )
 }
 

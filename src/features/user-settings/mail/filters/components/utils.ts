@@ -74,7 +74,8 @@ const ruleConditions: FilterOption[] = V1_FILTER_CONDITIONS.map(
       id: `cond-${index}`,
       value: condition,
       translateKey:
-        translateMap[condition] ?? `conditions.${condition.toLowerCase()}.string`,
+        translateMap[condition] ??
+        `conditions.${condition.toLowerCase()}.string`,
       useOnlyWith: useOnlyWithMap[condition],
       excludeForFields: excludeForFieldsMap[condition],
     }
@@ -117,6 +118,6 @@ export function getActionOption(action: string): FilterOption | undefined {
   return actions.find((item) => item.value === action)
 }
 
-export { actions, operators, ruleFields, ruleConditions }
+export { actions, operators, ruleConditions, ruleFields }
 
 export type { FilterActionType }

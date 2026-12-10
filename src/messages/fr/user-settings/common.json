@@ -1,0 +1,53 @@
+{
+    "US_USER_SETTINGS": {
+        "unsaved_changes": {
+            "string": "Modifications non enregistrées"
+        },
+        "go_to_section": {
+            "string": "Aller à {section}",
+            "context": "Accessible name of a section name in the settings save bar: scrolls to that section"
+        },
+        "groups": {
+            "account": {
+                "description": {
+                    "string": "Votre identité, la sécurité de connexion et vos préférences d'affichage.",
+                    "context": "Description under the title of the Account settings page"
+                }
+            },
+            "mail": {
+                "description": {
+                    "string": "Lecture, rédaction et tri de vos messages, et ce qui se passe en votre absence.",
+                    "context": "Description under the title of the Mail settings page"
+                }
+            },
+            "calendars": {
+                "description": {
+                    "string": "L'affichage de vos calendriers et la création des événements.",
+                    "context": "Description under the title of the Calendar settings page"
+                }
+            },
+            "contacts": {
+                "description": {
+                    "string": "Les options de vos carnets d'adresses et les étiquettes de contacts.",
+                    "context": "Description under the title of the Contacts settings page"
+                }
+            }
+        },
+        "actions": {
+            "discard": {
+                "string": "Annuler",
+                "context": "Button of the settings save bar: drops the unsaved changes"
+            },
+            "save": {
+                "string": "Enregistrer",
+                "context": "Button of the settings save bar: saves the changes"
+            }
+        },
+        "errors": {
+            "load_failed": {
+                "string": "Impossible de charger ces paramètres. Rechargez la page pour réessayer.",
+                "context": "Error shown instead of a settings form when the server request fails"
+            }
+        }
+    }
+}

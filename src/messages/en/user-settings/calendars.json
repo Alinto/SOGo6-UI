@@ -12,8 +12,34 @@
                 }
             }
         },
+        "general_sections": {
+            "week": {
+                "string": "Week and working hours",
+                "context": "Title of the card grouping the week display and working hours settings (calendar settings, General section)"
+            },
+            "new_items": {
+                "string": "New items",
+                "context": "Title of the card grouping the default calendar and visibility given to new events, tasks and journal entries"
+            },
+            "reminders": {
+                "string": "Default reminders",
+                "context": "Title of the card grouping the default reminders of new events, tasks and journal entries"
+            },
+            "invitations": {
+                "string": "Invitations and notifications",
+                "context": "Title of the card grouping the invitation and notification settings of the calendar"
+            },
+            "caldav": {
+                "string": "Calendar apps (CalDAV)",
+                "context": "Title of the card grouping the settings that apply to desktop or mobile calendar apps synchronized with CalDAV",
+                "description": {
+                    "string": "Desktop and mobile calendar apps synchronized with your account.",
+                    "context": "Description of the CalDAV clients card"
+                }
+            }
+        },
         "calendarCreationNotif": {
-            "string": "Send notification when a calendar is created",
+            "string": "Send a notification when a calendar is created",
             "context": "Label for the calendar creation notification setting"
         },
         "calendarViewFirstDay": {
@@ -24,8 +50,16 @@
             "4": "Thursday",
             "5": "Friday",
             "6": "Saturday",
-            "string": "First day of the week in calendar view",
+            "string": "First day of the week",
             "context": "Label for the setting that determines the first day of the week in calendar view (0=Sunday..6=Saturday)"
+        },
+        "workingHours": {
+            "string": "Working hours",
+            "context": "Label of the row holding the workday start and end times",
+            "separator": {
+                "string": "to",
+                "context": "Word between the start and end times of the working hours, as in '09:00 to 18:00'"
+            }
         },
         "workdayStartTime": {
             "string": "Workday start time",
@@ -36,8 +70,12 @@
             "context": "Label for the setting that determines the end time of the workday (e.g. 18:00)"
         },
         "busyOffHours": {
-            "string": "Show as busy during off hours",
-            "context": "Label for the setting that determines whether to show as busy during off hours"
+            "string": "Show as busy outside working hours",
+            "context": "Label for the setting that determines whether to show as busy during off hours",
+            "description": {
+                "string": "Others see you as unavailable outside your working hours.",
+                "context": "Description of the 'Show as busy outside working hours' setting (free/busy information)"
+            }
         },
         "calendarDaysShowed": {
             "0": "Sunday",
@@ -47,22 +85,43 @@
             "4": "Thursday",
             "5": "Friday",
             "6": "Saturday",
-            "string": "Days showed in calendar view",
-            "context": "Label for the setting that determines which days are showed in calendar view (array of 0=Sunday..6=Saturday)"
+            "short": {
+                "0": "Sun",
+                "1": "Mon",
+                "2": "Tue",
+                "3": "Wed",
+                "4": "Thu",
+                "5": "Fri",
+                "6": "Sat"
+            },
+            "string": "Days shown",
+            "context": "Label for the setting that determines which days are showed in calendar view (array of 0=Sunday..6=Saturday)",
+            "description": {
+                "string": "Days displayed in the week view of the calendar.",
+                "context": "Description of the 'Days shown' setting"
+            }
         },
         "calendarWeekNumberFormat": {
-            "%U": "Sunday as the first day of the week",
-            "%W": "Monday as the first day of the week",
-            "%V": "First 4 days week",
-            "string": "How the first week number is evaluated",
-            "context": "Label for the setting that determines the week number format in calendar view (%U, %W or %V)"
+            "%U": "Starts on the first Sunday",
+            "%W": "Starts on the first Monday",
+            "%V": "First week with 4 days (ISO 8601)",
+            "string": "Week numbering",
+            "context": "Label for the setting that determines the week number format in calendar view (%U, %W or %V)",
+            "description": {
+                "string": "How the first week of the year is chosen.",
+                "context": "Description of the 'Week numbering' setting"
+            }
         },
         "calendarDefault": {
-            "string": "Default Calendar chosen when creating a new event",
+            "string": "Default calendar",
             "context": "Label for the setting that determines the default calendar",
             "SOGO_DEFAULT_CALENDAR": "Default calendar",
             "SOGO_BIRTHDAY_CALENDAR": "Birthday calendar",
-            "SOGO_ANNIVERSARY_CALENDAR": "Anniversary calendar"
+            "SOGO_ANNIVERSARY_CALENDAR": "Anniversary calendar",
+            "description": {
+                "string": "Calendar selected when you create an event.",
+                "context": "Description of the 'Default calendar' setting"
+            }
         },
         "calendarStatus": {
             "PUBLIC": "Public",
@@ -70,58 +129,106 @@
             "PRIVATE": "Private"
         },
         "eventDefaultClass": {
-            "string": "Default classification for events",
+            "string": "Event visibility",
             "context": "Label for the setting that determines the default classification for events (PUBLIC, CONFIDENTIAL or PRIVATE)"
         },
         "taskDefaultClass": {
-            "string": "Default classification for tasks",
+            "string": "Task visibility",
             "context": "Label for the setting that determines the default classification for tasks (PUBLIC, CONFIDENTIAL or PRIVATE)"
         },
         "journalDefaultClass": {
-            "string": "Default classification for journal entries",
+            "string": "Journal entry visibility",
             "context": "Label for the setting that determines the default classification for journal entries (PUBLIC, CONFIDENTIAL or PRIVATE)"
         },
         "eventDefaultReminder": {
-            "string": "Default reminder for events",
-            "context": "Label for the setting that determines the default reminder for events (e.g. -PT15M)"
+            "string": "Events",
+            "context": "Label for the setting that determines the default reminder for events, in the 'Default reminders' card"
         },
         "taskDefaultReminder": {
-            "string": "Default reminder for tasks",
-            "context": "Label for the setting that determines the default reminder for tasks (e.g. -PT15M)"
+            "string": "Tasks",
+            "context": "Label for the setting that determines the default reminder for tasks, in the 'Default reminders' card"
         },
         "journalDefaultReminder": {
-            "string": "Default reminder for journal entries",
-            "context": "Label for the setting that determines the default reminder for journal entries (e.g. -PT15M)"
+            "string": "Journal entries",
+            "context": "Label for the setting that determines the default reminder for journal entries, in the 'Default reminders' card"
         },
         "reminderAfter": {
             "string": "before",
             "context": "example: 20min before"
         },
         "noInvitation": {
-            "string": "Prevent to be add as attendee by others users",
-            "context": "Label for the setting prevent user to be add as attendees by others users"
+            "string": "Block invitations from other users",
+            "context": "Label for the setting prevent user to be add as attendees by others users",
+            "description": {
+                "string": "Other users cannot add you as an attendee to their events.",
+                "context": "Description of the 'Block invitations from other users' setting"
+            }
         },
         "noInvitationWhitelist": {
-            "string": "Invitation whitelist",
-            "context": "Label for the setting that determines the whitelist of email addresses to which invitations will be sent even if 'Do not send invitations' is enabled"
+            "string": "Allowed organizers",
+            "context": "Label for the list of email addresses that can still add the user as an attendee when invitations are blocked",
+            "description": {
+                "string": "These addresses can still add you as an attendee (up to 20).",
+                "context": "Description of the 'Allowed organizers' list"
+            }
         },
         "doNotSendInvitFromDav": {
-            "string": "Do not send invitations for events created from CalDAV clients",
-            "context": "Label for the setting that determines whether to send invitations for events created from CalDAV clients or not"
+            "string": "Do not send invitations",
+            "context": "Label for the setting that determines whether to send invitations for events created from CalDAV clients or not",
+            "description": {
+                "string": "Events created from these apps do not email their attendees.",
+                "context": "Description of the 'Do not send invitations' setting of the CalDAV card"
+            }
         },
         "davForceSyncFromClient": {
-            "string": "Force synchronization of events created from CalDAV clients",
+            "string": "Always accept changes from these apps",
             "help-tooltip": "Warning: if events from the client are more recent, force the sync anyway",
-            "context": "Label for the setting that determines whether to force synchronization of events created from CalDAV clients or not"
+            "context": "Label for the setting that determines whether to force synchronization of events created from CalDAV clients or not",
+            "description": {
+                "string": "Saves events sent by these apps even when they conflict with the version on the server.",
+                "context": "Description of the force synchronization setting of the CalDAV card"
+            }
         },
         "labels": {
             "create": {
-                "string": "Add calendar label",
+                "string": "Add label",
                 "context": "Button text to add a new calendar label"
             },
             "title": {
                 "string": "Labels",
                 "context": "Title for the calendar labels settings page"
+            },
+            "page": {
+                "description": {
+                    "string": "Colored labels you can give to events and tasks.",
+                    "context": "Description of the calendar labels settings section"
+                }
+            },
+            "list": {
+                "title": {
+                    "string": "Calendar labels",
+                    "context": "Title of the card listing the calendar labels"
+                },
+                "empty": {
+                    "string": "No labels yet.",
+                    "context": "Shown in the calendar labels list when there is no label"
+                },
+                "default": {
+                    "string": "Default",
+                    "context": "Hint next to a built-in label, which cannot be renamed or deleted"
+                },
+                "name": {
+                    "string": "Label name",
+                    "context": "Accessible name and placeholder of the label name input"
+                },
+                "untitled": {
+                    "string": "new label",
+                    "context": "Stands for a label without a name yet, in 'Delete {name}' and 'Color of {name}'"
+                },
+                "color": {
+                    "string": "Color of {name}",
+                    "context": "Accessible name of the button choosing the color of a label"
+                }
             },
             "accessibility": {
                 "icon": {

@@ -1,8 +1,10 @@
-import MailNotificationsSettings from '@/features/user-settings/mail/notifications'
-import React from 'react'
+import { redirectLegacySettingsUrl } from '@/features/user-settings/legacy-redirect'
 
-const Page: React.FC = () => {
-  return <MailNotificationsSettings />
+// Former page, now a section of its group page.
+export default function Page({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}) {
+  return redirectLegacySettingsUrl(params, '/user_settings/mail/notifications')
 }
-
-export default Page

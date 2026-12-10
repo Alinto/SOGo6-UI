@@ -25,18 +25,12 @@ jest.mock('@/components/ui/form', () => ({
   ),
   FormField: ({ render }: { render: (args: unknown) => React.ReactNode }) =>
     render({ field: { value: '', onChange: jest.fn() } }),
-  FormItem: ({
-    children,
-    ...props
-  }: {
-    children: React.ReactNode
-  }) => <div {...props}>{children}</div>,
-  FormLabel: ({
-    children,
-    ...props
-  }: {
-    children: React.ReactNode
-  }) => <label {...props}>{children}</label>,
+  FormItem: ({ children, ...props }: { children: React.ReactNode }) => (
+    <div {...props}>{children}</div>
+  ),
+  FormLabel: ({ children, ...props }: { children: React.ReactNode }) => (
+    <label {...props}>{children}</label>
+  ),
 }))
 
 jest.mock('@/components/ui/color-picker/color-container', () => ({
@@ -82,7 +76,10 @@ jest.mock('@/lib/utils/create-client-id', () => ({
 }))
 
 jest.mock('@hookform/resolvers/zod', () => ({
-  zodResolver: jest.fn(() => async (values: unknown) => ({ values, errors: {} })),
+  zodResolver: jest.fn(() => async (values: unknown) => ({
+    values,
+    errors: {},
+  })),
 }))
 
 import MailLabelsSettingsForm from '../labels-form-core'
@@ -180,7 +177,9 @@ describe('MailLabelsSettingsForm', () => {
       await user.click(screen.getByLabelText('Remove label Work'))
 
       expect(screen.getAllByTestId('trash-icon')).toHaveLength(1)
-      expect(screen.queryByLabelText('Remove label Work')).not.toBeInTheDocument()
+      expect(
+        screen.queryByLabelText('Remove label Work')
+      ).not.toBeInTheDocument()
     })
   })
 })

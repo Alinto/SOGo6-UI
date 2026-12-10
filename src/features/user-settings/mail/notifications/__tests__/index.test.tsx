@@ -1,7 +1,7 @@
+import { useProfile } from '@/features/user-profile'
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
 import { useTranslations } from 'next-intl'
-import { useProfile } from '@/features/user-profile'
 import MailNotificationsSettings from '../index'
 import {
   useGetMailNotificationSettingsQuery,
@@ -23,12 +23,13 @@ jest.mock('../store/mail-notifications-settings-api', () => ({
 
 jest.mock('../components/notifications-form', () => ({
   __esModule: true,
+  NOTIFICATIONS_SKELETON_SECTIONS: [1],
   default: ({ accountId }: { accountId: string }) => (
     <div data-testid="notifications-form" data-account-id={accountId} />
   ),
 }))
 
-jest.mock('../components/notifications-skeleton', () => ({
+jest.mock('@/features/user-settings/components/settings-skeleton', () => ({
   __esModule: true,
   default: () => <div data-testid="notifications-skeleton" />,
 }))
@@ -48,7 +49,7 @@ describe('MailNotificationsSettings', () => {
     ])
   })
 
-  it('renders page title and description', () => {
+  it('renders the section description', () => {
     ;(useGetMailNotificationSettingsQuery as jest.Mock).mockReturnValue({
       data: undefined,
       error: undefined,
@@ -57,7 +58,6 @@ describe('MailNotificationsSettings', () => {
 
     render(<MailNotificationsSettings />)
 
-    expect(screen.getByText('title.string')).toBeInTheDocument()
     expect(screen.getByText('page.description.string')).toBeInTheDocument()
   })
 
@@ -113,6 +113,8 @@ describe('MailNotificationsSettings', () => {
 
     render(<MailNotificationsSettings />)
 
-    expect(screen.getByText('errors_api.load_failed.string')).toBeInTheDocument()
+    expect(
+      screen.getByText('errors_api.load_failed.string')
+    ).toBeInTheDocument()
   })
 })

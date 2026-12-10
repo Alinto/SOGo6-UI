@@ -1,151 +1,61 @@
-import { render, screen } from '@testing-library/react'
-import { useTranslations } from 'next-intl'
-import { UseFormReturn } from 'react-hook-form'
-import { MODE_CREATE, MODE_EDIT } from '../../external-accounts-utils'
+import { Form } from '@/components/ui/form'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useEffect } from 'react'
+import { useForm, type UseFormReturn } from 'react-hook-form'
+import {
+  FAKE_PASSWORD_SENTINEL,
+  MODE_CREATE,
+  MODE_EDIT,
+} from '../../external-accounts-utils'
+import type { MailboxSettings } from '../../store/mailboxes-form-types'
+import type { schemaType } from '../external-accounts-schema'
 import ExternalAccountSettingsTab from '../external-accounts-settings-tab'
 
-// ── Mocks ─────────────────────────────────────────────────────────────────────
-
-jest.mock('next-intl', () => ({
-  useTranslations: jest.fn(),
-}))
-
-jest.mock('react-hook-form', () => ({
-  ...jest.requireActual('react-hook-form'),
-  useFieldArray: jest.fn(() => ({
-    fields: [],
-    append: jest.fn(),
-    remove: jest.fn(),
-  })),
-  useController: jest.fn(() => ({
-    field: {
-      value: undefined,
-      onChange: jest.fn(),
-      name: 'test',
-    },
-  })),
-}))
-
-jest.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, variant, ...props }: any) => (
-    <button onClick={onClick} data-variant={variant} {...props}>
-      {children}
-    </button>
-  ),
-}))
-
-jest.mock('@/components/ui/checkbox', () => ({
-  Checkbox: ({ checked, onCheckedChange }: any) => (
-    <input
-      type="checkbox"
-      checked={checked}
-      onChange={(e) => onCheckedChange(e.target.checked)}
-      data-testid="checkbox"
-    />
-  ),
-}))
-
-jest.mock('@/components/ui/form', () => ({
-  FormControl: ({ children }: any) => (
-    <div data-testid="form-control">{children}</div>
-  ),
-  FormDescription: ({ children, className }: any) => (
-    <div data-testid="form-description" className={className}>
-      {children}
-    </div>
-  ),
-  FormField: ({ render }: any) =>
-    render({
-      field: {
-        value: undefined,
-        onChange: jest.fn(),
-        name: 'test',
-      },
-    }),
-  FormItem: ({ children }: any) => (
-    <div data-testid="form-item">{children}</div>
-  ),
-  FormLabel: ({ children }: any) => (
-    <label data-testid="form-label">{children}</label>
-  ),
-  FormMessage: ({ children }: any) => (
-    <div data-testid="form-message">{children}</div>
-  ),
-}))
-
-jest.mock('@/components/ui/input', () => ({
-  Input: ({ type, value, onChange, placeholder, disabled, ...props }: any) => (
-    <input
-      type={type}
-      value={value}
-      onChange={onChange}
-      placeholder={placeholder}
-      disabled={disabled}
-      data-testid="input"
-      {...props}
-    />
-  ),
-}))
-
-jest.mock('@/components/ui/label', () => ({
-  Label: ({ children, htmlFor }: any) => (
-    <label htmlFor={htmlFor} data-testid="label">
-      {children}
-    </label>
-  ),
-}))
-
-jest.mock('@/components/ui/radio-group', () => ({
-  RadioGroup: ({ children }: any) => (
-    <div data-testid="radio-group">{children}</div>
-  ),
-  RadioGroupItem: ({ value }: any) => (
-    <input type="radio" value={value} data-testid="radio-item" />
-  ),
-}))
-
-jest.mock('@/components/ui/separator', () => ({
-  Separator: () => <hr data-testid="separator" />,
-}))
+// next-intl comes from the root __mocks__: t(key) returns the key.
 
 jest.mock('@/components/ui/forms/select-form', () => {
-  return function SelectForm() {
-    return <div data-testid="select-form">Select</div>
+  return function MockSelectForm({ value, onValueChange, options }: any) {
+    return (
+      <select value={value} onChange={(e) => onValueChange(e.target.value)}>
+        {options?.map((opt: any) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    )
   }
 })
 
-jest.mock('@/features/mails/components/compose/editor-core', () => ({
-  CustomEditorCore: () => <div data-testid="editor-core">Editor</div>,
+// The identity card (and its signature editor) has its own tests.
+jest.mock('@/features/user-settings/components/identity-card', () => ({
+  IdentityCard: ({ index, children }: any) => (
+    <div data-testid="identity-card" data-index={index}>
+      {children}
+    </div>
+  ),
+  SignaturesSection: () => null,
 }))
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+const serverValues = (server: string, password = 'password123') => ({
+  server,
+  port: 993,
+  encryption: 'StartTLS' as const,
+  auth_mech: 'plain' as const,
+  username: 'user',
+  password,
+})
 
-const mockT = (key: string) => key
-
-const mockMailbox = {
-  id: 'test-1',
-  name: 'My Account',
-  mail_server: {
-    server: 'imap.example.com',
-    port: 993,
-    encryption: 'implicit_tls',
-    auth_mech: 'plain',
-    username: 'user',
-    password: 'pass123456',
-  },
-  mail_outgoing: {
-    server: 'smtp.example.com',
-    port: 587,
-    encryption: 'explicit_tls',
-    auth_mech: 'login',
-    username: 'user',
-    password: 'pass123456',
-  },
+const values = (overrides: Partial<schemaType> = {}): schemaType => ({
+  name: 'Work',
+  mail_server: serverValues('imap.example.com'),
+  mail_outgoing: serverValues('smtp.example.com'),
   identities: [
     {
-      mail: 'user@example.com',
-      name: 'Main',
-      replyTo: 'reply@example.com',
+      name: 'Me',
+      mail: 'me@example.com',
+      replyTo: 'me@example.com',
       isDefault: true,
       signatures: {},
     },
@@ -156,280 +66,188 @@ const mockMailbox = {
     outside_domain: 'never',
     other: 'never',
   },
+  ...overrides,
+})
+
+const formRef: { current?: UseFormReturn<schemaType> } = {}
+
+function Harness({
+  mode,
+  defaults,
+}: {
+  mode: typeof MODE_CREATE | typeof MODE_EDIT
+  defaults: schemaType
+}) {
+  const form = useForm<schemaType>({ defaultValues: defaults })
+  useEffect(() => {
+    formRef.current = form
+  })
+  return (
+    <Form {...form}>
+      <form>
+        <ExternalAccountSettingsTab
+          form={form}
+          mode={mode}
+          mailboxData={
+            mode === MODE_EDIT
+              ? ({ ...defaults, id: '1' } as MailboxSettings)
+              : undefined
+          }
+        />
+      </form>
+    </Form>
+  )
 }
 
-const mockForm = {
-  control: { _fields: new Map(), _defaultValues: mockMailbox },
-  watch: jest.fn((fieldName?: string) => {
-    if (fieldName === 'identities') return mockMailbox.identities
-    if (fieldName === 'mail_server.password')
-      return mockMailbox.mail_server.password
-    if (fieldName === 'receipts.enabled') return mockMailbox.receipts.enabled
-    // fallback — return full object for unspecified calls
-    return mockMailbox
-  }),
-  formState: { errors: {} },
-  getValues: jest.fn((fieldName?: string) => {
-    if (fieldName?.startsWith('identities.')) {
-      const index = parseInt(fieldName.split('.')[1])
-      const key = fieldName.split(
-        '.'
-      )[2] as keyof (typeof mockMailbox.identities)[0]
-      return mockMailbox.identities[index]?.[key]
-    }
-    return mockMailbox
-  }),
-  setValue: jest.fn(),
-  handleSubmit: jest.fn(),
-} as unknown as UseFormReturn<any>
+const renderTab = (
+  mode: typeof MODE_CREATE | typeof MODE_EDIT = MODE_CREATE,
+  defaults = values()
+) => render(<Harness mode={mode} defaults={defaults} />)
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
+const section = (title: string) => screen.getByRole('region', { name: title })
 
 describe('ExternalAccountSettingsTab', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useTranslations as jest.Mock).mockReturnValue(mockT)
+  it('renders one card per group of settings', () => {
+    renderTab()
+
+    for (const title of [
+      'sections.account.string',
+      'sections.imap.string',
+      'sections.smtp.string',
+      'sections.identity.string',
+      'sections.receipts.string',
+    ]) {
+      expect(section(title)).toBeInTheDocument()
+    }
   })
 
-  // ── rendering ─────────────────────────────────────────────────────────────
+  it('asks for the account name in create mode only', () => {
+    const { unmount } = renderTab(MODE_CREATE)
+    expect(screen.getByLabelText('labels.name')).toHaveValue('Work')
+    unmount()
 
-  describe('rendering', () => {
-    it('renders without crashing', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('form-item').length).toBeGreaterThan(0) // ✅
-    })
-
-    it('renders form items', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('form-item').length).toBeGreaterThan(0)
-    })
-
-    it('renders form labels', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('form-label').length).toBeGreaterThan(0)
-    })
+    renderTab(MODE_EDIT)
+    expect(
+      screen.queryByRole('region', { name: 'sections.account.string' })
+    ).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('labels.name')).not.toBeInTheDocument()
   })
 
-  // ── create mode ───────────────────────────────────────────────────────────
+  it('shows the server fields of each server card', () => {
+    renderTab()
 
-  describe('create mode', () => {
-    it('renders in create mode', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('form-item').length).toBeGreaterThan(0)
-    })
+    const imap = within(section('sections.imap.string'))
+    expect(imap.getByLabelText('labels.server.string')).toHaveValue(
+      'imap.example.com'
+    )
+    expect(imap.getByLabelText('labels.port.string')).toHaveValue(993)
+    expect(imap.getByLabelText('labels.username.string')).toHaveValue('user')
+    expect(imap.getByLabelText('labels.password.string')).toHaveAttribute(
+      'type',
+      'password'
+    )
 
-    it('renders input fields for account name', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('input').length).toBeGreaterThan(0)
-    })
-
-    it('does not have predefined values in create mode', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      const inputs = screen.getAllByTestId('input') as HTMLInputElement[]
-      // At least some inputs should be empty in create mode
-      expect(inputs.length).toBeGreaterThan(0)
-    })
+    const smtp = within(section('sections.smtp.string'))
+    expect(smtp.getByLabelText('labels.server.string')).toHaveValue(
+      'smtp.example.com'
+    )
   })
 
-  // ── edit mode ─────────────────────────────────────────────────────────────
+  it('toggles the password visibility with an accessible button', async () => {
+    const user = userEvent.setup()
+    renderTab()
 
-  describe('edit mode', () => {
-    it('renders in edit mode', () => {
-      render(
-        <ExternalAccountSettingsTab
-          form={mockForm}
-          mode={MODE_EDIT}
-          mailboxData={mockMailbox}
-        />
-      )
-      expect(screen.getAllByTestId('form-item').length).toBeGreaterThan(0)
-    })
-
-    it('displays mailbox data in edit mode', () => {
-      render(
-        <ExternalAccountSettingsTab
-          form={mockForm}
-          mode={MODE_EDIT}
-          mailboxData={mockMailbox}
-        />
-      )
-      expect(screen.getAllByTestId('input').length).toBeGreaterThan(0)
-    })
+    const imap = within(section('sections.imap.string'))
+    await user.click(
+      imap.getByRole('button', { name: 'aria.show_password.string' })
+    )
+    expect(imap.getByLabelText('labels.password.string')).toHaveAttribute(
+      'type',
+      'text'
+    )
+    expect(
+      imap.getByRole('button', { name: 'aria.hide_password.string' })
+    ).toBeInTheDocument()
   })
 
-  // ── server configuration ──────────────────────────────────────────────────
-
-  describe('server configuration', () => {
-    it('renders server input fields', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      const inputs = screen.getAllByTestId('input')
-      expect(inputs.length).toBeGreaterThan(0)
-    })
-
-    it('renders password fields for incoming and outgoing', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      const passwordInputs = screen
-        .getAllByTestId('input')
-        .filter((input) => (input as HTMLInputElement).type === 'password')
-      expect(passwordInputs.length).toBeGreaterThanOrEqual(2)
-    })
-
-    it('renders encryption options', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('radio-group').length).toBeGreaterThan(0)
-    })
-
-    it('renders auth mechanism selectors', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('select-form').length).toBeGreaterThan(0)
-    })
-  })
-
-  // ── password field behavior ───────────────────────────────────────────────
-
-  describe('password field behavior', () => {
-    it('renders password fields with toggle buttons', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      const buttons = screen.getAllByRole('button')
-      expect(buttons.length).toBeGreaterThan(0)
-    })
-
-    it('has eye icon buttons for password visibility toggle', async () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      const buttons = screen.getAllByRole('button')
-      // Should have at least 2 eye buttons for incoming and outgoing passwords
-      expect(buttons.length).toBeGreaterThanOrEqual(2)
-    })
-  })
-
-  // ── identities section ────────────────────────────────────────────────────
-
-  describe('identities section', () => {
-    it('renders identities with email and name fields', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('input').length).toBeGreaterThan(0)
-    })
-
-    it('renders checkbox for default identity', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('checkbox').length).toBeGreaterThan(0)
-    })
-  })
-
-  // ── receipts configuration ────────────────────────────────────────────────
-
-  describe('receipts configuration', () => {
-    it('renders receipts section', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      const radioGroups = screen.getAllByTestId('radio-group')
-      expect(radioGroups.length).toBeGreaterThan(0)
-    })
-
-    it('renders receipt policy options', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('radio-item').length).toBeGreaterThan(0)
-    })
-  })
-
-  // ── form structure ────────────────────────────────────────────────────────
-
-  describe('form structure', () => {
-    it('uses FormField for all form inputs', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('form-item').length).toBeGreaterThan(0)
-    })
-
-    it('has FormControl wrapping inputs', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('form-control').length).toBeGreaterThan(0)
-    })
-
-    it('displays form descriptions', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('form-item').length).toBeGreaterThan(0)
-    })
-
-    it('has form labels for inputs', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('form-label').length).toBeGreaterThan(0)
-    })
-  })
-
-  // ── separators for sections ───────────────────────────────────────────────
-
-  describe('section organization', () => {
-    it('renders separator elements between sections', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('separator').length).toBeGreaterThan(0)
-    })
-  })
-
-  // ── responsiveness ────────────────────────────────────────────────────────
-
-  describe('responsiveness', () => {
-    it('renders grid layout for server fields', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      // Component uses grid classes for layout
-      expect(screen.getAllByTestId('form-item').length).toBeGreaterThan(0)
-    })
-  })
-
-  // ── accessibility ─────────────────────────────────────────────────────────
-
-  describe('accessibility', () => {
-    it('has proper form label associations', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('form-label').length).toBeGreaterThan(0)
-    })
-
-    it('password inputs have type attribute', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      const inputs = screen.getAllByTestId('input')
-      const passwordInputs = inputs.filter(
-        (input) => (input as HTMLInputElement).type === 'password'
-      )
-      expect(passwordInputs.length).toBeGreaterThan(0)
-      passwordInputs.forEach((input) => {
-        expect((input as HTMLInputElement).type).toBe('password')
+  it('never reveals the stored password in edit mode', async () => {
+    const user = userEvent.setup()
+    renderTab(
+      MODE_EDIT,
+      values({
+        mail_server: serverValues('imap.example.com', FAKE_PASSWORD_SENTINEL),
       })
-    })
+    )
 
-    it('checkboxes are properly labeled', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      const checkboxes = screen.getAllByTestId('checkbox')
-      expect(checkboxes.length).toBeGreaterThan(0)
-    })
+    const imap = within(section('sections.imap.string'))
+    const password = imap.getByLabelText('labels.password.string')
+    expect(password).toHaveValue('')
+    expect(
+      imap.queryByRole('button', { name: 'aria.show_password.string' })
+    ).not.toBeInTheDocument()
 
-    it('renders radio groups for selection', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      const radioGroups = screen.getAllByTestId('radio-group')
-      expect(radioGroups.length).toBeGreaterThan(0)
-    })
+    // Leaving it empty keeps the stored password
+    await user.click(password)
+    await user.tab()
+    expect(formRef.current?.getValues('mail_server.password')).toBe(
+      FAKE_PASSWORD_SENTINEL
+    )
   })
 
-  // ── edge cases ────────────────────────────────────────────────────────────
+  it('reuses the IMAP password for SMTP with a switch (create mode)', async () => {
+    const user = userEvent.setup()
+    renderTab(MODE_CREATE)
 
-  describe('edge cases', () => {
-    it('renders with only required props', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      expect(screen.getAllByTestId('form-item').length).toBeGreaterThan(0)
-    })
+    const smtp = within(section('sections.smtp.string'))
+    const sameAs = smtp.getByRole('switch', { name: 'labels.sameAsIncoming' })
+    await user.click(sameAs)
 
-    it('renders with optional mailboxData', () => {
-      render(
-        <ExternalAccountSettingsTab
-          form={mockForm}
-          mode={MODE_EDIT}
-          mailboxData={mockMailbox}
-        />
-      )
-      expect(screen.getAllByTestId('form-item').length).toBeGreaterThan(0)
-    })
+    expect(sameAs).toBeChecked()
+    expect(smtp.getByLabelText('labels.password.string')).toBeDisabled()
+    expect(formRef.current?.getValues('mail_outgoing.password')).toBe(
+      'password123'
+    )
+  })
 
-    it('handles form with no errors', () => {
-      render(<ExternalAccountSettingsTab form={mockForm} mode={MODE_CREATE} />)
-      // Should render without error messages
-      expect(screen.getAllByTestId('form-item').length).toBeGreaterThan(0)
-    })
+  it('has no "same password" switch in edit mode', () => {
+    renderTab(MODE_EDIT)
+
+    expect(
+      screen.queryByRole('switch', { name: 'labels.sameAsIncoming' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('renders one identity per entry and adds one', async () => {
+    const user = userEvent.setup()
+    renderTab()
+
+    const identities = within(section('sections.identity.string'))
+    expect(identities.getAllByTestId('identity-card')).toHaveLength(1)
+
+    await user.click(
+      identities.getByRole('button', { name: 'labels.addIdentity' })
+    )
+    expect(identities.getAllByTestId('identity-card')).toHaveLength(2)
+  })
+
+  it('hides the receipt policies while receipts are off', async () => {
+    const user = userEvent.setup()
+    renderTab()
+
+    const receipts = within(section('sections.receipts.string'))
+    expect(
+      screen.queryByText('labels.receipts.notToCc')
+    ).not.toBeInTheDocument()
+
+    await user.click(
+      receipts.getByRole('switch', { name: 'labels.receipts.allowSome' })
+    )
+
+    expect(receipts.getByText('labels.receipts.notToCc')).toBeInTheDocument()
+    expect(
+      receipts.getByText('labels.receipts.outsideDomain')
+    ).toBeInTheDocument()
+    expect(receipts.getByText('labels.receipts.other')).toBeInTheDocument()
+    expect(formRef.current?.getValues('receipts.enabled')).toBe(true)
   })
 })

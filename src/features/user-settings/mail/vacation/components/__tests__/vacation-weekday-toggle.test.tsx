@@ -14,12 +14,19 @@ jest.mock('@/components/ui/button', () => ({
     children,
     onClick,
     variant,
+    'aria-pressed': pressed,
   }: {
     children: React.ReactNode
     onClick?: () => void
     variant?: string
+    'aria-pressed'?: boolean
   }) => (
-    <button type="button" data-variant={variant} onClick={onClick}>
+    <button
+      type="button"
+      data-variant={variant}
+      aria-pressed={pressed}
+      onClick={onClick}
+    >
       {children}
     </button>
   ),
@@ -32,7 +39,7 @@ function TestHost() {
     defaultValues: createEmptyVacation(),
   })
 
-  return <VacationWeekdayToggle control={control} name="constraints.days" />
+  return <VacationWeekdayToggle control={control} name="constraints.weekdays" />
 }
 
 describe('VacationWeekdayToggle', () => {
@@ -40,10 +47,14 @@ describe('VacationWeekdayToggle', () => {
     render(<TestHost />)
 
     expect(
-      screen.getByRole('button', { name: 'auto_reply.constraints.weekdays.monday.string' })
+      screen.getByRole('button', {
+        name: 'auto_reply.constraints.weekdays.monday.string',
+      })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'auto_reply.constraints.weekdays.sunday.string' })
+      screen.getByRole('button', {
+        name: 'auto_reply.constraints.weekdays.sunday.string',
+      })
     ).toBeInTheDocument()
   })
 
@@ -60,5 +71,17 @@ describe('VacationWeekdayToggle', () => {
     await user.click(monday)
 
     expect(monday).toHaveAttribute('data-variant', 'default')
+    expect(monday).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('groups the days under an accessible name', () => {
+    render(<TestHost />)
+
+    expect(
+      screen.getByRole('group', {
+        name: 'auto_reply.constraints.enable.days.string',
+      })
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('button')).toHaveLength(7)
   })
 })

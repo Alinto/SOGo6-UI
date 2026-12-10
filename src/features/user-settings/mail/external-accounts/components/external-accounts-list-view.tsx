@@ -11,161 +11,171 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
 import { MailboxSettings } from '@/features/user-settings/mail/external-accounts/store/mailboxes-form-types'
-import { Mail, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Loader2, Mail, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
+
+/** Element to focus when the list is shown again after the form. */
+export type ExternalAccountsListFocus =
+  | { kind: 'add' }
+  | { kind: 'edit'; id: string }
 
 interface ExternalAccountsListViewProps {
-  data: MailboxSettings[] | undefined
-  isLoading: boolean
-  error: string | null
+  data: MailboxSettings[]
   onEdit: (accountId: string) => void
   onAdd: () => void
-  deleteMailbox: (args: { id: string }) => void
+  /** Deletes the account; rejects when the server refuses it. */
+  deleteMailbox: (args: { id: string }) => Promise<unknown>
+  focusOnMount?: ExternalAccountsListFocus
 }
 
 function ExternalAccountsListView({
   data,
   deleteMailbox,
-  isLoading,
-  error,
   onEdit,
   onAdd,
+  focusOnMount,
 }: ExternalAccountsListViewProps) {
   const t = useTranslations('US_MAIL_EXTERNAL_ACCOUNTS')
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const editButtonRefs = useRef(new Map<string, HTMLButtonElement>())
+  const deletedRef = useRef(false)
 
-  // State to manage which account is being deleted
   const [accountToDelete, setAccountToDelete] = useState<{
     id: string
     name: string
   } | null>(null)
-
   const [isDeleting, setIsDeleting] = useState(false)
 
-  // Confirm delete action
+  // Back from the form: focus the edited row, or "Add account"
+  useEffect(() => {
+    if (!focusOnMount) return
+    const target =
+      focusOnMount.kind === 'edit'
+        ? editButtonRefs.current.get(focusOnMount.id)
+        : undefined
+    ;(target ?? addButtonRef.current)?.focus()
+    // Only when the list is shown again, not on every focusOnMount change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const handleConfirmDelete = async () => {
-    if (accountToDelete) {
-      try {
-        setIsDeleting(true)
-        deleteMailbox({ id: accountToDelete.id })
-        setAccountToDelete(null)
-        setIsDeleting(false)
-      } catch (error) {
-        console.error('Failed to delete:', error)
-      }
+    if (!accountToDelete) return
+    setIsDeleting(true)
+    try {
+      await deleteMailbox({ id: accountToDelete.id })
+      deletedRef.current = true
+      setAccountToDelete(null)
+    } catch {
+      // The error notification is shown by the API layer; keep the dialog.
+    } finally {
+      setIsDeleting(false)
     }
-  }
-
-  if (error) {
-    return (
-      <Card>
-        <CardContent className="pt-6">
-          <div className="border-destructive/50 bg-destructive/10 text-destructive rounded-lg border p-4 text-sm">
-            {t('notifications.errors_api.load_failed.string')}
-            {error}
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-6 w-48" />
-            <Skeleton className="h-9 w-32" />
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </CardContent>
-      </Card>
-    )
   }
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>{t('list.title.string')}</CardTitle>
-            <Button variant="outline" size="sm" onClick={onAdd}>
-              <Plus className="mr-2 h-4 w-4" />
-              {t('list.add_button.string')}
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {data && data.length === 0 ? (
-            <div className="text-muted-foreground py-8 text-center">
-              <Mail className="mx-auto mb-3 h-12 w-12 opacity-30" />
-              <p className="text-sm">{t('list.empty.string')}</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {data?.map((account) => (
-                <div
-                  key={account.id}
-                  className="hover:bg-muted/50 flex items-center justify-between rounded-lg border p-4 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <Mail className="text-muted-foreground h-5 w-5" />
-                    <div>
-                      <p className="font-medium">{account.name}</p>
-                    </div>
-                  </div>
-
-                  {/* Actions : Edit & Delete */}
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-muted-foreground"
-                      onClick={() => onEdit(account.id)}
-                      aria-label={t('list.edit_button_aria.string', {
-                        email: account.name,
+      <SettingsSection
+        title={t('list.title.string')}
+        actions={
+          <Button
+            ref={addButtonRef}
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onAdd}
+          >
+            <Plus className="h-4 w-4" />
+            {t('list.add_button.string')}
+          </Button>
+        }
+      >
+        {data.length === 0 ? (
+          <p className="text-muted-foreground px-4 py-8 text-center text-sm sm:px-5">
+            {t('list.empty.string')}
+          </p>
+        ) : (
+          <ul className="divide-y">
+            {data.map((account) => (
+              <li
+                key={account.id}
+                className="flex items-center gap-3 px-4 py-3 sm:px-5"
+              >
+                <Mail
+                  className="text-muted-foreground h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{account.name}</p>
+                  {account.mail_server?.server ? (
+                    <p className="text-muted-foreground truncate text-sm">
+                      {t('list.server_summary.string', {
+                        username: account.mail_server.username ?? '',
+                        server: account.mail_server.server,
                       })}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                      onClick={() =>
-                        setAccountToDelete({
-                          id: account.id,
-                          name: account.name,
-                        })
-                      }
-                      aria-label={t('list.delete_button_aria.string', {
-                        email: account.name,
-                      })}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
+                    </p>
+                  ) : null}
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    ref={(el) => {
+                      if (el) editButtonRefs.current.set(account.id, el)
+                      else editButtonRefs.current.delete(account.id)
+                    }}
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground"
+                    onClick={() => onEdit(account.id)}
+                    aria-label={t('list.edit_button_aria.string', {
+                      email: account.name,
+                    })}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                    onClick={() =>
+                      setAccountToDelete({
+                        id: account.id,
+                        name: account.name,
+                      })
+                    }
+                    aria-label={t('list.delete_button_aria.string', {
+                      email: account.name,
+                    })}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SettingsSection>
 
-      {/* Confirmation modal */}
       <AlertDialog
         open={!!accountToDelete}
-        onOpenChange={(open) => !open && setAccountToDelete(null)}
+        onOpenChange={(open) =>
+          !open && !isDeleting && setAccountToDelete(null)
+        }
       >
         {accountToDelete && (
-          <AlertDialogContent>
+          <AlertDialogContent
+            onCloseAutoFocus={(e) => {
+              // The deleted row's button is gone: focus "Add account" instead
+              if (deletedRef.current) {
+                deletedRef.current = false
+                e.preventDefault()
+                addButtonRef.current?.focus()
+              }
+            }}
+          >
             <AlertDialogHeader>
               <AlertDialogTitle>
                 {t('list.delete_confirm_title.string', {
@@ -190,7 +200,10 @@ function ExternalAccountsListView({
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 disabled={isDeleting}
               >
-                {isDeleting ? '...' : t('list.confirm_delete_button.string')}
+                {isDeleting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : null}
+                {t('list.confirm_delete_button.string')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -200,4 +213,4 @@ function ExternalAccountsListView({
   )
 }
 
-export default ExternalAccountsListView
+export default memo(ExternalAccountsListView)

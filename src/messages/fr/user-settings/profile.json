@@ -1,0 +1,50 @@
+{
+    "FORM_PROFILE": {
+        "title": "Profil",
+        "description": "Votre photo, les informations de votre compte et les identités avec lesquelles vous envoyez vos messages.",
+        "sections": {
+            "basicInfo": "Informations de base",
+            "identities": "Identités d'envoi",
+            "identitiesDescription": {
+                "string": "Les noms et adresses depuis lesquels vos messages peuvent être envoyés.",
+                "context": "Description of the Sending identities card of the profile settings"
+            },
+            "personalInfo": {
+                "string": "Informations personnelles",
+                "context": "Title of the card holding the profile picture and the account details"
+            },
+            "personalInfoDescription": {
+                "string": "Les informations de votre compte sont gérées par votre administrateur.",
+                "context": "Description of the Personal information card: the name, address and user ID are read-only"
+            }
+        },
+        "basicInfo": {
+            "title": "Informations de base",
+            "uid": "Identifiant",
+            "email": "Adresse e-mail",
+            "fullName": "Nom complet",
+            "aliases": "Alias e-mail"
+        },
+        "extraInfo": {
+            "title": "Informations complémentaires",
+            "company": "Société",
+            "team": "Équipe"
+        },
+        "profilePictureSource": {
+            "title": "Photo de profil",
+            "description": "Choisissez l'origine de votre photo.",
+            "useDefault": "Par défaut",
+            "useGravatar": "Gravatar",
+            "useLibravatar": "Libravatar",
+            "useCustom": "Personnalisée"
+        },
+        "api": {
+            "load_failed": {
+                "string": "Impossible de charger votre profil. Rechargez la page pour réessayer."
+            },
+            "update_failed": {
+                "string": "Impossible de mettre à jour le profil. Veuillez réessayer."
+            }
+        }
+    }
+}

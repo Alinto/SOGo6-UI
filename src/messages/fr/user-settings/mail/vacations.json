@@ -1,0 +1,146 @@
+{
+    "US_MAIL_VACATIONS": {
+        "title": {
+            "string": "Absence"
+        },
+        "page": {
+            "description": {
+                "string": "Configurez votre réponse automatique d’absence et quand elle est envoyée."
+            }
+        },
+        "errors_api": {
+            "load_failed": {
+                "string": "Impossible de charger les réglages d’absence. Réessayez plus tard."
+            },
+            "feature_disabled": {
+                "string": "La réponse automatique a été désactivée par votre administrateur."
+            }
+        },
+        "errors": {
+            "validation": {
+                "message_required": {
+                    "string": "Saisissez le message de la réponse automatique."
+                },
+                "dates_required": {
+                    "string": "Choisissez une date de début et une date de fin."
+                },
+                "date_order": {
+                    "string": "La date de fin doit être égale ou postérieure à la date de début."
+                },
+                "time_invalid": {
+                    "string": "Saisissez une heure valide au format HH:MM."
+                },
+                "weekday_required": {
+                    "string": "Choisissez au moins un jour."
+                },
+                "response_interval_invalid": {
+                    "string": "L’intervalle doit être zéro ou un nombre positif."
+                },
+                "response_interval_zero": {
+                    "string": "Un intervalle de zéro jour n’est pas autorisé sur ce domaine."
+                }
+            }
+        },
+        "auto_reply": {
+            "enable": {
+                "string": "Envoyer des réponses automatiques",
+                "description": {
+                    "string": "Répond aux messages reçus pendant votre absence."
+                }
+            },
+            "subject": {
+                "label": {
+                    "string": "Objet"
+                },
+                "description": {
+                    "string": "Laissez vide pour l’objet par défaut. Écrivez {subject} pour insérer l’objet du message reçu."
+                }
+            },
+            "message": {
+                "string": "Message"
+            },
+            "constraints": {
+                "title": {
+                    "string": "Période d’activation"
+                },
+                "description": {
+                    "string": "Laissez tout désactivé pour répondre à tout moment."
+                },
+                "enable": {
+                    "range": {
+                        "string": "Seulement entre ces dates"
+                    },
+                    "hours": {
+                        "string": "Seulement entre ces heures"
+                    },
+                    "days": {
+                        "string": "Seulement ces jours"
+                    }
+                },
+                "time": {
+                    "start": {
+                        "string": "Début"
+                    },
+                    "end": {
+                        "string": "Fin"
+                    }
+                },
+                "weekdays": {
+                    "monday": {
+                        "string": "Lundi"
+                    },
+                    "tuesday": {
+                        "string": "Mardi"
+                    },
+                    "wednesday": {
+                        "string": "Mercredi"
+                    },
+                    "thursday": {
+                        "string": "Jeudi"
+                    },
+                    "friday": {
+                        "string": "Vendredi"
+                    },
+                    "saturday": {
+                        "string": "Samedi"
+                    },
+                    "sunday": {
+                        "string": "Dimanche"
+                    }
+                }
+            },
+            "response": {
+                "interval_days": {
+                    "label": {
+                        "string": "Jours entre deux réponses à un expéditeur"
+                    },
+                    "placeholder": {
+                        "string": "Par défaut"
+                    },
+                    "description": {
+                        "string": "Un expéditeur reçoit au plus une réponse sur cette période. Laissez vide pour la valeur du serveur."
+                    }
+                },
+                "send_always": {
+                    "label": {
+                        "string": "Répondre avant les filtres"
+                    },
+                    "description": {
+                        "string": "La réponse automatique est envoyée avant l’application de vos filtres."
+                    }
+                }
+            }
+        },
+        "sections": {
+            "auto_reply": {
+                "string": "Réponse automatique"
+            },
+            "schedule": {
+                "string": "Période"
+            },
+            "options": {
+                "string": "Options"
+            }
+        }
+    }
+}

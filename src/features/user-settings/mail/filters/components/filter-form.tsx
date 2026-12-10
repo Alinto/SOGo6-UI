@@ -1,4 +1,4 @@
-import { FormLoader, LazyWrapper } from '@/components/lazy-components'
+import { LazyWrapper } from '@/components/lazy-components'
 import type React from 'react'
 import { lazy } from 'react'
 import type { MailFilter } from '../mail-filters-types'
@@ -14,7 +14,8 @@ interface FilterEditDialogProps {
 const LazyFilterEditDialog = lazy(() => import('./filter-form-core'))
 
 const FilterEditDialog: React.FC<FilterEditDialogProps> = (props) => (
-  <LazyWrapper fallback={<FormLoader />}>
+  // The dialog opens once its code is loaded: nothing to show meanwhile.
+  <LazyWrapper fallback={null}>
     <LazyFilterEditDialog {...props} />
   </LazyWrapper>
 )

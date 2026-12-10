@@ -11,10 +11,7 @@ import type {
   ApiForwardPostResponse,
 } from '../mail-forward-api-types'
 import type { MailForward } from '../mail-forward-types'
-import {
-  mapApiForwardToUi,
-  mapUiForwardToApi,
-} from '../mail-forward-utils'
+import { mapApiForwardToUi, mapUiForwardToApi } from '../mail-forward-utils'
 
 const mailForwardOnQueryStarted = async (
   _arg: unknown,
@@ -46,7 +43,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       query: (arg) => {
         const accountId =
           arg && typeof arg === 'object' && 'accountId' in arg
-            ? arg.accountId ?? '0'
+            ? (arg.accountId ?? '0')
             : '0'
         return getMailForwardUrl(accountId)
       },

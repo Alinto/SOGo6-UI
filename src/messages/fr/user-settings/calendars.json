@@ -1,0 +1,192 @@
+{
+    "US_CALENDARS": {
+        "general_sections": {
+            "week": {
+                "string": "Semaine et heures de travail"
+            },
+            "new_items": {
+                "string": "Nouveaux éléments"
+            },
+            "reminders": {
+                "string": "Rappels par défaut"
+            },
+            "invitations": {
+                "string": "Invitations et notifications"
+            },
+            "caldav": {
+                "string": "Applications d'agenda (CalDAV)",
+                "description": {
+                    "string": "Les applications d'agenda de bureau et mobiles synchronisées avec votre compte."
+                }
+            }
+        },
+        "calendarCreationNotif": {
+            "string": "Envoyer une notification à la création d'un agenda"
+        },
+        "calendarViewFirstDay": {
+            "0": "Dimanche",
+            "1": "Lundi",
+            "2": "Mardi",
+            "3": "Mercredi",
+            "4": "Jeudi",
+            "5": "Vendredi",
+            "6": "Samedi",
+            "string": "Premier jour de la semaine"
+        },
+        "workingHours": {
+            "string": "Heures de travail",
+            "separator": {
+                "string": "à"
+            }
+        },
+        "workdayStartTime": {
+            "string": "Début de la journée de travail"
+        },
+        "workdayEndTime": {
+            "string": "Fin de la journée de travail"
+        },
+        "busyOffHours": {
+            "string": "Apparaître occupé en dehors des heures de travail",
+            "description": {
+                "string": "Les autres vous voient indisponible en dehors de vos heures de travail."
+            }
+        },
+        "calendarDaysShowed": {
+            "0": "Dimanche",
+            "1": "Lundi",
+            "2": "Mardi",
+            "3": "Mercredi",
+            "4": "Jeudi",
+            "5": "Vendredi",
+            "6": "Samedi",
+            "short": {
+                "0": "Dim",
+                "1": "Lun",
+                "2": "Mar",
+                "3": "Mer",
+                "4": "Jeu",
+                "5": "Ven",
+                "6": "Sam"
+            },
+            "string": "Jours affichés",
+            "description": {
+                "string": "Jours affichés dans la vue semaine de l'agenda."
+            }
+        },
+        "calendarWeekNumberFormat": {
+            "%U": "Commence au premier dimanche",
+            "%W": "Commence au premier lundi",
+            "%V": "Première semaine de 4 jours (ISO 8601)",
+            "string": "Numérotation des semaines",
+            "description": {
+                "string": "Comment la première semaine de l'année est choisie."
+            }
+        },
+        "calendarDefault": {
+            "string": "Agenda par défaut",
+            "SOGO_DEFAULT_CALENDAR": "Agenda par défaut",
+            "SOGO_BIRTHDAY_CALENDAR": "Agenda des anniversaires",
+            "SOGO_ANNIVERSARY_CALENDAR": "Agenda des dates anniversaires",
+            "description": {
+                "string": "Agenda sélectionné quand vous créez un événement."
+            }
+        },
+        "calendarStatus": {
+            "PUBLIC": "Public",
+            "CONFIDENTIAL": "Confidentiel",
+            "PRIVATE": "Privé"
+        },
+        "eventDefaultClass": {
+            "string": "Visibilité des événements"
+        },
+        "taskDefaultClass": {
+            "string": "Visibilité des tâches"
+        },
+        "journalDefaultClass": {
+            "string": "Visibilité des entrées de journal"
+        },
+        "eventDefaultReminder": {
+            "string": "Événements"
+        },
+        "taskDefaultReminder": {
+            "string": "Tâches"
+        },
+        "journalDefaultReminder": {
+            "string": "Entrées de journal"
+        },
+        "reminderAfter": {
+            "string": "avant"
+        },
+        "noInvitation": {
+            "string": "Bloquer les invitations des autres utilisateurs",
+            "description": {
+                "string": "Les autres utilisateurs ne peuvent pas vous ajouter comme participant à leurs événements."
+            }
+        },
+        "noInvitationWhitelist": {
+            "string": "Organisateurs autorisés",
+            "description": {
+                "string": "Ces adresses peuvent quand même vous ajouter comme participant (20 au maximum)."
+            }
+        },
+        "doNotSendInvitFromDav": {
+            "string": "Ne pas envoyer d'invitations",
+            "description": {
+                "string": "Les événements créés depuis ces applications n'envoient pas d'e-mail aux participants."
+            }
+        },
+        "davForceSyncFromClient": {
+            "string": "Toujours accepter les modifications de ces applications",
+            "help-tooltip": "Attention : si les événements du client sont plus récents, la synchronisation est forcée",
+            "description": {
+                "string": "Enregistre les événements envoyés par ces applications même s'ils sont en conflit avec la version du serveur."
+            }
+        },
+        "labels": {
+            "create": {
+                "string": "Ajouter un libellé"
+            },
+            "title": {
+                "string": "Libellés"
+            },
+            "page": {
+                "description": {
+                    "string": "Des libellés de couleur à donner aux événements et aux tâches."
+                }
+            },
+            "list": {
+                "title": {
+                    "string": "Libellés de l'agenda"
+                },
+                "empty": {
+                    "string": "Aucun libellé pour l'instant."
+                },
+                "default": {
+                    "string": "Par défaut"
+                },
+                "name": {
+                    "string": "Nom du libellé"
+                },
+                "untitled": {
+                    "string": "nouveau libellé"
+                },
+                "color": {
+                    "string": "Couleur de {name}"
+                }
+            },
+            "accessibility": {
+                "icon": {
+                    "delete": {
+                        "string": "Supprimer {name}"
+                    }
+                }
+            },
+            "Work": "Travail",
+            "Family": "Famille",
+            "Friends": "Amis",
+            "validation": {
+                "label-name-required": "Le nom du libellé est requis"
+            }
+        }
+    }
+}

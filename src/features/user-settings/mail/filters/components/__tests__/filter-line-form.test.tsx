@@ -34,10 +34,12 @@ function Wrapper({
   filterOverrides = {},
   onEdit = jest.fn(),
   onDelete = jest.fn(),
+  attributes,
 }: {
   filterOverrides?: Partial<FiltersFormValues['filters'][number]>
   onEdit?: () => void
   onDelete?: () => void
+  attributes?: Record<string, unknown>
 }) {
   const form = useForm<FiltersFormValues>({
     defaultValues: {
@@ -64,6 +66,7 @@ function Wrapper({
         control={form.control}
         onEdit={onEdit}
         onDelete={onDelete}
+        attributes={attributes}
       />
     </Form>
   )
@@ -80,9 +83,28 @@ describe('FilterLineForm', () => {
       screen.getByRole('button', { name: 'list.drag_handle.string' })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('checkbox', { name: 'aria.toggle_filter.string' })
-    ).toBeInTheDocument()
-    expect(screen.getByDisplayValue('Work filter')).toBeInTheDocument()
+      screen.getByRole('checkbox', { name: 'list.toggle_filter.string' })
+    ).toBeChecked()
+    expect(
+      screen.getByRole('textbox', { name: 'labels.filter_name.string' })
+    ).toHaveValue('Work filter')
+  })
+
+  it('turns the filter off with its switch', async () => {
+    const user = userEvent.setup()
+    render(<Wrapper />)
+    const toggle = screen.getByRole('checkbox', {
+      name: 'list.toggle_filter.string',
+    })
+    await user.click(toggle)
+    expect(toggle).not.toBeChecked()
+  })
+
+  it('passes the drag handle props to the handle', () => {
+    render(<Wrapper attributes={{ 'aria-roledescription': 'sortable' }} />)
+    expect(
+      screen.getByRole('button', { name: 'list.drag_handle.string' })
+    ).toHaveAttribute('aria-roledescription', 'sortable')
   })
 
   it('calls onEdit when edit button is clicked', async () => {
@@ -98,7 +120,7 @@ describe('FilterLineForm', () => {
     const onDelete = jest.fn()
     render(<Wrapper onDelete={onDelete} />)
     await user.click(
-      screen.getByRole('button', { name: 'list.delete_confirm.confirm.string' })
+      screen.getByRole('button', { name: 'list.delete_filter.string' })
     )
     expect(onDelete).toHaveBeenCalledTimes(1)
   })

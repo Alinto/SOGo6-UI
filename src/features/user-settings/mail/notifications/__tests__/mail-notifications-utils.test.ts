@@ -72,7 +72,9 @@ describe('mail-notifications-utils', () => {
     })
 
     it('ignores pending email input when mapping to domain', () => {
-      const formValues = mapMailNotificationToFormValues(createEmptyNotification())
+      const formValues = mapMailNotificationToFormValues(
+        createEmptyNotification()
+      )
       formValues.email = 'pending@example.com'
       formValues.emails = [{ value: 'saved@example.com' }]
       formValues.message = 'Hello'

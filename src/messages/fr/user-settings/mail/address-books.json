@@ -1,12 +1,48 @@
 {
     "US_ADDRESS_BOOKS": {
         "create": {
-            "string": "Ajouter un libellé de contact",
+            "string": "Ajouter un libellé",
             "context": "Button text to add a new address book label"
         },
         "title": {
             "string": "Carnets d'adresses",
             "context": "Title for the address books settings page"
+        },
+        "page": {
+            "description": {
+                "string": "Notifications et libellés de vos contacts."
+            }
+        },
+        "sections": {
+            "notifications": {
+                "string": "Notifications"
+            }
+        },
+        "creation_notification": {
+            "string": "Création d'un carnet d'adresses",
+            "description": {
+                "string": "Envoyer une notification par e-mail quand un carnet d'adresses est créé."
+            }
+        },
+        "list": {
+            "title": {
+                "string": "Libellés des contacts"
+            },
+            "empty": {
+                "string": "Aucun libellé pour l'instant."
+            },
+            "default": {
+                "string": "Par défaut"
+            },
+            "name": {
+                "string": "Nom du libellé"
+            },
+            "untitled": {
+                "string": "nouveau libellé"
+            },
+            "color": {
+                "string": "Couleur de {name}"
+            }
         },
         "accessibility": {
             "icon": {
@@ -31,7 +67,7 @@
             "title": "Couleur"
         },
         "validation": {
-            "label-name-required": "Un nom est requis"
+            "label-name-required": "Le nom du libellé est requis"
         }
     }
 }

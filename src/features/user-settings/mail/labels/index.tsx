@@ -1,9 +1,9 @@
 'use client'
 
+import { PageLoader } from '@/components/lazy-components'
 import { useTranslations } from 'next-intl'
 import React from 'react'
 import MailLabelsSettingsForm from './components/labels-form'
-import { PageLoader } from '@/components/lazy-components'
 import {
   useGetMailLabelsSettingsQuery,
   useUpdateMailLabelsSettingsMutation,

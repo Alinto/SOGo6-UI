@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import {
   SettingsPageHeader,
   SettingsPageShell,
+  SettingsSection,
 } from '../settings-page-layout'
 
 describe('SettingsPageShell', () => {
@@ -52,5 +53,33 @@ describe('SettingsPageHeader', () => {
   it('omits description when not provided', () => {
     render(<SettingsPageHeader title="Mail filters" />)
     expect(screen.queryByText('Manage your filters')).not.toBeInTheDocument()
+  })
+})
+
+describe('SettingsPageHeader eyebrow', () => {
+  it('shows the sidebar group above a single h1', () => {
+    render(<SettingsPageHeader title="General" eyebrow="Mail" />)
+    expect(screen.getByText('Mail')).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'General' })
+    ).toBeInTheDocument()
+  })
+})
+
+describe('SettingsSection', () => {
+  it('is a region named by its h2 title', () => {
+    render(
+      <SettingsSection title="Reading" description="How messages are shown">
+        <p>Row</p>
+      </SettingsSection>
+    )
+    expect(screen.getByRole('region', { name: 'Reading' })).toContainElement(
+      screen.getByText('Row')
+    )
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Reading' })
+    ).toBeInTheDocument()
+    expect(screen.getByText('How messages are shown')).toBeInTheDocument()
   })
 })

@@ -1,0 +1,201 @@
+{
+    "US_MAIL_EXTERNAL_ACCOUNTS": {
+        "title": {
+            "string": "Comptes externes"
+        },
+        "sections": {
+            "account": {
+                "string": "Compte"
+            },
+            "imap": {
+                "string": "Courrier entrant (IMAP)"
+            },
+            "smtp": {
+                "string": "Courrier sortant (SMTP)"
+            },
+            "identity": {
+                "string": "Identités"
+            },
+            "preferences": {
+                "string": "Préférences"
+            },
+            "certificate": {
+                "string": "Certificat S/MIME"
+            },
+            "receipts": {
+                "string": "Accusés de réception",
+                "description": "Quand je reçois une demande d'accusé de réception"
+            }
+        },
+        "list": {
+            "title": {
+                "string": "Comptes"
+            },
+            "add_button": {
+                "string": "Ajouter un compte"
+            },
+            "edit_button": {
+                "string": "Modifier"
+            },
+            "edit_button_aria": {
+                "string": "Modifier le compte {email}"
+            },
+            "delete_button_aria": {
+                "string": "Supprimer le compte {email}"
+            },
+            "delete_confirm_title": {
+                "string": "Supprimer {name} ?"
+            },
+            "delete_confirm_desc": {
+                "string": "Voulez-vous vraiment supprimer {name} ? Cette action est irréversible."
+            },
+            "cancel_button": {
+                "string": "Annuler"
+            },
+            "confirm_delete_button": {
+                "string": "Supprimer"
+            },
+            "empty": {
+                "string": "Aucun compte externe pour l'instant. Ajoutez-en un pour lire son courrier ici."
+            },
+            "server_summary": {
+                "string": "{username} sur {server}"
+            }
+        },
+        "edit": {
+            "title": {
+                "string": "Modifier le compte"
+            },
+            "back_button": {
+                "string": "Retour aux comptes"
+            },
+            "readonly_notice": {
+                "string": "La plupart des paramètres sont en lecture seule."
+            }
+        },
+        "new": {
+            "title": {
+                "string": "Nouveau compte"
+            },
+            "description": {
+                "string": "Configurer un nouveau compte IMAP externe"
+            },
+            "back_button": {
+                "string": "Annuler"
+            },
+            "create_button": {
+                "string": "Ajouter le compte"
+            }
+        },
+        "labels": {
+            "sameAsIncoming": "Utiliser le mot de passe du serveur entrant",
+            "name": "Nom",
+            "email": "Adresse e-mail",
+            "replyTo": "Répondre à",
+            "receipts": {
+                "never": "Jamais",
+                "always": "Toujours",
+                "ask": "Demander",
+                "neverSend": "Ne jamais envoyer d'accusé de réception",
+                "allowSome": "Autoriser les accusés de réception pour certains messages",
+                "notToCc": "Si je ne suis ni en À ni en Cc du message",
+                "outsideDomain": "Si l'expéditeur est hors de mon domaine",
+                "other": "Dans tous les autres cas"
+            },
+            "server": {
+                "string": "Serveur"
+            },
+            "port": {
+                "string": "Port"
+            },
+            "encryption": {
+                "string": "Chiffrement"
+            },
+            "authType": {
+                "string": "Type d'authentification"
+            },
+            "username": {
+                "string": "Nom d'utilisateur"
+            },
+            "password": {
+                "string": "Mot de passe"
+            },
+            "useDefaultIdentity": {
+                "string": "Toujours utiliser l'identité par défaut pour ce compte"
+            },
+            "certificateFile": {
+                "string": "Fichier du certificat"
+            },
+            "certificatePassword": {
+                "string": "Mot de passe d'import"
+            },
+            "selectedFile": {
+                "string": "Fichier sélectionné : {name}"
+            }
+        },
+        "placeholders": {
+            "nameAccount": "Compte professionnel",
+            "certificatePassword": {
+                "string": "Mot de passe du certificat"
+            }
+        },
+        "description": {
+            "useDefaultIdentity": {
+                "string": "En rédaction, votre identité par défaut sera utilisée au lieu de celle du compte"
+            },
+            "certificateFile": {
+                "string": "Votre certificat S/MIME : un fichier .p12, .pfx, .pem, .crt ou .cer."
+            },
+            "certificatePassword": {
+                "string": "Mot de passe nécessaire pour importer le fichier du certificat."
+            }
+        },
+        "aria": {
+            "show_password": {
+                "string": "Afficher le mot de passe"
+            },
+            "hide_password": {
+                "string": "Masquer le mot de passe"
+            }
+        },
+        "notifications": {
+            "success": {
+                "title": {
+                    "string": "Succès"
+                },
+                "created": {
+                    "string": "Compte IMAP créé"
+                },
+                "updated": {
+                    "string": "Compte IMAP mis à jour"
+                },
+                "deleted": {
+                    "string": "Compte supprimé"
+                }
+            },
+            "errors_api": {
+                "title": {
+                    "string": "Erreur"
+                },
+                "load_failed": {
+                    "string": "Impossible de charger les comptes externes. Réessayez plus tard."
+                },
+                "create_failed": {
+                    "string": "Impossible de créer le compte externe. Réessayez."
+                },
+                "update_failed": {
+                    "string": "Impossible de mettre à jour le compte externe. Réessayez."
+                },
+                "delete_failed": {
+                    "string": "Impossible de supprimer le compte. Réessayez."
+                }
+            }
+        },
+        "validation": {
+            "required": "Obligatoire",
+            "server-required": "L'adresse du serveur est obligatoire",
+            "server-invalid": "Doit être un nom d'hôte ou une adresse IP valide",
+            "port-required": "Le port est obligatoire"
+        }
+    }
+}

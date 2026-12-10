@@ -1,8 +1,8 @@
+import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
+import { useProfile } from '@/features/user-profile'
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
 import { useTranslations } from 'next-intl'
-import { useProfile } from '@/features/user-profile'
-import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
 import MailFiltersSettings from '../index'
 import {
   useGetMailFiltersSettingsQuery,
@@ -28,12 +28,13 @@ jest.mock('../store/mail-filters-settings-api', () => ({
 
 jest.mock('../components/filters-form', () => ({
   __esModule: true,
+  FILTERS_SKELETON_SECTIONS: [1],
   default: ({ accountId }: { accountId: string }) => (
     <div data-testid="filters-form" data-account-id={accountId} />
   ),
 }))
 
-jest.mock('../components/filters-skeleton', () => ({
+jest.mock('@/features/user-settings/components/settings-skeleton', () => ({
   __esModule: true,
   default: () => <div data-testid="filters-skeleton" />,
 }))
@@ -57,7 +58,7 @@ describe('MailFiltersSettings', () => {
     })
   })
 
-  it('renders page title and description', () => {
+  it('renders the section description', () => {
     ;(useGetMailFiltersSettingsQuery as jest.Mock).mockReturnValue({
       data: [],
       error: undefined,
@@ -66,7 +67,6 @@ describe('MailFiltersSettings', () => {
 
     render(<MailFiltersSettings />)
 
-    expect(screen.getByText('title.string')).toBeInTheDocument()
     expect(screen.getByText('page.description.string')).toBeInTheDocument()
   })
 
@@ -122,7 +122,9 @@ describe('MailFiltersSettings', () => {
 
     render(<MailFiltersSettings />)
 
-    expect(screen.getByText('errors_api.load_failed.string')).toBeInTheDocument()
+    expect(
+      screen.getByText('errors_api.load_failed.string')
+    ).toBeInTheDocument()
   })
 
   it('prefetches folders for the main account', () => {

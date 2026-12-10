@@ -1,5 +1,69 @@
 {
     "US_MAIL_GENERAL": {
+        "title": {
+            "string": "Général",
+            "context": "Title of the general mail settings page (the page is under the Mail group)"
+        },
+        "page": {
+            "description": {
+                "string": "Affichage, rédaction et signature de vos messages.",
+                "context": "Description under the title of the general mail settings page"
+            }
+        },
+        "sections": {
+            "reading": {
+                "string": "Lecture",
+                "context": "Section title: settings about listing and reading messages"
+            },
+            "composing": {
+                "string": "Rédaction",
+                "context": "Section title: settings about writing new messages"
+            },
+            "replies": {
+                "string": "Réponses et transferts",
+                "context": "Section title: settings about replying to and forwarding messages"
+            },
+            "signature": {
+                "string": "Signature",
+                "context": "Section title: settings about the signature inserted in messages"
+            }
+        },
+        "compose_message_in": {
+            "string": "Format des messages",
+            "context": "Dropdown label: format used to write messages",
+            "html": {
+                "string": "HTML",
+                "context": "Message format option: rich text"
+            },
+            "text": {
+                "string": "Texte brut",
+                "context": "Message format option: text without formatting"
+            }
+        },
+        "fetch_count_of_unseen_messages": {
+            "string": "Non lus de tous les dossiers",
+            "context": "Switch label: fetch the unread message count of every folder",
+            "description": {
+                "string": "Sinon, seul le compteur du dossier ouvert est mis à jour.",
+                "context": "Help text of the switch that fetches the unread count of every folder"
+            }
+        },
+        "sort_messages_by_threads": {
+            "string": "Regrouper les messages par conversation",
+            "context": "Switch label: show the message list as conversations"
+        },
+        "hide_attachments_for_inline_images": {
+            "string": "Masquer les images intégrées de la liste des pièces jointes",
+            "context": "Switch label: images shown in the message body are not listed again as attachments in the mail viewer"
+        },
+        "automatically_mark_messages_as_read": {
+            "string": "Marquer comme lu après",
+            "context": "Label of a number input: delay before a displayed message is marked as read",
+            "description": {
+                "string": "Nombre de secondes d'affichage avant qu'un message soit marqué comme lu. 0 le marque immédiatement.",
+                "context": "Help text of the mark-as-read delay input"
+            }
+        },
         "immediately_on_display": {
             "string": "Dès l'affichage",
             "context": "Option to mark a message as read as soon as it is displayed"
@@ -7,6 +71,112 @@
         "after_displaying_for_seconds": {
             "string": "Après 5 secondes d'affichage",
             "context": "Option to mark a message as read once it has been displayed for 5 seconds"
+        },
+        "collect_unknown_addresses": {
+            "string": "Enregistrer les nouveaux destinataires dans un carnet d'adresses",
+            "context": "Switch label: addresses you write to that are in no address book are saved",
+            "description": {
+                "string": "Ils vous seront ensuite proposés lorsque vous saisirez une adresse.",
+                "context": "Help text of the switch that saves new recipients"
+            }
+        },
+        "collect_unknown_addressbook_name": {
+            "string": "Carnet d'adresses",
+            "context": "Label of the input for the name of the address book that receives new recipients"
+        },
+        "forward_messages": {
+            "title": {
+                "string": "Transférer les messages",
+                "context": "Dropdown label for forward messages"
+            },
+            "as_attachment": {
+                "string": "En pièce jointe",
+                "context": "Forward option: the original message is attached"
+            },
+            "as_inline": {
+                "string": "Dans le corps du message",
+                "context": "Forward option: the original message is quoted in the body"
+            }
+        },
+        "start_reply": {
+            "title": {
+                "string": "Position de la réponse",
+                "context": "Dropdown label: where your reply starts relative to the quoted message"
+            },
+            "to_above": {
+                "string": "Au-dessus de la citation",
+                "context": "Reply position option"
+            },
+            "to_below": {
+                "string": "Sous la citation",
+                "context": "Reply position option"
+            }
+        },
+        "place_signature": {
+            "title": {
+                "string": "Position de la signature",
+                "context": "Dropdown label: where the signature goes relative to the quoted message"
+            },
+            "above": {
+                "string": "Au-dessus de la citation",
+                "context": "Signature position option"
+            },
+            "below": {
+                "string": "Sous la citation",
+                "context": "Signature position option"
+            }
+        },
+        "attachment_position": {
+            "title": {
+                "string": "Position des pièces jointes",
+                "context": "Dropdown label: where attachments are shown relative to the message"
+            },
+            "above": {
+                "string": "Au-dessus du message",
+                "context": "Attachment position option"
+            },
+            "below": {
+                "string": "Sous le message",
+                "context": "Attachment position option"
+            }
+        },
+        "sign_on": {
+            "new": {
+                "string": "Ajouter aux nouveaux messages",
+                "context": "Switch label in the Signature section"
+            },
+            "reply": {
+                "string": "Ajouter aux réponses",
+                "context": "Switch label in the Signature section"
+            },
+            "forward": {
+                "string": "Ajouter aux transferts",
+                "context": "Switch label in the Signature section"
+            }
+        },
+        "mail_allow_receipt": {
+            "string": "Autoriser les demandes d'accusé de lecture",
+            "context": "Switch label: messages you receive may ask for a read receipt"
+        },
+        "mail_folder_subscribe": {
+            "string": "Abonnements aux dossiers",
+            "context": "Switch label: lets the user subscribe to some folders only",
+            "description": {
+                "string": "Choisissez les dossiers affichés dans votre liste de dossiers.",
+                "context": "Help text of the folder subscriptions switch"
+            }
+        },
+        "compose_mail_window": {
+            "string": "Fenêtre de rédaction",
+            "context": "Dropdown label: where the message editor opens",
+            "popup": {
+                "string": "Dans une fenêtre séparée",
+                "context": "Compose window option"
+            },
+            "inline": {
+                "string": "Dans le webmail",
+                "context": "Compose window option"
+            }
         }
     }
 }

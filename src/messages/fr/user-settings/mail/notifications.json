@@ -1,0 +1,103 @@
+{
+    "US_MAIL_NOTIFICATIONS": {
+        "title": {
+            "string": "Notifications"
+        },
+        "page": {
+            "description": {
+                "string": "Envoyez un e-mail de notification quand vos filtres se déclenchent."
+            }
+        },
+        "labels": {
+            "enabled": {
+                "string": "Envoyer des notifications"
+            },
+            "email": {
+                "string": "Notifier ces adresses"
+            },
+            "message": {
+                "string": "Message de notification"
+            }
+        },
+        "description": {
+            "enabled": {
+                "string": "Envoie un e-mail à d’autres adresses quand un filtre s’applique à un message reçu."
+            }
+        },
+        "sections": {
+            "details": {
+                "string": "Destinataires et message"
+            }
+        },
+        "help": {
+            "email": {
+                "string": "Jusqu’à 10 adresses. Appuyez sur Entrée, Tab ou une virgule après chacune."
+            },
+            "message": {
+                "string": "Texte de l’e-mail de notification."
+            }
+        },
+        "hints": {
+            "blur": {
+                "string": "Appuyez sur Entrée pour ajouter cette adresse"
+            }
+        },
+        "placeholders": {
+            "email": {
+                "string": "nom@exemple.com"
+            },
+            "message": {
+                "string": "Vous avez un nouveau message"
+            }
+        },
+        "errors": {
+            "email": {
+                "invalid": {
+                    "string": "Saisissez une adresse e-mail valide"
+                },
+                "duplicate": {
+                    "string": "Cette adresse est déjà dans la liste"
+                }
+            },
+            "max_reached": {
+                "string": "{max} adresses au maximum"
+            },
+            "validation": {
+                "addresses_required": {
+                    "string": "Ajoutez au moins une adresse pour activer les notifications."
+                },
+                "message_required": {
+                    "string": "Saisissez le message de notification."
+                }
+            }
+        },
+        "errors_api": {
+            "title": {
+                "string": "Erreur"
+            },
+            "save_failed": {
+                "string": "Impossible d’enregistrer vos modifications, réessayez"
+            },
+            "load_failed": {
+                "string": "Impossible de charger les réglages de notification. Réessayez plus tard."
+            },
+            "feature_disabled": {
+                "string": "Les notifications ont été désactivées par votre administrateur."
+            }
+        },
+        "aria": {
+            "toggle_notifications": {
+                "string": "Activer ou désactiver les notifications"
+            },
+            "tags_count": {
+                "string": "{count} adresses sur {max} ajoutées"
+            },
+            "remove_email": {
+                "string": "Retirer {email}"
+            },
+            "email_input_group": {
+                "string": "Adresses à notifier"
+            }
+        }
+    }
+}

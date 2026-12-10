@@ -5,13 +5,7 @@ import MailForwardSettingsForm from '../forward-form'
 
 jest.mock('../forward-form-core', () => ({
   __esModule: true,
-  default: ({
-    data,
-    accountId,
-  }: {
-    data: unknown
-    accountId: string
-  }) => (
+  default: ({ data, accountId }: { data: unknown; accountId: string }) => (
     <div
       data-testid="forward-form-core"
       data-account-id={accountId}

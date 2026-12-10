@@ -3,6 +3,12 @@
     "title": {
       "string": "Security",
       "context": "Title for the Security settings section in user settings"
+    },
+    "page": {
+      "description": {
+        "string": "Your password and how you prove it is you when you sign in.",
+        "context": "Description under the title of the Security section of the Account settings"
+      }
     }
   }
 }

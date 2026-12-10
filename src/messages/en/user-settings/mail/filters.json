@@ -6,7 +6,7 @@
         },
         "page": {
             "description": {
-                "string": "Automatically organize incoming messages with custom rules. Filters run in order from top to bottom."
+                "string": "Automatically organize incoming messages with custom rules."
             }
         },
         "form": {
@@ -153,7 +153,7 @@
                 "string": "No mail filters yet"
             },
             "description": {
-                "string": "Create rules to automatically organize incoming messages."
+                "string": "Add a filter to sort, forward or flag incoming messages automatically."
             },
             "add_button": {
                 "string": "Add your first filter"
@@ -164,7 +164,7 @@
                 "string": "Your filters"
             },
             "section_description": {
-                "string": "Drag to reorder. Disabled filters are skipped."
+                "string": "Filters run from top to bottom. Drag to reorder; turned-off filters are skipped."
             },
             "add_filter": {
                 "string": "Add filter"
@@ -191,6 +191,18 @@
                 "cancel": {
                     "string": "Cancel"
                 }
+            },
+            "untitled": {
+                "string": "Untitled filter",
+                "context": "Shown for a filter that has no name"
+            },
+            "toggle_filter": {
+                "string": "Turn on {name}",
+                "context": "Accessible name of the on/off switch of a filter"
+            },
+            "delete_filter": {
+                "string": "Delete {name}",
+                "context": "Accessible name of the delete button of a filter"
             }
         },
         "folder_select": {
@@ -300,6 +312,56 @@
                 "action_unavailable": {
                     "string": "This action is not available yet"
                 }
+            }
+        },
+        "editor": {
+            "description": {
+                "string": "Conditions choose the messages; actions say what happens to them.",
+                "context": "Description of the filter editor dialog"
+            },
+            "add_condition": {
+                "string": "Add condition"
+            },
+            "remove_condition": {
+                "string": "Remove condition"
+            },
+            "add_action": {
+                "string": "Add action"
+            },
+            "remove_action": {
+                "string": "Remove action"
+            },
+            "rule_field": {
+                "string": "Message part",
+                "context": "Hidden label of the select choosing what a condition checks (from, subject...)"
+            },
+            "rule_condition": {
+                "string": "Comparison",
+                "context": "Hidden label of the select choosing how a condition compares (contains, is...)"
+            },
+            "rule_value": {
+                "string": "Value",
+                "context": "Hidden label of the value a condition compares with"
+            },
+            "action": {
+                "string": "Action",
+                "context": "Hidden label of the select choosing an action"
+            },
+            "forward_address": {
+                "string": "Forward address"
+            },
+            "flag": {
+                "string": "IMAP flag"
+            },
+            "reject_message": {
+                "string": "Reject message"
+            },
+            "cancel": {
+                "string": "Cancel"
+            },
+            "apply": {
+                "string": "Apply",
+                "context": "Closes the filter editor and keeps its changes in the list (saved with the page save bar)"
             }
         }
     }

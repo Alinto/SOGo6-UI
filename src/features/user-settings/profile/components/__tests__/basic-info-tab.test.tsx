@@ -1,14 +1,13 @@
-import { render, screen } from '@testing-library/react'
+import { Form } from '@/components/ui/form'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useForm } from 'react-hook-form'
-import { Form } from '@/components/ui/form'
-import { BasicInfoTab } from '../basic-info-tab'
 import {
   PP_DEFAULT,
   PP_GRAVATAR,
   PP_LIBRAVATAR,
-  PP_USERSOURCE,
 } from '../../../store/user-preferences-api-types'
+import { BasicInfoTab } from '../basic-info-tab'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
@@ -21,6 +20,24 @@ jest.mock('@/features/user-profile/components/profile-avatar', () => ({
     <div data-testid="profile-avatar" data-picture-source={pictureSource} />
   ),
 }))
+
+jest.mock('@/components/ui/forms/select-form', () => {
+  return function MockSelectForm({ value, onValueChange, options }: any) {
+    return (
+      <select
+        value={value}
+        onChange={(e) => onValueChange(e.target.value)}
+        data-testid="picture-select"
+      >
+        {options?.map((opt: any) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    )
+  }
+})
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -35,7 +52,9 @@ const DEFAULT_VALUES = {
 }
 
 function Wrapper(defaultValues: Partial<typeof DEFAULT_VALUES> = {}) {
-  const form = useForm({ defaultValues: { ...DEFAULT_VALUES, ...defaultValues } })
+  const form = useForm({
+    defaultValues: { ...DEFAULT_VALUES, ...defaultValues },
+  })
   return (
     <Form {...form}>
       <BasicInfoTab form={form as any} />
@@ -43,156 +62,112 @@ function Wrapper(defaultValues: Partial<typeof DEFAULT_VALUES> = {}) {
   )
 }
 
+/** Value shown next to a read-only label. */
+function valueOf(label: string) {
+  const term = screen.getByText(label, { selector: 'dt' })
+  return term.nextElementSibling as HTMLElement
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('BasicInfoTab', () => {
-  describe('read-only fields', () => {
-    it('displays uid', () => {
+  it('is a single titled card', () => {
+    render(<Wrapper />)
+    expect(
+      screen.getByRole('heading', { name: 'sections.personalInfo.string' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('sections.personalInfoDescription.string')
+    ).toBeInTheDocument()
+  })
+
+  describe('read-only rows', () => {
+    it('shows the name, address and user ID', () => {
       render(<Wrapper />)
-      expect(screen.getByText('jdoe')).toBeInTheDocument()
+      expect(valueOf('basicInfo.fullName')).toHaveTextContent('John Doe')
+      expect(valueOf('basicInfo.email')).toHaveTextContent('john@example.com')
+      expect(valueOf('basicInfo.uid')).toHaveTextContent('jdoe')
     })
 
-    it('displays "-" when uid is empty', () => {
-      render(<Wrapper uid="" />)
-      // There may be multiple "-" so just confirm at least one exists
-      expect(screen.getAllByText('-').length).toBeGreaterThan(0)
+    it('shows a dash for a missing value', () => {
+      render(<Wrapper uid="" cn="" mail="" />)
+      expect(valueOf('basicInfo.uid')).toHaveTextContent('—')
+      expect(valueOf('basicInfo.fullName')).toHaveTextContent('—')
+      expect(valueOf('basicInfo.email')).toHaveTextContent('—')
     })
 
-    it('displays mail', () => {
+    it('shows the team and the company when present', () => {
       render(<Wrapper />)
-      // mail appears both in the read-only field and the avatar — use getAllBy
-      expect(screen.getAllByText('john@example.com').length).toBeGreaterThan(0)
+      expect(valueOf('extraInfo.team')).toHaveTextContent('Engineering')
+      expect(valueOf('extraInfo.company')).toHaveTextContent('Acme Corp')
     })
 
-    it('displays cn (full name)', () => {
-      render(<Wrapper />)
-      expect(screen.getByText('John Doe')).toBeInTheDocument()
-    })
-
-    it('displays team', () => {
-      render(<Wrapper />)
-      expect(screen.getByText('Engineering')).toBeInTheDocument()
-    })
-
-    it('displays company', () => {
-      render(<Wrapper />)
-      expect(screen.getByText('Acme Corp')).toBeInTheDocument()
-    })
-
-    it('displays "-" for empty optional fields', () => {
-      render(<Wrapper uid="" mail="" cn="" team="" company="" />)
-      const dashes = screen.getAllByText('-')
-      // uid, mail, cn, team, company → at least 5 dashes
-      expect(dashes.length).toBeGreaterThanOrEqual(5)
+    it('hides the team and the company when empty', () => {
+      render(<Wrapper team="" company="" />)
+      expect(screen.queryByText('extraInfo.team')).not.toBeInTheDocument()
+      expect(screen.queryByText('extraInfo.company')).not.toBeInTheDocument()
     })
   })
 
   describe('aliases', () => {
-    it('does not render aliases section when list is empty', () => {
+    it('hides the aliases row when there are none', () => {
       render(<Wrapper aliases={[]} />)
       expect(screen.queryByText('basicInfo.aliases')).not.toBeInTheDocument()
     })
 
-    it('renders aliases when list is not empty', () => {
+    it('lists the aliases', () => {
       render(<Wrapper aliases={['alias1@example.com', 'alias2@example.com']} />)
-      expect(screen.getByText('alias1@example.com')).toBeInTheDocument()
-      expect(screen.getByText('alias2@example.com')).toBeInTheDocument()
-    })
-
-    it('renders the aliases label when aliases exist', () => {
-      render(<Wrapper aliases={['alias@example.com']} />)
-      expect(screen.getByText('basicInfo.aliases')).toBeInTheDocument()
-    })
-  })
-
-  describe('profile picture source selection', () => {
-    it('renders all four radio options', () => {
-      render(<Wrapper />)
-      expect(screen.getByLabelText('profilePictureSource.useDefault')).toBeInTheDocument()
-      expect(screen.getByLabelText('profilePictureSource.useGravatar')).toBeInTheDocument()
-      expect(screen.getByLabelText('profilePictureSource.useLibravatar')).toBeInTheDocument()
-      expect(screen.getByLabelText('profilePictureSource.useCustom')).toBeInTheDocument()
-    })
-
-    it('selects PP_DEFAULT radio by default', () => {
-      render(<Wrapper />)
-      expect(screen.getByLabelText('profilePictureSource.useDefault')).toBeChecked()
-    })
-
-    it('selects PP_GRAVATAR radio when initial value is PP_GRAVATAR', () => {
-      render(<Wrapper profilePictureSource={PP_GRAVATAR} />)
-      expect(screen.getByLabelText('profilePictureSource.useGravatar')).toBeChecked()
-    })
-
-    it('changes selection when a radio is clicked', async () => {
-      render(<Wrapper />)
-      await userEvent.click(screen.getByLabelText('profilePictureSource.useGravatar'))
-      expect(screen.getByLabelText('profilePictureSource.useGravatar')).toBeChecked()
-      expect(screen.getByLabelText('profilePictureSource.useDefault')).not.toBeChecked()
+      const items = within(valueOf('basicInfo.aliases')).getAllByRole(
+        'listitem'
+      )
+      expect(items.map((item) => item.textContent)).toEqual([
+        'alias1@example.com',
+        'alias2@example.com',
+      ])
     })
   })
 
-  describe('selected source display text', () => {
-    it('shows useDefault text when PP_DEFAULT is selected', () => {
-      render(<Wrapper profilePictureSource={PP_DEFAULT} />)
-      // The label text appears both in the radio label and the display text
-      expect(screen.getAllByText('profilePictureSource.useDefault').length).toBeGreaterThanOrEqual(2)
-    })
-
-    it('shows useGravatar text when PP_GRAVATAR is selected', () => {
-      render(<Wrapper profilePictureSource={PP_GRAVATAR} />)
-      expect(screen.getAllByText('profilePictureSource.useGravatar').length).toBeGreaterThanOrEqual(2)
-    })
-
-    it('shows useLibravatar text when PP_LIBRAVATAR is selected', () => {
-      render(<Wrapper profilePictureSource={PP_LIBRAVATAR} />)
-      expect(screen.getAllByText('profilePictureSource.useLibravatar').length).toBeGreaterThanOrEqual(2)
-    })
-
-    it('shows useCustom text when PP_USERSOURCE is selected', () => {
-      render(<Wrapper profilePictureSource={PP_USERSOURCE} />)
-      expect(screen.getAllByText('profilePictureSource.useCustom').length).toBeGreaterThanOrEqual(2)
-    })
-  })
-
-  describe('ProfileAvatar', () => {
-    it('renders the ProfileAvatar component', () => {
+  describe('profile picture', () => {
+    it('offers the four sources', () => {
       render(<Wrapper />)
-      expect(screen.getByTestId('profile-avatar')).toBeInTheDocument()
+      const options = within(screen.getByTestId('picture-select')).getAllByRole(
+        'option'
+      )
+      expect(options.map((o) => o.textContent)).toEqual([
+        'profilePictureSource.useDefault',
+        'profilePictureSource.useGravatar',
+        'profilePictureSource.useLibravatar',
+        'profilePictureSource.useCustom',
+      ])
     })
 
-    it('passes the selected pictureSource to ProfileAvatar', () => {
+    it('labels the picture row', () => {
+      render(<Wrapper />)
+      expect(screen.getByText('profilePictureSource.title')).toBeInTheDocument()
+      expect(
+        screen.getByText('profilePictureSource.description')
+      ).toBeInTheDocument()
+    })
+
+    it('selects the saved source', () => {
       render(<Wrapper profilePictureSource={PP_GRAVATAR} />)
+      expect(screen.getByTestId('picture-select')).toHaveValue(PP_GRAVATAR)
       expect(screen.getByTestId('profile-avatar')).toHaveAttribute(
         'data-picture-source',
         PP_GRAVATAR
       )
     })
 
-    it('updates ProfileAvatar pictureSource when radio selection changes', async () => {
-      render(<Wrapper profilePictureSource={PP_DEFAULT} />)
-      await userEvent.click(screen.getByLabelText('profilePictureSource.useLibravatar'))
+    it('previews the chosen source', async () => {
+      render(<Wrapper />)
+      await userEvent.selectOptions(
+        screen.getByTestId('picture-select'),
+        PP_LIBRAVATAR
+      )
       expect(screen.getByTestId('profile-avatar')).toHaveAttribute(
         'data-picture-source',
         PP_LIBRAVATAR
       )
-    })
-  })
-
-  describe('section headings', () => {
-    it('renders the profile picture section title', () => {
-      render(<Wrapper />)
-      expect(screen.getByText('profilePictureSource.title')).toBeInTheDocument()
-    })
-
-    it('renders the basic info section title', () => {
-      render(<Wrapper />)
-      expect(screen.getByText('basicInfo.title')).toBeInTheDocument()
-    })
-
-    it('renders the extra info section title', () => {
-      render(<Wrapper />)
-      expect(screen.getByText('extraInfo.title')).toBeInTheDocument()
     })
   })
 })

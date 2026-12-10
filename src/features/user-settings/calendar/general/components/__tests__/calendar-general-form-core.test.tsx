@@ -1,53 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useTranslations } from 'next-intl'
-import LabelsForm, {
+import CalendarGeneralSettingsForm, {
   buildCalendarDefaultOptions,
+  orderWeekdays,
+  parseTime,
 } from '../calendar-general-form-core'
 
-// ─── Mocks ────────────────────────────────────────────────────────────────────
-
-jest.mock('next-intl', () => ({
-  useTranslations: jest.fn(),
-}))
-
-jest.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => (
-    <button {...props}>{children}</button>
-  ),
-}))
-
-jest.mock('@/components/ui/input', () => ({
-  Input: (props: any) => <input {...props} />,
-}))
-
-jest.mock('@/components/ui/checkbox', () => ({
-  Checkbox: ({ checked, onCheckedChange, ...props }: any) => (
-    <input
-      type="checkbox"
-      checked={checked}
-      onChange={(e) => onCheckedChange(e.target.checked)}
-      {...props}
-    />
-  ),
-}))
-
-jest.mock('@/components/ui/form', () => ({
-  Form: ({ children }: any) => <div>{children}</div>,
-  FormControl: ({ children }: any) => <div>{children}</div>,
-  FormField: ({ name, render }: any) => {
-    // Fields that expect an array value (used with .map())
-    const arrayFields = ['calendarDaysShowed', 'noInvitationWhitelist']
-    const isArray = arrayFields.some((f) => name?.includes(f))
-    return render({
-      field: { value: isArray ? [] : '', onChange: jest.fn(), checked: false },
-    })
-  },
-  FormItem: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  FormLabel: ({ children, ...props }: any) => (
-    <label {...props}>{children}</label>
-  ),
-}))
+// next-intl comes from the root __mocks__: t(key) returns the key.
 
 jest.mock('@/components/ui/forms/select-form', () => {
   return function MockSelectForm({ value, onValueChange, options }: any) {
@@ -67,59 +26,19 @@ jest.mock('@/components/ui/forms/select-form', () => {
   }
 })
 
-jest.mock('@/components/ui/combomultiple', () => ({
-  MultiSelect: ({ selected, onChange, options }: any) => (
-    <select
-      multiple
-      value={selected}
-      onChange={(e) =>
-        onChange(Array.from(e.target.selectedOptions).map((o: any) => o.value))
-      }
-      data-testid="multi-select"
-    >
-      {options?.map((opt: any) => (
-        <option key={opt.value} value={opt.value}>
-          {opt.label}
-        </option>
-      ))}
-    </select>
+jest.mock('@/components/ui/time-picker', () => ({
+  TimePicker: ({ value }: any) => (
+    <span data-testid="time-picker">
+      {value ? `${value.hours}:${value.minutes}` : 'default'}
+    </span>
   ),
 }))
 
 jest.mock('@/components/ui/emails-tag-input', () => ({
-  EmailsTagInput: ({ value, onChange, disabled }: any) => (
-    <input
-      data-testid="emails-tag-input"
-      value={value?.join(',') ?? ''}
-      onChange={(e) => onChange(e.target.value.split(',').filter(Boolean))}
-      disabled={disabled}
-    />
+  EmailsTagInput: ({ value }: any) => (
+    <input data-testid="emails-tag-input" readOnly value={value.join(',')} />
   ),
 }))
-
-jest.mock('@/components/ui/forms/fixed-form-button-group', () => {
-  return function MockFixedFormButtonGroup(props: any) {
-    return (
-      <div data-testid="button-group">
-        <button
-          type="button"
-          onClick={props.onReset}
-          disabled={props.disableReset}
-          data-testid="reset-btn"
-        >
-          Reset
-        </button>
-        <button
-          type="submit"
-          disabled={props.disableSubmit}
-          data-testid="submit-btn"
-        >
-          Submit
-        </button>
-      </div>
-    )
-  }
-})
 
 jest.mock('@/features/calendars/store/calendars-api', () => ({
   useGetCalendarsQuery: () => ({
@@ -130,259 +49,273 @@ jest.mock('@/features/calendars/store/calendars-api', () => ({
   }),
 }))
 
+// The API <-> form mapping has its own tests: use form values directly.
 jest.mock('../../../store/calendar-utils', () => ({
   apiToCalendarGeneral: jest.fn((data) => data),
   calendarGeneralToApi: jest.fn((data) => data),
 }))
 
-jest.mock('../calendar-general-schema', () => ({
-  schema: {},
-  eventState: ['PUBLIC', 'PRIVATE', 'CONFIDENTIAL'],
-}))
-
-jest.mock('@hookform/resolvers/zod', () => ({
-  zodResolver: jest.fn(() => async (values: any) => ({ values, errors: {} })),
-}))
-
-// ─── Fixtures ─────────────────────────────────────────────────────────────────
-
-const mockUpdate = jest.fn()
-
 const mockData = {
   calendarViewFirstDay: 1,
   calendarCreationNotif: false,
   workdayStartTime: '09:00',
-  workdayEndTime: '17:00',
+  workdayEndTime: '17:30',
   busyOffHours: false,
   calendarDaysShowed: [1, 2, 3, 4, 5],
   calendarWeekNumberFormat: '%V',
-  calendarDefault: 'SOGO_DEFAULT_CALENDAR',
+  calendarDefault: 'personal',
   eventDefaultClass: 'PUBLIC',
   taskDefaultClass: 'PUBLIC',
   journalDefaultClass: 'PUBLIC',
   eventDefaultReminder: '5',
-  taskDefaultReminder: '5',
-  journalDefaultReminder: '5',
+  taskDefaultReminder: '-1',
+  journalDefaultReminder: '-1',
   noInvitation: false,
-  noInvitationWhitelist: [],
+  noInvitationWhitelist: ['boss@example.org'],
   doNotSendInvitFromDav: false,
+  davForceSyncFromClient: false,
 }
 
-// ─── Setup ────────────────────────────────────────────────────────────────────
+const renderForm = (update = jest.fn().mockResolvedValue({}), data = {}) =>
+  render(
+    <CalendarGeneralSettingsForm
+      data={{ ...mockData, ...data } as any}
+      update={update}
+    />
+  )
 
-beforeEach(() => {
-  jest.clearAllMocks()
-  ;(useTranslations as jest.Mock).mockImplementation((namespace: string) => {
-    const translations: Record<string, Record<string, string>> = {
-      US_CALENDARS: {
-        'calendarViewFirstDay.string': 'First day of week',
-        'calendarViewFirstDay.0': 'Sunday',
-        'calendarViewFirstDay.1': 'Monday',
-        'calendarViewFirstDay.2': 'Tuesday',
-        'calendarViewFirstDay.3': 'Wednesday',
-        'calendarViewFirstDay.4': 'Thursday',
-        'calendarViewFirstDay.5': 'Friday',
-        'calendarViewFirstDay.6': 'Saturday',
-        'calendarCreationNotif.string': 'Calendar creation notification',
-        'workdayStartTime.string': 'Workday start time',
-        'workdayEndTime.string': 'Workday end time',
-        'busyOffHours.string': 'Busy off hours',
-        'calendarDaysShowed.string': 'Days showed',
-        'calendarWeekNumberFormat.string': 'Week number format',
-        'calendarWeekNumberFormat.%U': 'Sunday-based',
-        'calendarWeekNumberFormat.%W': 'Monday-based',
-        'calendarWeekNumberFormat.%V': 'ISO 8601',
-        'eventDefaultClass.string': 'Event default class',
-        'taskDefaultClass.string': 'Task default class',
-        'journalDefaultClass.string': 'Journal default class',
-        'eventDefaultReminder.string': 'Event default reminder',
-        'taskDefaultReminder.string': 'Task default reminder',
-        'journalDefaultReminder.string': 'Journal default reminder',
-        'noInvitation.string': 'No invitation',
-        'noInvitationWhitelist.string': 'Invitation whitelist',
-        'doNotSendInvitFromDav.string': 'Do not send invitations from DAV',
-        'calendarStatus.PUBLIC': 'Public',
-        'calendarStatus.PRIVATE': 'Private',
-        'calendarStatus.CONFIDENTIAL': 'Confidential',
-      },
+const busySwitch = () =>
+  screen.getByRole('switch', { name: 'busyOffHours.string' })
+
+const dayToggles = () =>
+  within(
+    screen.getByRole('group', { name: 'calendarDaysShowed.string' })
+  ).getAllByRole('button')
+
+describe('CalendarGeneralSettingsForm', () => {
+  it('groups the settings in five titled cards', () => {
+    renderForm()
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    ).toEqual([
+      'general_sections.week.string',
+      'general_sections.new_items.string',
+      'general_sections.reminders.string',
+      'general_sections.invitations.string',
+      'general_sections.caldav.string',
+    ])
+  })
+
+  it('uses labelled switches for on/off settings, no checkboxes', () => {
+    renderForm()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('switch')).toHaveLength(5)
+    for (const name of [
+      'busyOffHours.string',
+      'noInvitation.string',
+      'calendarCreationNotif.string',
+      'doNotSendInvitFromDav.string',
+      'davForceSyncFromClient.string',
+    ]) {
+      expect(screen.getByRole('switch', { name })).toHaveAttribute(
+        'aria-checked',
+        'false'
+      )
     }
-    return (key: string, variables?: Record<string, string>) => {
-      let result = translations[namespace]?.[key] ?? key
-      if (variables) {
-        Object.entries(variables).forEach(([k, v]) => {
-          result = result.replace(`{{${k}}}`, v)
-        })
-      }
-      return result
-    }
+  })
+
+  it('shows the working hours in one row, start and end labelled', () => {
+    renderForm()
+    expect(
+      within(
+        screen.getByRole('group', { name: 'workdayStartTime.string' })
+      ).getByTestId('time-picker')
+    ).toHaveTextContent('9:0')
+    expect(
+      within(
+        screen.getByRole('group', { name: 'workdayEndTime.string' })
+      ).getByTestId('time-picker')
+    ).toHaveTextContent('17:30')
+  })
+
+  it('shows one toggle per day, from the first day of the week', () => {
+    renderForm()
+    const toggles = dayToggles()
+    expect(toggles.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'calendarDaysShowed.1',
+      'calendarDaysShowed.2',
+      'calendarDaysShowed.3',
+      'calendarDaysShowed.4',
+      'calendarDaysShowed.5',
+      'calendarDaysShowed.6',
+      'calendarDaysShowed.0',
+    ])
+    expect(
+      toggles.map((b) => b.getAttribute('aria-pressed') === 'true')
+    ).toEqual([true, true, true, true, true, false, false])
+  })
+
+  it('saves the shown days as sorted numbers', async () => {
+    const update = jest.fn().mockResolvedValue({})
+    renderForm(update)
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'calendarDaysShowed.0' })
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'actions.save.string' })
+    )
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
+    expect(update.mock.calls[0][0].calendarDaysShowed).toEqual([
+      0, 1, 2, 3, 4, 5,
+    ])
+  })
+
+  it('saves the first day of the week as a number', async () => {
+    const update = jest.fn().mockResolvedValue({})
+    renderForm(update)
+
+    const select = screen
+      .getAllByTestId('select')
+      .find((el) => el.textContent?.includes('calendarViewFirstDay.0'))!
+    await userEvent.selectOptions(select, '0')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'actions.save.string' })
+    )
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
+    expect(update.mock.calls[0][0].calendarViewFirstDay).toBe(0)
+  })
+
+  it('lists calendars from the API in the default calendar selector', () => {
+    renderForm()
+    expect(screen.getByRole('option', { name: 'Personal' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Work' })).toBeInTheDocument()
+  })
+
+  it('shows the save bar only once a setting changes', async () => {
+    renderForm()
+    expect(
+      screen.queryByRole('button', { name: 'actions.save.string' })
+    ).not.toBeInTheDocument()
+
+    await userEvent.click(busySwitch())
+
+    expect(screen.getByText('unsaved_changes.string')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'actions.save.string' })
+    ).toBeEnabled()
+  })
+
+  it('saves the changed values, then hides the save bar', async () => {
+    const update = jest.fn().mockResolvedValue({})
+    renderForm(update)
+
+    await userEvent.click(busySwitch())
+    await userEvent.click(
+      screen.getByRole('button', { name: 'actions.save.string' })
+    )
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
+    expect(update.mock.calls[0][0]).toMatchObject({ busyOffHours: true })
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'actions.save.string' })
+      ).not.toBeInTheDocument()
+    )
+    expect(busySwitch()).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('keeps the changes and the save bar when the save fails', async () => {
+    const update = jest.fn().mockRejectedValue(new Error('500'))
+    renderForm(update)
+
+    await userEvent.click(busySwitch())
+    await userEvent.click(
+      screen.getByRole('button', { name: 'actions.save.string' })
+    )
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
+    expect(
+      screen.getByRole('button', { name: 'actions.save.string' })
+    ).toBeEnabled()
+    expect(busySwitch()).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('discards the changes', async () => {
+    renderForm()
+
+    await userEvent.click(busySwitch())
+    await userEvent.click(
+      screen.getByRole('button', { name: 'actions.discard.string' })
+    )
+
+    expect(busySwitch()).toHaveAttribute('aria-checked', 'false')
+    expect(
+      screen.queryByRole('button', { name: 'actions.save.string' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows the allowed organizers only while invitations are blocked', async () => {
+    const update = jest.fn().mockResolvedValue({})
+    renderForm(update)
+    expect(screen.queryByTestId('emails-tag-input')).not.toBeInTheDocument()
+
+    await userEvent.click(
+      screen.getByRole('switch', { name: 'noInvitation.string' })
+    )
+
+    expect(screen.getByText('noInvitationWhitelist.string')).toBeInTheDocument()
+    expect(screen.getByTestId('emails-tag-input')).toHaveValue(
+      'boss@example.org'
+    )
+
+    // Hiding the list does not drop the saved addresses
+    await userEvent.click(
+      screen.getByRole('switch', { name: 'noInvitation.string' })
+    )
+    expect(screen.queryByTestId('emails-tag-input')).not.toBeInTheDocument()
   })
 })
 
-// ─── Tests ────────────────────────────────────────────────────────────────────
-
-describe('CalendarGeneralForm', () => {
-  describe('rendering', () => {
-    it('lists calendars from the API in the default calendar selector', () => {
-      render(<LabelsForm data={undefined} update={mockUpdate} />)
-      expect(
-        screen.getByRole('option', { name: 'Personal' })
-      ).toBeInTheDocument()
-      expect(screen.getByRole('option', { name: 'Work' })).toBeInTheDocument()
+describe('buildCalendarDefaultOptions', () => {
+  it('keeps a stored default that is not in the calendar list', () => {
+    const options = buildCalendarDefaultOptions(
+      'SOGO_DEFAULT_CALENDAR',
+      [{ key: 'personal', name: 'Personal' }],
+      (key) =>
+        key === 'calendarDefault.SOGO_DEFAULT_CALENDAR'
+          ? 'Default calendar'
+          : key
+    )
+    expect(options[0]).toEqual({
+      value: 'SOGO_DEFAULT_CALENDAR',
+      label: 'Default calendar',
     })
+    expect(options).toContainEqual({ value: 'personal', label: 'Personal' })
+  })
+})
 
-    it('keeps a stored default that is not in the calendar list', () => {
-      const options = buildCalendarDefaultOptions(
-        'SOGO_DEFAULT_CALENDAR',
-        [{ key: 'personal', name: 'Personal' }],
-        (key) =>
-          key === 'calendarDefault.SOGO_DEFAULT_CALENDAR'
-            ? 'Default calendar'
-            : key
-      )
-      expect(options[0]).toEqual({
-        value: 'SOGO_DEFAULT_CALENDAR',
-        label: 'Default calendar',
-      })
-      expect(options).toContainEqual({ value: 'personal', label: 'Personal' })
-    })
-
-    it('renders without crashing when data is undefined', () => {
-      render(<LabelsForm data={undefined} update={mockUpdate} />)
-
-      expect(screen.getByTestId('button-group')).toBeInTheDocument()
-    })
-
-    it('renders the form element', () => {
-      const { container } = render(
-        <LabelsForm data={undefined} update={mockUpdate} />
-      )
-
-      expect(container.querySelector('form')).toBeInTheDocument()
-    })
-
-    it('renders the fixed button group with reset and submit', () => {
-      render(<LabelsForm data={undefined} update={mockUpdate} />)
-
-      expect(screen.getByTestId('reset-btn')).toBeInTheDocument()
-      expect(screen.getByTestId('submit-btn')).toBeInTheDocument()
-    })
-
-    it('disables reset and submit buttons when the form is pristine', () => {
-      render(<LabelsForm data={undefined} update={mockUpdate} />)
-
-      expect(screen.getByTestId('reset-btn')).toBeDisabled()
-      expect(screen.getByTestId('submit-btn')).toBeDisabled()
-    })
+describe('orderWeekdays', () => {
+  it('starts the week at the given day', () => {
+    expect(orderWeekdays([0, 1, 2, 3, 4, 5, 6], 1)).toEqual([
+      1, 2, 3, 4, 5, 6, 0,
+    ])
+    expect(orderWeekdays([0, 1, 2, 3, 4, 5, 6], 6)).toEqual([
+      6, 0, 1, 2, 3, 4, 5,
+    ])
   })
 
-  describe('field labels', () => {
-    it('renders the first day of week label', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      expect(screen.getByText('First day of week')).toBeInTheDocument()
-    })
-
-    it('renders the workday start and end time labels', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      expect(screen.getByText('Workday start time')).toBeInTheDocument()
-      expect(screen.getByText('Workday end time')).toBeInTheDocument()
-    })
-
-    it('renders the event, task and journal default class labels', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      expect(screen.getByText('Event default class')).toBeInTheDocument()
-      expect(screen.getByText('Task default class')).toBeInTheDocument()
-      expect(screen.getByText('Journal default class')).toBeInTheDocument()
-    })
-
-    it('renders the event, task and journal default reminder labels', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      expect(screen.getByText('Event default reminder')).toBeInTheDocument()
-      expect(screen.getByText('Task default reminder')).toBeInTheDocument()
-      expect(screen.getByText('Journal default reminder')).toBeInTheDocument()
-    })
-
-    it('renders the noInvitation and doNotSendInvitFromDav labels', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      expect(screen.getByText('No invitation')).toBeInTheDocument()
-      expect(
-        screen.getByText('Do not send invitations from DAV')
-      ).toBeInTheDocument()
-    })
-
-    it('renders the invitation whitelist label', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      expect(screen.getByText('Invitation whitelist')).toBeInTheDocument()
-    })
+  it('falls back to Sunday for an invalid day', () => {
+    expect(orderWeekdays([0, 1, 2], Number.NaN)).toEqual([0, 1, 2])
   })
+})
 
-  describe('checkboxes', () => {
-    it('renders the calendarCreationNotif checkbox', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      const checkboxes = screen.getAllByRole('checkbox')
-      expect(checkboxes.length).toBeGreaterThanOrEqual(1)
-    })
-
-    it('renders checkboxes for busyOffHours, noInvitation, and doNotSendInvitFromDav', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      // 4 checkboxes: calendarCreationNotif, busyOffHours, noInvitation, doNotSendInvitFromDav
-      expect(screen.getAllByRole('checkbox')).toHaveLength(5)
-    })
-  })
-
-  describe('select fields', () => {
-    it('renders select dropdowns for the form', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      expect(screen.getAllByTestId('select').length).toBeGreaterThanOrEqual(1)
-    })
-
-    it('renders the multi-select for calendar days showed', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      expect(screen.getByTestId('multi-select')).toBeInTheDocument()
-    })
-  })
-
-  describe('email whitelist', () => {
-    it('renders the emails tag input', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      expect(screen.getByTestId('emails-tag-input')).toBeInTheDocument()
-    })
-
-    it('disables the emails tag input when noInvitation is unchecked', () => {
-      render(<LabelsForm data={mockData as any} update={mockUpdate} />)
-
-      expect(screen.getByTestId('emails-tag-input')).toBeDisabled()
-    })
-
-    it('enables the emails tag input when noInvitation is checked', async () => {
-      const user = userEvent.setup()
-
-      render(
-        <LabelsForm
-          data={{ ...mockData, noInvitation: true } as any}
-          update={mockUpdate}
-        />
-      )
-
-      expect(screen.getByTestId('emails-tag-input')).not.toBeDisabled()
-    })
-  })
-
-  describe('translations', () => {
-    it('calls useTranslations with the correct namespace', () => {
-      render(<LabelsForm data={undefined} update={mockUpdate} />)
-
-      expect(useTranslations).toHaveBeenCalledWith('US_CALENDARS')
-    })
+describe('parseTime', () => {
+  it('parses HH:MM and leaves invalid values to the picker default', () => {
+    expect(parseTime('08:45')).toEqual({ hours: 8, minutes: 45 })
+    expect(parseTime(undefined)).toBeUndefined()
+    expect(parseTime('nope')).toBeUndefined()
   })
 })

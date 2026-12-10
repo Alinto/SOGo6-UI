@@ -1,23 +1,13 @@
 'use client'
 
+import { Form, FormControl, FormField } from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-} from '@/components/ui/form'
-import InputWithError from '@/components/ui/inputs/input-with-error'
-import { Switch } from '@/components/ui/switch'
+  SettingsFieldRow,
+  SettingsSwitchField,
+} from '@/features/user-settings/components/settings-field-row'
 import SettingsFormActionBar from '@/features/user-settings/components/settings-form-action-bar'
+import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
 import TaggedEmailInput from '@/features/user-settings/components/tagged-email-input'
 import { MAX_NOTIFY_ADDRESSES } from '@/features/user-settings/mail/notifications/mail-notifications-constants'
 import {
@@ -25,10 +15,9 @@ import {
   mapFormValuesToMailNotification,
   mapMailNotificationToFormValues,
 } from '@/features/user-settings/mail/notifications/mail-notifications-utils'
-import { cn } from '@/lib/utils'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
-import { useEffect, useMemo } from 'react'
+import { memo, useEffect, useMemo } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import type { MailNotification } from '../mail-notifications-type'
 import type { useUpdateMailNotificationSettingsMutation } from '../store/mail-notifications-settings-api'
@@ -45,7 +34,7 @@ interface Props {
 
 function MailNotificationsSettingForm({ data, accountId, update }: Props) {
   const t = useTranslations('US_MAIL_NOTIFICATIONS')
-  const formT = useTranslations('FORM_COMMONS')
+  const settingsT = useTranslations('US_USER_SETTINGS')
   const schema = useMemo(() => createNotificationSchema(t), [t])
 
   const form = useForm<NotificationFormValues>({
@@ -56,7 +45,7 @@ function MailNotificationsSettingForm({ data, accountId, update }: Props) {
     mode: 'onChange',
   })
 
-  const { reset } = form
+  const { control, reset } = form
 
   useEffect(() => {
     if (data) {
@@ -64,12 +53,13 @@ function MailNotificationsSettingForm({ data, accountId, update }: Props) {
     }
   }, [data, reset])
 
-  const enabled = useWatch({ control: form.control, name: 'enabled' })
-  const { fields, remove, insert } = useFieldArray({
-    control: form.control,
-    name: 'emails',
-  })
-  const { isDirty, isSubmitting, errors } = form.formState
+  const enabled = useWatch({ control, name: 'enabled' })
+  const { fields, remove, insert } = useFieldArray({ control, name: 'emails' })
+  const { isDirty, isSubmitting, isSubmitted, errors } = form.formState
+  // Shown once a save was tried, not as soon as notifications are turned on.
+  const addressesError = isSubmitted
+    ? (errors.emails?.message ?? errors.emails?.root?.message)
+    : undefined
 
   async function onSubmit(values: NotificationFormValues) {
     try {
@@ -78,8 +68,8 @@ function MailNotificationsSettingForm({ data, accountId, update }: Props) {
         notification: mapFormValuesToMailNotification(values),
       }).unwrap()
       reset(mapMailNotificationToFormValues(saved))
-    } catch (error) {
-      console.error('Failed to save mail notification settings:', error)
+    } catch {
+      // The error notification is shown by the API layer; keep the changes.
     }
   }
 
@@ -93,61 +83,27 @@ function MailNotificationsSettingForm({ data, accountId, update }: Props) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
-        <Card
-          className={cn(
-            'w-full transition-all duration-200',
-            enabled
-              ? 'border-primary/50 bg-primary/5'
-              : 'border-muted bg-muted/30'
-          )}
-          aria-labelledby="mail-notifications-title"
-        >
-          <CardHeader className="pb-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-3">
-                <CardTitle id="mail-notifications-title" className="text-xl">
-                  {t('labels.enabled.string')}
-                </CardTitle>
-                <FormField
-                  control={form.control}
-                  name="enabled"
-                  render={({ field }) => (
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        aria-label={t('aria.toggle_notifications.string')}
-                      />
-                    </FormControl>
-                  )}
-                />
-              </div>
-              <CardDescription>
-                {t('description.enabled.string')}
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent
-            className={cn(
-              'space-y-4 border-t pt-4 transition-all duration-200',
-              enabled
-                ? 'border-primary/20'
-                : 'border-muted pointer-events-none opacity-60'
-            )}
-            aria-hidden={!enabled}
-          >
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <div className="bg-card divide-y rounded-xl border">
+          <SettingsSwitchField
+            control={control}
+            name="enabled"
+            label={t('labels.enabled.string')}
+            description={t('description.enabled.string')}
+          />
+        </div>
+
+        {enabled ? (
+          <SettingsSection title={t('sections.details.string')}>
             <FormField
-              control={form.control}
+              control={control}
               name="email"
               render={({ field }) => (
-                <FormItem>
-                  <span className="text-sm font-medium">
-                    {t('labels.email.string')}
-                  </span>
-                  <FormDescription className="text-xs">
-                    {t('help.email.string')}
-                  </FormDescription>
+                <SettingsFieldRow
+                  label={t('labels.email.string')}
+                  description={t('help.email.string')}
+                  layout="stacked"
+                >
                   <FormControl>
                     <TaggedEmailInput
                       translationNamespace="US_MAIL_NOTIFICATIONS"
@@ -160,38 +116,41 @@ function MailNotificationsSettingForm({ data, accountId, update }: Props) {
                       handleAdd={handleAdd}
                       placeholder={t('placeholders.email.string')}
                       errors={errors}
-                      disabled={!enabled}
                       maxTags={MAX_NOTIFY_ADDRESSES}
                     />
                   </FormControl>
-                </FormItem>
+                  {addressesError ? (
+                    <p role="alert" className="text-destructive mt-2 text-sm">
+                      {addressesError}
+                    </p>
+                  ) : null}
+                </SettingsFieldRow>
               )}
             />
-
             <FormField
-              control={form.control}
+              control={control}
               name="message"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium">
-                    {t('labels.message.string')}
-                  </FormLabel>
+                <SettingsFieldRow
+                  label={t('labels.message.string')}
+                  description={t('help.message.string')}
+                  layout="stacked"
+                >
                   <FormControl>
-                    <InputWithError
+                    <Input
                       {...field}
                       placeholder={t('placeholders.message.string')}
-                      errors={errors}
-                      errorName="message"
-                      disabled={!enabled}
                     />
                   </FormControl>
-                </FormItem>
+                </SettingsFieldRow>
               )}
             />
-          </CardContent>
-        </Card>
+          </SettingsSection>
+        ) : null}
 
         <SettingsFormActionBar
+          visible={isDirty || isSubmitting}
+          hint={settingsT('unsaved_changes.string')}
           onReset={() =>
             reset(
               mapMailNotificationToFormValues(data ?? createEmptyNotification())
@@ -199,13 +158,13 @@ function MailNotificationsSettingForm({ data, accountId, update }: Props) {
           }
           disableReset={!isDirty || isSubmitting}
           disableSubmit={!isDirty || isSubmitting}
-          resetLabel={formT('reset.default.string')}
-          submitLabel={formT('save.default.string')}
           isLoading={isSubmitting}
+          resetLabel={settingsT('actions.discard.string')}
+          submitLabel={settingsT('actions.save.string')}
         />
       </form>
     </Form>
   )
 }
 
-export default MailNotificationsSettingForm
+export default memo(MailNotificationsSettingForm)

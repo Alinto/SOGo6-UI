@@ -4,9 +4,9 @@ import { FormControl, FormField, FormItem } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
-import { Edit, GripVertical, Trash2 } from 'lucide-react'
+import { GripVertical, Pencil, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import React, { memo, useState } from 'react'
+import React, { memo } from 'react'
 import { type Control, type FieldArrayWithId, useWatch } from 'react-hook-form'
 import type { FiltersFormValues } from './filters-schema'
 
@@ -16,10 +16,12 @@ interface FilterLineFormProps {
   control: Control<FiltersFormValues>
   onEdit: () => void
   onDelete: () => void
+  /** Drag handle props, given by the sortable list item. */
   attributes?: Record<string, unknown>
   listeners?: Record<string, unknown>
 }
 
+/** One filter of the list: drag handle, name, on/off switch, edit and delete. */
 const FilterLineForm: React.FC<FilterLineFormProps> = ({
   index,
   control,
@@ -29,7 +31,6 @@ const FilterLineForm: React.FC<FilterLineFormProps> = ({
   listeners,
 }) => {
   const t = useTranslations('US_MAIL_FILTERS')
-  const [grabbing, setGrabbing] = useState(false)
   const enabled = useWatch({ control, name: `filters.${index}.enabled` })
   const filterName = useWatch({ control, name: `filters.${index}.name` })
   const advancedStructure = useWatch({
@@ -37,31 +38,50 @@ const FilterLineForm: React.FC<FilterLineFormProps> = ({
     name: `filters.${index}.advancedStructure`,
   })
   const readOnly = useWatch({ control, name: `filters.${index}.readOnly` })
+  const name = filterName || t('list.untitled.string')
 
   return (
-    <div
-      className={cn(
-        'group bg-card flex items-center gap-2 rounded-lg border px-2 py-2 transition-colors sm:gap-3 sm:px-3',
-        enabled
-          ? 'border-border hover:border-border/80'
-          : 'border-border/60 bg-muted/20 opacity-80'
-      )}
-    >
+    <div className="flex items-center gap-2 py-2 pr-2 pl-1 sm:gap-3 sm:pr-3 sm:pl-2">
       <button
         type="button"
-        className={cn(
-          'text-muted-foreground hover:text-foreground shrink-0 cursor-grab touch-none rounded p-1 transition-colors',
-          grabbing && 'text-foreground cursor-grabbing'
-        )}
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring shrink-0 cursor-grab touch-none rounded-md p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing"
         aria-label={t('list.drag_handle.string')}
-        onMouseDown={() => setGrabbing(true)}
-        onMouseUp={() => setGrabbing(false)}
-        onMouseLeave={() => setGrabbing(false)}
         {...attributes}
         {...listeners}
       >
-        <GripVertical className="h-4 w-4" />
+        <GripVertical className="size-4" aria-hidden="true" />
       </button>
+
+      <FormField
+        control={control}
+        name={`filters.${index}.name`}
+        render={({ field: nameField }) => (
+          <FormItem className="min-w-0 flex-1 space-y-0">
+            <FormControl>
+              <Input
+                {...nameField}
+                readOnly={Boolean(readOnly)}
+                aria-label={t('labels.filter_name.string')}
+                className={cn(
+                  'h-8 truncate border-0 bg-transparent px-1 text-sm font-medium shadow-none focus-visible:ring-1 dark:bg-transparent',
+                  !enabled && 'text-muted-foreground'
+                )}
+              />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+
+      {advancedStructure || readOnly ? (
+        <Badge
+          variant="outline"
+          className="text-muted-foreground hidden shrink-0 font-normal sm:inline-flex"
+        >
+          {advancedStructure
+            ? t('list.advanced_structure.string')
+            : t('list.read_only.string')}
+        </Badge>
+      ) : null}
 
       <FormField
         control={control}
@@ -70,59 +90,37 @@ const FilterLineForm: React.FC<FilterLineFormProps> = ({
           <FormItem className="flex shrink-0 items-center space-y-0">
             <FormControl>
               <Switch
-                checked={toggleField.value}
+                ref={toggleField.ref}
+                checked={Boolean(toggleField.value)}
                 onCheckedChange={toggleField.onChange}
-                aria-label={t('aria.toggle_filter.string')}
+                onBlur={toggleField.onBlur}
+                aria-label={t('list.toggle_filter.string', { name })}
               />
             </FormControl>
           </FormItem>
         )}
       />
 
-      <FormField
-        control={control}
-        name={`filters.${index}.name`}
-        render={({ field: nameField }) => (
-          <FormItem className="flex min-w-0 flex-1 items-center space-y-0">
-            <FormControl>
-              <Input
-                {...nameField}
-                readOnly={Boolean(readOnly)}
-                className="h-8 border-0 bg-transparent px-0 font-medium shadow-none focus-visible:ring-0"
-              />
-            </FormControl>
-          </FormItem>
-        )}
-      />
-
-      {(advancedStructure || readOnly) && (
-        <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">
-          {advancedStructure
-            ? t('list.advanced_structure.string')
-            : t('list.read_only.string')}
-        </Badge>
-      )}
-
-      <div className="flex shrink-0 items-center opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+      <div className="flex shrink-0 items-center">
         <Button
           type="button"
           size="icon"
           variant="ghost"
-          className="text-muted-foreground hover:text-foreground h-8 w-8"
+          className="text-muted-foreground hover:text-foreground size-8"
           onClick={onEdit}
-          aria-label={t('form.edit.string', { name: filterName || '' })}
+          aria-label={t('form.edit.string', { name })}
         >
-          <Edit className="h-4 w-4" />
+          <Pencil className="size-4" aria-hidden="true" />
         </Button>
         <Button
           type="button"
           size="icon"
           variant="ghost"
-          className="text-muted-foreground hover:text-destructive h-8 w-8"
+          className="text-muted-foreground hover:text-destructive size-8"
           onClick={onDelete}
-          aria-label={t('list.delete_confirm.confirm.string')}
+          aria-label={t('list.delete_filter.string', { name })}
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 className="size-4" aria-hidden="true" />
         </Button>
       </div>
     </div>

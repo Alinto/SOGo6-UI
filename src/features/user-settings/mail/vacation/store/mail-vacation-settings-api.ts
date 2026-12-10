@@ -1,20 +1,17 @@
 import { createApiNotificationHandler } from '@/features/notifications/api-notification-handler'
+import { unwrapBackendResponse } from '@/lib/api/backend-response'
 import {
   apiSlice,
   MAIL_VACATION_SETTINGS_SLICE,
 } from '@/lib/redux/api/api-slice'
 import type { UnknownAction } from '@reduxjs/toolkit'
 import type { Dispatch } from 'redux'
-import type { MailVacation } from '../mail-vacation-types'
-import { unwrapBackendResponse } from '@/lib/api/backend-response'
-import {
-  mapApiVacationToUi,
-  mapUiVacationToApi,
-} from '../mail-vacation-utils'
 import type {
   ApiVacationGetResponse,
   ApiVacationPostResponse,
 } from '../mail-vacation-api-types'
+import type { MailVacation } from '../mail-vacation-types'
+import { mapApiVacationToUi, mapUiVacationToApi } from '../mail-vacation-utils'
 
 const mailVacationOnQueryStarted = async (
   _arg: unknown,
@@ -46,7 +43,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       query: (arg) => {
         const accountId =
           arg && typeof arg === 'object' && 'accountId' in arg
-            ? arg.accountId ?? '0'
+            ? (arg.accountId ?? '0')
             : '0'
         return getMailVacationUrl(accountId)
       },

@@ -1,90 +1,89 @@
 'use client'
+
 import { Button } from '@/components/ui/button'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-} from '@/components/ui/form'
+import { Form, FormControl, FormField } from '@/components/ui/form'
 import { PasswordInput } from '@/components/ui/inputs/input-password'
-import { Separator } from '@/components/ui/separator'
+import { SettingsFieldRow } from '@/features/user-settings/components/settings-field-row'
+import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import React from 'react'
+import { memo } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { defaultValues, schema } from './password-schema'
 
-const PasswordForm: React.FC = () => {
-  const formT = useTranslations('FORM_COMMONS')
+type PasswordFormValues = z.infer<typeof schema>
+
+const FIELDS = [
+  { name: 'password', label: 'current', autoComplete: 'current-password' },
+  { name: 'newPassword', label: 'new', autoComplete: 'new-password' },
+  { name: 'confirmPassword', label: 'confirm', autoComplete: 'new-password' },
+] as const
+
+/*
+ * Changing the password is an action, not a preference: this form has its own
+ * button and stays out of the page's save bar.
+ */
+function PasswordForm() {
   const t = useTranslations('FORM_PASSWORD')
-  const form = useForm<z.infer<typeof schema>>({
+  const form = useForm<PasswordFormValues>({
     resolver: zodResolver(schema),
     defaultValues,
   })
 
-  function onSubmit(_values: z.infer<typeof schema>) {
+  function onSubmit(_values: PasswordFormValues) {
     // TODO: wire to password change API when available
+  }
+
+  const { isDirty, isSubmitting } = form.formState
+  const labels = {
+    current: t('current.string'),
+    new: t('new.string'),
+    confirm: t('confirm.string'),
   }
 
   return (
     <Form {...form}>
-      <form
-        className="rounded-md border p-4 shadow-sm"
-        onSubmit={form.handleSubmit(onSubmit)}
-      >
-        <h3 className="text-lg">{t('title.string')}</h3>
-        <p className="text-muted-foreground text-sm">
-          {t('description.string')}
-        </p>
-        <Separator className="my-4" />
-        <div className="grid gap-4 md:grid-cols-3">
-          <FormField
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('current.string')}</FormLabel>
-                <FormControl>
-                  <PasswordInput {...field} placeholder={t('current.string')} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="newPassword"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('new.string')}</FormLabel>
-                <FormControl>
-                  <PasswordInput {...field} placeholder={t('new.string')} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="confirmPassword"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('confirm.string')}</FormLabel>
-                <FormControl>
-                  <PasswordInput {...field} placeholder={t('confirm.string')} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-        </div>
-        <div className="flex justify-end pt-6">
-          <Button className="text-background">
-            {formT('save.default.string')}
-          </Button>
-        </div>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <SettingsSection
+          title={t('title.string')}
+          description={t('description.string')}
+        >
+          {FIELDS.map(({ name, label, autoComplete }) => (
+            <FormField
+              key={name}
+              control={form.control}
+              name={name}
+              render={({ field }) => (
+                <SettingsFieldRow
+                  label={labels[label]}
+                  controlClassName="sm:w-60"
+                >
+                  <FormControl>
+                    <PasswordInput {...field} autoComplete={autoComplete} />
+                  </FormControl>
+                </SettingsFieldRow>
+              )}
+            />
+          ))}
+          <div className="flex justify-end px-4 py-3 sm:px-5">
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!isDirty || isSubmitting}
+              aria-busy={isSubmitting}
+            >
+              {isSubmitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : null}
+              {t('submit.string')}
+            </Button>
+          </div>
+        </SettingsSection>
       </form>
     </Form>
   )
 }
 
-export default PasswordForm
+export default memo(PasswordForm)

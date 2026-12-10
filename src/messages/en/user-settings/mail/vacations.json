@@ -44,35 +44,38 @@
         },
         "auto_reply": {
             "enable": {
-                "string": "Enable vacation auto reply"
+                "string": "Send automatic replies",
+                "description": {
+                    "string": "Reply to incoming messages while you are away."
+                }
             },
             "subject": {
                 "label": {
-                    "string": "Auto reply subject"
+                    "string": "Subject"
                 },
                 "description": {
-                    "string": "Leave blank to use default subject. You can write {subject} to insert the original subject."
+                    "string": "Leave empty for the default subject. Write {subject} to insert the subject of the received message."
                 }
             },
             "message": {
-                "string": "Auto reply message"
+                "string": "Message"
             },
             "constraints": {
                 "title": {
                     "string": "Activation constraints"
                 },
                 "description": {
-                    "string": "Customize day and hour ranges independently and optionally combine them with specific weekdays to tailor your vacation filters to your preferences."
+                    "string": "Leave all off to reply at any time."
                 },
                 "enable": {
                     "days": {
-                        "string": "Enable auto reply on these days"
+                        "string": "Only on these days"
                     },
                     "hours": {
-                        "string": "Enable auto reply between these hours"
+                        "string": "Only between these hours"
                     },
                     "range": {
-                        "string": "Enable auto reply between these days"
+                        "string": "Only between these dates"
                     }
                 },
                 "time": {
@@ -110,23 +113,37 @@
             "response": {
                 "interval_days": {
                     "label": {
-                        "string": "Minimum days between auto replies"
+                        "string": "Days between replies to a sender"
                     },
                     "placeholder": {
-                        "string": "Leave empty for default behavior"
+                        "string": "Default"
                     },
                     "description": {
-                        "string": "Prevents sending duplicate vacation replies within this period (RFC 5230 :days)."
+                        "string": "A sender gets at most one reply in this period. Leave empty for the server default."
                     }
                 },
                 "send_always": {
                     "label": {
-                        "string": "Always send vacation message response"
+                        "string": "Reply before filters"
                     },
                     "description": {
-                        "string": "The vacation message is sent prior to applying your filters."
+                        "string": "The auto reply is sent before your filters run."
                     }
                 }
+            }
+        },
+        "sections": {
+            "auto_reply": {
+                "string": "Auto reply",
+                "context": "Card title: subject and text of the vacation reply"
+            },
+            "schedule": {
+                "string": "Schedule",
+                "context": "Card title: when the vacation reply is sent"
+            },
+            "options": {
+                "string": "Options",
+                "context": "Card title: other vacation reply settings"
             }
         }
     }

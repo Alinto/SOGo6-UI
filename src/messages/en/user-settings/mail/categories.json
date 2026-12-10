@@ -1,12 +1,44 @@
 {
     "US_MAIL_CATEGORY_LABELS": {
         "create": {
-            "string": "Add mail label",
+            "string": "Add label",
             "context": "Button text to add a new mail label"
         },
         "title": {
             "string": "Labels",
             "context": "Title for the mail labels settings page"
+        },
+        "page": {
+            "description": {
+                "string": "Colored labels you can put on messages to sort them.",
+                "context": "Description of the mail labels settings section"
+            }
+        },
+        "list": {
+            "title": {
+                "string": "Mail labels",
+                "context": "Title of the card listing the mail labels"
+            },
+            "empty": {
+                "string": "No labels yet.",
+                "context": "Shown in the mail labels list when there is no label"
+            },
+            "default": {
+                "string": "Default",
+                "context": "Hint next to a built-in label, which cannot be renamed or deleted"
+            },
+            "name": {
+                "string": "Label name",
+                "context": "Accessible name and placeholder of the label name input"
+            },
+            "untitled": {
+                "string": "new label",
+                "context": "Stands for a label without a name yet, in 'Delete {name}' and 'Color of {name}'"
+            },
+            "color": {
+                "string": "Color of {name}",
+                "context": "Accessible name of the button choosing the color of a label"
+            }
         },
         "accessibility": {
             "icon": {
@@ -17,9 +49,9 @@
             }
         },
         "labels": {
-            "Work": "Travail",
-            "Family": "Famille",
-            "Friends": "Amis",
+            "Work": "Work",
+            "Family": "Family",
+            "Friends": "Friends",
             "validation": {
                 "label-name-required": "Label name is required"
             }

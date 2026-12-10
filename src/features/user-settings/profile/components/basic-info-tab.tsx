@@ -1,11 +1,18 @@
 'use client'
 
-import { FormControl, FormItem, FormLabel } from '@/components/ui/form'
-import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import {
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import SelectForm from '@/components/ui/forms/select-form'
 import { ProfileAvatar } from '@/features/user-profile/components/profile-avatar'
+import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
 import { useTranslations } from 'next-intl'
-import { Controller, UseFormReturn } from 'react-hook-form'
+import type { ReactNode } from 'react'
+import { UseFormReturn } from 'react-hook-form'
 import {
   PP_DEFAULT,
   PP_GRAVATAR,
@@ -16,193 +23,112 @@ import { ProfileFormData } from '../form/profile-schema'
 
 interface BasicInfoTabProps {
   form: UseFormReturn<ProfileFormData>
-  profilePictureSource?: string
 }
 
+interface InfoRowProps {
+  label: string
+  children: ReactNode
+}
+
+/** A read-only detail: label on the left, value on the right. */
+function InfoRow({ label, children }: InfoRowProps) {
+  return (
+    <div className="flex flex-col gap-1 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-8 sm:px-5">
+      <dt className="text-sm font-medium">{label}</dt>
+      <dd className="text-muted-foreground min-w-0 text-sm break-words sm:text-right">
+        {children}
+      </dd>
+    </div>
+  )
+}
+
+/** "Personal information" card: picture and account details. */
 export function BasicInfoTab({ form }: BasicInfoTabProps) {
   const t = useTranslations('FORM_PROFILE')
   const { control, watch } = form
 
   const selectedPictureSource = watch('profilePictureSource') || PP_DEFAULT
-  const userEmail = watch('mail')
+  const uid = watch('uid')
+  const mail = watch('mail')
+  const cn = watch('cn')
+  const team = watch('team')
+  const company = watch('company')
+  const aliases = watch('aliases')
 
   return (
-    <div className="space-y-8">
-      {/* Main Content: Basic Info (Left) + Profile Picture (Right) */}
-      <div className="grid gap-8 lg:grid-cols-2">
-        {/* LEFT*/}
-        <div className="space-y-6">
-          <div>
-            <h3 className="mb-4 text-lg font-semibold">
-              {t('profilePictureSource.title')}
-            </h3>
-
-            {/* Profile Picture Preview */}
-            <div className="mb-6 flex flex-col items-center space-y-4">
-              <div className="bg-muted/45 flex items-center justify-center rounded-lg p-4">
-                <ProfileAvatar
-                  pictureSource={selectedPictureSource}
-                  email={userEmail}
-                  fallbackUsername={watch('cn') || 'U'}
-                  useInitialsFallback={true}
-                  size="lg"
-                />
-              </div>
-
-              {/* Selected Source Display */}
-              <div className="text-center">
-                <p className="text-muted-foreground text-sm font-medium">
-                  {selectedPictureSource === PP_DEFAULT &&
-                    t('profilePictureSource.useDefault')}
-                  {selectedPictureSource === PP_GRAVATAR &&
-                    t('profilePictureSource.useGravatar')}
-                  {selectedPictureSource === PP_LIBRAVATAR &&
-                    t('profilePictureSource.useLibravatar')}
-                  {selectedPictureSource === PP_USERSOURCE &&
-                    t('profilePictureSource.useCustom')}
-                </p>
+    <SettingsSection
+      title={t('sections.personalInfo.string')}
+      description={t('sections.personalInfoDescription.string')}
+    >
+      <FormField
+        control={control}
+        name="profilePictureSource"
+        render={({ field }) => (
+          <FormItem className="flex flex-col gap-3 space-y-0 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-5">
+            <div className="flex min-w-0 items-center gap-4">
+              <ProfileAvatar
+                pictureSource={selectedPictureSource}
+                email={mail}
+                fallbackUsername={cn || 'U'}
+                useInitialsFallback={true}
+                size="md"
+                className="shrink-0"
+              />
+              <div className="min-w-0 space-y-1">
+                <FormLabel className="leading-snug">
+                  {t('profilePictureSource.title')}
+                </FormLabel>
+                <FormDescription className="text-sm">
+                  {t('profilePictureSource.description')}
+                </FormDescription>
+                <FormMessage />
               </div>
             </div>
-
-            {/* Picture Source Description */}
-            <p className="text-muted-foreground mb-4 text-sm">
-              {t('profilePictureSource.description')}
-            </p>
-
-            {/* Picture Source Selection */}
-            <Controller
-              name="profilePictureSource"
-              control={control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <RadioGroup
-                      value={field.value}
-                      onValueChange={field.onChange}
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem value={PP_DEFAULT} id="pic-default" />
-                          <Label
-                            htmlFor="pic-default"
-                            className="cursor-pointer font-normal"
-                          >
-                            {t('profilePictureSource.useDefault')}
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem
-                            value={PP_GRAVATAR}
-                            id="pic-gravatar"
-                          />
-                          <Label
-                            htmlFor="pic-gravatar"
-                            className="cursor-pointer font-normal"
-                          >
-                            {t('profilePictureSource.useGravatar')}
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem
-                            value={PP_LIBRAVATAR}
-                            id="pic-libravatar"
-                          />
-                          <Label
-                            htmlFor="pic-libravatar"
-                            className="cursor-pointer font-normal"
-                          >
-                            {t('profilePictureSource.useLibravatar')}
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem
-                            value={PP_USERSOURCE}
-                            id="pic-upload"
-                          />
-                          <Label
-                            htmlFor="pic-upload"
-                            className="cursor-pointer font-normal"
-                          >
-                            {t('profilePictureSource.useCustom')}
-                          </Label>
-                        </div>
-                      </div>
-                    </RadioGroup>
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </div>
-        </div>
-
-        {/* RIGHT*/}
-        <div className="space-y-6">
-          <h3 className="mb-4 text-lg font-semibold">{t('basicInfo.title')}</h3>
-          <div>
-            <div className="grid gap-4">
-              {/* UID */}
-              <FormItem>
-                <FormLabel>{t('basicInfo.uid')}</FormLabel>
-                <div className="border-input bg-muted flex items-center rounded-md border px-3 py-2">
-                  <span className="text-sm">{watch('uid') || '-'}</span>
-                </div>
-              </FormItem>
-
-              {/* Email */}
-              <FormItem>
-                <FormLabel>{t('basicInfo.email')}</FormLabel>
-                <div className="border-input bg-muted flex items-center rounded-md border px-3 py-2">
-                  <span className="text-sm">{watch('mail') || '-'}</span>
-                </div>
-              </FormItem>
-
-              {/* Full Name */}
-              <FormItem>
-                <FormLabel>{t('basicInfo.fullName')}</FormLabel>
-                <div className="border-input bg-muted flex items-center rounded-md border px-3 py-2">
-                  <span className="text-sm">{watch('cn') || '-'}</span>
-                </div>
-              </FormItem>
-              <div className="space-y-6">
-                <h3 className="mb-4 text-lg font-semibold">
-                  {t('extraInfo.title')}
-                </h3>
-                {/* Team */}
-                <FormItem>
-                  <FormLabel>{t('extraInfo.team')}</FormLabel>
-                  <div className="border-input bg-muted flex items-center rounded-md border px-3 py-2">
-                    <span className="text-sm">{watch('team') || '-'}</span>
-                  </div>
-                </FormItem>
-
-                {/* Company */}
-                <FormItem>
-                  <FormLabel>{t('extraInfo.company')}</FormLabel>
-                  <div className="border-input bg-muted flex items-center rounded-md border px-3 py-2">
-                    <span className="text-sm">{watch('company') || '-'}</span>
-                  </div>
-                </FormItem>
-
-                {/* Aliases List */}
-                {watch('aliases') && watch('aliases').length > 0 && (
-                  <FormItem>
-                    <FormLabel>{t('basicInfo.aliases')}</FormLabel>
-                    <div className="border-input bg-muted rounded-md border p-3">
-                      <div className="space-y-1">
-                        {watch('aliases').map((alias, index) => (
-                          <div key={index} className="text-sm">
-                            {alias}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </FormItem>
-                )}
-              </div>
+            <div className="shrink-0 sm:w-60">
+              <SelectForm
+                value={field.value}
+                onValueChange={field.onChange}
+                options={[
+                  {
+                    value: PP_DEFAULT,
+                    label: t('profilePictureSource.useDefault'),
+                  },
+                  {
+                    value: PP_GRAVATAR,
+                    label: t('profilePictureSource.useGravatar'),
+                  },
+                  {
+                    value: PP_LIBRAVATAR,
+                    label: t('profilePictureSource.useLibravatar'),
+                  },
+                  {
+                    value: PP_USERSOURCE,
+                    label: t('profilePictureSource.useCustom'),
+                  },
+                ]}
+              />
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
+          </FormItem>
+        )}
+      />
+      <dl className="divide-y">
+        <InfoRow label={t('basicInfo.fullName')}>{cn || '—'}</InfoRow>
+        <InfoRow label={t('basicInfo.email')}>{mail || '—'}</InfoRow>
+        <InfoRow label={t('basicInfo.uid')}>{uid || '—'}</InfoRow>
+        {aliases && aliases.length > 0 ? (
+          <InfoRow label={t('basicInfo.aliases')}>
+            <ul>
+              {aliases.map((alias) => (
+                <li key={alias}>{alias}</li>
+              ))}
+            </ul>
+          </InfoRow>
+        ) : null}
+        {team ? <InfoRow label={t('extraInfo.team')}>{team}</InfoRow> : null}
+        {company ? (
+          <InfoRow label={t('extraInfo.company')}>{company}</InfoRow>
+        ) : null}
+      </dl>
+    </SettingsSection>
   )
 }

@@ -1,0 +1,14 @@
+{
+    "US_SECURITY": {
+        "title": {
+            "string": "Sécurité",
+            "context": "Title for the Security settings section in user settings"
+        },
+        "page": {
+            "description": {
+                "string": "Votre mot de passe et la façon de prouver votre identité à la connexion.",
+                "context": "Description under the title of the Security section of the Account settings"
+            }
+        }
+    }
+}

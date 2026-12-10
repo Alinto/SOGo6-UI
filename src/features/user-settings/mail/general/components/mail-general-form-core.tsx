@@ -1,559 +1,242 @@
 'use client'
-import { Checkbox } from '@/components/ui/checkbox'
+
+import { SecondsInput } from '@/components/seconds-input'
+import { Form, FormControl, FormField } from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import FixedFormButtonGroup from '@/components/ui/forms/fixed-form-button-group'
-import SelectForm from '@/components/ui/forms/select-form'
+  SettingsFieldRow,
+  SettingsSelectField,
+  SettingsSwitchField,
+} from '@/features/user-settings/components/settings-field-row'
+import SettingsFormActionBar from '@/features/user-settings/components/settings-form-action-bar'
+import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
+import type {
+  UserMailGeneral,
+  UserPreferences,
+} from '@/features/user-settings/store/user-preferences-api-types'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
-import React, { useEffect } from 'react'
+import { memo, useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
-import { schema } from './mail-general-schema'
-
 import {
   mapApiToMailGeneralSettings,
   mapMailGeneralSettingsToApi,
 } from '../../store/mail-utils'
+import { schema } from './mail-general-schema'
 
-import { SecondsInput } from '@/components/seconds-input'
-import { Input } from '@/components/ui/input'
-import type { UserMailGeneral } from '@/features/user-settings/store/user-preferences-api-types'
-import { UserPreferences } from '@/features/user-settings/store/user-preferences-api-types'
+type MailGeneralFormValues = z.infer<typeof schema>
 
 interface Props {
   data: UserPreferences | undefined
-  update: (data: UserMailGeneral) => void
+  /** Saves the settings; rejects when the server refuses them. */
+  update: (data: UserMailGeneral) => Promise<unknown>
 }
 
-const MailGeneralSettingsForm: React.FC<Props> = ({ data, update }) => {
+function MailGeneralSettingsForm({ data, update }: Props) {
   const t = useTranslations('US_MAIL_GENERAL')
-  const formT = useTranslations('FORM_COMMONS')
+  const settingsT = useTranslations('US_USER_SETTINGS')
 
-  const fetchedData = data ? mapApiToMailGeneralSettings(data) : undefined
-
-  const form = useForm<z.infer<typeof schema>>({
+  const form = useForm<MailGeneralFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: fetchedData,
+    defaultValues: data ? mapApiToMailGeneralSettings(data) : undefined,
   })
+  const { control, reset } = form
 
   useEffect(() => {
     if (data) {
-      form.reset(mapApiToMailGeneralSettings(data))
+      reset(mapApiToMailGeneralSettings(data))
     }
-  }, [data])
+  }, [data, reset])
 
-  function onSubmit(values: z.infer<typeof schema>) {
-    update(mapMailGeneralSettingsToApi(values))
+  async function onSubmit(values: MailGeneralFormValues) {
+    try {
+      await update(mapMailGeneralSettingsToApi(values))
+      reset(values)
+    } catch {
+      // The error notification is shown by the API layer; keep the changes.
+    }
   }
 
-  const autoCollectUnknownAddresses = useWatch({
-    control: form.control,
+  const collectUnknownAddresses = useWatch({
+    control,
     name: 'collectUnknownAddresses',
-  }) as boolean
+  })
 
   const { isDirty, isSubmitting } = form.formState
 
   return (
     <Form {...form}>
-      <form className="p-4" onSubmit={form.handleSubmit(onSubmit)}>
-        {/* <FormField
-            control={form.control}
-            name="displaySubscribeMailboxesOnly"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-3 p-4">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>
-                    {t('display_subscribed_mailboxes_only.string')}
-                  </FormLabel>
-                </div>
-              </FormItem>
-            )}
-          /> */}
-        <div className="grid grid-cols-2 gap-2 pt-4 pl-4">
-          <FormField
-            control={form.control}
-            name="composeMailWindow"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('compose_mail_window.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value}
-                  options={[
-                    {
-                      value: 'popup',
-                      label: t('compose_mail_window.popup.string'),
-                    },
-                    {
-                      value: 'inline',
-                      label: t('compose_mail_window.inline.string'),
-                    },
-                  ]}
-                />
-              </FormItem>
-            )}
-          />
-        </div>
-        <div className="grid grid-cols-1 gap-2 pt-4">
-          <FormField
-            control={form.control}
-            name="collectUnknownAddresses"
-            render={({ field }) => (
-              <FormItem className="col-end-1 flex flex-row items-start space-y-0 space-x-3 pl-4">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>{t('collect_unknown_addresses.string')}</FormLabel>
-                </div>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="collectUnknownAddressbookName"
-            render={({ field }) => (
-              <FormItem className="col-end-1 flex flex-row items-start space-y-0 space-x-3 pb-4 pl-4">
-                <FormControl>
-                  <Input
-                    {...field}
-                    placeholder={t('collect_unknown_addressbook_name.string')}
-                    type="text"
-                    disabled={!autoCollectUnknownAddresses}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-        </div>
-        <div>
-          <FormField
-            control={form.control}
-            name="countAllUnseen"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-3 p-4">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>
-                    {t('fetch_count_of_unseen_messages.string')}
-                  </FormLabel>
-                </div>
-              </FormItem>
-            )}
-          />
-        </div>
-        <div>
-          <FormField
-            control={form.control}
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <SettingsSection title={t('sections.reading.string')}>
+          <SettingsSwitchField
+            control={control}
             name="sortByThreads"
+            label={t('sort_messages_by_threads.string')}
+          />
+          <SettingsSwitchField
+            control={control}
+            name="countAllUnseen"
+            label={t('fetch_count_of_unseen_messages.string')}
+            description={t('fetch_count_of_unseen_messages.description.string')}
+          />
+          <FormField
+            control={control}
+            name="autoMarkAsReadDelay"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-3 p-4">
+              <SettingsFieldRow
+                label={t('automatically_mark_messages_as_read.string')}
+                description={t(
+                  'automatically_mark_messages_as_read.description.string'
+                )}
+                layout="compact"
+              >
                 <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
+                  <SecondsInput value={field.value} onChange={field.onChange} />
                 </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>{t('sort_messages_by_threads.string')}</FormLabel>
-                </div>
-              </FormItem>
+              </SettingsFieldRow>
             )}
           />
-        </div>
-        <div>
-          {/* <FormField
-            control={form.control}
-            name="displayFullEmails"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-3 p-4">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>
-                    {t('show_recipients_or_sender_full_email.string')}
-                  </FormLabel>
-                </div>
-              </FormItem>
-            )}
-          /> */}
-        </div>
-        <div className="grid grid-cols-1 items-center gap-4 p-4">
-          <div className="col-end-1">
-            <FormLabel>
-              {t('automatically_mark_messages_as_read.string')}
-            </FormLabel>
-            <FormField
-              control={form.control}
-              name="autoMarkAsReadDelay"
-              render={({ field }) => (
-                <FormItem className="m-0">
-                  <FormControl>
-                    <SecondsInput {...field} />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </div>
-        </div>
-        {/* <div>
-          <FormLabel>
-            {t('automatically_mark_messages_as_read.string')}
-          </FormLabel>
-          <div className="ml-10 pt-1">
-            <FormField
-              control={form.control}
-              name="autoMarkAsReadDelay"
-              render={({ field }) => (
-                <FormItem>
-                  <RadioGroupForm
-                    horizontal
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    options={[
-                      {
-                        value: '0',
-                        label: t('immediately_on_display.string'),
-                      },
-                      {
-                        value: '5',
-                        label: t('after_displaying_for_seconds.string'),
-                      },
-                    ]}
-                  />
-                </FormItem>
-              )}
-            />
-          </div>
-        </div> */}
-        <div className="grid grid-cols-2 gap-2 pt-4 pl-4">
-          {/* <FormField
-            control={form.control}
-            name="composeOpening"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('compose.title.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value}
-                  options={[
-                    {
-                      value: 'ask',
-                      label: t('compose.always_ask.string'),
-                    },
-                    {
-                      value: 'window',
-                      label: t('compose.in_new_window.string'),
-                    },
-                    {
-                      value: 'webmail',
-                      label: t('compose.inside_webmail.string'),
-                    },
-                  ]}
-                />
-              </FormItem>
-            )}
-          /> */}
-        </div>
-        <div className="grid grid-cols-2 gap-2 pt-4 pl-4">
-          <FormField
-            control={form.control}
-            name="forwardMessages"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('forward_messages.title.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value}
-                  options={[
-                    {
-                      value: 'inline',
-                      label: t('forward_messages.as_inline.string'),
-                    },
-                    {
-                      value: 'attachment',
-                      label: t('forward_messages.as_attachment.string'),
-                    },
-                  ]}
-                />
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-2 pt-4 pl-4">
-          <FormField
-            control={form.control}
-            name="startReply"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('start_reply.title.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value}
-                  options={[
-                    {
-                      value: 'above',
-                      label: t('start_reply.to_above.string'),
-                    },
-                    {
-                      value: 'below',
-                      label: t('start_reply.to_below.string'),
-                    },
-                  ]}
-                />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="placeSignature"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('place_signature.title.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value}
-                  options={[
-                    {
-                      value: 'above',
-                      label: t('place_signature.above.string'),
-                    },
-                    {
-                      value: 'below',
-                      label: t('place_signature.below.string'),
-                    },
-                  ]}
-                />
-              </FormItem>
-            )}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-2 pt-4 pl-4">
-          <FormField
-            control={form.control}
-            name="attachmentPosition"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('attachment_position.title.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value}
-                  options={[
-                    {
-                      value: 'above',
-                      label: t('attachment_position.above.string'),
-                    },
-                    {
-                      value: 'below',
-                      label: t('attachment_position.below.string'),
-                    },
-                  ]}
-                />
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
+          <SettingsSwitchField
+            control={control}
             name="hideInlineAttachments"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-3 p-4 pt-8">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>
-                    {t('hide_attachments_for_inline_images.string')}
-                  </FormLabel>
-                </div>
-              </FormItem>
-            )}
+            label={t('hide_attachments_for_inline_images.string')}
           />
-        </div>
-        <div className="grid grid-cols-3 gap-2 pt-4">
-          <FormField
-            control={form.control}
-            name="signOnNew"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-3 p-4">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>{t('sign_on.new.string')}</FormLabel>
-                </div>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="signOnReply"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-3 p-4">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>{t('sign_on.reply.string')}</FormLabel>
-                </div>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="signOnForward"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-3 p-4">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>{t('sign_on.forward.string')}</FormLabel>
-                </div>
-              </FormItem>
-            )}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-2 pt-4 pl-4">
-          <FormField
-            control={form.control}
-            name="composeIn"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('compose_message_in.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value}
-                  options={[
-                    { value: 'html', label: 'HTML' },
-                    {
-                      value: 'text',
-                      label: 'Plain Text',
-                    },
-                  ]}
-                />
-              </FormItem>
-            )}
-          />
-          {/* <FormField
-            control={form.control}
-            name="defaultFontSize"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('default_font_size.title.string')}</FormLabel>
-                <SelectForm
-                  onValueChange={field.onChange}
-                  value={field.value}
-                  options={[
-                    {
-                      value: 'sm',
-                      label: t('default_font_size.sm.string'),
-                    },
-                    {
-                      value: 'md',
-                      label: t('default_font_size.md.string'),
-                    },
-                    {
-                      value: 'lg',
-                      label: t('default_font_size.lg.string'),
-                    },
-                    {
-                      value: 'xl',
-                      label: t('default_font_size.xl.string'),
-                    },
-                  ]}
-                />
-              </FormItem>
-            )}
-          /> */}
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <FormField
-            control={form.control}
+          <SettingsSwitchField
+            control={control}
             name="mailAllowReceipt"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-3 p-4">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>{t('mail_allow_receipt.string')}</FormLabel>
-                </div>
-              </FormItem>
-            )}
+            label={t('mail_allow_receipt.string')}
           />
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <FormField
-            control={form.control}
+          <SettingsSwitchField
+            control={control}
             name="mailfolderSubscribe"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-y-0 space-x-3 p-4">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-1 leading-none">
-                  <FormLabel>{t('mail_folder_subscribe.string')}</FormLabel>
-                </div>
-              </FormItem>
-            )}
+            label={t('mail_folder_subscribe.string')}
+            description={t('mail_folder_subscribe.description.string')}
           />
-        </div>
-        <FixedFormButtonGroup
-          onReset={() => form.reset()}
-          disableReset={!isDirty || isSubmitting}
-          disableSubmit={!isDirty || isSubmitting}
-          showLabels
-          resetLabel={formT('reset.default.string')}
-          submitLabel={formT('save.default.string')}
+        </SettingsSection>
+
+        <SettingsSection title={t('sections.composing.string')}>
+          <SettingsSelectField
+            control={control}
+            name="composeMailWindow"
+            label={t('compose_mail_window.string')}
+            options={[
+              { value: 'popup', label: t('compose_mail_window.popup.string') },
+              {
+                value: 'inline',
+                label: t('compose_mail_window.inline.string'),
+              },
+            ]}
+          />
+          <SettingsSelectField
+            control={control}
+            name="composeIn"
+            label={t('compose_message_in.string')}
+            options={[
+              { value: 'html', label: t('compose_message_in.html.string') },
+              { value: 'text', label: t('compose_message_in.text.string') },
+            ]}
+          />
+          <SettingsSelectField
+            control={control}
+            name="attachmentPosition"
+            label={t('attachment_position.title.string')}
+            options={[
+              { value: 'above', label: t('attachment_position.above.string') },
+              { value: 'below', label: t('attachment_position.below.string') },
+            ]}
+          />
+          <SettingsSwitchField
+            control={control}
+            name="collectUnknownAddresses"
+            label={t('collect_unknown_addresses.string')}
+            description={t('collect_unknown_addresses.description.string')}
+          />
+          {collectUnknownAddresses ? (
+            <FormField
+              control={control}
+              name="collectUnknownAddressbookName"
+              render={({ field }) => (
+                <SettingsFieldRow
+                  label={t('collect_unknown_addressbook_name.string')}
+                  controlClassName="sm:w-60"
+                >
+                  <FormControl>
+                    <Input {...field} type="text" />
+                  </FormControl>
+                </SettingsFieldRow>
+              )}
+            />
+          ) : null}
+        </SettingsSection>
+
+        <SettingsSection title={t('sections.replies.string')}>
+          <SettingsSelectField
+            control={control}
+            name="startReply"
+            label={t('start_reply.title.string')}
+            options={[
+              { value: 'above', label: t('start_reply.to_above.string') },
+              { value: 'below', label: t('start_reply.to_below.string') },
+            ]}
+          />
+          <SettingsSelectField
+            control={control}
+            name="forwardMessages"
+            label={t('forward_messages.title.string')}
+            options={[
+              {
+                value: 'inline',
+                label: t('forward_messages.as_inline.string'),
+              },
+              {
+                value: 'attachment',
+                label: t('forward_messages.as_attachment.string'),
+              },
+            ]}
+          />
+        </SettingsSection>
+
+        <SettingsSection title={t('sections.signature.string')}>
+          <SettingsSelectField
+            control={control}
+            name="placeSignature"
+            label={t('place_signature.title.string')}
+            options={[
+              { value: 'above', label: t('place_signature.above.string') },
+              { value: 'below', label: t('place_signature.below.string') },
+            ]}
+          />
+          <SettingsSwitchField
+            control={control}
+            name="signOnNew"
+            label={t('sign_on.new.string')}
+          />
+          <SettingsSwitchField
+            control={control}
+            name="signOnReply"
+            label={t('sign_on.reply.string')}
+          />
+          <SettingsSwitchField
+            control={control}
+            name="signOnForward"
+            label={t('sign_on.forward.string')}
+          />
+        </SettingsSection>
+
+        <SettingsFormActionBar
+          visible={isDirty || isSubmitting}
+          hint={settingsT('unsaved_changes.string')}
+          onReset={() => reset()}
+          disableReset={isSubmitting}
+          disableSubmit={isSubmitting}
+          isLoading={isSubmitting}
+          resetLabel={settingsT('actions.discard.string')}
+          submitLabel={settingsT('actions.save.string')}
         />
       </form>
     </Form>
   )
 }
 
-export default MailGeneralSettingsForm
+export default memo(MailGeneralSettingsForm)

@@ -1,0 +1,50 @@
+{
+    "US_MAIL_CATEGORY_LABELS": {
+        "create": {
+            "string": "Ajouter un libellé"
+        },
+        "title": {
+            "string": "Libellés"
+        },
+        "page": {
+            "description": {
+                "string": "Des libellés de couleur à poser sur les messages pour les trier."
+            }
+        },
+        "list": {
+            "title": {
+                "string": "Libellés des messages"
+            },
+            "empty": {
+                "string": "Aucun libellé pour l'instant."
+            },
+            "default": {
+                "string": "Par défaut"
+            },
+            "name": {
+                "string": "Nom du libellé"
+            },
+            "untitled": {
+                "string": "nouveau libellé"
+            },
+            "color": {
+                "string": "Couleur de {name}"
+            }
+        },
+        "accessibility": {
+            "icon": {
+                "delete": {
+                    "string": "Supprimer {name}"
+                }
+            }
+        },
+        "labels": {
+            "Work": "Travail",
+            "Family": "Famille",
+            "Friends": "Amis",
+            "validation": {
+                "label-name-required": "Le nom du libellé est requis"
+            }
+        }
+    }
+}

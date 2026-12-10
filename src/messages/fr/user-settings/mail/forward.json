@@ -1,0 +1,132 @@
+{
+    "US_MAIL_FORWARD": {
+        "title": {
+            "string": "Transfert"
+        },
+        "page": {
+            "description": {
+                "string": "Transférez automatiquement les messages reçus vers une ou plusieurs adresses."
+            }
+        },
+        "labels": {
+            "transfer_incoming": {
+                "string": "Transférer les messages reçus"
+            },
+            "email": {
+                "string": "Transférer à"
+            },
+            "always_forward": {
+                "string": "Transférer avant les filtres"
+            },
+            "keep_copy": {
+                "string": "Garder une copie dans cette boîte"
+            }
+        },
+        "description": {
+            "transfer_incoming": {
+                "string": "Envoie une copie des nouveaux messages à d’autres adresses e-mail."
+            },
+            "email": {
+                "string": "Transférer à ces adresses ({max} au maximum). Séparez-les par une virgule ou un point-virgule, ou appuyez sur Entrée ou Tab."
+            }
+        },
+        "sections": {
+            "addresses": {
+                "string": "Adresses"
+            }
+        },
+        "help": {
+            "email": {
+                "string": "Jusqu’à 10 adresses. Appuyez sur Entrée, Tab ou une virgule après chacune."
+            }
+        },
+        "tooltip": {
+            "always_forward": {
+                "string": "Les messages sont transférés avant l’application de vos filtres."
+            },
+            "keep_copy": {
+                "string": "Sinon, les messages transférés ne sont pas conservés ici."
+            }
+        },
+        "placeholders": {
+            "email": {
+                "string": "nom@exemple.com"
+            }
+        },
+        "errors": {
+            "email": {
+                "invalid": {
+                    "string": "Saisissez une adresse e-mail valide"
+                },
+                "duplicate": {
+                    "string": "Cette adresse est déjà dans la liste"
+                }
+            },
+            "emails": {
+                "list": {
+                    "string": "Une ou plusieurs adresses e-mail sont incorrectes"
+                }
+            },
+            "max_reached": {
+                "string": "{max} adresses au maximum"
+            },
+            "validation": {
+                "addresses_required": {
+                    "string": "Ajoutez au moins une adresse pour activer le transfert."
+                }
+            }
+        },
+        "suggestions": {
+            "loading": {
+                "string": "Recherche dans les contacts…"
+            },
+            "error": {
+                "string": "Impossible de chercher dans vos contacts. Vous pouvez toujours saisir une adresse."
+            }
+        },
+        "hints": {
+            "blur": {
+                "string": "Appuyez sur Entrée pour ajouter cette adresse"
+            }
+        },
+        "errors_api": {
+            "title": {
+                "string": "Erreur"
+            },
+            "save_failed": {
+                "string": "Impossible d’enregistrer vos modifications, réessayez"
+            },
+            "load_failed": {
+                "string": "Impossible de charger les réglages de transfert. Réessayez plus tard."
+            },
+            "feature_disabled": {
+                "string": "Le transfert des messages a été désactivé par votre administrateur."
+            }
+        },
+        "status": {
+            "enabled": {
+                "string": "Activé"
+            },
+            "disabled": {
+                "string": "Désactivé"
+            }
+        },
+        "aria": {
+            "tags_count": {
+                "string": "{count} adresses sur {max} ajoutées"
+            },
+            "remove_email": {
+                "string": "Retirer {email}"
+            },
+            "email_input_group": {
+                "string": "Adresses de transfert"
+            },
+            "toggle_forwarding": {
+                "string": "Activer ou désactiver le transfert"
+            },
+            "suggestions": {
+                "string": "Adresses suggérées"
+            }
+        }
+    }
+}

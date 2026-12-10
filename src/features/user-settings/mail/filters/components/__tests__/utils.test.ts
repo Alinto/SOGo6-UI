@@ -80,13 +80,20 @@ describe('Mail Filters Utils', () => {
     })
 
     it('keeps supported actions enabled', () => {
-      ;['move', 'copy', 'stop', 'keep', 'discard', 'forward', 'flag', 'reject'].forEach(
-        (action) => {
-          expect(actions.find((item) => item.value === action)?.disabled).toBe(
-            undefined
-          )
-        }
-      )
+      ;[
+        'move',
+        'copy',
+        'stop',
+        'keep',
+        'discard',
+        'forward',
+        'flag',
+        'reject',
+      ].forEach((action) => {
+        expect(actions.find((item) => item.value === action)?.disabled).toBe(
+          undefined
+        )
+      })
     })
   })
 })

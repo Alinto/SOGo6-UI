@@ -368,7 +368,7 @@ describe('MailLabelPickerDialog', () => {
     it('renders link to the mail categories settings page', () => {
       render(<MailLabelPickerDialog {...defaultProps} />)
       const link = screen.getByTestId('categories-settings-link')
-      expect(link).toHaveAttribute('href', '/user_settings/mail/categories')
+      expect(link).toHaveAttribute('href', '/user_settings/mail#labels')
     })
 
     it('shows empty state when no categories exist', () => {

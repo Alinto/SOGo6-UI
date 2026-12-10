@@ -1,26 +1,16 @@
 'use client'
-import { Button } from '@/components/ui/button'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from '@/components/ui/form'
 
-import { ColorPicker } from '@/components/ui/color-picker'
-import FixedFormButtonGroup from '@/components/ui/forms/fixed-form-button-group'
-import { Input } from '@/components/ui/input'
-import {
+import { Form } from '@/components/ui/form'
+import SettingsFormActionBar from '@/features/user-settings/components/settings-form-action-bar'
+import { SettingsLabelList } from '@/features/user-settings/components/settings-label-list'
+import type {
   UserCalendarCategory,
   UserPreferences,
 } from '@/features/user-settings/store/user-preferences-api-types'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AccessibleIcon } from '@radix-ui/react-accessible-icon'
-import { Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import React, { useEffect } from 'react'
-import { useFieldArray, useForm } from 'react-hook-form'
+import { memo, useEffect, useMemo } from 'react'
+import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import {
   mapApiToCalendarCategorySettings,
@@ -28,122 +18,83 @@ import {
 } from '../../store/calendar-utils'
 import { createSchema } from './calendar-categories-schema'
 
+type FormValues = z.infer<ReturnType<typeof createSchema>>
+
 interface Props {
   data: UserPreferences | undefined
-  update: (data: UserCalendarCategory) => void
+  /** Saves the labels; rejects when the server refuses them. */
+  update: (data: UserCalendarCategory) => Promise<unknown>
 }
 
-const LabelsForm: React.FC<Props> = ({ data, update }) => {
+function CalendarCategoriesForm({ data, update }: Props) {
   const t = useTranslations('US_CALENDARS')
-  const formT = useTranslations('FORM_COMMONS')
-  const schema = createSchema(t)
+  const settingsT = useTranslations('US_USER_SETTINGS')
+  const schema = useMemo(() => createSchema(t), [t])
 
-  const fetchedData = data ? mapApiToCalendarCategorySettings(data) : undefined
-
-  const form = useForm<z.infer<typeof schema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: fetchedData,
+    defaultValues: data
+      ? mapApiToCalendarCategorySettings(data)
+      : { categories: [] },
   })
+  const { control, reset } = form
 
   useEffect(() => {
     if (data) {
-      form.reset(mapApiToCalendarCategorySettings(data))
+      reset(mapApiToCalendarCategorySettings(data))
     }
-  }, [data, form])
+  }, [data, reset])
 
-  function onSubmit(values: z.infer<typeof schema>) {
-    update(mapCalendarCategorySettingsToApi(values))
+  async function onSubmit(values: FormValues) {
+    try {
+      await update(mapCalendarCategorySettingsToApi(values))
+      reset(values)
+    } catch {
+      // The error notification is shown by the API layer; keep the changes.
+    }
   }
 
-  const { fields, remove, insert } = useFieldArray({
-    control: form.control,
-    name: 'categories',
-  })
+  // Built-in labels are stored under an English key, translated here.
+  const defaultNames: Record<string, string> = {
+    Work: t('labels.Work'),
+    Family: t('labels.Family'),
+    Friends: t('labels.Friends'),
+  }
 
   const { isDirty, isSubmitting } = form.formState
 
   return (
     <Form {...form}>
-      <form className="p-4" onSubmit={form.handleSubmit(onSubmit)}>
-        <Button
-          type="button"
-          className="mt-4 mb-4"
-          onClick={() => {
-            insert(fields.length, {
-              name: '',
-              color: '',
-              isDefault: false,
-            })
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <SettingsLabelList
+          control={control}
+          messages={{
+            title: t('labels.list.title.string'),
+            add: t('labels.create.string'),
+            empty: t('labels.list.empty.string'),
+            defaultHint: t('labels.list.default.string'),
+            nameLabel: t('labels.list.name.string'),
+            untitled: t('labels.list.untitled.string'),
+            colorLabel: (name) => t('labels.list.color.string', { name }),
+            deleteLabel: (name) =>
+              t('labels.accessibility.icon.delete.string', { name }),
+            defaultName: (name) => defaultNames[name] ?? name,
           }}
-        >
-          {t('labels.create.string')}
-        </Button>
-        <div className="grid gap-4 lg:grid-cols-2">
-          {fields.map((label, i) => (
-            <div key={label.id} className="flex items-center gap-4">
-              <FormField
-                control={form.control}
-                name={`categories.${i}.color`}
-                render={({ field }) => (
-                  <FormItem className="space-y-2">
-                    <FormControl>
-                      <ColorPicker
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name={`categories.${i}.name`}
-                render={({ field }) => (
-                  <FormItem className="flex-1">
-                    <FormControl>
-                      <Input
-                        {...field}
-                        value={
-                          label.isDefault
-                            ? t(`labels.${label.name}`)
-                            : field.value
-                        }
-                        placeholder="Key"
-                        type="text"
-                        disabled={label.isDefault}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+        />
 
-              {!label.isDefault && (
-                <Button onClick={() => remove(i)} size="icon" variant={'ghost'}>
-                  <AccessibleIcon
-                    label={t('accessibility.icon.delete.string', {
-                      name: label.name,
-                    })}
-                  >
-                    <Trash2 className="text-primary" />
-                  </AccessibleIcon>
-                </Button>
-              )}
-            </div>
-          ))}
-        </div>
-        <FixedFormButtonGroup
-          onReset={() => form.reset()}
+        <SettingsFormActionBar
+          visible={isDirty || isSubmitting}
+          hint={settingsT('unsaved_changes.string')}
+          onReset={() => reset()}
           disableReset={!isDirty || isSubmitting}
           disableSubmit={!isDirty || isSubmitting}
-          showLabels
-          resetLabel={formT('reset.default.string')}
-          submitLabel={formT('save.default.string')}
+          isLoading={isSubmitting}
+          resetLabel={settingsT('actions.discard.string')}
+          submitLabel={settingsT('actions.save.string')}
         />
       </form>
     </Form>
   )
 }
 
-export default LabelsForm
+export default memo(CalendarCategoriesForm)

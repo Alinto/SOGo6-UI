@@ -1,0 +1,355 @@
+{
+    "US_MAIL_FILTERS": {
+        "title": {
+            "string": "Filtres"
+        },
+        "page": {
+            "description": {
+                "string": "Classez automatiquement les messages reçus avec vos propres règles."
+            }
+        },
+        "form": {
+            "edit": {
+                "string": "Modifier le filtre : {name}"
+            },
+            "create": {
+                "string": "Nouveau filtre"
+            }
+        },
+        "operators": {
+            "title": {
+                "string": "Pour les messages reçus qui"
+            },
+            "all": {
+                "string": "Tous les messages"
+            },
+            "or": {
+                "string": "Remplissent au moins une condition"
+            },
+            "and": {
+                "string": "Remplissent toutes les conditions"
+            }
+        },
+        "conditions": {
+            "title": {
+                "string": "Conditions"
+            },
+            "is": {
+                "string": "Est"
+            },
+            "is_not": {
+                "string": "N’est pas"
+            },
+            "contains": {
+                "string": "Contient"
+            },
+            "not_contain": {
+                "string": "Ne contient pas"
+            },
+            "match": {
+                "string": "Correspond à"
+            },
+            "not_match": {
+                "string": "Ne correspond pas à"
+            },
+            "match_regex": {
+                "string": "Correspond à l’expression régulière"
+            },
+            "starts_with": {
+                "string": "Commence par"
+            },
+            "ends_with": {
+                "string": "Se termine par"
+            },
+            "exists": {
+                "string": "Existe"
+            },
+            "size_over": {
+                "string": "Dépasse (Ko)"
+            },
+            "not_match_regex": {
+                "string": "Ne correspond pas à l’expression régulière"
+            },
+            "not_exists": {
+                "string": "N’existe pas"
+            },
+            "size_under": {
+                "string": "Est inférieure à (Ko)"
+            },
+            "is_over": {
+                "string": "Dépasse"
+            }
+        },
+        "rules": {
+            "body": {
+                "string": "Corps"
+            },
+            "from": {
+                "string": "De"
+            },
+            "subject": {
+                "string": "Objet"
+            },
+            "to": {
+                "string": "À"
+            },
+            "cc": {
+                "string": "Cc"
+            },
+            "to_or_cc": {
+                "string": "À ou Cc"
+            },
+            "header": {
+                "string": "En-tête"
+            },
+            "size": {
+                "string": "Taille (Ko)"
+            }
+        },
+        "actions": {
+            "title": {
+                "string": "Actions"
+            },
+            "move": {
+                "string": "Classer le message dans"
+            },
+            "copy": {
+                "string": "Copier le message dans"
+            },
+            "stop": {
+                "string": "Arrêter les filtres suivants"
+            },
+            "reject": {
+                "string": "Refuser avec un message",
+                "disabled_tooltip": {
+                    "string": "Le refus n’est pas encore disponible sur ce serveur"
+                }
+            },
+            "discard": {
+                "string": "Supprimer le message"
+            },
+            "forward": {
+                "string": "Transférer le message à"
+            },
+            "removeheader": {
+                "string": "Retirer l’en-tête"
+            },
+            "flag": {
+                "string": "Marquer le message avec",
+                "disabled_tooltip": {
+                    "string": "Le marquage n’est pas encore disponible sur ce serveur"
+                }
+            },
+            "keep": {
+                "string": "Garder le message"
+            }
+        },
+        "empty_state": {
+            "title": {
+                "string": "Aucun filtre"
+            },
+            "description": {
+                "string": "Ajoutez un filtre pour classer, transférer ou marquer automatiquement les messages reçus."
+            },
+            "add_button": {
+                "string": "Ajouter un premier filtre"
+            }
+        },
+        "list": {
+            "section_title": {
+                "string": "Vos filtres"
+            },
+            "section_description": {
+                "string": "Les filtres s’appliquent de haut en bas. Faites-les glisser pour changer l’ordre ; les filtres désactivés sont ignorés."
+            },
+            "add_filter": {
+                "string": "Ajouter un filtre"
+            },
+            "advanced_structure": {
+                "string": "Structure avancée"
+            },
+            "read_only": {
+                "string": "Lecture seule"
+            },
+            "drag_handle": {
+                "string": "Déplacer le filtre"
+            },
+            "untitled": {
+                "string": "Filtre sans nom"
+            },
+            "toggle_filter": {
+                "string": "Activer {name}"
+            },
+            "delete_filter": {
+                "string": "Supprimer {name}"
+            },
+            "delete_confirm": {
+                "title": {
+                    "string": "Supprimer le filtre ?"
+                },
+                "description": {
+                    "string": "Ce filtre sera supprimé quand vous enregistrerez vos modifications."
+                },
+                "confirm": {
+                    "string": "Supprimer"
+                },
+                "cancel": {
+                    "string": "Annuler"
+                }
+            }
+        },
+        "folder_select": {
+            "placeholder": {
+                "string": "Choisir un dossier"
+            },
+            "search": {
+                "string": "Rechercher un dossier…"
+            },
+            "empty": {
+                "string": "Aucun dossier trouvé"
+            },
+            "aria_label": {
+                "string": "Dossier de destination"
+            },
+            "create_if_missing": {
+                "string": "Créer le dossier s’il n’existe pas"
+            }
+        },
+        "advanced_structure_readonly": {
+            "string": "Ce filtre utilise une structure de règles avancée que cet éditeur ne peut pas modifier. Vous pouvez toujours l’activer, le désactiver ou le supprimer."
+        },
+        "aria": {
+            "toggle_filter": {
+                "string": "Activer ou désactiver le filtre"
+            }
+        },
+        "labels": {
+            "filter_name": {
+                "string": "Nom du filtre"
+            },
+            "custom_header": {
+                "string": "Nom de l’en-tête"
+            }
+        },
+        "placeholders": {
+            "forward_email": {
+                "string": "nom@exemple.com"
+            },
+            "header_name": {
+                "string": "Nom de l’en-tête (ex. X-Spam-Flag)"
+            },
+            "size_value": {
+                "string": "Taille (ex. 1024, 5M, 10K)"
+            },
+            "imap_flag": {
+                "string": "Indicateur IMAP (ex. \\Flagged)"
+            },
+            "reject_message": {
+                "string": "Message de refus (facultatif)"
+            }
+        },
+        "success": {
+            "title": {
+                "string": "Filtres enregistrés"
+            },
+            "saved": {
+                "string": "Vos filtres ont été mis à jour."
+            }
+        },
+        "errors_api": {
+            "title": {
+                "string": "Impossible d’enregistrer les filtres"
+            },
+            "save_failed": {
+                "string": "Une erreur est survenue lors de l’enregistrement de vos filtres."
+            },
+            "load_failed": {
+                "string": "Impossible de charger les filtres. Réessayez plus tard."
+            },
+            "feature_disabled": {
+                "string": "Les filtres ont été désactivés par votre administrateur."
+            }
+        },
+        "errors": {
+            "validation": {
+                "name_required": {
+                    "string": "Saisissez un nom de filtre"
+                },
+                "rules_required": {
+                    "string": "Ajoutez au moins une condition"
+                },
+                "actions_required": {
+                    "string": "Ajoutez au moins une action"
+                },
+                "folder_required": {
+                    "string": "Choisissez un dossier de destination"
+                },
+                "email_invalid": {
+                    "string": "Saisissez une adresse e-mail valide"
+                },
+                "header_name_required": {
+                    "string": "Saisissez le nom de l’en-tête"
+                },
+                "rule_value_required": {
+                    "string": "Saisissez une valeur pour la condition"
+                },
+                "size_value_required": {
+                    "string": "Saisissez une taille valide en Ko"
+                },
+                "size_condition_required": {
+                    "string": "Une condition de taille doit utiliser « dépasse » ou « est inférieure à »"
+                },
+                "flag_required": {
+                    "string": "Saisissez un indicateur IMAP"
+                },
+                "action_unavailable": {
+                    "string": "Cette action n’est pas encore disponible"
+                }
+            }
+        },
+        "editor": {
+            "description": {
+                "string": "Les conditions choisissent les messages ; les actions disent ce qu’il leur arrive."
+            },
+            "add_condition": {
+                "string": "Ajouter une condition"
+            },
+            "remove_condition": {
+                "string": "Retirer la condition"
+            },
+            "add_action": {
+                "string": "Ajouter une action"
+            },
+            "remove_action": {
+                "string": "Retirer l’action"
+            },
+            "rule_field": {
+                "string": "Partie du message"
+            },
+            "rule_condition": {
+                "string": "Comparaison"
+            },
+            "rule_value": {
+                "string": "Valeur"
+            },
+            "action": {
+                "string": "Action"
+            },
+            "forward_address": {
+                "string": "Adresse de transfert"
+            },
+            "flag": {
+                "string": "Indicateur IMAP"
+            },
+            "reject_message": {
+                "string": "Message de refus"
+            },
+            "cancel": {
+                "string": "Annuler"
+            },
+            "apply": {
+                "string": "Appliquer"
+            }
+        }
+    }
+}

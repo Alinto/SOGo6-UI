@@ -1,18 +1,17 @@
 'use client'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { FormDescription, FormLabel } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { CustomEditorCore } from '@/features/mails/components/compose/editor-core'
 import { cn } from '@/lib/utils'
-import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { memo, ReactNode, useState } from 'react'
+import { memo, ReactNode, useId, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import { IdentityFields } from './identity-fields'
 
 interface IdentityCardProps {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: UseFormReturn<any>
   index: number
   identityCount: number
@@ -21,6 +20,14 @@ interface IdentityCardProps {
   onSetDefault: () => void
   onRemove: () => void
   translationNamespace?: string
+  /**
+   * card: a bordered box with a collapsible body (default).
+   * row: a borderless row of a list card (name, address, badge and icon
+   * buttons), its edit button opening the fields under it.
+   */
+  variant?: 'card' | 'row'
+  /** Extra icon buttons shown before the edit and remove buttons. */
+  actions?: ReactNode
   showRemoveButton?: boolean
   showDefaultBadge?: boolean
   disableFields?: {
@@ -55,16 +62,19 @@ interface IdentityCardProps {
   t?: (key: string) => string
 }
 
+function defaultInitials(name: string, fallback = '?') {
+  return (name || fallback)
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
+}
+
 /**
- * IdentityCard - Reusable card component for displaying and editing identities
- *
- * Features:
- * - Collapsible card with header showing identity preview (initials, name, email)
- * - Built-in identity fields form section
- * - Customizable default badge and remove button
- * - Support for custom content (e.g., signatures) through children
- * - Configurable styling and labels
- * - Flexible field disabling and read-only settings
+ * IdentityCard - Reusable component to display and edit one identity of a
+ * form's `identities` array: a header (initials, name, address, default
+ * badge, buttons) and, when expanded, its fields and children (signatures).
  */
 export const IdentityCard = memo(function IdentityCard({
   form,
@@ -75,6 +85,8 @@ export const IdentityCard = memo(function IdentityCard({
   onSetDefault,
   onRemove,
   translationNamespace = 'IDENTITY_COMPONENT',
+  variant = 'card',
+  actions,
   showRemoveButton = true,
   showDefaultBadge = true,
   disableFields = {},
@@ -87,110 +99,141 @@ export const IdentityCard = memo(function IdentityCard({
   cardClassName,
   removeButtonTooltip,
   removeButtonDisabledTooltip,
-  getInitials: customGetInitials,
+  getInitials = defaultInitials,
   primaryBadgeClassName,
   t: tProp,
 }: IdentityCardProps) {
+  const tNamespace = useTranslations(translationNamespace)
+  const t = tProp ?? tNamespace
+  const contentId = useId()
+
   const identityName = form.watch(`identities.${index}.name`) as string
-
   const identityMail = form.watch(`identities.${index}.mail`) as string
-
   const isDefault = form.watch(`identities.${index}.isDefault`) as boolean
 
-  // Use custom getInitials function if provided, otherwise use default
-  const getInitials = customGetInitials
-    ? customGetInitials
-    : (name: string, fallback = '?') => {
-        return (name || fallback)
-          .split(' ')
-          .map((n) => n[0])
-          .join('')
-          .toUpperCase()
-          .slice(0, 2)
-      }
+  const isRow = variant === 'row'
+  const displayName = identityName || t('labels.newIdentity')
+  const removeLabel =
+    identityCount === 1
+      ? removeButtonDisabledTooltip || t('labels.atLeastOneIdentity')
+      : removeButtonTooltip || t('labels.removeIdentity')
 
-  const initials = getInitials(identityName)
+  let toggleLabel = isCollapsed
+    ? t('accessibility.expandIdentity')
+    : t('accessibility.collapseIdentity')
+  let toggleIcon = isCollapsed ? (
+    <ChevronDown className="text-muted-foreground size-4" />
+  ) : (
+    <ChevronUp className="text-muted-foreground size-4" />
+  )
+  if (isRow) {
+    toggleLabel = t('labels.editIdentity.string')
+    toggleIcon = <Pencil className="size-4" />
+  }
 
   return (
     <div
       className={cn(
-        'border-border overflow-hidden rounded-md border',
+        !isRow && 'border-border overflow-hidden rounded-md border',
         cardClassName
       )}
     >
       {/* Header */}
       <div
         className={cn(
-          'bg-muted/50 flex items-center justify-between px-4 py-3',
+          'flex items-center justify-between gap-3',
+          isRow ? 'px-4 py-3 sm:px-5' : 'bg-muted/50 px-4 py-3',
           headerClassName
         )}
       >
-        <div className="flex items-center gap-3">
-          <div className="bg-primary/10 text-primary flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold">
-            {initials}
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+            aria-hidden="true"
+          >
+            {getInitials(identityName)}
           </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold">
-              {identityName ||
-                (tProp ? tProp('labels.newIdentity') : 'New Identity')}
+          <div className="flex min-w-0 flex-col">
+            <span className="flex min-w-0 items-center gap-2">
+              <span
+                className={cn(
+                  'truncate text-sm',
+                  isRow ? 'font-medium' : 'font-semibold'
+                )}
+              >
+                {displayName}
+              </span>
+              {showDefaultBadge && isDefault && isRow ? (
+                <Badge
+                  variant="secondary"
+                  className={cn('shrink-0 font-medium', primaryBadgeClassName)}
+                >
+                  {t('labels.default')}
+                </Badge>
+              ) : null}
             </span>
-            <span className="text-muted-foreground text-xs">
+            <span
+              className={cn(
+                'text-muted-foreground truncate',
+                isRow ? 'text-sm' : 'text-xs'
+              )}
+            >
               {identityMail || '—'}
             </span>
           </div>
-          {showDefaultBadge && isDefault && (
+          {showDefaultBadge && isDefault && !isRow ? (
             <span
               className={cn(
                 'bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium',
                 primaryBadgeClassName
               )}
             >
-              {tProp ? tProp('labels.default') : 'Default'}
+              {t('labels.default')}
             </span>
-          )}
+          ) : null}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
+          {actions}
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="h-6 w-6"
-            onClick={onToggleCollapse}
-            aria-label={isCollapsed ? 'Expand' : 'Collapse'}
-          >
-            {isCollapsed ? (
-              <ChevronDown className="text-muted-foreground h-4 w-4" />
-            ) : (
-              <ChevronUp className="text-muted-foreground h-4 w-4" />
+            className={cn(
+              isRow ? 'size-8' : 'size-6',
+              isRow && !isCollapsed && 'bg-accent text-accent-foreground'
             )}
+            onClick={onToggleCollapse}
+            aria-label={toggleLabel}
+            title={isRow ? toggleLabel : undefined}
+            aria-expanded={!isCollapsed}
+            aria-controls={isCollapsed ? undefined : contentId}
+          >
+            {toggleIcon}
           </Button>
-          {showRemoveButton && (
+          {showRemoveButton ? (
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="h-6 w-6"
+              className={isRow ? 'size-8' : 'size-6'}
               onClick={onRemove}
               disabled={identityCount === 1}
-              title={
-                identityCount === 1
-                  ? removeButtonDisabledTooltip ||
-                    (tProp ? tProp('labels.atLeastOneIdentity') : undefined)
-                  : removeButtonTooltip ||
-                    (tProp ? tProp('labels.removeIdentity') : undefined)
-              }
+              aria-label={removeLabel}
+              title={removeLabel}
             >
-              <Trash2 className="text-destructive h-4 w-4" />
+              <Trash2 className="text-destructive size-4" />
             </Button>
-          )}
+          ) : null}
         </div>
       </div>
 
       {/* Content */}
-      {!isCollapsed && (
+      {!isCollapsed ? (
         <div
+          id={contentId}
           className={cn(
             'border-border space-y-4 border-t px-4 py-4',
+            isRow && 'bg-muted/30 sm:px-5',
             contentClassName
           )}
         >
@@ -207,7 +250,7 @@ export const IdentityCard = memo(function IdentityCard({
           />
           {children}
         </div>
-      )}
+      ) : null}
     </div>
   )
 })
@@ -222,11 +265,11 @@ export function SignaturesSection({
   form,
   identityIndex,
 }: {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: UseFormReturn<any>
   identityIndex: number
 }) {
   const t = useTranslations('IDENTITY_COMPONENT')
+  const titleId = useId()
   const [collapsedSignatures, setCollapsedSignatures] = useState<
     Record<string, boolean>
   >({})
@@ -260,45 +303,50 @@ export function SignaturesSection({
 
   return (
     <div className="space-y-3 border-t pt-4">
-      <div>
-        <FormLabel>{t('labels.signatures')}</FormLabel>
-        <FormDescription>{t('labels.signaturesDescription')}</FormDescription>
+      <div className="space-y-1">
+        <p id={titleId} className="text-sm leading-snug font-medium">
+          {t('labels.signatures')}
+        </p>
+        <p className="text-muted-foreground text-sm">
+          {t('labels.signaturesDescription')}
+        </p>
       </div>
 
       {/* Existing Signatures */}
-      {Object.entries(signatures).length > 0 && (
-        <div className="space-y-2">
+      {Object.entries(signatures).length > 0 ? (
+        <ul className="space-y-2" aria-labelledby={titleId}>
           {Object.entries(signatures).map(([name, content]) => (
-            <div
+            <li
               key={name}
-              className="border-border overflow-hidden rounded-lg border"
+              className="border-border bg-background overflow-hidden rounded-lg border"
             >
-              <div
-                className="bg-muted/30 hover:bg-muted/50 flex cursor-pointer items-center justify-between p-2"
-                onClick={() => toggleCollapse(name)}
-              >
-                <span className="text-sm font-medium">{name}</span>
-                <div className="flex items-center gap-1">
+              <div className="bg-muted/30 hover:bg-muted/50 flex items-center justify-between gap-2 py-1 pr-1 pl-3">
+                <button
+                  type="button"
+                  className="flex min-w-0 flex-1 items-center justify-between gap-2 py-1 text-left"
+                  onClick={() => toggleCollapse(name)}
+                  aria-expanded={!collapsedSignatures[name]}
+                >
+                  <span className="truncate text-sm font-medium">{name}</span>
                   {collapsedSignatures[name] ? (
-                    <ChevronDown className="h-4 w-4" />
+                    <ChevronDown className="size-4 shrink-0" />
                   ) : (
-                    <ChevronUp className="h-4 w-4" />
+                    <ChevronUp className="size-4 shrink-0" />
                   )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleRemoveSignature(name)
-                    }}
-                  >
-                    <Trash2 className="text-destructive h-4 w-4" />
-                  </Button>
-                </div>
+                </button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  onClick={() => handleRemoveSignature(name)}
+                  aria-label={t('labels.removeSignature.string')}
+                  title={t('labels.removeSignature.string')}
+                >
+                  <Trash2 className="text-destructive size-4" />
+                </Button>
               </div>
-              {!collapsedSignatures[name] && (
+              {!collapsedSignatures[name] ? (
                 <div className="border-t p-3">
                   <CustomEditorCore
                     data={content as string}
@@ -311,14 +359,14 @@ export function SignaturesSection({
                     }}
                   />
                 </div>
-              )}
-            </div>
+              ) : null}
+            </li>
           ))}
-        </div>
-      )}
+        </ul>
+      ) : null}
 
       {/* Add Signature */}
-      <div className="mt-2 flex gap-2">
+      <div className="flex gap-2">
         <Input
           value={newSignatureName}
           onChange={(e) => setNewSignatureName(e.target.value)}
@@ -329,16 +377,19 @@ export function SignaturesSection({
             }
           }}
           placeholder={t('labels.signaturePlaceholder')}
+          aria-label={t('labels.signaturePlaceholder')}
           className="flex-1"
         />
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size="icon"
           onClick={handleAddSignature}
           disabled={!newSignatureName.trim() || newSignatureName in signatures}
+          aria-label={t('labels.addSignature.string')}
+          title={t('labels.addSignature.string')}
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="size-4" />
         </Button>
       </div>
     </div>

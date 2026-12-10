@@ -2,9 +2,9 @@ import type {
   UserGeneral,
   UserPreferences,
 } from '@/features/user-settings/store/user-preferences-api-types'
+import { PP_DEFAULT } from '@/features/user-settings/store/user-preferences-api-types'
 import { GeneralSettings } from '../../store/user-preferences-types'
 import { DateFormats } from '../../utils'
-import { PP_DEFAULT } from '@/features/user-settings/store/user-preferences-api-types'
 
 export function mapGeneralSettingsToApi(values: GeneralSettings): UserGeneral {
   return {
