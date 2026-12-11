@@ -74,13 +74,15 @@ export function useNavGroups(): SettingsNavGroup[] {
     mailFilteringEnabled,
     notifyEnabled,
     passwordChangeEnabled,
+    mfaAvailable,
   } = useProfile()
 
   return useMemo(
     () => [
       group('account', 'US_SIDEBAR.groups.account.string', [
         { id: 'profile', title: 'US_SIDEBAR.items.profile.string', icon: User },
-        ...when(passwordChangeEnabled, {
+        // Password change and MFA each have their own flag
+        ...when(passwordChangeEnabled || mfaAvailable, {
           id: 'security',
           title: 'US_SIDEBAR.items.security.string',
           icon: ShieldCheck,
@@ -154,6 +156,7 @@ export function useNavGroups(): SettingsNavGroup[] {
       mailFilteringEnabled,
       notifyEnabled,
       passwordChangeEnabled,
+      mfaAvailable,
     ]
   )
 }
