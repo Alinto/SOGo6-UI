@@ -21,6 +21,7 @@ const mockProfile = (overrides = {}) => {
     mailFilteringEnabled: true,
     notifyEnabled: true,
     passwordChangeEnabled: true,
+    mfaAvailable: true,
     ...overrides,
   })
 }
@@ -97,13 +98,27 @@ describe('useNavGroups', () => {
     expect(new Set(all).size).toBe(all.length)
   })
 
-  it('hides Security when password change is disabled', () => {
+  it('hides Security when password change and MFA are both disabled', () => {
     expect(
-      urls(group(groups({ passwordChangeEnabled: false }), 'account'))
+      urls(
+        group(
+          groups({ passwordChangeEnabled: false, mfaAvailable: false }),
+          'account'
+        )
+      )
     ).toEqual([
       '/user_settings/account#profile',
       '/user_settings/account#preferences',
     ])
+  })
+
+  it.each([
+    ['passwordChangeEnabled', { passwordChangeEnabled: false }],
+    ['mfaAvailable', { mfaAvailable: false }],
+  ])('keeps Security when only %s is disabled', (_flag, overrides) => {
+    expect(urls(group(groups(overrides), 'account'))).toContain(
+      '/user_settings/account#security'
+    )
   })
 
   it.each([
