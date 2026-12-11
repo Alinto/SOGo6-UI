@@ -59,6 +59,11 @@ jest.mock(
   })
 )
 
+jest.mock('@/components/sidebar/app-rail', () => ({
+  __esModule: true,
+  default: () => <nav data-testid="app-rail">App Rail</nav>,
+}))
+
 jest.mock('@/components/sidebar/app-sidebar', () => ({
   AppSidebar: () => <div data-testid="app-sidebar">App Sidebar</div>,
 }))
@@ -486,6 +491,13 @@ describe('Layout Component', () => {
       expect(testIds).toContain('notification-provider')
       expect(testIds).toContain('sidebar-provider-left-global-sidebar')
       expect(testIds).toContain('app-header')
+    })
+
+    it('should render the module rail right before the sidebar', () => {
+      renderWithProvider(<div>Test</div>)
+
+      const rail = screen.getByTestId('app-rail')
+      expect(rail.nextElementSibling).toBe(screen.getByTestId('app-sidebar'))
     })
 
     it('should wrap DragOverlay in portal', () => {

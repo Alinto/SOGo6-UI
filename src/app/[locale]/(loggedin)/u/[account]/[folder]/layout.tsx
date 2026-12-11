@@ -29,6 +29,13 @@ import { useTranslations } from 'next-intl'
 import React from 'react'
 import { MailDetailPage } from './[mail_id]/page'
 
+/**
+ * Fast-access rail on the right (calendar, contacts, tasks, notes panels).
+ * Turned off while the module rail on the left (AppRail) is being tried: set
+ * back to true to show it again, with its open/close button.
+ */
+const FAST_ACCESS_RAIL_ENABLED = false
+
 function MailLayoutInner({
   children,
   classic,
@@ -92,12 +99,14 @@ function MailLayoutInner({
       name="right-global-rail"
       width="2.5rem"
       defaultOpen
+      keyboardShortcut={false}
       className="min-w-0"
     >
       <MailSSEListener />
       <SidebarProvider
         name="right-mail-sidebar-2"
         defaultOpen={false}
+        keyboardShortcut={false}
         open={isOpen}
         onOpenChange={(open) =>
           open ? openModule(activeModule ?? 'calendar') : closeModule()
@@ -121,8 +130,10 @@ function MailLayoutInner({
             </div>
           </div>
         </SidebarInset>
-        {isOpen && activeModule && <FastAccessContent name={activeModule} />}
-        {!isMobile && (
+        {FAST_ACCESS_RAIL_ENABLED && isOpen && activeModule && (
+          <FastAccessContent name={activeModule} />
+        )}
+        {FAST_ACCESS_RAIL_ENABLED && !isMobile && (
           <div className="fixed right-0 bottom-4 z-50">
             <SidebarTrigger
               className="rounded-r-none"
@@ -132,7 +143,7 @@ function MailLayoutInner({
           </div>
         )}
       </SidebarProvider>
-      <ModuleRail />
+      {FAST_ACCESS_RAIL_ENABLED && <ModuleRail />}
     </SidebarProvider>
   )
 }

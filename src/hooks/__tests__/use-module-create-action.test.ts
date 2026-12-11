@@ -63,7 +63,10 @@ jest.mock('@/features/address_books/hooks/use-create-contact-action', () => ({
   }),
 }))
 
-import { useModuleCreateAction } from '../use-module-create-action'
+import {
+  useCurrentModuleCreateAction,
+  useModuleCreateAction,
+} from '../use-module-create-action'
 
 const defaultState = {
   tasksUi: { isFormOpen: false },
@@ -164,6 +167,32 @@ describe('useModuleCreateAction', () => {
       isLoading: false,
     })
     const { result } = renderHook(() => useModuleCreateAction())
+    expect(result.current).toBeNull()
+  })
+})
+
+describe('useCurrentModuleCreateAction', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockUseIsMobile.mockReturnValue(false)
+    mockUseSidebar.mockReturnValue({ openMobile: false })
+    mockUseProfile.mockReturnValue({ moduleAccess: [], isLoading: false })
+  })
+
+  it.each([
+    ['/u/0/INBOX', 'New message'],
+    ['/calendars', 'Create event'],
+    ['/tasks', 'New task'],
+    ['/address_books', 'New contact'],
+  ])('returns the action of %s on desktop too', (pathname, label) => {
+    mockUsePathname.mockReturnValue(pathname)
+    const { result } = renderHook(() => useCurrentModuleCreateAction())
+    expect(result.current?.label).toBe(label)
+  })
+
+  it('returns null outside the modules that can create something', () => {
+    mockUsePathname.mockReturnValue('/user_settings/general')
+    const { result } = renderHook(() => useCurrentModuleCreateAction())
     expect(result.current).toBeNull()
   })
 })

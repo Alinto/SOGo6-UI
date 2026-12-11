@@ -3,14 +3,23 @@
 import { Progress } from '@/components/ui/progress'
 import { TooltipWrapper } from '@/components/ui/tooltip'
 import { useGetUserMailboxQuery } from '@/features/user-settings/mail/external-accounts/store/mailboxes-api'
+import { cn } from '@/lib/utils'
 import { TriangleAlert } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 
 const QUOTA_WARNING_THRESHOLD_PERCENT = 80
 
-export function MailboxQuota() {
+interface MailboxQuotaProps {
+  /** `full`: bar and sentence, in the sidebar (mobile drawer).
+   *  `compact`: small bar and percentage, in the app header (desktop); the
+   *  sentence and the warning are in its tooltip. */
+  variant?: 'full' | 'compact'
+}
+
+export function MailboxQuota({ variant = 'full' }: MailboxQuotaProps) {
   const t = useTranslations('MAILS_COMMONS')
+  const format = useFormatter()
   const { account } = useParams()
   const accountId = String(account ?? '0')
 
@@ -31,6 +40,61 @@ export function MailboxQuota() {
   )
   const totalMb = quotaMax / 1024
   const isNearLimit = percentUsed >= QUOTA_WARNING_THRESHOLD_PERCENT
+  const summary = t('account_switcher.quota.string', {
+    percent: percentUsed.toFixed(2),
+    total: totalMb.toFixed(0),
+  })
+
+  if (variant === 'compact') {
+    const warning = t('account_switcher.quota.warning.string')
+    // One decimal below 10%, so that a small usage does not read as "0 %".
+    const shortPercent = format.number(percentUsed / 100, {
+      style: 'percent',
+      maximumFractionDigits: percentUsed < 10 ? 1 : 0,
+    })
+    return (
+      <TooltipWrapper
+        side="bottom"
+        content={
+          <div className="flex flex-col gap-0.5">
+            <span>{summary}</span>
+            {isNearLimit && <span className="font-semibold">{warning}</span>}
+          </div>
+        }
+      >
+        <div
+          role="group"
+          tabIndex={0}
+          aria-label={isNearLimit ? `${summary}. ${warning}` : summary}
+          data-testid="mailbox-quota-compact"
+          className="focus-visible:ring-ring flex items-center gap-2 rounded-md px-1 py-1 outline-none focus-visible:ring-2"
+        >
+          {isNearLimit && (
+            <TriangleAlert
+              aria-hidden
+              className="text-warning size-4 shrink-0"
+            />
+          )}
+          <Progress
+            aria-hidden
+            value={percentUsed}
+            className={cn(
+              'bg-header-foreground/20 h-1 w-16',
+              isNearLimit
+                ? '*:data-[slot=progress-indicator]:bg-warning'
+                : '*:data-[slot=progress-indicator]:bg-header-foreground/70'
+            )}
+          />
+          <span
+            aria-hidden
+            className="text-header-muted-foreground text-xs font-medium whitespace-nowrap tabular-nums"
+          >
+            {shortPercent}
+          </span>
+        </div>
+      </TooltipWrapper>
+    )
+  }
 
   return (
     <div className="px-2 pb-2 group-data-[collapsible=icon]:hidden">
@@ -50,12 +114,7 @@ export function MailboxQuota() {
             />
           </TooltipWrapper>
         )}
-        <p className="text-sidebar-foreground/70 truncate text-xs">
-          {t('account_switcher.quota.string', {
-            percent: percentUsed.toFixed(2),
-            total: totalMb.toFixed(0),
-          })}
-        </p>
+        <p className="text-sidebar-foreground/70 truncate text-xs">{summary}</p>
       </div>
     </div>
   )

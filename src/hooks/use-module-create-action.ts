@@ -24,9 +24,11 @@ function isContactDetailView(pathname: string): boolean {
   return /^\/address_books\/[^/]+\/[^/]+/.test(pathname)
 }
 
-export function useModuleCreateAction(): ModuleCreateAction | null {
-  const isMobile = useIsMobile()
-  const { openMobile } = useSidebar()
+/**
+ * The "create" action of the current module (compose, new event, task or
+ * contact), whatever the screen size. Null outside these modules.
+ */
+export function useCurrentModuleCreateAction(): ModuleCreateAction | null {
   const pathname = usePathname()
   const { moduleAccess, isLoading } = useProfile()
 
@@ -37,16 +39,9 @@ export function useModuleCreateAction(): ModuleCreateAction | null {
     closeMobileSidebar: false,
   })
 
-  const openDraftIds = useAppSelector(selectOpenDraftIds)
-  const tasksFormOpen = useAppSelector((state) => state.tasksUi.isFormOpen)
-  const addressBooksFormOpen = useAppSelector(
-    (state) =>
-      state.addressBooksUi.isFormOpen || state.addressBooksUi.isListFormOpen
-  )
-
   const moduleId = createModuleFromPathname(pathname, moduleAccess, isLoading)
 
-  const moduleAction = useMemo((): ModuleCreateAction | null => {
+  return useMemo((): ModuleCreateAction | null => {
     if (moduleId === 'mail') return composeAction
     if (moduleId === 'calendar') return createEventAction
     if (moduleId === 'task') return createTaskAction
@@ -59,6 +54,21 @@ export function useModuleCreateAction(): ModuleCreateAction | null {
     createTaskAction,
     moduleId,
   ])
+}
+
+/** The action of the mobile floating "create" button, when it is shown. */
+export function useModuleCreateAction(): ModuleCreateAction | null {
+  const isMobile = useIsMobile()
+  const { openMobile } = useSidebar()
+  const pathname = usePathname()
+  const moduleAction = useCurrentModuleCreateAction()
+
+  const openDraftIds = useAppSelector(selectOpenDraftIds)
+  const tasksFormOpen = useAppSelector((state) => state.tasksUi.isFormOpen)
+  const addressBooksFormOpen = useAppSelector(
+    (state) =>
+      state.addressBooksUi.isFormOpen || state.addressBooksUi.isListFormOpen
+  )
 
   if (!isMobile || openMobile || !moduleAction) {
     return null

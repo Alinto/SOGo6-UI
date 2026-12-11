@@ -28,6 +28,13 @@ jest.mock('@/features/calendars/components/calendar-events-search', () => ({
   ),
 }))
 
+jest.mock('@/features/mails/components/sidebars/mailbox-quota', () => ({
+  __esModule: true,
+  default: ({ variant }: { variant?: string }) => (
+    <div data-testid="mailbox-quota" data-variant={variant} />
+  ),
+}))
+
 jest.mock('@/features/tasks/components/tasks-search', () => ({
   __esModule: true,
   default: () => <div data-testid="tasks-search">Tasks Search</div>,
@@ -240,5 +247,45 @@ describe('AppHeader', () => {
       screen.getByText('offline_module_calendar.string')
     ).toBeInTheDocument()
     expect(screen.queryByTestId('mails-search')).not.toBeInTheDocument()
+  })
+
+  describe('mailbox quota', () => {
+    it('shows the compact quota next to the profile menu on mail pages (desktop)', () => {
+      mockUseIsMobile.mockReturnValue(false)
+
+      render(<AppHeader />)
+
+      const quota = screen.getByTestId('mailbox-quota')
+      expect(quota).toHaveAttribute('data-variant', 'compact')
+      expect(quota.parentElement).toContainElement(
+        screen.getByTestId('header-dropdown')
+      )
+    })
+
+    it('does not show the quota on mobile (it stays in the drawer)', () => {
+      mockUseIsMobile.mockReturnValue(true)
+
+      render(<AppHeader />)
+
+      expect(screen.queryByTestId('mailbox-quota')).not.toBeInTheDocument()
+    })
+
+    it('does not show the quota outside the mail pages', () => {
+      mockUseIsMobile.mockReturnValue(false)
+      mockUsePathname.mockReturnValue('/calendars')
+
+      render(<AppHeader />)
+
+      expect(screen.queryByTestId('mailbox-quota')).not.toBeInTheDocument()
+    })
+
+    it('does not show the quota behind a module overlay', () => {
+      mockUseIsMobile.mockReturnValue(false)
+      mockOfflineView = { kind: 'unavailable', target: 'calendar' }
+
+      render(<AppHeader />)
+
+      expect(screen.queryByTestId('mailbox-quota')).not.toBeInTheDocument()
+    })
   })
 })
