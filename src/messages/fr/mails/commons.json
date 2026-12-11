@@ -355,6 +355,26 @@
             "description": "Label for the 'From' field in email search options"
         },
         "account_switcher": {
+            "switch": {
+                "string": "Changer de boîte",
+                "description": "Heading of the mailbox menu, at the bottom of the mail sidebar"
+            },
+            "primary": {
+                "string": "Boîte principale",
+                "description": "Second line of the user's own mailbox in the mailbox switcher menu"
+            },
+            "external": {
+                "string": "Compte externe",
+                "description": "Second line of an external mail account in the mailbox switcher menu"
+            },
+            "unread": {
+                "string": "{count, plural, one {# message non lu} other {# messages non lus}}",
+                "description": "Screen reader text of the unread count of a mailbox in the mailbox switcher menu"
+            },
+            "trigger": {
+                "string": "Boîte {email}, changer de boîte",
+                "description": "Accessible name of the mailbox switcher at the bottom of the mail sidebar; {email} is the current mailbox"
+            },
             "add_account": {
                 "string": "Ajouter un compte",
                 "description": "Button to add an external mail account in the sidebar account switcher"
@@ -393,6 +413,26 @@
             "description": "Label for the 'Subject' field in email search options"
         },
         "folders": {
+            "section": {
+                "title": {
+                    "string": "Dossiers",
+                    "description": "Heading of the folder list in the mail sidebar"
+                },
+                "actions": {
+                    "string": "Actions sur la boîte",
+                    "description": "Menu next to the folders heading of the mail sidebar (delegation, purge)"
+                }
+            },
+            "labels": {
+                "title": {
+                    "string": "Libellés",
+                    "description": "Heading of the labels section of the mail sidebar, below the folders"
+                },
+                "manage": {
+                    "string": "Gérer les libellés",
+                    "description": "Button next to the labels heading of the mail sidebar, opening the label settings"
+                }
+            },
             "rail_more": {
                 "string": "{count, plural, one {# autre dossier} other {# autres dossiers}}",
                 "description": "Tooltip of the collapsed sidebar entry standing for the special folders that do not fit; clicking it expands the sidebar"

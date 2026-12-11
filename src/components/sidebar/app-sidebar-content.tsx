@@ -9,6 +9,7 @@ import { useProfile } from '@/features/user-profile'
 import type { SogoModule } from '@/features/user-profile/profile-types'
 import UserSettingsSidebar from '@/features/user-settings/sidebar/sidebar-content'
 import { usePathname } from '@/lib/i18n/navigation'
+import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
@@ -19,16 +20,23 @@ import type { ReactNode } from 'react'
  */
 function IconRailNav({
   label,
+  fill = false,
   children,
 }: {
   label: string
+  /** Fills the sidebar height when expanded too, so that the module can pin
+   *  content at the bottom while its list scrolls. */
+  fill?: boolean
   children: ReactNode
 }) {
   return (
     <nav
       aria-label={label}
       tabIndex={-1}
-      className="outline-hidden group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:min-h-0 group-data-[collapsible=icon]:flex-1 group-data-[collapsible=icon]:flex-col"
+      className={cn(
+        'outline-hidden group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:min-h-0 group-data-[collapsible=icon]:flex-1 group-data-[collapsible=icon]:flex-col',
+        fill && 'flex min-h-0 flex-1 flex-col'
+      )}
     >
       {children}
     </nav>
@@ -93,7 +101,7 @@ const SidebarsContent = () => {
   }
   if (isMailSidebar && hasModuleAccess('mail')) {
     return (
-      <IconRailNav label={t('mail.string')}>
+      <IconRailNav label={t('mail.string')} fill>
         <MailSidebar />
       </IconRailNav>
     )

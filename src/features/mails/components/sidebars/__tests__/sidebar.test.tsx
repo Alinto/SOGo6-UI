@@ -89,9 +89,20 @@ jest.mock('../account-switcher', () => ({
   ),
 }))
 
+jest.mock('../folders-section-header', () => ({
+  __esModule: true,
+  FOLDERS_SECTION_TITLE_ID: 'sidebar-folders-title',
+  default: () => <h2 id="sidebar-folders-title">Folders</h2>,
+}))
+
 jest.mock('../compose-opener', () => ({
   __esModule: true,
   default: () => <div data-testid="compose-opener">Compose Opener</div>,
+}))
+
+jest.mock('../sidebar-labels', () => ({
+  __esModule: true,
+  default: () => <div data-testid="sidebar-labels" />,
 }))
 
 jest.mock('../mailbox-quota', () => ({
@@ -250,17 +261,56 @@ describe('MailSidebar Component', () => {
   })
 
   describe('Render Behavior', () => {
+    it('lists the labels below the folders', () => {
+      render(<MailSidebar />)
+      expect(screen.getByTestId('sidebar-labels')).toBeInTheDocument()
+    })
+
+    it('shows the full quota in the mobile drawer only (desktop: app header)', () => {
+      const { unmount } = render(<MailSidebar />)
+      expect(screen.queryByTestId('mailbox-quota')).not.toBeInTheDocument()
+      unmount()
+      ;(useSidebar as jest.Mock).mockReturnValue({
+        state: 'expanded',
+        isMobile: true,
+      })
+      render(<MailSidebar />)
+      expect(screen.getByTestId('mailbox-quota')).toBeInTheDocument()
+    })
+
     it('should render the sidebar structure', () => {
       render(<MailSidebar />)
 
       const sidebarGroups = screen.getAllByTestId('sidebar-group')
-      expect(sidebarGroups.length).toBeGreaterThanOrEqual(3)
+      expect(sidebarGroups.length).toBeGreaterThanOrEqual(2)
     })
 
     it('should render account switcher', () => {
       render(<MailSidebar />)
 
       expect(screen.getByTestId('account-switcher')).toBeInTheDocument()
+    })
+
+    it('pins the mailbox switcher after the folders and labels', () => {
+      render(<MailSidebar />)
+
+      const labels = screen.getByTestId('sidebar-labels')
+      const switcher = screen.getByTestId('account-switcher')
+      expect(
+        labels.compareDocumentPosition(switcher) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+      expect(
+        labels.closest('[data-testid="sidebar-group"]')
+      ).not.toContainElement(switcher)
+    })
+
+    it('titles the folder list', () => {
+      render(<MailSidebar />)
+
+      expect(screen.getByRole('region', { name: 'Folders' })).toContainElement(
+        screen.getByTestId('sidebar-item-INBOX')
+      )
     })
 
     it('should render compose opener', () => {

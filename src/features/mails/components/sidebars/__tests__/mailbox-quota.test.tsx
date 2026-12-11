@@ -8,6 +8,11 @@ jest.mock('next-intl', () => ({
     () => (key: string, values?: Record<string, unknown>) =>
       values ? `${key}:${JSON.stringify(values)}` : key
   ),
+  // Locale-free stand-in for next-intl percent formatting.
+  useFormatter: () => ({
+    number: (value: number, options?: { maximumFractionDigits?: number }) =>
+      `${(value * 100).toFixed(options?.maximumFractionDigits ?? 0)}%`,
+  }),
 }))
 
 jest.mock('next/navigation', () => ({
@@ -22,8 +27,14 @@ jest.mock('@/components/ui/progress', () => ({
 
 jest.mock('@/components/ui/tooltip', () => ({
   TooltipWrapper: ({ children, content }: any) => (
-    <div data-testid="tooltip-wrapper" data-content={content}>
+    <div
+      data-testid="tooltip-wrapper"
+      data-content={typeof content === 'string' ? content : undefined}
+    >
       {children}
+      {typeof content !== 'string' && (
+        <div data-testid="tooltip-content">{content}</div>
+      )}
     </div>
   ),
 }))
@@ -238,6 +249,78 @@ describe('MailboxQuota', () => {
       render(<MailboxQuota />)
 
       expect(screen.getByTestId('tooltip-wrapper')).toBeInTheDocument()
+    })
+  })
+
+  describe('compact variant', () => {
+    const mockQuota = (storage_used: number) =>
+      (useGetUserMailboxQuery as jest.Mock).mockReturnValue({
+        data: {
+          quota: {
+            soft_quota_value: 10000,
+            storage_limit: 1000,
+            storage_used,
+          },
+        },
+      })
+
+    it('renders nothing while quota data is not available', () => {
+      ;(useGetUserMailboxQuery as jest.Mock).mockReturnValue({
+        data: undefined,
+      })
+      const { container } = render(<MailboxQuota variant="compact" />)
+      expect(container).toBeEmptyDOMElement()
+    })
+
+    it('shows the bar and a short percentage, the sentence only in the tooltip', () => {
+      mockQuota(420)
+      render(<MailboxQuota variant="compact" />)
+
+      expect(screen.getByTestId('progress')).toHaveAttribute('data-value', '42')
+      expect(screen.getByText('42%')).toBeInTheDocument()
+      expect(screen.getByTestId('tooltip-content')).toHaveTextContent(
+        'account_switcher.quota.string'
+      )
+    })
+
+    it('keeps one decimal below 10% so a small usage does not read as 0%', () => {
+      mockQuota(2.6)
+      render(<MailboxQuota variant="compact" />)
+
+      expect(screen.getByText('0.3%')).toBeInTheDocument()
+    })
+
+    it('exposes the full sentence to assistive technologies and keyboard focus', () => {
+      mockQuota(420)
+      render(<MailboxQuota variant="compact" />)
+
+      const quota = screen.getByTestId('mailbox-quota-compact')
+      expect(quota).toHaveAttribute('tabindex', '0')
+      expect(quota.getAttribute('aria-label')).toMatch(
+        /^account_switcher\.quota\.string/
+      )
+      expect(quota.getAttribute('aria-label')).not.toMatch(/warning/)
+    })
+
+    it('adds the warning to the tooltip and the label from the threshold', () => {
+      mockQuota(800)
+      render(<MailboxQuota variant="compact" />)
+
+      expect(screen.getByTestId('tooltip-content')).toHaveTextContent(
+        'account_switcher.quota.warning.string'
+      )
+      expect(
+        screen.getByTestId('mailbox-quota-compact').getAttribute('aria-label')
+      ).toMatch(/account_switcher\.quota\.warning\.string$/)
+    })
+
+    it('does not render the sentence inline', () => {
+      mockQuota(420)
+      render(<MailboxQuota variant="compact" />)
+
+      expect(screen.getByTestId('mailbox-quota-compact')).not.toHaveTextContent(
+        'account_switcher.quota.string'
+      )
     })
   })
 })

@@ -24,6 +24,20 @@
     "admin": {
       "string": "Administration"
     },
+    "rail": {
+      "label": {
+        "string": "Applications"
+      },
+      "mail_unread": {
+        "string": "Mail, {count, plural, one {# unread message} other {# unread messages}}"
+      },
+      "collapse_panel": {
+        "string": "Collapse side panel"
+      },
+      "expand_panel": {
+        "string": "Expand side panel"
+      }
+    },
     "fast_access": {
       "calendar": {
         "title": "Calendar",

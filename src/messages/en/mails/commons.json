@@ -529,6 +529,26 @@
             "description": "Label for the 'Cc' field in email search options"
         },
         "account_switcher": {
+            "switch": {
+                "string": "Switch mailbox",
+                "description": "Heading of the mailbox menu, at the bottom of the mail sidebar"
+            },
+            "primary": {
+                "string": "Main mailbox",
+                "description": "Second line of the user's own mailbox in the mailbox switcher menu"
+            },
+            "external": {
+                "string": "External account",
+                "description": "Second line of an external mail account in the mailbox switcher menu"
+            },
+            "unread": {
+                "string": "{count, plural, one {# unread message} other {# unread messages}}",
+                "description": "Screen reader text of the unread count of a mailbox in the mailbox switcher menu"
+            },
+            "trigger": {
+                "string": "Mailbox {email}, switch mailbox",
+                "description": "Accessible name of the mailbox switcher at the bottom of the mail sidebar; {email} is the current mailbox"
+            },
             "loading": {
                 "string": "Loading account…",
                 "description": "Tooltip on the account switcher button while the account list is loading"
@@ -602,6 +622,26 @@
             "description": "Label for the 'Subject' field in email search options"
         },
         "folders": {
+            "section": {
+                "title": {
+                    "string": "Folders",
+                    "description": "Heading of the folder list in the mail sidebar"
+                },
+                "actions": {
+                    "string": "Mailbox actions",
+                    "description": "Menu next to the folders heading of the mail sidebar (delegation, purge)"
+                }
+            },
+            "labels": {
+                "title": {
+                    "string": "Labels",
+                    "description": "Heading of the labels section of the mail sidebar, below the folders"
+                },
+                "manage": {
+                    "string": "Manage labels",
+                    "description": "Button next to the labels heading of the mail sidebar, opening the label settings"
+                }
+            },
             "rail_more": {
                 "string": "{count, plural, one {# more folder} other {# more folders}}",
                 "description": "Tooltip of the collapsed sidebar entry standing for the special folders that do not fit; clicking it expands the sidebar"

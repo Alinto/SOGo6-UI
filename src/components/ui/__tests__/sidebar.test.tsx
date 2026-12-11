@@ -718,3 +718,53 @@ describe('SidebarProvider compactBreakpoint', () => {
     expect(sidebarState()).toBe('expanded')
   })
 })
+
+describe('SidebarProvider keyboard shortcut', () => {
+  const stateOf = (name: string) =>
+    document
+      .querySelector(`[data-testid="${name}"] [data-state]`)
+      ?.getAttribute('data-state')
+
+  const renderNested = () =>
+    render(
+      <SidebarProvider name="kbd-left" data-testid="kbd-left">
+        <Sidebar collapsible="icon">Left</Sidebar>
+        <SidebarProvider
+          name="kbd-right"
+          data-testid="kbd-right"
+          defaultOpen={false}
+          keyboardShortcut={false}
+        >
+          <Sidebar side="right">Right</Sidebar>
+        </SidebarProvider>
+      </SidebarProvider>
+    )
+
+  beforeEach(() => {
+    document.cookie = 'kbd-left:state=true; path=/'
+    document.cookie = 'kbd-right:state=false; path=/'
+  })
+
+  it('toggles only the providers that keep the shortcut on Ctrl+B', () => {
+    renderNested()
+    expect(stateOf('kbd-left')).toBe('expanded')
+
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true })
+
+    const left = document.querySelector(
+      '[data-testid="kbd-left"] > [data-state]'
+    )
+    expect(left).toHaveAttribute('data-state', 'collapsed')
+    expect(stateOf('kbd-right')).toBe('collapsed')
+    expect(document.cookie).toContain('kbd-right:state=false')
+  })
+
+  it('toggles with Cmd+B too', () => {
+    renderNested()
+    fireEvent.keyDown(window, { key: 'b', metaKey: true })
+
+    expect(
+      document.querySelector('[data-testid="kbd-left"] > [data-state]')
+    ).toHaveAttribute('data-state', 'collapsed')
+  })
+})

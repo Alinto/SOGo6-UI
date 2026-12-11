@@ -8,6 +8,7 @@ import {
   SidebarMenuItem,
   SidebarMenuSub,
   SidebarMenuSubItem,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import OutboxSidebarItem from '@/features/offline/components/outbox-sidebar-item'
 import { useMailCache } from '@/features/offline/hooks/use-mail-cache'
@@ -37,8 +38,12 @@ import { iconSelectorByType } from '../utils'
 import { AccountSwitcher } from './account-switcher'
 import ComposeOpener from './compose-opener'
 import FolderDroppable from './folder-droppable'
+import FoldersSectionHeader, {
+  FOLDERS_SECTION_TITLE_ID,
+} from './folders-section-header'
 import { MailboxQuota } from './mailbox-quota'
 import SidebarItem from './sidebar-item'
+import SidebarLabels from './sidebar-labels'
 import SidebarSkeleton from './skeleton'
 
 /** Display name, active path and navigation shared by every folder entry. */
@@ -232,6 +237,8 @@ export function MailSidebar() {
   const t = useTranslations('MAILS_COMMONS')
   // Icon rail (desktop, collapsed): only special folders, all on one level.
   const isIconRail = useIsIconRail()
+  // On desktop the quota is in the app header (compact).
+  const { isMobile } = useSidebar()
 
   useEffect(() => {
     if (data) void cacheFolders(accountId, data)
@@ -252,12 +259,11 @@ export function MailSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroup>
-      <SidebarGroup className="py-0 group-data-[collapsible=icon]:p-0">
-        <SidebarMenu>
-          <AccountSwitcher />
-        </SidebarMenu>
-        <MailboxQuota />
-      </SidebarGroup>
+      {isMobile && (
+        <SidebarGroup className="py-0">
+          <MailboxQuota />
+        </SidebarGroup>
+      )}
       {isIconRail ? (
         <IconRail
           sections={[
@@ -268,18 +274,23 @@ export function MailSidebar() {
           moreLabel={(count) => t('folders.rail_more.string', { count })}
         />
       ) : (
-        <SidebarGroup className="scrollbar-thin-gray min-h-0 flex-1 overflow-y-auto group-data-[collapsible=icon]:p-0">
-          <SidebarMenu>
-            {insertOutboxInFolderList(folders ?? []).map((node) =>
-              isOutboxListSentinel(node) ? (
-                <OutboxSidebarItem key="outbox" />
-              ) : (
-                <RecursiveFolderItem key={node.path} folder={node} />
-              )
-            )}
-          </SidebarMenu>
+        <SidebarGroup className="scrollbar-thin-gray min-h-0 flex-1 overflow-y-auto pt-1 [scrollbar-gutter:auto]! group-data-[collapsible=icon]:p-0">
+          <section aria-labelledby={FOLDERS_SECTION_TITLE_ID}>
+            <FoldersSectionHeader />
+            <SidebarMenu>
+              {insertOutboxInFolderList(folders ?? []).map((node) =>
+                isOutboxListSentinel(node) ? (
+                  <OutboxSidebarItem key="outbox" />
+                ) : (
+                  <RecursiveFolderItem key={node.path} folder={node} />
+                )
+              )}
+            </SidebarMenu>
+          </section>
+          <SidebarLabels />
         </SidebarGroup>
       )}
+      <AccountSwitcher />
     </>
   )
 }

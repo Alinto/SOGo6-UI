@@ -9,6 +9,35 @@
   --color-warning-foreground: hsl(var(--warning-foreground));
   --color-info: hsl(var(--info));
   --color-info-foreground: hsl(var(--info-foreground));
+  /*
+    Module rail (far left column, desktop). Each --rail-* variable falls back
+    on a sidebar variable, so themes that do not define them (including the
+    ones served by the API) still get a matching rail.
+  */
+  --color-rail: hsl(var(--rail-background, var(--sidebar-accent)));
+  --color-rail-foreground: hsl(
+    var(--rail-foreground, var(--sidebar-foreground))
+  );
+  --color-rail-active: hsl(
+    var(--rail-active-background, var(--sidebar-foreground))
+  );
+  --color-rail-active-foreground: hsl(
+    var(--rail-active-foreground, var(--sidebar-background))
+  );
+  --color-rail-badge: hsl(var(--rail-badge-background, var(--destructive)));
+  --color-rail-badge-foreground: hsl(
+    var(--rail-badge-foreground, var(--destructive-foreground))
+  );
+}
+
+/* Width of the module rail: it is only shown from the md breakpoint. */
+:root {
+  --app-rail-width: 0px;
+}
+@media (min-width: 48rem) {
+  :root {
+    --app-rail-width: 3.5rem;
+  }
 }
 
 /*
@@ -197,6 +226,12 @@ html.mail-dragging.mail-drop-forbidden * {
     --header-background: 220 15% 12%;
     --header-foreground: 220 10% 96%;
     --header-muted-foreground: 220 10% 60%;
+
+    /* Module rail: darker than the sidebar, teal active pill (a white pill
+       would be too harsh on a dark UI). */
+    --rail-background: 220 15% 8%;
+    --rail-active-background: 180 30% 22%;
+    --rail-active-foreground: 220 10% 96%;
   }
   .dyslexia {
     --background: 210 20% 93%;
@@ -254,6 +289,11 @@ html.mail-dragging.mail-drop-forbidden * {
     --header-background: 210 20% 93%;
     --header-foreground: 220 15% 20%;
     --header-muted-foreground: 220 15% 40%;
+
+    /* Module rail: light grey, active pill in the primary blue. */
+    --rail-background: 210 16% 85%;
+    --rail-active-background: 220 80% 38%;
+    --rail-active-foreground: 0 0% 100%;
   }
   .tritanopia {
     --background: 0 0% 95%;
@@ -311,6 +351,11 @@ html.mail-dragging.mail-drop-forbidden * {
     --header-background: 0 0% 95%;
     --header-foreground: 240 5% 10%;
     --header-muted-foreground: 240 5% 40%;
+
+    /* Module rail: the destructive red is the rail's own color here, so the
+       unread badge is inverted to stay visible. */
+    --rail-badge-background: 0 0% 100%;
+    --rail-badge-foreground: 0 70% 32%;
   }
   .deuteranopia {
     --background: 0 0% 95%;

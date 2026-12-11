@@ -71,6 +71,10 @@ const SidebarProvider = React.forwardRef<
      *  icon rail. It can still be expanded there, temporarily: the user's
      *  saved preference is neither used nor changed. */
     compactBreakpoint?: number
+    /** Toggle this sidebar with Ctrl/Cmd+B. Turn it off on all but one of
+     *  the providers mounted at the same time, or one key press toggles
+     *  them all. */
+    keyboardShortcut?: boolean
   }
 >(
   (
@@ -85,6 +89,7 @@ const SidebarProvider = React.forwardRef<
       widthIcon = SIDEBAR_WIDTH_ICON,
       width = SIDEBAR_WIDTH,
       compactBreakpoint,
+      keyboardShortcut = true,
       ...props
     },
     ref
@@ -147,6 +152,7 @@ const SidebarProvider = React.forwardRef<
 
     // Adds a keyboard shortcut to toggle the sidebar.
     React.useEffect(() => {
+      if (!keyboardShortcut) return
       const handleKeyDown = (event: KeyboardEvent) => {
         if (
           event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
@@ -159,7 +165,7 @@ const SidebarProvider = React.forwardRef<
 
       window.addEventListener('keydown', handleKeyDown)
       return () => window.removeEventListener('keydown', handleKeyDown)
-    }, [toggleSidebar])
+    }, [keyboardShortcut, toggleSidebar])
 
     // We add a state so that we can do data-state="expanded" or "collapsed".
     // This makes it easier to style the sidebar with Tailwind classes.
@@ -294,8 +300,9 @@ const Sidebar = React.forwardRef<
         <div
           className={cn(
             'bg-sidebar fixed inset-y-0 z-30 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex',
+            // A left sidebar sits right of the module rail (0 when hidden).
             side === 'left'
-              ? 'left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]'
+              ? 'left-(--app-rail-width,0px) group-data-[collapsible=offcanvas]:left-[calc(var(--app-rail-width,0px)_-_var(--sidebar-width))]'
               : 'right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]',
             // Adjust the padding for floating and inset variants.
             variant === 'floating' || variant === 'inset'

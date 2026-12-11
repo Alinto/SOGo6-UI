@@ -41,6 +41,7 @@ jest.mock('@/components/ui/sidebar', () => ({
     open: _open,
     defaultOpen: _defaultOpen,
     width: _width,
+    keyboardShortcut,
     ...rest
   }: {
     children: ReactNode
@@ -49,10 +50,12 @@ jest.mock('@/components/ui/sidebar', () => ({
     open?: boolean
     defaultOpen?: boolean
     width?: string
+    keyboardShortcut?: boolean
   }) => (
     <div
       data-testid="sidebar-provider"
       data-name={name}
+      data-keyboard-shortcut={String(keyboardShortcut ?? true)}
       className={className}
       {...rest}
     >
@@ -177,10 +180,19 @@ describe('Mail Folder Layout', () => {
     expect(contentDiv).toHaveClass('w-full', 'overflow-hidden', 'p-1')
   })
 
-  it('should show SidebarTrigger on desktop', () => {
+  it('hides the fast-access rail and its button while the module rail is tried', () => {
     ;(useIsMobileModule.useIsMobile as jest.Mock).mockReturnValue(false)
     render(<Layout classic={mockClassic}>{mockChildren}</Layout>)
-    expect(screen.getByTestId('sidebar-trigger')).toBeInTheDocument()
+    expect(screen.queryByTestId('sidebar-trigger')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('module-rail')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('fast-access-content')).not.toBeInTheDocument()
+  })
+
+  it('turns Ctrl+B off on the right-hand sidebars (the left one keeps it)', () => {
+    render(<Layout classic={mockClassic}>{mockChildren}</Layout>)
+    for (const provider of screen.getAllByTestId('sidebar-provider')) {
+      expect(provider).toHaveAttribute('data-keyboard-shortcut', 'false')
+    }
   })
 
   it('should hide SidebarTrigger on mobile', () => {

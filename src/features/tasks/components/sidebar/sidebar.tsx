@@ -237,7 +237,7 @@ function TasksSidebar() {
     <>
       {createTaskGroup}
 
-      <SidebarGroup className="scrollbar-thin-gray min-h-0 flex-1 overflow-y-auto pb-4 group-data-[collapsible=icon]:p-0">
+      <SidebarGroup className="scrollbar-thin-gray min-h-0 flex-1 overflow-y-auto pb-4 [scrollbar-gutter:auto]! group-data-[collapsible=icon]:p-0">
         <SidebarGroupLabel>
           {t('sidebar.smart_views.title.string')}
         </SidebarGroupLabel>

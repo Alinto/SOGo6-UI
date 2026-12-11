@@ -5,7 +5,10 @@ import { AccountSwitcher } from '../account-switcher'
 // --- Mocks ---
 
 jest.mock('next-intl', () => ({
-  useTranslations: jest.fn(() => (key: string) => key),
+  useTranslations: jest.fn(
+    () => (key: string, values?: Record<string, string>) =>
+      values ? `${key} ${JSON.stringify(values)}` : key
+  ),
 }))
 
 jest.mock('next/navigation', () => ({
@@ -19,23 +22,24 @@ jest.mock('@/lib/i18n/navigation', () => ({
 jest.mock('@/components/ui/dropdown-menu', () => ({
   DropdownMenu: ({ children }: any) => <div>{children}</div>,
   DropdownMenuTrigger: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
+  DropdownMenuContent: ({ children, side }: any) => (
+    <div data-testid="menu" data-side={side}>
+      {children}
+    </div>
+  ),
+  DropdownMenuLabel: ({ children }: any) => <div>{children}</div>,
+  DropdownMenuItem: ({ children, onClick, ...props }: any) => (
+    <button onClick={onClick} aria-current={props['aria-current']}>
       {children}
     </button>
   ),
   DropdownMenuSeparator: () => <hr />,
 }))
 
-jest.mock('@/components/ui/sidebar', () => ({
-  SidebarMenu: ({ children }: any) => <ul>{children}</ul>,
-  SidebarMenuItem: ({ children }: any) => <li>{children}</li>,
-  SidebarMenuButton: ({ children, disabled, onClick }: any) => (
-    <button disabled={disabled} onClick={onClick}>
-      {children}
-    </button>
-  ),
+const mockUseGetFoldersQuery = jest.fn()
+jest.mock('@/features/mails/store/mails-api', () => ({
+  useGetFoldersQuery: (args: { accountId: string }) =>
+    mockUseGetFoldersQuery(args),
 }))
 
 jest.mock('@/features/user-profile', () => ({
@@ -50,28 +54,6 @@ jest.mock(
   })
 )
 
-jest.mock('../purge-folder-dialog', () => ({
-  PurgeFolderDialog: ({
-    open,
-    folderPath,
-    folderName,
-  }: {
-    open: boolean
-    folderPath?: string
-    folderName: string
-  }) =>
-    open ? (
-      <div data-testid="purge-mailbox-dialog">
-        {folderPath ?? 'all-folders'}:{folderName}
-      </div>
-    ) : null,
-}))
-
-jest.mock('../delegate-dialog', () => ({
-  DelegateDialog: ({ open }: { open: boolean }) =>
-    open ? <div data-testid="delegate-dialog" /> : null,
-}))
-
 // --- Imports after mocks ---
 
 import { useProfile } from '@/features/user-profile'
@@ -80,15 +62,16 @@ import { useParams } from 'next/navigation'
 
 // --- Helpers ---
 
+const primary = { id: '0', name: '', identities: [{ mail: 'jdoe@sogo.nu' }] }
+const external = {
+  id: '1',
+  name: 'perso@gmail.com',
+  identities: [{ mail: 'perso@gmail.com' }],
+}
+
 const mockProfile = (overrides = {}) => {
   ;(useProfile as jest.Mock).mockReturnValue({
-    allMailboxes: [
-      {
-        id: '0',
-        name: '',
-        identities: [{ mail: 'jdoe@sogo.nu' }],
-      },
-    ],
+    allMailboxes: [primary, external],
     defaultIdentity: { mail: 'jdoe@sogo.nu' },
     canAddExternalAccount: false,
     isLoading: false,
@@ -103,44 +86,120 @@ describe('AccountSwitcher', () => {
     jest.clearAllMocks()
     ;(useRouter as jest.Mock).mockReturnValue({ push: jest.fn() })
     ;(useParams as jest.Mock).mockReturnValue({ account: '0' })
+    mockUseGetFoldersQuery.mockReturnValue({ data: undefined })
   })
 
-  describe('Loading state', () => {
-    it('renders loading state', () => {
-      mockProfile({ isLoading: true, allMailboxes: [], defaultIdentity: null })
-      render(<AccountSwitcher />)
-      expect(screen.getByText('…')).toBeInTheDocument()
+  describe('Visibility', () => {
+    it('renders nothing while the profile loads', () => {
+      mockProfile({ isLoading: true })
+      const { container } = render(<AccountSwitcher />)
+      expect(container).toBeEmptyDOMElement()
     })
 
-    it('renders disabled button when loading', () => {
-      mockProfile({ isLoading: true, allMailboxes: [], defaultIdentity: null })
-      render(<AccountSwitcher />)
-      expect(screen.getByRole('button', { disabled: true })).toBeInTheDocument()
+    it('renders nothing with a single mailbox and no account to add', () => {
+      mockProfile({ allMailboxes: [primary] })
+      const { container } = render(<AccountSwitcher />)
+      expect(container).toBeEmptyDOMElement()
     })
-  })
 
-  describe('Render', () => {
-    it('displays the current account email', () => {
+    it('shows with a single mailbox when an account can be added', () => {
+      mockProfile({ allMailboxes: [primary], canAddExternalAccount: true })
+      render(<AccountSwitcher />)
+      expect(screen.getByTestId('mailbox-switcher')).toBeInTheDocument()
+    })
+
+    it('shows with several mailboxes', () => {
       mockProfile()
       render(<AccountSwitcher />)
-      expect(screen.getAllByText('jdoe@sogo.nu')).toHaveLength(2)
+      expect(screen.getByTestId('mailbox-switcher')).toBeInTheDocument()
     })
+  })
 
-    it('falls back to auth user email when profile mailboxes are missing', () => {
-      mockProfile({
-        allMailboxes: [],
-        defaultIdentity: null,
-        user: {
-          uid: 'sogo-tests1@example.org',
-          cn: 'John Paul',
-          email: 'sogo-tests1@example.org',
-        },
-      })
+  describe('Trigger', () => {
+    it('names the current mailbox as a switcher', () => {
+      mockProfile()
       render(<AccountSwitcher />)
-      expect(screen.getByText('sogo-tests1@example.org')).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', {
+          name: 'account_switcher.trigger.string {"email":"jdoe@sogo.nu"}',
+        })
+      ).toBeInTheDocument()
     })
 
-    it('does not show add account button when canAddExternalAccount is false', () => {
+    it('shows the mailbox of the URL', () => {
+      ;(useParams as jest.Mock).mockReturnValue({ account: '1' })
+      mockProfile()
+      render(<AccountSwitcher />)
+      expect(
+        screen.getByRole('button', {
+          name: 'account_switcher.trigger.string {"email":"perso@gmail.com"}',
+        })
+      ).toBeInTheDocument()
+    })
+
+    it('opens its menu upwards', () => {
+      mockProfile()
+      render(<AccountSwitcher />)
+      expect(screen.getByTestId('menu')).toHaveAttribute('data-side', 'top')
+    })
+  })
+
+  describe('Menu', () => {
+    it('lists every mailbox and marks the current one', () => {
+      mockProfile()
+      render(<AccountSwitcher />)
+
+      const current = screen
+        .getAllByText('jdoe@sogo.nu')
+        .map((el) => el.closest('button[aria-current]'))
+        .find(Boolean)
+      expect(current).toHaveAttribute('aria-current', 'true')
+      expect(
+        screen.getByText('perso@gmail.com').closest('button')
+      ).not.toHaveAttribute('aria-current')
+    })
+
+    it('tells the main mailbox from the external accounts', () => {
+      mockProfile()
+      render(<AccountSwitcher />)
+
+      expect(
+        screen.getByText('account_switcher.primary.string')
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText('account_switcher.external.string')
+      ).toBeInTheDocument()
+    })
+
+    it('shows the INBOX unread count of each mailbox', () => {
+      mockUseGetFoldersQuery.mockImplementation(({ accountId }) => ({
+        data: [
+          {
+            path: 'INBOX',
+            type: 'INBOX',
+            unseen_count: accountId === '0' ? 4 : 150,
+          },
+        ],
+      }))
+      mockProfile()
+      render(<AccountSwitcher />)
+
+      expect(screen.getByText('4')).toBeInTheDocument()
+      expect(screen.getByText('99+')).toBeInTheDocument()
+    })
+
+    it('navigates to the INBOX of the chosen mailbox', async () => {
+      const user = userEvent.setup()
+      const mockPush = jest.fn()
+      ;(useRouter as jest.Mock).mockReturnValue({ push: mockPush })
+      mockProfile()
+      render(<AccountSwitcher />)
+
+      await user.click(screen.getByText('perso@gmail.com').closest('button')!)
+      expect(mockPush).toHaveBeenCalledWith('/u/1/INBOX')
+    })
+
+    it('hides "add account" when not allowed', () => {
       mockProfile()
       render(<AccountSwitcher />)
       expect(
@@ -148,108 +207,23 @@ describe('AccountSwitcher', () => {
       ).not.toBeInTheDocument()
     })
 
-    it('shows add account button when canAddExternalAccount is true', () => {
-      mockProfile({ canAddExternalAccount: true })
-      render(<AccountSwitcher />)
-      expect(
-        screen.getByText('account_switcher.add_account.string')
-      ).toBeInTheDocument()
-    })
-  })
-
-  describe('Navigation', () => {
-    it('navigates to correct mailbox on click', async () => {
-      const user = userEvent.setup()
-      const mockPush = jest.fn()
-      ;(useRouter as jest.Mock).mockReturnValue({ push: mockPush })
-      mockProfile()
-      render(<AccountSwitcher />)
-
-      const [, menuItem] = screen.getAllByText('jdoe@sogo.nu')
-      await user.click(menuItem.closest('button')!)
-
-      expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX')
-    })
-
-    it('opens the add account dialog without leaving the inbox', async () => {
+    it('opens the add account dialog without leaving the page', async () => {
       const user = userEvent.setup()
       const mockPush = jest.fn()
       ;(useRouter as jest.Mock).mockReturnValue({ push: mockPush })
       mockProfile({ canAddExternalAccount: true })
       render(<AccountSwitcher />)
 
-      expect(
-        screen.queryByTestId('add-external-account-dialog')
-      ).not.toBeInTheDocument()
-
-      const addBtn = screen
-        .getByText('account_switcher.add_account.string')
-        .closest('button')!
-      await user.click(addBtn)
+      await user.click(
+        screen
+          .getByText('account_switcher.add_account.string')
+          .closest('button')!
+      )
 
       expect(
         screen.getByTestId('add-external-account-dialog')
       ).toBeInTheDocument()
       expect(mockPush).not.toHaveBeenCalled()
-    })
-
-    it('opens the delegate dialog on the primary account', async () => {
-      const user = userEvent.setup()
-      mockProfile()
-      render(<AccountSwitcher />)
-      await user.click(
-        screen.getByText('account_switcher.delegate.string').closest('button')!
-      )
-      expect(screen.getByTestId('delegate-dialog')).toBeInTheDocument()
-    })
-
-    it('keeps delegation disabled on a secondary account', () => {
-      ;(useParams as jest.Mock).mockReturnValue({ account: '1' })
-      mockProfile()
-      render(<AccountSwitcher />)
-      expect(
-        screen.getByText('account_switcher.delegate.string').closest('button')
-      ).toBeDisabled()
-    })
-  })
-
-  describe('Multiple accounts', () => {
-    it('renders all mailboxes', () => {
-      mockProfile({
-        allMailboxes: [
-          { id: '0', name: '', identities: [{ mail: 'jdoe@sogo.nu' }] },
-          {
-            id: '1',
-            name: 'perso@gmail.com',
-            identities: [{ mail: 'perso@gmail.com' }],
-          },
-        ],
-      })
-      render(<AccountSwitcher />)
-      expect(screen.getAllByText('jdoe@sogo.nu')).toHaveLength(2)
-      expect(screen.getByText('perso@gmail.com')).toBeInTheDocument()
-    })
-  })
-
-  describe('purge mailbox', () => {
-    it('hides the purge entry when purge is not allowed', () => {
-      mockProfile({ mailPurgeAllow: false })
-      render(<AccountSwitcher />)
-      expect(
-        screen.queryByText('account_switcher.purge.string')
-      ).not.toBeInTheDocument()
-    })
-
-    it('opens the purge dialog for the whole mailbox', async () => {
-      const user = userEvent.setup()
-      mockProfile({ mailPurgeAllow: true })
-      render(<AccountSwitcher />)
-
-      await user.click(screen.getByText('account_switcher.purge.string'))
-
-      expect(screen.getByTestId('purge-mailbox-dialog')).toHaveTextContent(
-        'all-folders:jdoe@sogo.nu'
-      )
     })
   })
 })

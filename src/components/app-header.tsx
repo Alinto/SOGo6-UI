@@ -2,6 +2,7 @@
 import ContactsSearch from '@/features/address_books/components/contacts-search'
 import CalendarEventsSearch from '@/features/calendars/components/calendar-events-search'
 import MailsSearch from '@/features/mails/components/mails-search'
+import MailboxQuota from '@/features/mails/components/sidebars/mailbox-quota'
 import {
   isNonMailModuleOverlay,
   type OfflineUnavailableTarget,
@@ -77,7 +78,8 @@ const AppHeader: React.FC = () => {
         !showAddressBookSearch &&
         !showCalendarsSearch &&
         !showTasksSearch && <div className="ml-2 min-w-0 flex-1" />}
-      <div className="mr-3 shrink-0">
+      <div className="mr-3 flex shrink-0 items-center gap-3">
+        {showMailSearch && !isMobile && <MailboxQuota variant="compact" />}
         <HeaderDropdown />
       </div>
     </header>

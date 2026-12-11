@@ -5,6 +5,7 @@ import { DemoWarningToast } from '@/components/demo-warning-toast'
 import { appCollisionDetection } from '@/components/dnd/collision'
 import { isMailDragData, type AppDragData } from '@/components/dnd/types'
 import MobileCreateFab from '@/components/mobile-create-fab'
+import AppRail from '@/components/sidebar/app-rail'
 import { AppSidebar } from '@/components/sidebar/app-sidebar'
 import { SkipLink } from '@/components/skip-link'
 import {
@@ -220,6 +221,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         >
           <SkipLink />
           <MailDragSession />
+          <AppRail />
           <AppSidebar />
           <SidebarInset
             id="main-content"
