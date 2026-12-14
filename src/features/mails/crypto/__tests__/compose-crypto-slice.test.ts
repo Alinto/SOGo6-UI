@@ -13,20 +13,41 @@ describe('setDraftCrypto', () => {
         crypto: { protocol: 'pgp', sign: true, encrypt: true },
       })
     )
-    expect(state.drafts.d1.crypto).toEqual({ protocol: 'pgp', sign: true, encrypt: true })
+    expect(state.drafts.d1.crypto).toEqual({
+      protocol: 'pgp',
+      sign: true,
+      encrypt: true,
+    })
   })
 
   it('merges successive changes', () => {
     let state = reducer(undefined, createDraft({ draftId: 'd1' }))
-    state = reducer(state, setDraftCrypto({ draftId: 'd1', crypto: { sign: true }, defaultProtocol: 'pgp' }))
-    state = reducer(state, setDraftCrypto({ draftId: 'd1', crypto: { encrypt: true } }))
-    expect(state.drafts.d1.crypto).toEqual({ protocol: 'pgp', sign: true, encrypt: true })
+    state = reducer(
+      state,
+      setDraftCrypto({
+        draftId: 'd1',
+        crypto: { sign: true },
+        defaultProtocol: 'pgp',
+      })
+    )
+    state = reducer(
+      state,
+      setDraftCrypto({ draftId: 'd1', crypto: { encrypt: true } })
+    )
+    expect(state.drafts.d1.crypto).toEqual({
+      protocol: 'pgp',
+      sign: true,
+      encrypt: true,
+    })
   })
 
   it('ignores an unknown draft', () => {
     const state = reducer(
       undefined,
-      setDraftCrypto({ draftId: 'nope', crypto: { protocol: 'smime', sign: true, encrypt: false } })
+      setDraftCrypto({
+        draftId: 'nope',
+        crypto: { protocol: 'smime', sign: true, encrypt: false },
+      })
     )
     expect(state.drafts.nope).toBeUndefined()
   })

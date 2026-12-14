@@ -39,7 +39,9 @@ beforeEach(() => {
 describe('ComposeCryptoOptions', () => {
   it('shows nothing when the account has no key', () => {
     renderWith(null)
-    expect(screen.queryByTestId('compose-crypto-options')).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId('compose-crypto-options')
+    ).not.toBeInTheDocument()
   })
 
   it('asks to keep one protocol when the account has both', () => {
@@ -51,7 +53,9 @@ describe('ComposeCryptoOptions', () => {
   it('shows the account protocol only once Sign or Encrypt is checked', () => {
     ownKeys = [{ protocol: 'pgp' }]
     renderWith(null)
-    expect(screen.queryByTestId('compose-crypto-protocol')).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId('compose-crypto-protocol')
+    ).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     screen.getByLabelText('compose_sign.string').click()
     expect(dispatch).toHaveBeenCalledWith(
@@ -64,14 +68,18 @@ describe('ComposeCryptoOptions', () => {
   it('labels a signed draft with the account protocol', () => {
     ownKeys = [{ protocol: 'pgp' }]
     renderWith({ protocol: 'pgp', sign: true, encrypt: false })
-    expect(screen.getByTestId('compose-crypto-protocol')).toHaveTextContent('OpenPGP')
+    expect(screen.getByTestId('compose-crypto-protocol')).toHaveTextContent(
+      'OpenPGP'
+    )
   })
 
   it('aligns a draft on the account protocol', () => {
     ownKeys = [{ protocol: 'smime' }]
     renderWith({ protocol: 'pgp', sign: true, encrypt: false })
     expect(dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({ payload: { draftId: 'd1', crypto: { protocol: 'smime' } } })
+      expect.objectContaining({
+        payload: { draftId: 'd1', crypto: { protocol: 'smime' } },
+      })
     )
   })
 })

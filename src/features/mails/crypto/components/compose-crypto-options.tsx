@@ -14,7 +14,11 @@ import { useTranslations } from 'next-intl'
 import { memo, useEffect } from 'react'
 import { setDraftCrypto } from '../../store/mail-compose-slice'
 import { useGetOwnMailKeysQuery, useLookupMailKeysQuery } from '../crypto-api'
-import { keysProtocols, PROTOCOL_LABEL, type MailCryptoOptions } from '../crypto-types'
+import {
+  keysProtocols,
+  PROTOCOL_LABEL,
+  type MailCryptoOptions,
+} from '../crypto-types'
 
 interface ComposeCryptoOptionsProps {
   draftId: string
@@ -38,7 +42,9 @@ function ComposeCryptoOptions({
   const { smimeEnabled, pgpEnabled } = useProfile()
   const anyEnabled = smimeEnabled || pgpEnabled
 
-  const { data: keys } = useGetOwnMailKeysQuery(accountId, { skip: !anyEnabled })
+  const { data: keys } = useGetOwnMailKeysQuery(accountId, {
+    skip: !anyEnabled,
+  })
   const used = keysProtocols(keys?.data ?? [])
   const enabled = { smime: smimeEnabled, pgp: pgpEnabled }
   // The protocol of the account, if it has keys of one protocol only, enabled for the domain
@@ -51,7 +57,9 @@ function ComposeCryptoOptions({
   useEffect(() => {
     if (!crypto || !keys) return
     if (!protocol && (crypto.sign || crypto.encrypt)) {
-      dispatch(setDraftCrypto({ draftId, crypto: { sign: false, encrypt: false } }))
+      dispatch(
+        setDraftCrypto({ draftId, crypto: { sign: false, encrypt: false } })
+      )
     } else if (protocol && crypto.protocol !== protocol) {
       dispatch(setDraftCrypto({ draftId, crypto: { protocol } }))
     }
@@ -106,15 +114,22 @@ function ComposeCryptoOptions({
         {t('compose_encrypt.string')}
       </label>
       {(sign || encrypt) && (
-        <span className="text-muted-foreground" data-testid="compose-crypto-protocol">
+        <span
+          className="text-muted-foreground"
+          data-testid="compose-crypto-protocol"
+        >
           {PROTOCOL_LABEL[protocol]}
         </span>
       )}
       {encrypt && hasBcc && (
-        <span className="text-destructive">{t('compose_bcc_refused.string')}</span>
+        <span className="text-destructive">
+          {t('compose_bcc_refused.string')}
+        </span>
       )}
       {encrypt && lookup && (
-        <span className={missing.length ? 'text-destructive' : 'text-green-600'}>
+        <span
+          className={missing.length ? 'text-destructive' : 'text-green-600'}
+        >
           {missing.length
             ? t('compose_missing_keys.string', { emails: missing.join(', ') })
             : t('compose_all_keys.string')}

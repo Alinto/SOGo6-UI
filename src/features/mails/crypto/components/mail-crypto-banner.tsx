@@ -6,9 +6,15 @@
  * Functional only: the final design comes later.
  */
 
-import { BadgeAlert, BadgeCheck, ChevronDown, ChevronUp, Lock } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import {
+  BadgeAlert,
+  BadgeCheck,
+  ChevronDown,
+  ChevronUp,
+  Lock,
+} from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { memo, useState } from 'react'
 import { PROTOCOL_LABEL, type MailCryptoInfo } from '../crypto-types'
 import MailSignerDetails from './mail-signer-details'
@@ -21,7 +27,12 @@ interface MailCryptoBannerProps {
   mailId?: string
 }
 
-function MailCryptoBanner({ crypto, accountId, folder, mailId }: MailCryptoBannerProps) {
+function MailCryptoBanner({
+  crypto,
+  accountId,
+  folder,
+  mailId,
+}: MailCryptoBannerProps) {
   const t = useTranslations('MAIL_CRYPTO')
   const [showSigner, setShowSigner] = useState(false)
   if (!crypto) return null
@@ -35,7 +46,10 @@ function MailCryptoBanner({ crypto, accountId, folder, mailId }: MailCryptoBanne
   )
 
   return (
-    <div className="shrink-0 rounded border text-sm" data-testid="mail-crypto-banner">
+    <div
+      className="shrink-0 rounded border text-sm"
+      data-testid="mail-crypto-banner"
+    >
       {crypto.encrypted &&
         (crypto.decrypted ? (
           <p className="flex flex-wrap items-center gap-2 px-3 py-2">
@@ -77,7 +91,11 @@ function MailCryptoBanner({ crypto, accountId, folder, mailId }: MailCryptoBanne
                   })}
             </span>
             {canShowSigner &&
-              (showSigner ? <ChevronUp size={16} /> : <ChevronDown size={16} />)}
+              (showSigner ? (
+                <ChevronUp size={16} />
+              ) : (
+                <ChevronDown size={16} />
+              ))}
           </button>
           {signature.reason && (
             <p className="text-muted-foreground px-3 pb-2 text-xs">

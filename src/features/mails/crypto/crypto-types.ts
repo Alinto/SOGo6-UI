@@ -9,7 +9,9 @@ export const PROTOCOL_LABEL: Record<MailCryptoProtocol, string> = {
  * Protocols used by the own keys of an account. An account uses only one (the backend
  * refuses a key of the other protocol); two means keys added before this rule.
  */
-export function keysProtocols(keys: readonly { protocol: MailCryptoProtocol }[]) {
+export function keysProtocols(
+  keys: readonly { protocol: MailCryptoProtocol }[]
+) {
   return [...new Set(keys.map((key) => key.protocol))]
 }
 
@@ -17,7 +19,7 @@ export function keysProtocols(keys: readonly { protocol: MailCryptoProtocol }[])
 export interface MailKey {
   hash: string
   scope: 'own' | 'contact'
-  source: 'import' | 'generated' | 'manual' | 'collected'
+  source: 'import' | 'manual' | 'collected'
   protocol: MailCryptoProtocol
   account_id: string | null
   email: string

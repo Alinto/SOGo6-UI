@@ -173,7 +173,7 @@
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         },
         "account_protocol_choose": {
-            "string": "An account uses either S/MIME or OpenPGP, not both: your first key sets the protocol.",
+            "string": "Choose the protocol of this account: OpenPGP or S/MIME. An account uses only one of them, set by its first key.",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         },
         "account_protocol_used": {
@@ -336,36 +336,8 @@
             "string": "No key yet. Import the public key or certificate a correspondent sent you.",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         },
-        "add_key": {
-            "string": "Add a key",
-            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
-        },
-        "add_key_title": {
-            "string": "Add a key",
-            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
-        },
-        "mode_generate": {
-            "string": "Generate",
-            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
-        },
-        "mode_import_pgp": {
-            "string": "Import OpenPGP",
-            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
-        },
-        "mode_import_smime": {
-            "string": "Import S/MIME",
-            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
-        },
-        "generate_help": {
-            "string": "A new OpenPGP key pair is created for this account. Then download its public key and send it to your correspondents.",
-            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
-        },
-        "generate": {
-            "string": "Generate",
-            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
-        },
         "import_pgp_help": {
-            "string": "Use the OpenPGP key you already have in another mail client (Thunderbird, GnuPG…): paste its exported secret key or load the file.",
+            "string": "Import your OpenPGP key: paste its exported secret key or load the file.",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         },
         "load_from_file": {
@@ -398,10 +370,6 @@
         },
         "contact_email_help": {
             "string": "Only needed when the key does not contain the address.",
-            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
-        },
-        "key_generated": {
-            "string": "Key generated.",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         },
         "key_imported": {
@@ -440,16 +408,52 @@
             "string": "Imported",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         },
-        "source_generated": {
-            "string": "Generated",
-            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
-        },
         "source_manual": {
             "string": "Added manually",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         },
         "source_collected": {
             "string": "Collected from a message",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "add_pgp": {
+            "string": "Add an OpenPGP key",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "add_smime": {
+            "string": "Add a S/MIME certificate",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "add_pgp_title": {
+            "string": "Import an OpenPGP key",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "add_smime_title": {
+            "string": "Import a S/MIME certificate",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "account_protocol_first": {
+            "string": "This account will use {protocol}. You will not be able to add a {other} key to it while this one is there.",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "add_key": {
+            "string": "Add a key",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "add_key_pgp": {
+            "string": "OpenPGP key",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "add_key_pgp_help": {
+            "string": "Exported secret key (.asc)",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "add_key_smime": {
+            "string": "S/MIME certificate",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "add_key_smime_help": {
+            "string": "Certificate with its private key (.p12, .pfx)",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         }
     }

@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/table'
 import { Copy, Download, KeyRound, MoreHorizontal, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import React, { memo, useState } from 'react'
+import { memo, useState } from 'react'
 import { toast } from 'sonner'
 import { PROTOCOL_LABEL, type MailKey } from '../crypto-types'
 
@@ -50,8 +50,6 @@ function useSourceLabel() {
     switch (source) {
       case 'import':
         return t('source_import.string')
-      case 'generated':
-        return t('source_generated.string')
       case 'manual':
         return t('source_manual.string')
       case 'collected':
@@ -108,8 +106,12 @@ function MailKeysTable({
               <TableHead>{t('email.string')}</TableHead>
               <TableHead>{t('protocol.string')}</TableHead>
               <TableHead>{t('fingerprint.string')}</TableHead>
-              <TableHead className="hidden md:table-cell">{t('expires.string')}</TableHead>
-              <TableHead className="hidden md:table-cell">{t('source.string')}</TableHead>
+              <TableHead className="hidden md:table-cell">
+                {t('expires.string')}
+              </TableHead>
+              <TableHead className="hidden md:table-cell">
+                {t('source.string')}
+              </TableHead>
               <TableHead className="w-10">
                 <span className="sr-only">{t('actions.string')}</span>
               </TableHead>
@@ -118,9 +120,13 @@ function MailKeysTable({
           <TableBody>
             {keys.map((key) => (
               <TableRow key={key.hash}>
-                <TableCell className="font-medium">{key.emails.join(', ')}</TableCell>
+                <TableCell className="font-medium">
+                  {key.emails.join(', ')}
+                </TableCell>
                 <TableCell>
-                  <Badge variant="secondary">{PROTOCOL_LABEL[key.protocol]}</Badge>
+                  <Badge variant="secondary">
+                    {PROTOCOL_LABEL[key.protocol]}
+                  </Badge>
                 </TableCell>
                 <TableCell>
                   <span
@@ -144,7 +150,9 @@ function MailKeysTable({
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={t('key_actions.string', { email: key.email })}
+                        aria-label={t('key_actions.string', {
+                          email: key.email,
+                        })}
                       >
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
@@ -156,7 +164,9 @@ function MailKeysTable({
                           {t('download.string')}
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem onSelect={() => void copyFingerprint(key)}>
+                      <DropdownMenuItem
+                        onSelect={() => void copyFingerprint(key)}
+                      >
                         <Copy className="mr-2 h-4 w-4" />
                         {t('copy_fingerprint.string')}
                       </DropdownMenuItem>

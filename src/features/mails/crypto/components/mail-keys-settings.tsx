@@ -15,12 +15,18 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useProfile } from '@/features/user-profile'
 import type { Mailbox } from '@/features/user-profile/profile-types'
 import SettingsBlock from '@/features/user-settings/components/settings-block'
-import { Plus, Upload } from 'lucide-react'
+import { ChevronDown, Plus, Upload } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import React, { memo, useState } from 'react'
+import { memo, useState } from 'react'
 import { toast } from 'sonner'
 import {
   apiErrorMessage,
@@ -30,7 +36,12 @@ import {
   useGetOwnMailKeysQuery,
   useLazyDownloadPublicMailKeyQuery,
 } from '../crypto-api'
-import { keysProtocols, PROTOCOL_LABEL, type MailKey } from '../crypto-types'
+import {
+  keysProtocols,
+  PROTOCOL_LABEL,
+  type MailCryptoProtocol,
+  type MailKey,
+} from '../crypto-types'
 import { AddOwnKeyDialog, ImportContactKeyDialog } from './mail-key-dialogs'
 import MailKeysTable from './mail-keys-table'
 
@@ -63,19 +74,28 @@ function AccountKeysCard({
   const [downloadPublic] = useLazyDownloadPublicMailKeyQuery()
   const runDelete = useDeleteWithToast()
   const [adding, setAdding] = useState(false)
+  const [addProtocol, setAddProtocol] = useState<MailCryptoProtocol>('pgp')
+  const openAdd = (protocol: MailCryptoProtocol) => {
+    setAddProtocol(protocol)
+    setAdding(true)
+  }
 
   // One protocol per account: once a key exists, only its protocol can be added
   const used = keysProtocols(ownKeys)
   const canAdd = (protocol: MailKey['protocol']) =>
     used.length === 0 || (used.length === 1 && used[0] === protocol)
-  const addSmime = smimeEnabled && canAdd('smime')
-  const addPgp = pgpEnabled && canAdd('pgp')
+  const addable: MailCryptoProtocol[] = [
+    ...(pgpEnabled && canAdd('pgp') ? (['pgp'] as const) : []),
+    ...(smimeEnabled && canAdd('smime') ? (['smime'] as const) : []),
+  ]
 
   const title =
     accountId === '0'
       ? t('main_account.string')
       : `${t('account.string')} ${mailbox.name ?? accountId}`
-  const addresses = mailbox.identities.map((identity) => identity.mail).join(', ')
+  const addresses = mailbox.identities
+    .map((identity) => identity.mail)
+    .join(', ')
 
   const handleDownload = async (key: MailKey) => {
     const result = await downloadPublic({ accountId, hash: key.hash })
@@ -105,16 +125,50 @@ function AccountKeysCard({
           </CardTitle>
           <CardDescription className="break-all">{addresses}</CardDescription>
         </div>
-        {(addSmime || addPgp) && (
+        {addable.length === 1 && (
+          // Only one protocol possible: no choice, the button says which
           <Button
             variant="outline"
             size="sm"
             className="shrink-0"
-            onClick={() => setAdding(true)}
+            onClick={() => openAdd(addable[0])}
           >
             <Plus className="mr-2 h-4 w-4" />
-            {t('add_key.string')}
+            {addable[0] === 'pgp' ? t('add_pgp.string') : t('add_smime.string')}
           </Button>
+        )}
+        {addable.length > 1 && (
+          // Account without key: one button, the menu picks the protocol
+          // Not modal: the menu closes before the dialog opens (no stuck pointer-events)
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="shrink-0">
+                <Plus className="mr-2 h-4 w-4" />
+                {t('add_key.string')}
+                <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              {addable.map((protocol) => (
+                <DropdownMenuItem
+                  key={protocol}
+                  className="flex-col items-start gap-0.5"
+                  onSelect={() => openAdd(protocol)}
+                >
+                  <span className="font-medium">
+                    {protocol === 'pgp'
+                      ? t('add_key_pgp.string')
+                      : t('add_key_smime.string')}
+                  </span>
+                  <span className="text-muted-foreground text-xs">
+                    {protocol === 'pgp'
+                      ? t('add_key_pgp_help.string')
+                      : t('add_key_smime_help.string')}
+                  </span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </CardHeader>
       <CardContent className="space-y-3">
@@ -123,11 +177,22 @@ function AccountKeysCard({
           emptyText={t('no_own_keys.string')}
           deleteDescription={t('confirm_delete_own.string')}
           onDownload={(key) => void handleDownload(key)}
-          onDelete={(key) => void runDelete(() => deleteKey({ accountId, hash: key.hash }).unwrap())}
+          onDelete={(key) =>
+            void runDelete(() =>
+              deleteKey({ accountId, hash: key.hash }).unwrap()
+            )
+          }
         />
+        {used.length === 0 && addable.length > 1 && (
+          <p className="text-muted-foreground text-xs">
+            {t('account_protocol_choose.string')}
+          </p>
+        )}
         {used.length === 1 && (
           <p className="text-muted-foreground text-xs">
-            {t('account_protocol_used.string', { protocol: PROTOCOL_LABEL[used[0]] })}
+            {t('account_protocol_used.string', {
+              protocol: PROTOCOL_LABEL[used[0]],
+            })}
           </p>
         )}
         {used.length > 1 && (
@@ -141,8 +206,8 @@ function AccountKeysCard({
         onOpenChange={setAdding}
         accountId={accountId}
         addresses={addresses}
-        smime={addSmime}
-        pgp={addPgp}
+        protocol={addProtocol}
+        firstKey={used.length === 0}
       />
     </Card>
   )
@@ -192,16 +257,22 @@ function MailKeysSettings() {
   return (
     <SettingsBlock description={t('page_help.string')}>
       {!smimeEnabled && (
-        <p className="text-muted-foreground text-sm">{t('disabled_smime.string')}</p>
+        <p className="text-muted-foreground text-sm">
+          {t('disabled_smime.string')}
+        </p>
       )}
       {!pgpEnabled && (
-        <p className="text-muted-foreground text-sm">{t('disabled_pgp.string')}</p>
+        <p className="text-muted-foreground text-sm">
+          {t('disabled_pgp.string')}
+        </p>
       )}
 
       <section className="space-y-3">
         <div>
           <h3 className="font-semibold">{t('my_keys.string')}</h3>
-          <p className="text-muted-foreground text-sm">{t('my_keys_help.string')}</p>
+          <p className="text-muted-foreground text-sm">
+            {t('my_keys_help.string')}
+          </p>
         </div>
         {allMailboxes.map((mailbox) => (
           <AccountKeysCard
