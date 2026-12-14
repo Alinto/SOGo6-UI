@@ -176,6 +176,7 @@ export async function handleCreateTask(
   const newTask: Task = normalizeTask({
     ...body,
     due: body.date_due ?? body.due,
+    uid: body.uid ?? key,
     key,
     id: key,
     calendar_key: calendarId,
@@ -211,7 +212,11 @@ export async function handleUpdateTask(
   const updated = normalizeTask({
     ...tasks[index],
     ...body,
-    due: body.date_due ?? body.due,
+    // A PATCH without a due date keeps the current one.
+    due:
+      'date_due' in body || 'due' in body
+        ? (body.date_due ?? body.due ?? null)
+        : tasks[index].due,
     key: taskKey,
     id: taskKey,
     updated_at: new Date().toISOString(),

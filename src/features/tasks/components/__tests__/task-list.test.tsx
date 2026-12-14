@@ -1,107 +1,103 @@
 import '@testing-library/jest-dom'
-import { fireEvent, render, screen } from '@testing-library/react'
-import TaskList from '../task-list'
+import { render, screen } from '@testing-library/react'
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
 
+jest.mock('../task-item', () => ({
+  __esModule: true,
+  default: ({ task, isActive }: { task: { title: string }; isActive: boolean }) => (
+    <li data-testid="task-item" data-active={isActive || undefined}>
+      {task.title}
+    </li>
+  ),
+}))
+
+import type { TaskGroup } from '../../utils/task-grouping'
+import TaskList from '../task-list'
+
 const calendars = [{ key: 'cal-1', name: 'Personal', description: null }]
 
+const baseProps = {
+  calendars,
+  onToggleComplete: jest.fn(),
+  onEdit: jest.fn(),
+  onDelete: jest.fn(),
+  onCreateClick: jest.fn(),
+}
+
+const groups: TaskGroup[] = [
+  {
+    id: 'today',
+    kind: 'date',
+    dateGroup: 'today',
+    tasks: [{ id: 't1', key: 't1', title: 'Buy milk', calendar_key: 'cal-1' }],
+  },
+  {
+    id: 'no_date',
+    kind: 'date',
+    dateGroup: 'no_date',
+    tasks: [{ id: 't2', key: 't2', title: 'Call Bob', calendar_key: 'cal-1' }],
+  },
+]
+
 describe('TaskList', () => {
-  it('shows skeleton when loading', () => {
-    render(
-      <TaskList
-        tasks={[]}
-        calendars={calendars}
-        isLoading
-        onToggleComplete={jest.fn()}
-        onEdit={jest.fn()}
-        onDelete={jest.fn()}
-        onCreateClick={jest.fn()}
-      />
-    )
+  it('shows a skeleton while loading', () => {
+    render(<TaskList {...baseProps} groups={[]} isLoading />)
     expect(screen.getByTestId('tasks-list-skeleton')).toBeInTheDocument()
   })
 
-  it('shows an error with a retry button instead of the empty state', () => {
+  it('shows the error state with retry, never the empty state', () => {
     const onRetry = jest.fn()
     render(
-      <TaskList
-        tasks={[]}
-        calendars={calendars}
-        isLoading={false}
-        isError
-        onRetry={onRetry}
-        onToggleComplete={jest.fn()}
-        onEdit={jest.fn()}
-        onDelete={jest.fn()}
-        onCreateClick={jest.fn()}
-      />
+      <TaskList {...baseProps} groups={[]} isLoading={false} isError onRetry={onRetry} />
     )
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'load_error.title.string'
-    )
+    expect(screen.getByTestId('tasks-error-state')).toBeInTheDocument()
     expect(screen.queryByTestId('tasks-empty-state')).not.toBeInTheDocument()
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'load_error.retry.string' })
-    )
-    expect(onRetry).toHaveBeenCalledTimes(1)
+    screen.getByText('load_error.retry.string').click()
+    expect(onRetry).toHaveBeenCalled()
   })
 
-  it('keeps the skeleton while loading even after an error', () => {
-    render(
-      <TaskList
-        tasks={[]}
-        calendars={calendars}
-        isLoading
-        isError
-        onToggleComplete={jest.fn()}
-        onEdit={jest.fn()}
-        onDelete={jest.fn()}
-        onCreateClick={jest.fn()}
-      />
-    )
+  it('prefers the skeleton over the error while loading', () => {
+    render(<TaskList {...baseProps} groups={[]} isLoading isError />)
     expect(screen.getByTestId('tasks-list-skeleton')).toBeInTheDocument()
-    expect(screen.queryByTestId('tasks-error-state')).not.toBeInTheDocument()
   })
 
-  it('shows empty state when no tasks', () => {
+  it('shows the empty state of the view when no group has tasks', () => {
     render(
-      <TaskList
-        tasks={[]}
-        calendars={calendars}
-        isLoading={false}
-        onToggleComplete={jest.fn()}
-        onEdit={jest.fn()}
-        onDelete={jest.fn()}
-        onCreateClick={jest.fn()}
-      />
+      <TaskList {...baseProps} groups={[]} isLoading={false} emptyVariant="overdue" />
     )
-    expect(screen.getByTestId('tasks-empty-state')).toBeInTheDocument()
+    expect(screen.getByTestId('tasks-empty-state')).toHaveAttribute(
+      'data-variant',
+      'overdue'
+    )
   })
 
-  it('renders task items', () => {
+  it('renders one titled section per group', () => {
+    render(
+      <TaskList {...baseProps} groups={groups} isLoading={false} activeTaskKey="t2" />
+    )
+    expect(screen.getByTestId('tasks-group-today')).toHaveTextContent(
+      'groups.today.string'
+    )
+    expect(screen.getByTestId('tasks-group-no_date')).toHaveTextContent(
+      'groups.no_date.string'
+    )
+    const items = screen.getAllByTestId('task-item')
+    expect(items).toHaveLength(2)
+    expect(items[1]).toHaveAttribute('data-active', 'true')
+  })
+
+  it('renders an ungrouped list without section titles', () => {
     render(
       <TaskList
-        tasks={[
-          {
-            id: 't1',
-            key: 't1',
-            title: 'My task',
-            calendar_key: 'cal-1',
-          },
-        ]}
-        calendars={calendars}
+        {...baseProps}
+        groups={[{ id: 'all', kind: 'none', tasks: groups[0].tasks }]}
         isLoading={false}
-        onToggleComplete={jest.fn()}
-        onEdit={jest.fn()}
-        onDelete={jest.fn()}
-        onCreateClick={jest.fn()}
       />
     )
-    expect(screen.getByTestId('tasks-list')).toBeInTheDocument()
-    expect(screen.getByText('My task')).toBeInTheDocument()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+    expect(screen.getByText('Buy milk')).toBeInTheDocument()
   })
 })

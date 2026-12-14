@@ -20,6 +20,10 @@ const mockFetchRaw = jest.fn(() => ({
 }))
 const mockPush = jest.fn()
 
+jest.mock('@/features/tasks/hooks/use-create-task-from-mail', () => ({
+  useCreateTaskFromMail: () => jest.fn(),
+}))
+
 jest.mock('@/lib/i18n/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }))

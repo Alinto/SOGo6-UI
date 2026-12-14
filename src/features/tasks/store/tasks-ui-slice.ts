@@ -1,4 +1,10 @@
-import type { TaskListFilter } from '../tasks-types'
+import type {
+  TaskDraft,
+  TaskGroupBy,
+  TaskListFilter,
+  TaskSortBy,
+  TaskViewMode,
+} from '../tasks-types'
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
 export interface TasksUiState {
@@ -10,6 +16,15 @@ export interface TasksUiState {
   editingTaskKey: string | null
   selectionMode: boolean
   selectedTaskKeys: string[]
+  /** Label (iCal CATEGORIES value) the list is filtered on. */
+  selectedCategory: string | null
+  sortBy: TaskSortBy
+  groupBy: TaskGroupBy
+  viewMode: TaskViewMode
+  /** Show completed tasks at the bottom of the open-task views. */
+  showCompleted: boolean
+  /** Prefill for the create form (quick actions, create from mail). */
+  draft: TaskDraft | null
 }
 
 const initialState: TasksUiState = {
@@ -21,6 +36,12 @@ const initialState: TasksUiState = {
   editingTaskKey: null,
   selectionMode: false,
   selectedTaskKeys: [],
+  selectedCategory: null,
+  sortBy: 'due',
+  groupBy: 'date',
+  viewMode: 'list',
+  showCompleted: false,
+  draft: null,
 }
 
 function clearSelectionState(state: TasksUiState) {
@@ -32,8 +53,26 @@ const tasksUiSlice = createSlice({
   name: 'tasksUi',
   initialState,
   reducers: {
+    /** Open (key) or close (null) the task detail panel. */
     setSelectedTask: (state, action: PayloadAction<string | null>) => {
       state.selectedTaskKey = action.payload
+    },
+    setCategoryFilter: (state, action: PayloadAction<string | null>) => {
+      state.selectedCategory = action.payload
+      clearSelectionState(state)
+    },
+    setSortBy: (state, action: PayloadAction<TaskSortBy>) => {
+      state.sortBy = action.payload
+    },
+    setGroupBy: (state, action: PayloadAction<TaskGroupBy>) => {
+      state.groupBy = action.payload
+    },
+    setViewMode: (state, action: PayloadAction<TaskViewMode>) => {
+      state.viewMode = action.payload
+      clearSelectionState(state)
+    },
+    setShowCompleted: (state, action: PayloadAction<boolean>) => {
+      state.showCompleted = action.payload
     },
     setCalendarFilter: (state, action: PayloadAction<string | null>) => {
       state.selectedCalendarKey = action.payload
@@ -46,9 +85,10 @@ const tasksUiSlice = createSlice({
     setSearchQuery: (state, action: PayloadAction<string>) => {
       state.searchQuery = action.payload
     },
-    openCreateForm: (state) => {
+    openCreateForm: (state, action: PayloadAction<TaskDraft | undefined>) => {
       state.isFormOpen = true
       state.editingTaskKey = null
+      state.draft = action.payload ?? null
       clearSelectionState(state)
     },
     openEditForm: (state, action: PayloadAction<string>) => {
@@ -59,6 +99,7 @@ const tasksUiSlice = createSlice({
     closeForm: (state) => {
       state.isFormOpen = false
       state.editingTaskKey = null
+      state.draft = null
     },
     enterSelectionMode: (state) => {
       state.selectionMode = true
@@ -85,6 +126,11 @@ const tasksUiSlice = createSlice({
 
 export const {
   setSelectedTask,
+  setCategoryFilter,
+  setSortBy,
+  setGroupBy,
+  setViewMode,
+  setShowCompleted,
   setCalendarFilter,
   setStatusFilter,
   setSearchQuery,

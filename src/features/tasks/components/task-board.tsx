@@ -1,0 +1,270 @@
+'use client'
+
+import type { Calendar } from '@/features/calendars/calendars-types'
+import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
+import { cn } from '@/lib/utils'
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core'
+import { ListChecks } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { memo, useMemo, useState, type ReactNode } from 'react'
+import type { Task, TaskStatus } from '../tasks-types'
+import { getDisplayTaskProgress } from '../utils/task-progress'
+import { getTaskUid, type SubtaskProgress } from '../utils/task-relations'
+import TaskDueChip from './task-due-chip'
+import TaskPriorityFlag from './task-priority-flag'
+import TaskProgressBar from './task-progress-bar'
+
+const COLUMNS: TaskStatus[] = ['needs_action', 'in_process', 'completed']
+
+/** Pixels the pointer must move before a press becomes a drag (keeps clicks). */
+const DRAG_ACTIVATION_DISTANCE = 6
+
+type TaskBoardProps = {
+  tasks: Task[]
+  calendars: Calendar[]
+  subtaskProgress?: Map<string, SubtaskProgress>
+  activeTaskKey?: string | null
+  onOpen: (taskKey: string) => void
+  onChangeStatus: (task: Task, status: TaskStatus) => void
+}
+
+function columnOf(task: Task): TaskStatus {
+  if (task.status === 'in_process') return 'in_process'
+  if (task.status === 'completed' || task.status === 'cancelled') {
+    return 'completed'
+  }
+  return 'needs_action'
+}
+
+function BoardCard({
+  task,
+  calendars,
+  subtaskProgress,
+  isActive = false,
+  isOverlay = false,
+  onOpen,
+}: {
+  task: Task
+  calendars: Calendar[]
+  subtaskProgress?: SubtaskProgress
+  isActive?: boolean
+  isOverlay?: boolean
+  onOpen?: (taskKey: string) => void
+}) {
+  const t = useTranslations('TASKS')
+  const taskKey = task.key ?? task.id ?? ''
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: taskKey,
+    data: { task },
+    disabled: isOverlay,
+  })
+  const calendar = calendars.find(
+    (c) => (c.key ?? c.id) === (task.calendar_key ?? task.calendar_id)
+  )
+  const progress = getDisplayTaskProgress(task)
+  const isDone = task.status === 'completed' || task.status === 'cancelled'
+
+  return (
+    <div
+      ref={isOverlay ? undefined : setNodeRef}
+      {...(isOverlay ? {} : attributes)}
+      {...(isOverlay ? {} : listeners)}
+      onClick={() => taskKey && onOpen?.(taskKey)}
+      data-testid={isOverlay ? undefined : `task-card-${taskKey}`}
+      className={cn(
+        'bg-card border-border cursor-grab space-y-2 rounded-lg border p-3 text-left shadow-xs transition-shadow hover:shadow-md active:cursor-grabbing',
+        'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
+        isDragging && 'opacity-40',
+        isOverlay && 'rotate-1 shadow-lg',
+        isActive && 'ring-primary/50 ring-2'
+      )}
+    >
+      <div className="flex items-start gap-2">
+        <TaskPriorityFlag priority={task.priority} className="mt-0.5 shrink-0" />
+        <p
+          className={cn(
+            'min-w-0 flex-1 text-sm font-medium break-words',
+            isDone && 'text-muted-foreground line-through'
+          )}
+        >
+          {task.title}
+        </p>
+      </div>
+
+      {task.status === 'in_process' && progress !== null && (
+        <TaskProgressBar value={progress} />
+      )}
+
+      <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+        <TaskDueChip due={task.due} isDone={isDone} />
+        {subtaskProgress && subtaskProgress.total > 0 && (
+          <span className="inline-flex items-center gap-1">
+            <ListChecks className="h-3.5 w-3.5" aria-hidden />
+            {t('subtasks_short.string', {
+              done: subtaskProgress.done,
+              total: subtaskProgress.total,
+            })}
+          </span>
+        )}
+        {calendar && (
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <span
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: calendar.color ?? DEFAULT_CALENDAR_COLOR }}
+              aria-hidden
+            />
+            <span className="truncate">{calendar.name}</span>
+          </span>
+        )}
+      </div>
+      <span className="sr-only">{t('board.move_hint.string')}</span>
+    </div>
+  )
+}
+
+function BoardColumn({
+  status,
+  title,
+  count,
+  children,
+}: {
+  status: TaskStatus
+  title: string
+  count: number
+  children: ReactNode
+}) {
+  const t = useTranslations('TASKS')
+  const { isOver, setNodeRef } = useDroppable({ id: `column-${status}` })
+
+  return (
+    <section
+      ref={setNodeRef}
+      aria-label={title}
+      data-testid={`task-board-column-${status}`}
+      className={cn(
+        'bg-muted/40 flex min-h-48 w-72 shrink-0 flex-col gap-2 rounded-xl p-2 transition-colors md:w-auto md:min-w-0 md:flex-1',
+        isOver && 'bg-primary/10 ring-primary/30 ring-2'
+      )}
+    >
+      <h2 className="text-muted-foreground flex items-center gap-2 px-1.5 pt-1 text-xs font-semibold tracking-wide uppercase">
+        {title}
+        <span className="bg-background rounded-full px-1.5 py-0.5 font-normal">
+          {count}
+        </span>
+      </h2>
+      <div className="flex flex-col gap-2">
+        {children}
+        {count === 0 && (
+          <p className="text-muted-foreground border-border rounded-lg border border-dashed px-3 py-6 text-center text-xs">
+            {t('board.empty.string')}
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function TaskBoard({
+  tasks,
+  calendars,
+  subtaskProgress,
+  activeTaskKey = null,
+  onOpen,
+  onChangeStatus,
+}: TaskBoardProps) {
+  const t = useTranslations('TASKS')
+  const [dragged, setDragged] = useState<Task | null>(null)
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE },
+    }),
+    useSensor(KeyboardSensor)
+  )
+
+  const columns = useMemo(() => {
+    const map: Record<TaskStatus, Task[]> = {
+      needs_action: [],
+      in_process: [],
+      completed: [],
+      cancelled: [],
+    }
+    tasks.forEach((task) => map[columnOf(task)].push(task))
+    return map
+  }, [tasks])
+
+  const titles: Record<TaskStatus, string> = {
+    needs_action: t('status.needs_action.string'),
+    in_process: t('status.in_process.string'),
+    completed: t('status.completed.string'),
+    cancelled: t('status.cancelled.string'),
+  }
+
+  const handleDragStart = (event: DragStartEvent) => {
+    setDragged((event.active.data.current?.task as Task) ?? null)
+  }
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setDragged(null)
+    const task = event.active.data.current?.task as Task | undefined
+    const overId = event.over?.id
+    if (!task || typeof overId !== 'string') return
+    const status = overId.replace('column-', '') as TaskStatus
+    if (columnOf(task) !== status) onChangeStatus(task, status)
+  }
+
+  return (
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => setDragged(null)}
+    >
+      <div
+        className="flex h-full min-h-0 gap-3 overflow-x-auto pb-2"
+        data-testid="task-board"
+      >
+        {COLUMNS.map((status) => (
+          <BoardColumn
+            key={status}
+            status={status}
+            title={titles[status]}
+            count={columns[status].length}
+          >
+            {columns[status].map((task) => {
+              const uid = getTaskUid(task)
+              const key = task.key ?? task.id ?? ''
+              return (
+                <BoardCard
+                  key={key}
+                  task={task}
+                  calendars={calendars}
+                  subtaskProgress={uid ? subtaskProgress?.get(uid) : undefined}
+                  isActive={activeTaskKey === key}
+                  onOpen={onOpen}
+                />
+              )
+            })}
+          </BoardColumn>
+        ))}
+      </div>
+      <DragOverlay>
+        {dragged && (
+          <BoardCard task={dragged} calendars={calendars} isOverlay />
+        )}
+      </DragOverlay>
+    </DndContext>
+  )
+}
+
+export default memo(TaskBoard)

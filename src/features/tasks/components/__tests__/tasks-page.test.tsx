@@ -69,6 +69,33 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
 
+jest.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => true }))
+
+jest.mock('../tasks-toolbar', () => ({
+  __esModule: true,
+  default: ({ title }: { title: string }) => (
+    <div data-testid="tasks-toolbar">{title}</div>
+  ),
+}))
+
+jest.mock('../task-quick-add', () => ({
+  __esModule: true,
+  TASK_QUICK_ADD_INPUT_ID: 'tasks-quick-add-input',
+  default: () => <div data-testid="tasks-quick-add" />,
+}))
+
+jest.mock('../task-board', () => ({
+  __esModule: true,
+  default: () => <div data-testid="task-board" />,
+}))
+
+jest.mock('../task-detail-panel', () => ({
+  __esModule: true,
+  default: ({ taskKey }: { taskKey: string }) => (
+    <div data-testid="task-detail-panel">{taskKey}</div>
+  ),
+}))
+
 import TasksPage from '../tasks-page'
 
 describe('TasksPage', () => {
@@ -76,11 +103,23 @@ describe('TasksPage', () => {
     jest.clearAllMocks()
     mockUseTaskState.mockReturnValue({
       tasks: [],
+      allTasks: [],
+      groups: [],
+      subtaskProgress: new Map(),
+      openCount: 0,
+      emptyVariant: 'all',
       isLoading: false,
       calendars: [],
       writableCalendars: [],
       ui: {
         statusFilter: 'all',
+        selectedTaskKey: null,
+        selectedCategory: null,
+        sortBy: 'due',
+        groupBy: 'date',
+        viewMode: 'list',
+        showCompleted: false,
+        draft: null,
         searchQuery: '',
         isFormOpen: false,
         editingTaskKey: null,
@@ -96,6 +135,7 @@ describe('TasksPage', () => {
         .mockReturnValue({ unwrap: jest.fn().mockResolvedValue(undefined) }),
       openCreateForm: jest.fn(),
       openEditForm: jest.fn(),
+      openTask: jest.fn(),
       closeForm: jest.fn(),
     })
     mockUseTaskSelection.mockReturnValue({
@@ -114,11 +154,47 @@ describe('TasksPage', () => {
   })
 
   describe('basic rendering', () => {
-    it('renders page header and list', () => {
+    it('renders the view title, quick add and list', () => {
       render(<TasksPage />)
       expect(screen.getByTestId('tasks-page')).toBeInTheDocument()
-      expect(screen.getByText('page_title.string')).toBeInTheDocument()
+      expect(screen.getByTestId('tasks-toolbar')).toHaveTextContent(
+        'sidebar.smart_views.all.string'
+      )
+      expect(screen.getByTestId('tasks-quick-add')).toBeInTheDocument()
       expect(screen.getByTestId('task-list')).toBeInTheDocument()
+      expect(screen.queryByTestId('task-detail-panel')).not.toBeInTheDocument()
+    })
+
+    it('shows the detail panel of the open task', () => {
+      const state = mockUseTaskState()
+      mockUseTaskState.mockReturnValue({
+        ...state,
+        ui: { ...state.ui, selectedTaskKey: 't1' },
+      })
+      render(<TasksPage />)
+      expect(screen.getByTestId('task-detail-panel')).toHaveTextContent('t1')
+    })
+
+    it('renders the board in board mode', () => {
+      const state = mockUseTaskState()
+      mockUseTaskState.mockReturnValue({
+        ...state,
+        tasks: [{ key: 't1', id: 't1', title: 'A' }],
+        ui: { ...state.ui, viewMode: 'board' },
+      })
+      render(<TasksPage />)
+      expect(screen.getByTestId('task-board')).toBeInTheDocument()
+      expect(screen.queryByTestId('task-list')).not.toBeInTheDocument()
+    })
+
+    it('opens a task when the list asks to edit it', () => {
+      const state = mockUseTaskState()
+      render(<TasksPage />)
+      const props = mockTaskListProps.mock.calls.at(-1)?.[0] as {
+        onEdit: (key: string) => void
+      }
+      props.onEdit('t9')
+      expect(state.openTask).toHaveBeenCalledWith('t9')
     })
   })
 

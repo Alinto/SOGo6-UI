@@ -8,6 +8,7 @@ import { memo, useCallback, useMemo } from 'react'
 import {
   useCreateTaskMutation,
   useGetTaskByIdQuery,
+  useGetTasksQuery,
   useUpdateTaskMutation,
 } from '../store/tasks-api'
 import { closeForm, selectTasksUi } from '../store/tasks-ui-slice'
@@ -23,6 +24,16 @@ function TaskFormHost() {
   )
   const [createTask] = useCreateTaskMutation()
   const [updateTask] = useUpdateTaskMutation()
+
+  // Labels of the cached task list, offered while typing (no extra request).
+  const { data: cachedTasks } = useGetTasksQuery(
+    ui.isFormOpen ? { search: undefined } : skipToken
+  )
+  const labelSuggestions = useMemo(() => {
+    const set = new Set<string>()
+    cachedTasks?.forEach((task) => task.categories?.forEach((c) => set.add(c)))
+    return [...set].sort((a, b) => a.localeCompare(b))
+  }, [cachedTasks])
 
   const editingKey = ui.editingTaskKey
   const { currentData: editingTask } = useGetTaskByIdQuery(
@@ -58,6 +69,8 @@ function TaskFormHost() {
       calendars={writableCalendars}
       task={editingKey ? (editingTask ?? null) : null}
       defaultCalendarKey={ui.selectedCalendarKey}
+      draft={ui.draft}
+      labelSuggestions={labelSuggestions}
       onClose={handleClose}
       onSubmit={handleFormSubmit}
     />

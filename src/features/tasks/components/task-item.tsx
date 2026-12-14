@@ -1,33 +1,45 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import type { Calendar } from '@/features/calendars/calendars-types'
-import TaskCompleteCheckbox from '@/features/tasks/components/task-complete-checkbox'
-import TaskSelectCheckbox from '@/features/tasks/components/task-select-checkbox'
-import TaskProgressBar from '@/features/tasks/components/task-progress-bar'
-import type { Task } from '@/features/tasks/tasks-types'
-import { isTaskOverdue } from '@/features/tasks/utils/task-due'
-import { getDisplayTaskProgress } from '@/features/tasks/utils/task-progress'
 import {
-  getPriorityBadgeClassName,
-  getPriorityLevel,
-} from '@/features/tasks/utils/task-priority'
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import type { Calendar } from '@/features/calendars/calendars-types'
+import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
+import TaskCompleteCheckbox from '@/features/tasks/components/task-complete-checkbox'
+import TaskDueChip from '@/features/tasks/components/task-due-chip'
+import TaskPriorityFlag from '@/features/tasks/components/task-priority-flag'
+import TaskProgressRing from '@/features/tasks/components/task-progress-ring'
+import TaskSelectCheckbox from '@/features/tasks/components/task-select-checkbox'
+import type { Task } from '@/features/tasks/tasks-types'
+import { getDisplayTaskProgress } from '@/features/tasks/utils/task-progress'
+import type { SubtaskProgress } from '@/features/tasks/utils/task-relations'
 import { cn } from '@/lib/utils'
-import { format, parseISO } from 'date-fns'
-import { Pencil, Trash2 } from 'lucide-react'
+import { ListChecks, MoreHorizontal, Pencil, Tag, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { memo, useCallback, useMemo } from 'react'
+import { memo, useCallback, useMemo, type KeyboardEvent, type MouseEvent } from 'react'
 
 type TaskItemProps = {
   task: Task
   calendars: Calendar[]
   onToggleComplete: (task: Task) => Promise<void>
+  /** Open the task (detail panel). */
   onEdit: (taskKey: string) => void
   onDelete: (taskKey: string) => void
   selectionMode?: boolean
   isSelected?: boolean
+  /** Task currently shown in the detail panel. */
+  isActive?: boolean
+  subtaskProgress?: SubtaskProgress
+  /** Hide the calendar name (list already scoped or grouped by calendar). */
+  hideCalendar?: boolean
   onToggleSelection?: (taskKey: string) => void
 }
+
+const MAX_VISIBLE_LABELS = 2
 
 function TaskItem({
   task,
@@ -37,31 +49,27 @@ function TaskItem({
   onDelete,
   selectionMode = false,
   isSelected = false,
+  isActive = false,
+  subtaskProgress,
+  hideCalendar = false,
   onToggleSelection,
 }: TaskItemProps) {
   const t = useTranslations('TASKS')
   const taskKey = task.key ?? task.id ?? ''
 
-  const calendarName = useMemo(() => {
+  const calendar = useMemo(() => {
     const key = task.calendar_key ?? task.calendar_id
-    const cal = calendars.find((c) => (c.key ?? c.id) === key)
-    return cal?.name ?? key ?? ''
+    return calendars.find((c) => (c.key ?? c.id) === key)
   }, [calendars, task.calendar_key, task.calendar_id])
+  const calendarName =
+    calendar?.name ?? task.calendar_key ?? task.calendar_id ?? ''
 
-  const isOverdue = useMemo(() => isTaskOverdue(task), [task])
-
-  const dueLabel = useMemo(() => {
-    if (!task.due) return null
-    try {
-      return format(parseISO(task.due), 'PP')
-    } catch {
-      return null
-    }
-  }, [task.due])
-
-  const priorityLevel = getPriorityLevel(task.priority)
   const isCompleted = task.status === 'completed'
+  const isCancelled = task.status === 'cancelled'
+  const isDone = isCompleted || isCancelled
   const progressPercent = useMemo(() => getDisplayTaskProgress(task), [task])
+  const labels = task.categories ?? []
+  const description = task.description?.trim()
 
   const handleToggle = useCallback(
     () => onToggleComplete(task),
@@ -69,9 +77,26 @@ function TaskItem({
   )
 
   const handleRowClick = useCallback(() => {
-    if (!selectionMode || !taskKey) return
-    onToggleSelection?.(taskKey)
-  }, [onToggleSelection, selectionMode, taskKey])
+    if (!taskKey) return
+    if (selectionMode) {
+      onToggleSelection?.(taskKey)
+      return
+    }
+    onEdit(taskKey)
+  }, [onEdit, onToggleSelection, selectionMode, taskKey])
+
+  const handleRowKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.target !== event.currentTarget) return
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        handleRowClick()
+      }
+    },
+    [handleRowClick]
+  )
+
+  const stop = (event: MouseEvent) => event.stopPropagation()
 
   const handleSelectionCheckboxChange = useCallback(
     (checked: boolean | 'indeterminate') => {
@@ -87,114 +112,164 @@ function TaskItem({
   return (
     <li
       data-testid={`task-item-${taskKey}`}
-      className={cn(
-        'border-border flex items-start gap-3 rounded-lg border p-3 transition-[opacity,background-color] duration-300',
-        isCompleted && !selectionMode && 'opacity-55',
-        selectionMode && 'cursor-pointer',
-        isSelected && 'border-primary/40 bg-primary/10'
-      )}
-      onClick={selectionMode ? handleRowClick : undefined}
+      data-active={isActive || undefined}
+      className="group/task relative"
     >
-      {selectionMode ? (
-        <TaskSelectCheckbox
-          checked={isSelected}
-          label={task.title}
-          data-testid="task-select-checkbox"
-          onCheckedChange={handleSelectionCheckboxChange}
-          onClick={(event) => event.stopPropagation()}
-        />
-      ) : (
-        <TaskCompleteCheckbox
-          completed={isCompleted}
-          label={task.title}
-          onToggle={handleToggle}
-        />
-      )}
-
-      <div className="min-w-0 flex-1 space-y-1">
-        <p
-          className={cn(
-            'text-sm font-medium transition-[color,text-decoration-color] duration-300',
-            isCompleted &&
-              'text-muted-foreground line-through decoration-muted-foreground/60'
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={t('detail.open.string', { title: task.title })}
+        aria-pressed={selectionMode ? isSelected : undefined}
+        onClick={handleRowClick}
+        onKeyDown={handleRowKeyDown}
+        className={cn(
+          'flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 transition-colors',
+          'hover:bg-muted/60 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
+          isActive && 'bg-primary/10 hover:bg-primary/10',
+          isSelected && 'bg-primary/10 ring-primary/30 ring-1'
+        )}
+      >
+        <div className="pt-0.5" onClick={stop}>
+          {selectionMode ? (
+            <TaskSelectCheckbox
+              checked={isSelected}
+              label={task.title}
+              data-testid="task-select-checkbox"
+              onCheckedChange={handleSelectionCheckboxChange}
+            />
+          ) : (
+            <TaskCompleteCheckbox
+              completed={isCompleted}
+              label={task.title}
+              onToggle={handleToggle}
+            />
           )}
-        >
-          {task.title}
-        </p>
+        </div>
 
-        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-          {priorityLevel !== 'none' && (
-            <span
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <TaskPriorityFlag priority={task.priority} className="shrink-0" />
+            <p
               className={cn(
-                'rounded px-1.5 py-0.5 font-medium',
-                getPriorityBadgeClassName(priorityLevel)
+                'min-w-0 truncate text-sm font-medium transition-[color,text-decoration-color] duration-300',
+                isDone &&
+                  'text-muted-foreground decoration-muted-foreground/60 line-through'
               )}
             >
-              {t(`priority.${priorityLevel}.string`)}
-            </span>
-          )}
+              {task.title}
+            </p>
+          </div>
 
-          {task.status && task.status !== 'needs_action' && (
-            <span>{t(`status.${task.status}.string`)}</span>
-          )}
-
-          {dueLabel && (
-            <span className={cn(isOverdue && 'text-destructive font-medium')}>
-              {isOverdue ? `${t('overdue.string')} · ${dueLabel}` : dueLabel}
-            </span>
-          )}
-
-          {calendarName && (
-            <span
-              className="truncate"
-              style={
-                calendars.find(
-                  (c) =>
-                    (c.key ?? c.id) ===
-                    (task.calendar_key ?? task.calendar_id)
-                )?.color
-                  ? {
-                      color: calendars.find(
-                        (c) =>
-                          (c.key ?? c.id) ===
-                          (task.calendar_key ?? task.calendar_id)
-                      )?.color,
-                    }
-                  : undefined
-              }
+          {description && (
+            <p
+              className="text-muted-foreground mt-0.5 line-clamp-1 text-xs"
+              data-testid="task-item-description"
             >
-              {calendarName}
-            </span>
+              {description}
+            </p>
+          )}
+
+          <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs empty:hidden">
+            {/* On phones the due date joins the meta line so the title keeps its width. */}
+            <TaskDueChip
+              due={task.due}
+              isDone={isDone}
+              className="sm:hidden"
+              data-testid="task-due-chip-compact"
+            />
+            {task.status === 'in_process' && progressPercent !== null && (
+              <span className="inline-flex items-center gap-1">
+                <TaskProgressRing value={progressPercent} />
+                {t('status.in_process.string')}
+              </span>
+            )}
+            {isCancelled && <span>{t('status.cancelled.string')}</span>}
+
+            {subtaskProgress && subtaskProgress.total > 0 && (
+              <span
+                className="inline-flex items-center gap-1"
+                data-testid="task-item-subtasks"
+              >
+                <ListChecks className="h-3.5 w-3.5" aria-hidden />
+                {t('subtasks_count.string', {
+                  done: subtaskProgress.done,
+                  total: subtaskProgress.total,
+                })}
+              </span>
+            )}
+
+            {labels.slice(0, MAX_VISIBLE_LABELS).map((label) => (
+              <span
+                key={label}
+                className="bg-muted text-foreground/80 inline-flex max-w-32 items-center gap-1 rounded px-1.5 py-0.5"
+              >
+                <Tag className="h-3 w-3 shrink-0" aria-hidden />
+                <span className="truncate">{label}</span>
+              </span>
+            ))}
+            {labels.length > MAX_VISIBLE_LABELS && (
+              <span>
+                {t('labels.more.string', {
+                  count: labels.length - MAX_VISIBLE_LABELS,
+                })}
+              </span>
+            )}
+
+            {!hideCalendar && calendarName && (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: calendar?.color ?? DEFAULT_CALENDAR_COLOR,
+                  }}
+                  aria-hidden
+                />
+                <span className="truncate">{calendarName}</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1">
+          <TaskDueChip
+            due={task.due}
+            isDone={isDone}
+            className="hidden sm:inline-flex"
+          />
+
+          {!selectionMode && (
+            <div onClick={stop}>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 opacity-100 transition-opacity md:opacity-0 md:group-focus-within/task:opacity-100 md:group-hover/task:opacity-100 data-[state=open]:opacity-100"
+                    aria-label={t('detail.more_actions.string')}
+                    data-testid="task-item-menu"
+                  >
+                    <MoreHorizontal className="h-4 w-4" aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => taskKey && onEdit(taskKey)}>
+                    <Pencil className="mr-2 h-4 w-4" aria-hidden />
+                    {t('actions.edit.string')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onSelect={() => taskKey && onDelete(taskKey)}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" aria-hidden />
+                    {t('actions.delete.string')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           )}
         </div>
-
-        {progressPercent !== null && (
-          <TaskProgressBar value={progressPercent} className="pt-0.5" />
-        )}
       </div>
-
-      {!selectionMode && (
-        <div className="flex shrink-0 gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => taskKey && onEdit(taskKey)}
-            aria-label={t('actions.edit.string')}
-          >
-            <Pencil className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => taskKey && onDelete(taskKey)}
-            aria-label={t('actions.delete.string')}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
     </li>
   )
 }

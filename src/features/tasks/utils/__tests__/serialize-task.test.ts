@@ -1,3 +1,4 @@
+import type { TaskRelation } from '../../tasks-types'
 import { serializeTaskBody } from '../serialize-task'
 
 describe('serializeTaskBody', () => {
@@ -14,13 +15,25 @@ describe('serializeTaskBody', () => {
     expect(body).not.toHaveProperty('due')
   })
 
-  it('serializes related_to string uids as objects', () => {
+  it('serializes legacy related_to string uids as objects', () => {
     const body = serializeTaskBody({
       title: 'Task',
-      related_to: ['uid-1', 'uid-2'],
+      // Older callers sent bare uids; the serializer still accepts them.
+      related_to: ['uid-1', 'uid-2'] as unknown as TaskRelation[],
     })
 
     expect(body.related_to).toEqual([{ uid: 'uid-1' }, { uid: 'uid-2' }])
+  })
+
+  it('keeps the relation type of a subtask parent link', () => {
+    const body = serializeTaskBody({
+      title: 'Subtask',
+      related_to: [{ uid: 'parent-uid', relation_type: 'parent' }],
+    })
+
+    expect(body.related_to).toEqual([
+      { uid: 'parent-uid', relation_type: 'parent' },
+    ])
   })
 
   it('only includes defined patch fields', () => {

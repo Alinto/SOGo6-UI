@@ -1,9 +1,19 @@
-import type { ApiTaskListResponse, Task } from '../tasks-types'
+import type { ApiTaskListResponse, Task, TaskRelation } from '../tasks-types'
 
 /** Raw task payload from API (may include event-only fields). */
-type RawTask = Partial<Task> & {
+type RawTask = Omit<Partial<Task>, 'related_to'> & {
   date_due?: string | null
   date_end?: string | null
+  related_to?: (TaskRelation | string)[] | null
+}
+
+function normalizeRelatedTo(
+  related: RawTask['related_to']
+): TaskRelation[] {
+  if (!Array.isArray(related)) return []
+  return related
+    .map((item) => (typeof item === 'string' ? { uid: item } : item))
+    .filter((item): item is TaskRelation => Boolean(item?.uid))
 }
 
 export function normalizeTask(raw: RawTask): Task {
@@ -29,6 +39,8 @@ export function normalizeTask(raw: RawTask): Task {
     status: raw.status ?? 'needs_action',
     priority: raw.priority ?? 0,
     percent_complete: raw.percent_complete ?? null,
+    categories: raw.categories ?? [],
+    related_to: normalizeRelatedTo(raw.related_to),
     component_type: 'task',
   }
 }
