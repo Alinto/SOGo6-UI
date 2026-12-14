@@ -180,8 +180,8 @@ export function Sidebar() {
 
   return (
     <SidebarGroup className="py-2">
-      <div className="flex flex-col gap-3 px-2.5 pt-1 pb-3 group-data-[collapsible=icon]:hidden">
-        <h2 id={titleId} className="text-lg font-semibold">
+      <div className="flex flex-col gap-3 pt-1 pb-3 group-data-[collapsible=icon]:hidden">
+        <h2 id={titleId} className="px-2.5 text-lg font-semibold">
           {t('US_SIDEBAR.title.string')}
         </h2>
         <div className="relative">
@@ -200,7 +200,9 @@ export function Sidebar() {
             onKeyDown={(event) => event.key === 'Escape' && clear()}
             placeholder={t('US_SIDEBAR.search.placeholder.string')}
             autoComplete="off"
-            className="h-9 pl-8"
+            // The sidebar text colour is white on the teal theme: set the
+            // field's own colours. Icon and text line up with the links.
+            className="text-foreground placeholder:text-muted-foreground caret-foreground border-sidebar-border focus-visible:ring-sidebar-foreground h-9 pl-9 focus-visible:ring-2 focus-visible:ring-offset-0"
           />
         </div>
       </div>
