@@ -1,4 +1,5 @@
 import { Checkbox } from '@/components/ui/checkbox'
+import { useMailTagDisplayName } from '@/features/mails/hooks/use-mail-tag-display-name'
 import { MultiSelect } from '@/components/ui/combomultiple'
 import {
   FormControl,
@@ -20,7 +21,6 @@ import {
   type SearchFormValues,
 } from '../utils/mail-search-form'
 import {
-  mailTagDisplayName,
   mergeLabelOptions,
   tagColor,
   toSearchableMailTags,
@@ -61,7 +61,7 @@ const SearchMoreOptions: React.FC<SearchMoreOptionsProps> = ({
   accountId,
 }) => {
   const t = useTranslations('MAILS_COMMONS')
-  const tCategories = useTranslations('US_MAIL_CATEGORY_LABELS')
+  const tagDisplayName = useMailTagDisplayName()
   const { allCategories } = useMailCategoryPicker(open)
   const { data: mailboxTags } = useGetMailboxTagsQuery(
     { accountId: accountId ?? '' },
@@ -102,13 +102,11 @@ const SearchMoreOptions: React.FC<SearchMoreOptionsProps> = ({
       mergeLabelOptions(allCategories, toSearchableMailTags(mailboxTags)).map(
         (tag) => ({
           value: tag.name,
-          label: mailTagDisplayName(tag, (name) =>
-            tCategories(`labels.${name}`)
-          ),
+          label: tagDisplayName(tag),
           color: tagColor(tag),
         })
       ),
-    [allCategories, mailboxTags, tCategories]
+    [allCategories, mailboxTags, tagDisplayName]
   )
 
   const operatorOptions = [

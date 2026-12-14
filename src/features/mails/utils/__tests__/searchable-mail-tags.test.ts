@@ -89,6 +89,20 @@ describe('mailTagDisplayName', () => {
     )
   })
 
+  it('falls back to the label, then the name, for an unknown built-in', () => {
+    const known = (name: string) =>
+      name === '$label1' ? 'Important' : undefined
+    expect(
+      mailTagDisplayName(
+        { name: 'Projets', is_default: true, label: 'Mes projets' },
+        known
+      )
+    ).toBe('Mes projets')
+    expect(mailTagDisplayName(tag('Projets', null, true), known)).toBe(
+      'Projets'
+    )
+  })
+
   it('shows the display label of a custom category, else its keyword', () => {
     expect(
       mailTagDisplayName(

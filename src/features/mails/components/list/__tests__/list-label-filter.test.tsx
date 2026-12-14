@@ -60,10 +60,10 @@ describe('ListLabelFilter', () => {
     expect(mockUseMailLabelOptions).toHaveBeenLastCalledWith('0', true)
   })
 
-  it('lists the labels with their color, default ones translated', () => {
+  it('lists the labels with their color, default ones without translation shown by name', () => {
     render(<ListLabelFilter />)
     open()
-    expect(screen.getByText('labels.Work')).toBeInTheDocument()
+    expect(screen.getByText('Work')).toBeInTheDocument()
     expect(screen.getByText('toto')).toBeInTheDocument()
     const dot = (text: string) =>
       screen.getByText(text).previousElementSibling as HTMLElement
@@ -87,7 +87,7 @@ describe('ListLabelFilter', () => {
     mockSearchParams = new URLSearchParams('label=Work&label=toto')
     render(<ListLabelFilter />)
     open()
-    fireEvent.click(screen.getByText('labels.Work'))
+    fireEvent.click(screen.getByText('Work'))
     expect(pushedQuery().getAll('label')).toEqual(['toto'])
   })
 
@@ -106,7 +106,7 @@ describe('ListLabelFilter', () => {
     open()
     expect(screen.getAllByRole('checkbox')[0]).toBeChecked()
 
-    fireEvent.click(screen.getByText('labels.Work'))
+    fireEvent.click(screen.getByText('Work'))
     expect(pushedQuery().getAll('label')).toEqual([])
   })
 

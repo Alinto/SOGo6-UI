@@ -1,5 +1,6 @@
 'use client'
 
+import { useMailTagDisplayName } from '@/features/mails/hooks/use-mail-tag-display-name'
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -58,7 +59,7 @@ export function isLabelSearch(
  */
 function SidebarLabels() {
   const t = useTranslations('MAILS_COMMONS')
-  const tCategories = useTranslations('US_MAIL_CATEGORY_LABELS')
+  const tagDisplayName = useMailTagDisplayName()
   const { push } = useRouter()
   const { account, folder } = useParams()
   const accountId = Array.isArray(account)
@@ -101,9 +102,7 @@ function SidebarLabels() {
       />
       <SidebarMenu>
         {categories.map((category) => {
-          const displayName = category.is_default
-            ? tCategories(`labels.${category.name}`)
-            : category.name
+          const displayName = tagDisplayName(category)
           const isActive = isLabelSearch(activeSearch, category.name)
           return (
             <SidebarMenuItem key={category.name}>
