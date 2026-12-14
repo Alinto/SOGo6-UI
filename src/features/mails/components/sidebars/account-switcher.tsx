@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ChevronsUpDown, Plus } from 'lucide-react'
+import { Check, ChevronsUpDown, Eraser, Plus, Users } from 'lucide-react'
 import * as React from 'react'
 
 import {
@@ -11,6 +11,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { DelegateDialog } from '@/features/mails/components/sidebars/delegate-dialog'
+import { PurgeFolderDialog } from '@/features/mails/components/sidebars/purge-folder-dialog'
 import { useGetFoldersQuery } from '@/features/mails/store/mails-api'
 import { findInbox } from '@/features/mails/utils/find-inbox'
 import { useProfile } from '@/features/user-profile'
@@ -53,6 +55,11 @@ function MailboxBadge({
   )
 }
 
+/** Actions on the current mailbox: the icon sits in the badge column. */
+const MAILBOX_ACTION_CLASS = 'gap-3 rounded-lg px-2 py-1.5'
+const MAILBOX_ACTION_ICON_CLASS =
+  'text-muted-foreground flex size-8 shrink-0 items-center justify-center'
+
 /** INBOX unread count of a mailbox. Only mounted while the menu is open, so
  *  the folders of the other mailboxes are fetched on demand. */
 function MailboxUnseenCount({ accountId }: { accountId: string }) {
@@ -77,10 +84,11 @@ function MailboxUnseenCount({ accountId }: { accountId: string }) {
 }
 
 /**
- * Mailbox switcher, pinned at the bottom of the mail sidebar: the current
- * mailbox, and a menu (opening upwards) to switch to another one or add an
- * external account. Hidden when there is nothing to switch to nor to add:
- * the user's identity is already in the app header.
+ * Mailbox menu, pinned at the bottom of the mail sidebar: the current
+ * mailbox, and a menu (opening upwards) to switch to another one, act on the
+ * whole current mailbox (delegation on the primary mailbox, purge when the
+ * domain allows it) or add an external account. Hidden when it would be
+ * empty: the user's identity is already in the app header.
  */
 export function AccountSwitcher() {
   const t = useTranslations('MAILS_COMMONS')
@@ -90,10 +98,13 @@ export function AccountSwitcher() {
     allMailboxes,
     defaultIdentity,
     canAddExternalAccount,
+    mailPurgeAllow,
     isLoading,
     user,
   } = useProfile()
   const [addAccountOpen, setAddAccountOpen] = React.useState(false)
+  const [delegateOpen, setDelegateOpen] = React.useState(false)
+  const [purgeOpen, setPurgeOpen] = React.useState(false)
 
   // Index courant depuis l'URL (/u/0/INBOX → 0)
   const currentIndex = account ? Number(account) : 0
@@ -113,8 +124,12 @@ export function AccountSwitcher() {
     ? getAccountEmail(selectedMailbox.id)
     : user?.email || user?.cn || ''
 
-  const hasChoice = allMailboxes.length > 1 || canAddExternalAccount
-  if (isLoading || !hasChoice) return null
+  // Delegation only exists for the user's own mailbox.
+  const canDelegate = currentIndex === 0
+  const hasMailboxActions = canDelegate || mailPurgeAllow
+  const hasMenu =
+    allMailboxes.length > 1 || hasMailboxActions || canAddExternalAccount
+  if (isLoading || !hasMenu) return null
 
   const switchLabel = t('account_switcher.switch.string')
 
@@ -188,6 +203,34 @@ export function AccountSwitcher() {
             )
           })}
 
+          {hasMailboxActions && (
+            <>
+              <DropdownMenuSeparator className="my-1.5" />
+              {canDelegate && (
+                <DropdownMenuItem
+                  className={MAILBOX_ACTION_CLASS}
+                  onClick={() => setDelegateOpen(true)}
+                >
+                  <span aria-hidden className={MAILBOX_ACTION_ICON_CLASS}>
+                    <Users className="size-4" />
+                  </span>
+                  <span>{t('account_switcher.delegate.string')}</span>
+                </DropdownMenuItem>
+              )}
+              {mailPurgeAllow && (
+                <DropdownMenuItem
+                  className={MAILBOX_ACTION_CLASS}
+                  onClick={() => setPurgeOpen(true)}
+                >
+                  <span aria-hidden className={MAILBOX_ACTION_ICON_CLASS}>
+                    <Eraser className="size-4" />
+                  </span>
+                  <span>{t('account_switcher.purge.string')}</span>
+                </DropdownMenuItem>
+              )}
+            </>
+          )}
+
           {canAddExternalAccount && (
             <>
               <DropdownMenuSeparator className="my-1.5" />
@@ -214,6 +257,18 @@ export function AccountSwitcher() {
         open={addAccountOpen}
         onOpenChange={setAddAccountOpen}
       />
+      {canDelegate && (
+        <DelegateDialog open={delegateOpen} onOpenChange={setDelegateOpen} />
+      )}
+      {purgeOpen && (
+        <PurgeFolderDialog
+          open={purgeOpen}
+          onOpenChange={setPurgeOpen}
+          accountId={String(currentIndex)}
+          folderName={selectedEmail}
+          hasSubfolders={false}
+        />
+      )}
     </div>
   )
 }

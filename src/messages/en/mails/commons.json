@@ -554,8 +554,8 @@
                 "description": "Screen reader text of the unread count of a mailbox in the mailbox switcher menu"
             },
             "trigger": {
-                "string": "Mailbox {email}, switch mailbox",
-                "description": "Accessible name of the mailbox switcher at the bottom of the mail sidebar; {email} is the current mailbox"
+                "string": "Mailbox {email}, open mailbox menu",
+                "description": "Accessible name of the mailbox menu at the bottom of the mail sidebar; {email} is the current mailbox"
             },
             "loading": {
                 "string": "Loading account…",
@@ -571,7 +571,7 @@
             },
             "delegate": {
                 "string": "Delegate",
-                "description": "Label for the delegate action in the account switcher menu",
+                "description": "Label for the delegate action (primary mailbox) in the mailbox menu at the bottom of the mail sidebar",
                 "title": {
                     "string": "Mailbox delegates"
                 },
@@ -596,7 +596,7 @@
             },
             "purge": {
                 "string": "Purge mailbox",
-                "description": "Label for the action purging every folder of the current mailbox in the account switcher menu"
+                "description": "Label for the action purging every folder of the current mailbox, in the mailbox menu at the bottom of the mail sidebar"
             },
             "quota": {
                 "string": "{percent}% used on {total} MB",
@@ -634,10 +634,6 @@
                 "title": {
                     "string": "Folders",
                     "description": "Heading of the folder list in the mail sidebar"
-                },
-                "actions": {
-                    "string": "Mailbox actions",
-                    "description": "Menu next to the folders heading of the mail sidebar (delegation, purge)"
                 }
             },
             "labels": {

@@ -376,8 +376,8 @@
                 "description": "Screen reader text of the unread count of a mailbox in the mailbox switcher menu"
             },
             "trigger": {
-                "string": "Boîte {email}, changer de boîte",
-                "description": "Accessible name of the mailbox switcher at the bottom of the mail sidebar; {email} is the current mailbox"
+                "string": "Boîte {email}, ouvrir le menu de la boîte",
+                "description": "Accessible name of the mailbox menu at the bottom of the mail sidebar; {email} is the current mailbox"
             },
             "add_account": {
                 "string": "Ajouter un compte",
@@ -421,10 +421,6 @@
                 "title": {
                     "string": "Dossiers",
                     "description": "Heading of the folder list in the mail sidebar"
-                },
-                "actions": {
-                    "string": "Actions sur la boîte",
-                    "description": "Menu next to the folders heading of the mail sidebar (delegation, purge)"
                 }
             },
             "labels": {

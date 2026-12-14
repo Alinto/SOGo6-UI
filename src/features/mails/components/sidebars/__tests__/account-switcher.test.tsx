@@ -54,6 +54,20 @@ jest.mock(
   })
 )
 
+jest.mock('@/features/mails/components/sidebars/delegate-dialog', () => ({
+  DelegateDialog: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="delegate-dialog" /> : null,
+}))
+
+jest.mock('@/features/mails/components/sidebars/purge-folder-dialog', () => ({
+  PurgeFolderDialog: ({ open, accountId, folderName }: any) =>
+    open ? (
+      <div data-testid="purge-mailbox-dialog">
+        {accountId}:{folderName}
+      </div>
+    ) : null,
+}))
+
 // --- Imports after mocks ---
 
 import { useProfile } from '@/features/user-profile'
@@ -74,6 +88,7 @@ const mockProfile = (overrides = {}) => {
     allMailboxes: [primary, external],
     defaultIdentity: { mail: 'jdoe@sogo.nu' },
     canAddExternalAccount: false,
+    mailPurgeAllow: false,
     isLoading: false,
     ...overrides,
   })
@@ -96,10 +111,17 @@ describe('AccountSwitcher', () => {
       expect(container).toBeEmptyDOMElement()
     })
 
-    it('renders nothing with a single mailbox and no account to add', () => {
-      mockProfile({ allMailboxes: [primary] })
+    it('renders nothing on a lone external mailbox without actions', () => {
+      ;(useParams as jest.Mock).mockReturnValue({ account: '1' })
+      mockProfile({ allMailboxes: [external] })
       const { container } = render(<AccountSwitcher />)
       expect(container).toBeEmptyDOMElement()
+    })
+
+    it('shows on a lone primary mailbox, for the delegation', () => {
+      mockProfile({ allMailboxes: [primary] })
+      render(<AccountSwitcher />)
+      expect(screen.getByTestId('mailbox-switcher')).toBeInTheDocument()
     })
 
     it('shows with a single mailbox when an account can be added', () => {
@@ -225,5 +247,52 @@ describe('AccountSwitcher', () => {
       ).toBeInTheDocument()
       expect(mockPush).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('AccountSwitcher mailbox actions', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    ;(useRouter as jest.Mock).mockReturnValue({ push: jest.fn() })
+    ;(useParams as jest.Mock).mockReturnValue({ account: '0' })
+    mockUseGetFoldersQuery.mockReturnValue({ data: undefined })
+  })
+
+  it('offers delegation on the primary mailbox', async () => {
+    const user = userEvent.setup()
+    mockProfile()
+    render(<AccountSwitcher />)
+
+    await user.click(screen.getByText('account_switcher.delegate.string'))
+    expect(screen.getByTestId('delegate-dialog')).toBeInTheDocument()
+  })
+
+  it('hides delegation on an external mailbox', () => {
+    ;(useParams as jest.Mock).mockReturnValue({ account: '1' })
+    mockProfile()
+    render(<AccountSwitcher />)
+    expect(
+      screen.queryByText('account_switcher.delegate.string')
+    ).not.toBeInTheDocument()
+  })
+
+  it('purges the whole current mailbox when allowed', async () => {
+    const user = userEvent.setup()
+    ;(useParams as jest.Mock).mockReturnValue({ account: '1' })
+    mockProfile({ mailPurgeAllow: true })
+    render(<AccountSwitcher />)
+
+    await user.click(screen.getByText('account_switcher.purge.string'))
+    expect(screen.getByTestId('purge-mailbox-dialog')).toHaveTextContent(
+      '1:perso@gmail.com'
+    )
+  })
+
+  it('hides the purge entry when not allowed', () => {
+    mockProfile()
+    render(<AccountSwitcher />)
+    expect(
+      screen.queryByText('account_switcher.purge.string')
+    ).not.toBeInTheDocument()
   })
 })
