@@ -2,6 +2,7 @@
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import DateTimePicker from '@/components/ui/dates/date-time-picker'
 import { TimezoneSelect } from '@/components/ui/dates/timezones'
 import {
   Form,
@@ -471,13 +472,26 @@ export function EventForm({
     const prevStart = prevStartRef.current
 
     if (currentStart && prevStart && currentStart !== prevStart && watchedEnd) {
+      // Values may still be in the other format right after the all-day
+      // toggle (date vs date-time): normalize before parsing.
       const parseLocalDateTime = (value: string) => {
-        return new Date(allDay ? `${value}T00:00:00` : `${value}:00`)
+        const normalized = normalizeInputValue(value, allDay)
+        return new Date(
+          allDay ? `${normalized}T00:00:00` : `${normalized}:00`
+        )
       }
 
       const oldStartDate = parseLocalDateTime(prevStart)
       const newStartDate = parseLocalDateTime(currentStart)
       const endDate = parseLocalDateTime(watchedEnd)
+      if (
+        [oldStartDate, newStartDate, endDate].some((d) =>
+          Number.isNaN(d.getTime())
+        )
+      ) {
+        prevStartRef.current = currentStart
+        return
+      }
 
       // Calculate the duration between old start and end
       const duration = endDate.getTime() - oldStartDate.getTime()
@@ -776,10 +790,12 @@ export function EventForm({
                     : t('eventForm.startTime.label.string')}
                 </FormLabel>
                 <FormControl>
-                  <Input
-                    required
-                    type={allDay ? 'date' : 'datetime-local'}
-                    {...field}
+                  <DateTimePicker
+                    mode={allDay ? 'date' : 'datetime'}
+                    value={field.value}
+                    onChange={field.onChange}
+                    clearable={false}
+                    data-testid="event-form-start"
                   />
                 </FormControl>
               </FormItem>
@@ -796,10 +812,12 @@ export function EventForm({
                     : t('eventForm.endTime.label.string')}
                 </FormLabel>
                 <FormControl>
-                  <Input
-                    required
-                    type={allDay ? 'date' : 'datetime-local'}
-                    {...field}
+                  <DateTimePicker
+                    mode={allDay ? 'date' : 'datetime'}
+                    value={field.value}
+                    onChange={field.onChange}
+                    clearable={false}
+                    data-testid="event-form-end"
                   />
                 </FormControl>
                 <FormMessage />

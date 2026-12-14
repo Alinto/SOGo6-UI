@@ -1,5 +1,6 @@
 'use client'
 
+import DateTimePicker from '@/components/ui/dates/date-time-picker'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -1324,7 +1325,12 @@ function ContactForm({
                         <FormItem>
                           <FormLabel>{t('birthday.string')}</FormLabel>
                           <FormControl>
-                            <Input {...field} type="date" />
+                            <DateTimePicker
+                              mode="date"
+                              captionDropdowns
+                              value={field.value}
+                              onChange={field.onChange}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -1360,7 +1366,12 @@ function ContactForm({
                             {t('fields.anniversary.string')}
                           </FormLabel>
                           <FormControl>
-                            <Input {...field} type="date" />
+                            <DateTimePicker
+                              mode="date"
+                              captionDropdowns
+                              value={field.value}
+                              onChange={field.onChange}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
