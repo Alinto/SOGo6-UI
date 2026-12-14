@@ -1,9 +1,9 @@
-import { DEFAULT_COLORS } from '@/components/ui/color-picker'
 import { Form } from '@/components/ui/form'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useForm } from 'react-hook-form'
 import {
+  LABEL_COLORS,
   SettingsLabelList,
   type SettingsLabel,
   type SettingsLabelListMessages,
@@ -53,14 +53,16 @@ describe('SettingsLabelList', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
   })
 
-  it('shows a built-in label read-only, translated and marked as default', () => {
+  it('shows a built-in label as plain text, translated, with a lock', () => {
     render(<Harness />)
     const row = screen.getAllByRole('listitem')[0]
-    const input = within(row).getByRole('textbox', { name: 'Label name' })
+    const name = within(row).getByText('Travail')
 
-    expect(input).toHaveValue('Travail')
-    expect(input).toHaveAttribute('readonly')
-    expect(input).toHaveAccessibleDescription('Default')
+    expect(
+      within(row).queryByRole('textbox', { name: 'Label name' })
+    ).not.toBeInTheDocument()
+    expect(name).toHaveAccessibleDescription('Default')
+    expect(within(row).getByTitle('Default')).toBeInTheDocument()
     expect(
       within(row).queryByRole('button', { name: /delete/i })
     ).not.toBeInTheDocument()
@@ -126,7 +128,7 @@ describe('SettingsLabelList', () => {
 
     expect(onSubmit.mock.calls[0][0].categories[2]).toEqual({
       name: 'Urgent',
-      color: DEFAULT_COLORS[0],
+      color: LABEL_COLORS[0],
       isDefault: false,
     })
   })

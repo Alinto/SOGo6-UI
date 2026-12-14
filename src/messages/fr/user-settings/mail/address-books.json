@@ -32,7 +32,7 @@
                 "string": "Aucun libellé pour l'instant."
             },
             "default": {
-                "string": "Par défaut"
+                "string": "Libellé intégré, ne peut être ni renommé ni supprimé"
             },
             "name": {
                 "string": "Nom du libellé"
@@ -61,7 +61,16 @@
             "title": "Libellés",
             "Work": "Travail",
             "Family": "Famille",
-            "Friends": "Amis"
+            "Friends": "Amis",
+            "CONTACT_COLLEAGUE": "Collègue",
+            "CONTACT_COMPETITOR": "Concurrent",
+            "CONTACT_CUSTOMER": "Client",
+            "CONTACT_FRIEND": "Ami",
+            "CONTACT_FAMILY": "Famille",
+            "CONTACT_BUSINESS_PARTNER": "Partenaire",
+            "CONTACT_PROVIDER": "Fournisseur",
+            "CONTACT_PRESS": "Presse",
+            "CONTACT_VIP": "VIP"
         },
         "color": {
             "title": "Couleur"

@@ -19,7 +19,7 @@
                 "string": "Aucun libellé pour l'instant."
             },
             "default": {
-                "string": "Par défaut"
+                "string": "Libellé intégré, ne peut être ni renommé ni supprimé"
             },
             "name": {
                 "string": "Nom du libellé"
@@ -44,7 +44,12 @@
             "Friends": "Amis",
             "validation": {
                 "label-name-required": "Le nom du libellé est requis"
-            }
+            },
+            "$label1": "Important",
+            "$label2": "Travail",
+            "$label3": "Personnel",
+            "$label4": "À faire",
+            "$label5": "Plus tard"
         }
     }
 }

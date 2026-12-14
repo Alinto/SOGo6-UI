@@ -1,7 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { ColorPicker, DEFAULT_COLORS } from '@/components/ui/color-picker'
+import { ColorPicker } from '@/components/ui/color-picker'
 import {
   FormControl,
   FormField,
@@ -9,10 +9,27 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Plus, Trash2 } from 'lucide-react'
+import { Lock, Plus, Trash2 } from 'lucide-react'
 import { useId } from 'react'
 import { useFieldArray, useWatch, type Control } from 'react-hook-form'
 import { SettingsSection } from './settings-page-layout'
+
+/**
+ * Colours offered for a label: mid tones that stay readable on light and dark
+ * backgrounds, as a dot or as the tinted chip drawn on mails and events.
+ */
+export const LABEL_COLORS = [
+  '#ef4444',
+  '#f97316',
+  '#f59e0b',
+  '#22c55e',
+  '#14b8a6',
+  '#0ea5e9',
+  '#3b82f6',
+  '#8b5cf6',
+  '#ec4899',
+  '#64748b',
+]
 
 export interface SettingsLabel {
   name: string
@@ -64,19 +81,20 @@ function DefaultLabelName({ name, messages }: DefaultLabelNameProps) {
 
   return (
     <>
-      <Input
-        type="text"
-        readOnly
-        value={messages.defaultName(name)}
-        aria-label={messages.nameLabel}
-        aria-describedby={hintId}
-        className="bg-muted/40 min-w-0 flex-1"
-      />
       <span
-        id={hintId}
-        className="text-muted-foreground flex h-9 min-w-9 shrink-0 items-center justify-center text-xs"
+        className="min-w-0 flex-1 truncate px-2 text-sm leading-8"
+        aria-describedby={hintId}
       >
-        {messages.defaultHint}
+        {messages.defaultName(name)}
+      </span>
+      <span
+        className="text-muted-foreground flex size-8 shrink-0 items-center justify-center"
+        title={messages.defaultHint}
+      >
+        <Lock className="size-3.5" aria-hidden="true" />
+        <span id={hintId} className="sr-only">
+          {messages.defaultHint}
+        </span>
       </span>
     </>
   )
@@ -84,8 +102,9 @@ function DefaultLabelName({ name, messages }: DefaultLabelNameProps) {
 
 /**
  * Editable list of coloured labels (mail, calendar or contact labels), drawn
- * as a SettingsSection card with one row per label and an "Add" button.
- * Built-in labels keep their name; the others can be renamed and deleted.
+ * as a SettingsSection card with one light row per label (colour dot, name)
+ * and an "Add" button. Built-in labels keep their name and show a lock; the
+ * others are renamed in place and deleted from a button shown on hover.
  */
 export function SettingsLabelList<T extends SettingsLabelListValues>({
   control,
@@ -108,7 +127,7 @@ export function SettingsLabelList<T extends SettingsLabelListValues>({
 
   const addLabel = () =>
     append(
-      { name: '', color: DEFAULT_COLORS[0], isDefault: false },
+      { name: '', color: LABEL_COLORS[0], isDefault: false },
       { focusName: `categories.${fields.length}.name` }
     )
 
@@ -132,7 +151,7 @@ export function SettingsLabelList<T extends SettingsLabelListValues>({
           {fields.map((label, index) => (
             <li
               key={label.id}
-              className="flex items-start gap-3 px-4 py-3 sm:px-5"
+              className="group hover:bg-muted/40 flex items-start gap-1 px-2 py-1 transition-colors sm:px-3"
             >
               <FormField
                 control={labelControl}
@@ -146,6 +165,9 @@ export function SettingsLabelList<T extends SettingsLabelListValues>({
                     <ColorPicker
                       value={field.value}
                       onChange={field.onChange}
+                      colors={LABEL_COLORS}
+                      variant="dot"
+                      allowCustom={false}
                     />
                   </label>
                 )}
@@ -171,6 +193,7 @@ export function SettingsLabelList<T extends SettingsLabelListValues>({
                             type="text"
                             aria-label={messages.nameLabel}
                             placeholder={messages.nameLabel}
+                            className="hover:border-input focus-visible:border-input h-8 border-transparent bg-transparent px-2 shadow-none"
                           />
                         </FormControl>
                         <FormMessage />
@@ -181,7 +204,7 @@ export function SettingsLabelList<T extends SettingsLabelListValues>({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="text-muted-foreground hover:text-destructive shrink-0"
+                    className="text-muted-foreground hover:text-destructive size-8 shrink-0 focus-visible:opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
                     aria-label={messages.deleteLabel(displayName(index))}
                     onClick={() => remove(index)}
                   >

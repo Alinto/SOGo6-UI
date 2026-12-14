@@ -214,8 +214,8 @@
                     "context": "Shown in the calendar labels list when there is no label"
                 },
                 "default": {
-                    "string": "Default",
-                    "context": "Hint next to a built-in label, which cannot be renamed or deleted"
+                    "string": "Built-in label, cannot be renamed or deleted",
+                    "context": "Tooltip and screen reader text of the lock shown on a built-in label"
                 },
                 "name": {
                     "string": "Label name",

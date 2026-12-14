@@ -6,6 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { cn } from '@/lib/utils'
 import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -32,6 +33,10 @@ interface ColorPickerProps {
   onChange: (color: string) => void
   colors?: string[]
   disabled?: boolean
+  /** `swatch`: a 36px square; `dot`: a small round chip, for dense lists. */
+  variant?: 'swatch' | 'dot'
+  /** Offer a free colour (native picker and hex field) under the palette. */
+  allowCustom?: boolean
 }
 
 export function ColorPicker({
@@ -39,26 +44,47 @@ export function ColorPicker({
   onChange,
   colors = DEFAULT_COLORS,
   disabled = false,
+  variant = 'swatch',
+  allowCustom = true,
 }: ColorPickerProps) {
   const t = useTranslations('COMPONENTS.color-picker')
   const resolvedValue = value || colors[0]
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          style={{ backgroundColor: resolvedValue }}
-          disabled={disabled}
-          className="border-input hover:border-border focus:ring-ring inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none"
-        />
+        {variant === 'dot' ? (
+          <button
+            type="button"
+            disabled={disabled}
+            className="hover:bg-muted focus-visible:ring-ring inline-flex size-8 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2"
+          >
+            <span
+              className="ring-foreground/10 size-3.5 rounded-full ring-1"
+              style={{ backgroundColor: resolvedValue }}
+              aria-hidden="true"
+            />
+          </button>
+        ) : (
+          <button
+            type="button"
+            style={{ backgroundColor: resolvedValue }}
+            disabled={disabled}
+            className="border-input hover:border-border focus:ring-ring inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none"
+          />
+        )}
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-3" align="start">
+      <PopoverContent
+        className={cn('p-3', allowCustom ? 'w-64' : 'w-auto')}
+        align="start"
+      >
         <div className="grid grid-cols-5 gap-2">
           {colors.map((color) => (
             <button
               key={color}
               type="button"
               onClick={() => onChange(color)}
+              aria-label={color}
+              aria-pressed={resolvedValue === color}
               style={{ backgroundColor: color }}
               className="border-input hover:border-border focus:ring-ring relative h-8 w-8 rounded-md border-2 transition-all hover:scale-110 focus:ring-2 focus:ring-offset-1 focus:outline-none"
             >
@@ -69,35 +95,37 @@ export function ColorPicker({
           ))}
         </div>
 
-        <div className="mt-3 border-t pt-3">
-          <p className="text-muted-foreground mb-2 text-xs">
-            {' '}
-            {t('custom-color')}
-          </p>
-          <div className="flex items-center gap-2">
-            <div
-              className="border-input relative h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-md border-2"
-              style={{ backgroundColor: resolvedValue }}
-            >
+        {allowCustom && (
+          <div className="mt-3 border-t pt-3">
+            <p className="text-muted-foreground mb-2 text-xs">
+              {' '}
+              {t('custom-color')}
+            </p>
+            <div className="flex items-center gap-2">
+              <div
+                className="border-input relative h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded-md border-2"
+                style={{ backgroundColor: resolvedValue }}
+              >
+                <input
+                  type="color"
+                  value={resolvedValue}
+                  onChange={(e) => onChange(e.target.value)}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </div>
               <input
-                type="color"
+                type="text"
                 value={resolvedValue}
-                onChange={(e) => onChange(e.target.value)}
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                onChange={(e) => {
+                  const val = e.target.value
+                  if (/^#[0-9A-Fa-f]{0,6}$/.test(val)) onChange(val)
+                }}
+                className="h-8 w-full rounded-md border border-gray-300 px-2 font-mono text-xs focus:ring-2 focus:ring-gray-400 focus:outline-none"
+                maxLength={7}
               />
             </div>
-            <input
-              type="text"
-              value={resolvedValue}
-              onChange={(e) => {
-                const val = e.target.value
-                if (/^#[0-9A-Fa-f]{0,6}$/.test(val)) onChange(val)
-              }}
-              className="h-8 w-full rounded-md border border-gray-300 px-2 font-mono text-xs focus:ring-2 focus:ring-gray-400 focus:outline-none"
-              maxLength={7}
-            />
           </div>
-        </div>
+        )}
       </PopoverContent>
     </Popover>
   )

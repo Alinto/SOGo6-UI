@@ -39,11 +39,11 @@ describe('CalendarCategoriesForm', () => {
     expect(rows()).toHaveLength(2)
   })
 
-  it('shows a built-in label translated, read-only and not deletable', () => {
+  it('shows a built-in label translated, as text and not deletable', () => {
     renderForm()
     const row = rows()[0]
-    expect(within(row).getByRole('textbox')).toHaveValue('labels.CAL_BUSINESS')
-    expect(within(row).getByRole('textbox')).toHaveAttribute('readonly')
+    expect(within(row).getByText('labels.CAL_BUSINESS')).toBeInTheDocument()
+    expect(within(row).queryByRole('textbox')).not.toBeInTheDocument()
     expect(
       within(row).getByText('labels.list.default.string')
     ).toBeInTheDocument()

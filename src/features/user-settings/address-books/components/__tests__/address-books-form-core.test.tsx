@@ -43,11 +43,13 @@ describe('AddressBooksForm', () => {
     expect(rows()).toHaveLength(2)
   })
 
-  it('shows a built-in label translated, read-only and not deletable', () => {
+  it('shows a built-in label translated, as text and not deletable', () => {
     renderForm()
     const row = rows()[0]
-    expect(within(row).getByRole('textbox')).toHaveValue('labels.CONTACT_COLLEAGUE')
-    expect(within(row).getByRole('textbox')).toHaveAttribute('readonly')
+    expect(
+      within(row).getByText('labels.CONTACT_COLLEAGUE')
+    ).toBeInTheDocument()
+    expect(within(row).queryByRole('textbox')).not.toBeInTheDocument()
     expect(within(row).getByText('list.default.string')).toBeInTheDocument()
     expect(deleteButtons()).toHaveLength(1)
     expect(within(rows()[1]).getByRole('textbox')).toHaveAttribute(
