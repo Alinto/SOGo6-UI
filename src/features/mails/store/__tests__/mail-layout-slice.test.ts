@@ -1,8 +1,10 @@
 import '@testing-library/jest-dom'
 import reducer, {
+  clearSelectedMails,
+  restoreMailLayoutPreferences,
+  setMailDensity,
   setMailLayout,
   setSelectedMails,
-  clearSelectedMails,
 } from '../mail-layout-slice'
 
 describe('mailLayoutSlice', () => {
@@ -42,10 +44,7 @@ describe('mailLayoutSlice', () => {
 
   describe('setSelectedMails', () => {
     it('sets selectedMailIds', () => {
-      const state = reducer(
-        undefined,
-        setSelectedMails(['1', '2', '3'])
-      )
+      const state = reducer(undefined, setSelectedMails(['1', '2', '3']))
       expect(state.selectedMailIds).toEqual(['1', '2', '3'])
     })
 
@@ -72,6 +71,39 @@ describe('mailLayoutSlice', () => {
     it('no-op when already empty', () => {
       const state = reducer(undefined, clearSelectedMails())
       expect(state.selectedMailIds).toEqual([])
+    })
+  })
+
+  describe('density', () => {
+    it('is comfortable by default', () => {
+      expect(reducer(undefined, { type: '@@INIT' }).density).toBe('comfortable')
+    })
+
+    it('sets and saves the density', () => {
+      const state = reducer(undefined, setMailDensity('compact'))
+      expect(state.density).toBe('compact')
+      expect(Storage.prototype.setItem).toHaveBeenCalledWith(
+        'sogo_mail_density',
+        'compact'
+      )
+    })
+  })
+
+  describe('restoreMailLayoutPreferences', () => {
+    it('applies the saved values without saving them again', () => {
+      const state = reducer(
+        undefined,
+        restoreMailLayoutPreferences({ mode: 'split', density: 'compact' })
+      )
+      expect(state.mode).toBe('split')
+      expect(state.density).toBe('compact')
+      expect(Storage.prototype.setItem).not.toHaveBeenCalled()
+    })
+
+    it('keeps the current values for missing ones', () => {
+      const state = reducer(undefined, restoreMailLayoutPreferences({}))
+      expect(state.mode).toBe('full')
+      expect(state.density).toBe('comfortable')
     })
   })
 })

@@ -44,6 +44,8 @@ interface MultiSelectProps {
   placeholder?: string
   emptyText?: string
   className?: string
+  /** Accessible name of the trigger (its text only lists the selection). */
+  ariaLabel?: string
 }
 
 export function MultiSelect({
@@ -53,6 +55,7 @@ export function MultiSelect({
   placeholder = 'Select options...',
   emptyText = 'No options found.',
   className,
+  ariaLabel,
 }: MultiSelectProps) {
   const [open, setOpen] = React.useState(false)
 
@@ -82,6 +85,7 @@ export function MultiSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={ariaLabel}
           className={cn('w-full justify-between', className)}
         >
           {selected.length === 0 ? (

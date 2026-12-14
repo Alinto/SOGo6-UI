@@ -92,7 +92,7 @@ describe('ToggleGroup', () => {
       )
     })
 
-    it('uses primary foreground on selected items for contrast', () => {
+    it('marks selected items with a light tint and bold text, not a solid fill', () => {
       render(
         <ToggleGroup type="single">
           <ToggleGroupItem value="item1">Item 1</ToggleGroupItem>
@@ -100,10 +100,9 @@ describe('ToggleGroup', () => {
       )
 
       const item = screen.getByTestId('toggle-group-item')
-      expect(item.className).toContain('data-[state=on]:bg-primary')
-      expect(item.className).toContain(
-        'data-[state=on]:text-primary-foreground'
-      )
+      expect(item.className).toContain('data-[state=on]:bg-primary/15')
+      expect(item.className).toContain('data-[state=on]:text-foreground')
+      expect(item.className).toContain('data-[state=on]:font-semibold')
     })
   })
 

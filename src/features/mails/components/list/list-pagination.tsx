@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { usePathname, useRouter } from '@/lib/i18n/navigation'
+import { cn } from '@/lib/utils'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
@@ -62,6 +63,9 @@ const ListPagination: React.FC<ListPaginationProps> = ({
     push(query ? `${pathname}?${query}` : pathname)
   }
 
+  // A single page: nothing to navigate, the controls would only be noise.
+  const isSinglePage = effectiveTotalPages <= 1 && currentPage <= 1
+
   const handleNext = () => {
     if (currentPage < effectiveTotalPages) {
       const params = new URLSearchParams(searchParams.toString())
@@ -70,10 +74,12 @@ const ListPagination: React.FC<ListPaginationProps> = ({
     }
   }
 
+  if (isSinglePage) return null
+
   return (
     <div className="flex items-center">
       <TooltipButton
-        variant={'outline'}
+        variant={'ghost'}
         size={'icon'}
         onClick={handlePrev}
         disabled={!hasPreviousPage || effectivePage === 1}
@@ -87,9 +93,9 @@ const ListPagination: React.FC<ListPaginationProps> = ({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              variant="outline"
+              variant="ghost"
               size={'sm'}
-              className={pageMenuClassName}
+              className={cn('tabular-nums', pageMenuClassName)}
               // eslint-disable-next-line react/jsx-no-literals
             >{`${effectivePage} / ${effectiveTotalPages}`}</Button>
           </DropdownMenuTrigger>
@@ -116,7 +122,7 @@ const ListPagination: React.FC<ListPaginationProps> = ({
       )}
       <TooltipButton
         size={'icon'}
-        variant={'outline'}
+        variant={'ghost'}
         onClick={handleNext}
         aria-label={t('pagination.next.string')}
         disabled={!hasNextPage || effectivePage === effectiveTotalPages}

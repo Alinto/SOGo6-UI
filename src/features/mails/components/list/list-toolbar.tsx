@@ -6,12 +6,12 @@ import {
   filenameFromContentDisposition,
 } from '@/features/jobs'
 import ListBreadcrumb from '@/features/mails/components/list/list-breadcrumb'
+import ListDisplayMenu from '@/features/mails/components/list/list-display-menu'
 import ListFilter from '@/features/mails/components/list/list-filter'
 import ListFilterDropdown from '@/features/mails/components/list/list-filter-dropdown'
 import ListLabelFilter from '@/features/mails/components/list/list-label-filter'
 import ListPagination from '@/features/mails/components/list/list-pagination'
 import ListRefresh from '@/features/mails/components/list/list-refresh'
-import ListSort from '@/features/mails/components/list/list-sort'
 import MailActionsBar from '@/features/mails/components/mail/mail-action-bar'
 import MailBulkLabelPickerDialog from '@/features/mails/components/mail/mail-bulk-label-picker-dialog'
 import MailBulkMoreActionsMenu from '@/features/mails/components/mail/mail-bulk-more-actions-menu'
@@ -25,6 +25,8 @@ import { useCurrentFolder } from '@/features/mails/hooks/use-current-folder'
 import { useFolderMessages } from '@/features/mails/hooks/use-folder-messages'
 import { useListToolbarMode } from '@/features/mails/hooks/use-list-toolbar-mode'
 import { useMailBatchActions } from '@/features/mails/hooks/use-mail-batch-actions'
+import { useMailListStatusFilter } from '@/features/mails/hooks/use-mail-list-status-filter'
+import { useRestoreMailLayoutPreferences } from '@/features/mails/hooks/use-restore-mail-layout-preferences'
 import {
   clearSelectedMails,
   setSelectedMails,
@@ -49,7 +51,15 @@ import React, { useCallback, useMemo, useState } from 'react'
 
 /** Toolbar content width from which everything fits on one line: a 1600px
  *  window with the full left menu (1600 - 272 menu - 40 rail - 24 padding). */
-const WIDE_TOOLBAR_MIN_WIDTH = 1264
+// Toolbar content widths (px) at which the layout steps down, measured on the
+// real content (breadcrumb ~260, checkbox group ~70, filter buttons + labels +
+// layout + display ~550, pagination ~150):
+// - >= ONE_LINE: one line, the breadcrumb truncating first;
+// - >= FILTER_BUTTONS: filter toggle buttons, else the "All" dropdown;
+// - the "Labels" / "Display" texts and the message count go icon-only or
+//   hidden through container queries (see the classes below).
+const FILTER_BUTTONS_MIN_WIDTH = 900
+const ONE_LINE_MIN_WIDTH = 560
 
 const ListToolbar: React.FC = () => {
   const t = useTranslations('MAILS_LIST')
@@ -57,11 +67,22 @@ const ListToolbar: React.FC = () => {
   const isMobile = useIsMobile()
   // Measured in JS (not a container query) so that the DOM order, hence the
   // keyboard order, follows the layout.
-  const { ref: toolbarRef, matches: isWide } = useMinWidth<HTMLDivElement>(
-    WIDE_TOOLBAR_MIN_WIDTH
+  const { ref: wideRef, matches: isWide } = useMinWidth<HTMLDivElement>(
+    FILTER_BUTTONS_MIN_WIDTH
+  )
+  const { ref: oneLineRef, matches: isOneLine } =
+    useMinWidth<HTMLDivElement>(ONE_LINE_MIN_WIDTH)
+  const toolbarRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      wideRef(element)
+      oneLineRef(element)
+    },
+    [wideRef, oneLineRef]
   )
   const isSidePanelOpen = useFastAccess()?.isOpen ?? false
   const toolbarMode = useListToolbarMode()
+  useRestoreMailLayoutPreferences()
+  const { value: statusFilter } = useMailListStatusFilter()
   const dispatch = useAppDispatch()
   const { folder, account } = useParams()
   // Offline, a folder opens without leaving the URL (see OfflineNavProvider).
@@ -70,10 +91,8 @@ const ListToolbar: React.FC = () => {
     folderPathOverride ??
     folderPathFromParams(folder as string | string[] | undefined)
   const accountString = Array.isArray(account) ? account[0] : (account ?? '0')
-  const { folderType: currentFolderType } = useCurrentFolder(
-    folderPath,
-    accountString
-  )
+  const { folderType: currentFolderType, folder: currentFolder } =
+    useCurrentFolder(folderPath, accountString)
 
   const {
     data,
@@ -353,7 +372,7 @@ const ListToolbar: React.FC = () => {
         data-testid="list-toolbar-breadcrumb"
         className={cn(
           'flex h-9 min-w-0 grow',
-          isWide ? 'basis-0' : 'basis-full'
+          isOneLine ? 'basis-0' : 'basis-full'
         )}
       >
         <ListBreadcrumb
@@ -362,8 +381,17 @@ const ListToolbar: React.FC = () => {
           fallbackTitle={folderTitle}
           suffix={
             displayedCount === undefined ? undefined : (
-              <span className="text-muted-foreground hidden text-sm leading-none md:inline">
+              <span className="text-muted-foreground hidden truncate text-sm leading-none whitespace-nowrap @min-[680px]/list-toolbar:inline">
                 {t('messages_number.string', { number: displayedCount })}
+                {/* Unread count of the folder, outside searches and filters
+                    (it would not match the listed messages). */}
+                {!isSearchActive &&
+                  !clientFilterActive &&
+                  statusFilter === 'all' &&
+                  (currentFolder?.unseen_count ?? 0) > 0 &&
+                  t('unread_number.string', {
+                    number: currentFolder?.unseen_count ?? 0,
+                  })}
               </span>
             )
           }
@@ -377,19 +405,19 @@ const ListToolbar: React.FC = () => {
       className="bg-background border-border @container/list-toolbar flex w-full min-w-0 shrink-0 flex-col gap-1 overflow-x-hidden border-b px-3 py-2"
     >
       {/* Layout, without selection (the DOM order follows the visual order,
-          for keyboard navigation):
-          - narrow toolbar (< WIDE_TOOLBAR_MIN_WIDTH): mobile (menu in a
-            drawer, < 768px), tablet (menu as an icon rail, < 1024px) and
-            windows up to ~1600px (full menu): the breadcrumb alone on the
-            first line, with the full width; checkbox, refresh and controls on
-            a second line, with compact filters (dropdown);
-          - wide toolbar (large screen): everything on one line, the
-            breadcrumb taking the width left between the checkbox group and
-            the controls, with the filter toggle buttons.
+          for keyboard navigation): one line from ONE_LINE_MIN_WIDTH, the
+          breadcrumb taking the width left and truncating; below (phones,
+          narrow panes) the breadcrumb alone on a first line. Filters are
+          toggle buttons from FILTER_BUTTONS_MIN_WIDTH, a dropdown below.
           With a selection, the actions bar sits next to the checkbox and the
           controls wrap below when needed. */}
-      <div className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        {!isWide && breadcrumb}
+      <div
+        className={cn(
+          'flex min-w-0 flex-row items-center justify-between gap-x-2 gap-y-1',
+          isOneLine && selectedIds.length === 0 ? 'flex-nowrap' : 'flex-wrap'
+        )}
+      >
+        {!isOneLine && breadcrumb}
         <div className="flex h-9 min-w-0 flex-row items-center gap-2">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center">
             <Checkbox
@@ -483,7 +511,7 @@ const ListToolbar: React.FC = () => {
             </MailActionsBar>
           )}
         </div>
-        {isWide && breadcrumb}
+        {isOneLine && breadcrumb}
         {/* On two lines, the controls never wrap below the checkbox (that
             would make a third line): they take the width left (basis-0), get
             more compact as the toolbar narrows (sort icon only < 560px, no
@@ -498,7 +526,7 @@ const ListToolbar: React.FC = () => {
             'flex min-w-0 flex-row items-center gap-2',
             selectedIds.length > 0
               ? 'shrink-0 flex-wrap'
-              : isWide
+              : isOneLine
                 ? 'shrink-0 flex-nowrap'
                 : '-m-0.75 grow basis-0 flex-nowrap overflow-x-auto p-0.75 [scrollbar-width:none] *:first:ml-auto'
           )}
@@ -506,16 +534,19 @@ const ListToolbar: React.FC = () => {
           {/* Compact filters (dropdown) on two lines, toggle buttons on one. */}
           {!isWide && <ListFilterDropdown />}
           {!isWide && <ListLabelFilter compact />}
+          {/* Filter buttons when wide; the full / split toggle always,
+              a main feature that stays one click away. */}
           {!isMobile && (
             <ListFilter
               showFilters={isWide}
+              labelFilterLabelClassName="@max-[1039px]/list-toolbar:hidden"
               layoutToggleClassName={
                 isSidePanelOpen ? '@max-[460px]/list-toolbar:hidden' : undefined
               }
             />
           )}
           {!isMobile && (
-            <ListSort labelClassName="@max-[560px]/list-toolbar:hidden" />
+            <ListDisplayMenu labelClassName="@max-[1039px]/list-toolbar:hidden" />
           )}
           <ListPagination
             pageMenuClassName="@max-[500px]/list-toolbar:hidden"

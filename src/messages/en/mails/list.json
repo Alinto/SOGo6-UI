@@ -16,6 +16,10 @@
       "string": "{number, plural, one {# message} other {# messages}}",
       "context": "Displays the number of messages in an mail folder."
     },
+    "unread_number": {
+      "string": " · {number} unread",
+      "context": "Appended to the message count of the mail list toolbar, e.g. \"20 messages · 16 unread\"."
+    },
     "sort": {
       "label": {
         "string": "Sort by"
@@ -90,7 +94,7 @@
         "string": "Read"
       },
       "flagged": {
-        "string": "Important"
+        "string": "Starred"
       },
       "attachments": {
         "string": "Attachments"
@@ -179,6 +183,9 @@
     "time": {
       "minutes_ago": {
         "string": "{count}m ago"
+      },
+      "yesterday": {
+        "string": "Yesterday"
       }
     },
     "priority": {
@@ -187,6 +194,28 @@
       },
       "highest": {
         "string": "Highest priority"
+      }
+    },
+    "display": {
+      "label": {
+        "string": "Display",
+        "context": "Button of the mail list toolbar opening the display options: sort, layout, density."
+      },
+      "density": {
+        "label": {
+          "string": "Density"
+        },
+        "comfortable": {
+          "string": "Comfortable",
+          "context": "Taller rows with the message preview."
+        },
+        "compact": {
+          "string": "Compact",
+          "context": "One-line rows, no preview."
+        }
+      },
+      "read_only": {
+        "string": "Read messages only"
       }
     }
   }

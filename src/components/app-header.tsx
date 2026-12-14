@@ -56,7 +56,8 @@ const AppHeader: React.FC = () => {
       <div
         className={cn(
           'ml-3 flex items-center gap-2',
-          isMobile ? 'w-full' : 'w-1/2'
+          // Desktop: the search takes the free width, up to a readable size.
+          isMobile ? 'w-full' : 'max-w-3xl min-w-0 flex-1'
         )}
       >
         {isMobile && <SidebarTrigger />}

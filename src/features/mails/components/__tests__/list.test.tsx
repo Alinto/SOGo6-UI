@@ -158,9 +158,9 @@ jest.mock('../list/list-pagination', () => ({
   __esModule: true,
   default: () => <div data-testid="list-pagination" />,
 }))
-jest.mock('../list/list-sort', () => ({
+jest.mock('../list/list-display-menu', () => ({
   __esModule: true,
-  default: () => <div data-testid="list-sort" />,
+  default: () => <div data-testid="list-display-menu" />,
 }))
 jest.mock('../skeletons/skeleton', () => ({
   __esModule: true,
