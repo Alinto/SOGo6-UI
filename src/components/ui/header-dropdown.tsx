@@ -2,6 +2,7 @@
 
 import React, { useCallback, useState } from 'react'
 
+import { ThemeSwitcher } from '@/components/theme-switcher'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +18,13 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -32,31 +39,26 @@ import { useOutboxList } from '@/features/offline/hooks/use-outbox'
 import { useOfflineNav } from '@/features/offline/offline-nav-context'
 import { ProfileAvatar } from '@/features/user-profile/components/profile-avatar'
 import { useProfile } from '@/features/user-profile/hooks/use-profile'
-import {
-  SETTINGS_GROUPS,
-  settingsSectionHref,
-} from '@/features/user-settings/settings-groups'
+import { settingsSectionHref } from '@/features/user-settings/settings-groups'
 import { PP_DEFAULT } from '@/features/user-settings/store/user-preferences-api-types'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useRouter } from '@/lib/i18n/navigation'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import {
-  BookA,
-  CalendarCog,
   CircleUserRound,
   LogOut,
-  Mail,
-  UserRoundCog,
+  PersonStanding,
+  Settings,
+  ShieldCheck,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
-import { ThemeSwitcher } from '../theme-switcher'
 
 const HeaderDropdown: React.FC = () => {
   const t = useTranslations('HEADER')
   const tPwa = useTranslations('PWA')
   const isMobile = useIsMobile()
-  const { theme } = useTheme()
+  const { theme, setTheme } = useTheme()
   const dispatch = useAppDispatch()
   const { push } = useRouter()
   const { navigateApp } = useOfflineNav()
@@ -132,36 +134,82 @@ const HeaderDropdown: React.FC = () => {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger className="hover:cursor-pointer" asChild>
-          <div
+          <button
+            type="button"
             data-testid="header-dropdown-trigger"
-            className="flex items-center gap-4 space-x-2 pl-4"
+            title={userEmail}
+            className="focus-visible:ring-ring flex items-center gap-2 rounded-full py-0.5 pr-3 pl-0.5 outline-none focus-visible:ring-2"
           >
             <ProfileAvatar
               pictureSource={profilePictureSource}
               email={userEmail}
               fallbackUsername={displayUser?.cn}
               useInitialsFallback={true}
+              colorFallback
               size="sm"
+              className="size-8"
             />
             {!isMobile && (
-              <div className="text-header-foreground text-sm">
-                <div>{userName}</div>
-                <div className="block text-sm">{userEmail}</div>
-              </div>
+              <span className="text-header-foreground hidden max-w-40 truncate text-sm font-medium lg:inline">
+                {userName}
+              </span>
             )}
-          </div>
+          </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-56">
-          <DropdownMenuLabel className="flex items-center justify-between">
-            <span className="text-foreground">{t('theme.title.string')}</span>
-            <span className="text-muted-foreground text-right">
-              {t(`theme.${theme}.string`)}
+        <DropdownMenuContent className="w-64">
+          <DropdownMenuLabel className="flex items-center gap-3 font-normal">
+            <ProfileAvatar
+              pictureSource={profilePictureSource}
+              email={userEmail}
+              fallbackUsername={displayUser?.cn}
+              useInitialsFallback={true}
+              colorFallback
+              size="sm"
+              className="size-9 shrink-0"
+            />
+            <span className="flex min-w-0 flex-col">
+              <span className="text-foreground truncate font-medium">
+                {userName}
+              </span>
+              <span className="text-muted-foreground truncate text-xs">
+                {userEmail}
+              </span>
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <ThemeSwitcher />
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>{t('account.section.string')}</DropdownMenuLabel>
+          <div className="flex items-center justify-between gap-2 px-2 py-1">
+            <span className="text-muted-foreground text-sm">
+              {t('theme.title.string')}
+            </span>
+            <ThemeSwitcher accessibilityThemes={false} />
+          </div>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <PersonStanding className="text-muted-foreground" />
+              {t('theme.accessibility.string')}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup
+                  value={theme}
+                  onValueChange={(value) => setTheme(value)}
+                >
+                  <DropdownMenuRadioItem value="dyslexia">
+                    {t('theme.dyslexia.string')}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="tritanopia">
+                    {t('theme.tritanopia.string')}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="deuteranopia">
+                    {t('theme.deuteranopia.string')}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="protanopia">
+                    {t('theme.protanopia.string')}
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuPortal>
+          </DropdownMenuSub>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="cursor-pointer"
@@ -169,7 +217,7 @@ const HeaderDropdown: React.FC = () => {
               navigateApp(settingsSectionHref('account', 'profile'))
             }
           >
-            <CircleUserRound className="pr-2" />
+            <CircleUserRound className="text-muted-foreground size-4" />
             {t('account.profile.string')}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -178,39 +226,17 @@ const HeaderDropdown: React.FC = () => {
               navigateApp(settingsSectionHref('account', 'security'))
             }
           >
-            <UserRoundCog className="pr-2" />
+            <ShieldCheck className="text-muted-foreground size-4" />
             {t('account.security.string')}
           </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>{t('settings.title.string')}</DropdownMenuLabel>
-          <DropdownMenuSeparator />
           <DropdownMenuItem
             className="cursor-pointer"
             onClick={() =>
               navigateApp(settingsSectionHref('account', 'preferences'))
             }
           >
-            <UserRoundCog className="pr-2" />
-            {t('settings.general.string')}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="cursor-pointer"
-            onClick={() => navigateApp(SETTINGS_GROUPS.calendars)}
-          >
-            <CalendarCog className="pr-2" />
-            {t('settings.calendar.string')}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="cursor-pointer"
-            onClick={() => navigateApp(SETTINGS_GROUPS.contacts)}
-          >
-            <BookA className="pr-2" /> {t('settings.address_books.string')}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="cursor-pointer"
-            onClick={() => navigateApp(SETTINGS_GROUPS.mail)}
-          >
-            <Mail className="pr-2" /> {t('settings.email.string')}
+            <Settings className="text-muted-foreground size-4" />
+            {t('settings.title.string')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -220,7 +246,7 @@ const HeaderDropdown: React.FC = () => {
               void handleLogoutClick()
             }}
           >
-            <LogOut className="pr-2" />
+            <LogOut className="text-muted-foreground size-4" />
             {t('logout.string')}
           </DropdownMenuItem>
         </DropdownMenuContent>
