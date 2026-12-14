@@ -10,7 +10,10 @@ import { cn } from '@/lib/utils'
 import { Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, type ReactNode } from 'react'
-import { useGetMailSignerQuery, useLazyDownloadMailSignerCertificateQuery } from '../crypto-api'
+import {
+  useGetMailSignerQuery,
+  useLazyDownloadMailSignerCertificateQuery,
+} from '../crypto-api'
 import type { CertificateNameAttribute, MailSigner } from '../crypto-types'
 
 interface MailSignerDetailsProps {
@@ -46,19 +49,33 @@ export function formatFingerprint(fingerprint: string) {
   return (fingerprint.toUpperCase().match(/.{1,4}/g) ?? []).join(' ')
 }
 
-function MailSignerDetails({ accountId, folder, mailId }: MailSignerDetailsProps) {
+function MailSignerDetails({
+  accountId,
+  folder,
+  mailId,
+}: MailSignerDetailsProps) {
   const t = useTranslations('MAIL_CRYPTO')
-  const { data, isLoading, isError } = useGetMailSignerQuery({ accountId, folder, mailId })
+  const { data, isLoading, isError } = useGetMailSignerQuery({
+    accountId,
+    folder,
+    mailId,
+  })
   const [downloadCertificate, { isFetching: isDownloading }] =
     useLazyDownloadMailSignerCertificateQuery()
 
   if (isLoading) {
-    return <p className="text-muted-foreground px-3 py-2">{t('signer_loading.string')}</p>
+    return (
+      <p className="text-muted-foreground px-3 py-2">
+        {t('signer_loading.string')}
+      </p>
+    )
   }
   const signer: MailSigner | null | undefined = data?.data
   if (isError || !signer) {
     return (
-      <p className="text-muted-foreground px-3 py-2">{t('signer_unavailable.string')}</p>
+      <p className="text-muted-foreground px-3 py-2">
+        {t('signer_unavailable.string')}
+      </p>
     )
   }
   const { certificate } = signer
@@ -70,7 +87,10 @@ function MailSignerDetails({ accountId, folder, mailId }: MailSignerDetailsProps
   }
   const attributes = (list: CertificateNameAttribute[]) =>
     list.map((attribute, index) => (
-      <Field key={`${attribute.oid}-${index}`} label={attributeLabel(attribute)}>
+      <Field
+        key={`${attribute.oid}-${index}`}
+        label={attributeLabel(attribute)}
+      >
         {attribute.value}
       </Field>
     ))
@@ -111,17 +131,24 @@ function MailSignerDetails({ accountId, folder, mailId }: MailSignerDetailsProps
         </Field>
       )}
       {certificate.key_algorithm && (
-        <Field label={t('signer_algorithm.string')}>{certificate.key_algorithm}</Field>
+        <Field label={t('signer_algorithm.string')}>
+          {certificate.key_algorithm}
+        </Field>
       )}
       <Field label={t('signer_fingerprint.string')}>
-        <span className="font-mono">{formatFingerprint(certificate.fingerprint)}</span>
+        <span className="font-mono">
+          {formatFingerprint(certificate.fingerprint)}
+        </span>
       </Field>
     </dl>
   )
 
   return (
     <div
-      className={cn('grid gap-6 px-3 py-3 text-sm', isSmime && 'md:grid-cols-2')}
+      className={cn(
+        'grid gap-6 px-3 py-3 text-sm',
+        isSmime && 'md:grid-cols-2'
+      )}
       data-testid="mail-signer-details"
     >
       <div className="space-y-4">

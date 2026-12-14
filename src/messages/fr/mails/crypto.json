@@ -130,7 +130,7 @@
             "string": "Le Cci est interdit dans un mail chiffré"
         },
         "account_protocol_choose": {
-            "string": "Un compte utilise soit S/MIME soit OpenPGP, pas les deux : votre première clé fixe le protocole."
+            "string": "Choisissez le protocole de ce compte : OpenPGP ou S/MIME. Un compte n’utilise qu’un seul des deux, fixé par sa première clé."
         },
         "account_protocol_used": {
             "string": "Ce compte utilise {protocol}. Pour changer de protocole, supprimez d'abord ses clés."
@@ -252,29 +252,8 @@
         "no_contact_keys": {
             "string": "Aucune clé pour l’instant. Importez la clé publique ou le certificat qu’un correspondant vous a envoyé."
         },
-        "add_key": {
-            "string": "Ajouter une clé"
-        },
-        "add_key_title": {
-            "string": "Ajouter une clé"
-        },
-        "mode_generate": {
-            "string": "Générer"
-        },
-        "mode_import_pgp": {
-            "string": "Importer OpenPGP"
-        },
-        "mode_import_smime": {
-            "string": "Importer S/MIME"
-        },
-        "generate_help": {
-            "string": "Une nouvelle paire de clés OpenPGP est créée pour ce compte. Téléchargez ensuite sa clé publique et envoyez-la à vos correspondants."
-        },
-        "generate": {
-            "string": "Générer"
-        },
         "import_pgp_help": {
-            "string": "Reprenez la clé OpenPGP que vous utilisez déjà dans un autre client (Thunderbird, GnuPG…) : collez sa clé secrète exportée ou chargez le fichier."
+            "string": "Importez votre clé OpenPGP : collez sa clé secrète exportée ou chargez le fichier."
         },
         "load_from_file": {
             "string": "Charger la clé secrète depuis un fichier"
@@ -299,9 +278,6 @@
         },
         "contact_email_help": {
             "string": "Utile seulement si la clé ne contient pas l’adresse."
-        },
-        "key_generated": {
-            "string": "Clé générée."
         },
         "key_imported": {
             "string": "Clé importée."
@@ -330,14 +306,41 @@
         "source_import": {
             "string": "Importée"
         },
-        "source_generated": {
-            "string": "Générée"
-        },
         "source_manual": {
             "string": "Ajoutée manuellement"
         },
         "source_collected": {
             "string": "Récupérée d’un message"
+        },
+        "add_pgp": {
+            "string": "Ajouter une clé OpenPGP"
+        },
+        "add_smime": {
+            "string": "Ajouter un certificat S/MIME"
+        },
+        "add_pgp_title": {
+            "string": "Importer une clé OpenPGP"
+        },
+        "add_smime_title": {
+            "string": "Importer un certificat S/MIME"
+        },
+        "account_protocol_first": {
+            "string": "Ce compte utilisera {protocol}. Vous ne pourrez plus y ajouter de clé {other} tant que celle-ci sera présente."
+        },
+        "add_key": {
+            "string": "Ajouter une clé"
+        },
+        "add_key_pgp": {
+            "string": "Clé OpenPGP"
+        },
+        "add_key_pgp_help": {
+            "string": "Clé secrète exportée (.asc)"
+        },
+        "add_key_smime": {
+            "string": "Certificat S/MIME"
+        },
+        "add_key_smime_help": {
+            "string": "Certificat avec sa clé privée (.p12, .pfx)"
         }
     }
 }

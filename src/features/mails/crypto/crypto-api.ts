@@ -32,13 +32,12 @@ const injectedEndpoints = apiSlice
         invalidatesTags: [MAIL_KEYS_TAG],
       }),
 
-      // POST mailboxes/:id/keys/pgp — armored secret key import, or generation
+      // POST mailboxes/:id/keys/pgp — armored secret key import (keys are made outside SOGo)
       addPgpKey: builder.mutation<
         BackendResponse<MailKey>,
         {
           accountId: string
-          generate?: boolean
-          armored?: string
+          armored: string
           passphrase?: string
         }
       >({
@@ -155,6 +154,7 @@ export const {
 export function apiErrorMessage(error: unknown): string {
   const data = (error as { data?: { error_code?: string; error_msg?: string } })
     ?.data
-  if (data?.error_msg) return `${data.error_code ?? ''} ${data.error_msg}`.trim()
+  if (data?.error_msg)
+    return `${data.error_code ?? ''} ${data.error_msg}`.trim()
   return String((error as { status?: unknown })?.status ?? error)
 }

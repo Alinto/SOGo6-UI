@@ -67,7 +67,10 @@ const ids = { accountId: '0', folder: 'INBOX', mailId: '12' }
 
 beforeEach(() => {
   useGetMailSignerQuery.mockReset()
-  useGetMailSignerQuery.mockReturnValue({ data: { data: signer }, isLoading: false })
+  useGetMailSignerQuery.mockReturnValue({
+    data: { data: signer },
+    isLoading: false,
+  })
   downloadCertificate.mockReset()
 })
 
@@ -138,11 +141,15 @@ describe('MailCryptoBanner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'signer_show.string' }))
     const details = screen.getByTestId('mail-signer-details')
     expect(details).toHaveTextContent('A <a@x.org>')
-    expect(details).toHaveTextContent('7BC7 5A30 7817 78EC D44A B6E2 A529 8CCF 470B 01BA')
+    expect(details).toHaveTextContent(
+      '7BC7 5A30 7817 78EC D44A B6E2 A529 8CCF 470B 01BA'
+    )
     expect(details).not.toHaveTextContent('signer_not_after.string')
     expect(details).not.toHaveTextContent('signer_issuer.string')
     // A PGP signature does not hold the key: nothing to download
-    expect(screen.queryByRole('button', { name: /signer_download/ })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /signer_download/ })
+    ).not.toBeInTheDocument()
   })
 
   it('can not expand without the mail identifiers', () => {
@@ -156,12 +163,19 @@ describe('MailCryptoBanner', () => {
         crypto={{
           ...base,
           signed: true,
-          signature: { status: 'invalid', signer: {}, signed_at: null, reason: 'bad_signature' },
+          signature: {
+            status: 'invalid',
+            signer: {},
+            signed_at: null,
+            reason: 'bad_signature',
+          },
         }}
         {...ids}
       />
     )
-    expect(screen.getByText(/detail_signed/)).toHaveTextContent('status_invalid')
+    expect(screen.getByText(/detail_signed/)).toHaveTextContent(
+      'status_invalid'
+    )
     expect(screen.getByText(/detail_reason/)).toHaveTextContent('bad_signature')
     // No known certificate: nothing to expand
     expect(screen.getByRole('button')).toBeDisabled()
@@ -170,9 +184,16 @@ describe('MailCryptoBanner', () => {
   it('shows why a mail could not be decrypted', () => {
     render(
       <MailCryptoBanner
-        crypto={{ ...base, encrypted: true, decrypted: false, decrypt_error: 'no_key' }}
+        crypto={{
+          ...base,
+          encrypted: true,
+          decrypted: false,
+          decrypt_error: 'no_key',
+        }}
       />
     )
-    expect(screen.getByText(/detail_decrypt_failed/)).toHaveTextContent('no_key')
+    expect(screen.getByText(/detail_decrypt_failed/)).toHaveTextContent(
+      'no_key'
+    )
   })
 })
