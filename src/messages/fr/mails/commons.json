@@ -26,6 +26,10 @@
                     "string": "Retour aux résultats de recherche",
                     "description": "Return to search results"
                 },
+                "close": {
+                    "string": "Fermer",
+                    "description": "Close the message open next to the list"
+                },
                 "delete": {
                     "string": "Supprimer",
                     "description": "Delete the current message"
@@ -39,18 +43,18 @@
                     "description": "Mark as unread"
                 },
                 "mark_important": {
-                    "string": "Marquer comme important",
+                    "string": "Ajouter une étoile",
                     "description": "Flag the message as important"
                 },
                 "unmark_important": {
-                    "string": "Retirer le marqueur important",
+                    "string": "Retirer l'étoile",
                     "description": "Remove the important flag from the message"
                 },
                 "label": {
-                    "string": "Étiquette",
+                    "string": "Libellé",
                     "description": "Label",
                     "coming_soon": {
-                        "string": "Étiquettes bientôt disponibles",
+                        "string": "Libellés bientôt disponibles",
                         "description": "Tooltip when label picker is not yet available"
                     }
                 },

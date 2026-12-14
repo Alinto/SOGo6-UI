@@ -30,6 +30,10 @@
                     "string": "Return to search results",
                     "description": "Return to search results"
                 },
+                "close": {
+                    "string": "Close",
+                    "description": "Close the message open next to the list"
+                },
                 "delete": {
                     "string": "Delete",
                     "description": "Delete the current message"
@@ -43,11 +47,11 @@
                     "description": "Mark as unread"
                 },
                 "mark_important": {
-                    "string": "Mark as important",
+                    "string": "Star",
                     "description": "Flag the message as important"
                 },
                 "unmark_important": {
-                    "string": "Remove important flag",
+                    "string": "Remove star",
                     "description": "Remove the important flag from the message"
                 },
                 "label": {
@@ -362,7 +366,7 @@
                 "description": "Option to filter emails that have attachments"
             },
             "important": {
-                "string": "Important",
+                "string": "Starred",
                 "description": "Option to filter emails that are marked as favorites"
             },
             "include_subfolders": {
@@ -492,6 +496,10 @@
                 }
             },
             "scope": {
+                "label": {
+                    "string": "Search in",
+                    "description": "Accessible name of the field scope selector of the simple search (subject, sender...)"
+                },
                 "sender": {
                     "string": "Sender",
                     "description": "Simple-search field scope: matches sender only"

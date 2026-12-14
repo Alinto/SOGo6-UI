@@ -52,6 +52,8 @@ export type MailReturnButtonProps = {
   className?: string
   onBack?: () => void
   returnUrl?: string | null
+  /** close: an X, for the reader next to the list (split / classic). */
+  variant?: 'back' | 'close'
 }
 
 export type EmailContact = {

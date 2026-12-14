@@ -13,19 +13,13 @@ export default function MailActionsBar({
   return (
     <div
       className={cn(
-        'inline-flex items-center rounded-md border shadow-sm',
-        compact ? 'h-8 px-1' : 'px-1 py-1',
+        'inline-flex items-center gap-0.5',
+        compact && 'h-8',
         className
       )}
     >
       {actions.map((action, idx) => (
         <React.Fragment key={action.title || idx}>
-          {idx !== 0 && (
-            <div
-              className={cn('bg-muted mx-1 w-px', compact ? 'h-5' : 'h-6')}
-              aria-hidden="true"
-            />
-          )}
           <TooltipButton
             variant="ghost"
             size="icon"

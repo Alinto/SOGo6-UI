@@ -123,7 +123,9 @@ function MailLayoutInner({
           {!isFullPaneOverlay && <ListToolbar />}
           <div
             data-testid="folder-content"
-            className="flex min-h-0 w-full min-w-0 flex-1 overflow-hidden p-1"
+            // No padding: the list and its selected row run edge to edge,
+            // up to the toolbar border.
+            className="flex min-h-0 w-full min-w-0 flex-1 overflow-hidden"
           >
             <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col">
               {content}

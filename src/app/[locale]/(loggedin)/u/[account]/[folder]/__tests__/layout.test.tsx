@@ -177,7 +177,9 @@ describe('Mail Folder Layout', () => {
     )
     const contentDiv = container.querySelector('[class*="overflow-hidden"]')
     expect(contentDiv).toBeInTheDocument()
-    expect(contentDiv).toHaveClass('w-full', 'overflow-hidden', 'p-1')
+    expect(contentDiv).toHaveClass('w-full', 'overflow-hidden')
+    // No padding: the list rows run edge to edge.
+    expect(contentDiv).not.toHaveClass('p-1')
   })
 
   it('hides the fast-access rail and its button while the module rail is tried', () => {

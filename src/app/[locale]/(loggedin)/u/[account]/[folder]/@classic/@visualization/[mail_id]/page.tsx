@@ -137,10 +137,16 @@ const VisualizationPage: React.FC = () => {
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden p-3">
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
       <div className="flex min-h-0 w-full flex-1 flex-col">
-        <div className="mb-4 flex shrink-0 items-center gap-2">
-          <MailReturnButton folderPath={folder} returnUrl={returnToListUrl} />
+        {/* One toolbar line with a single border; the message below has no
+            frame, like the list next to it. */}
+        <div className="flex min-h-12 shrink-0 items-center gap-2 border-b px-3 py-1">
+          <MailReturnButton
+            folderPath={folder}
+            returnUrl={returnToListUrl}
+            variant={isMobile ? 'back' : 'close'}
+          />
           <MailDetailActionBar
             accountId={Array.isArray(account) ? account[0] : account}
             folder={folder}
@@ -186,8 +192,8 @@ const VisualizationPage: React.FC = () => {
             />
           }
         />
-        <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-lg border shadow">
-          <div className="shrink-0 p-4 pb-0">
+        <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+          <div className="shrink-0 px-2 sm:px-6">
             {isMobile ? (
               <MailHeaderMobile
                 from={from}
@@ -210,7 +216,7 @@ const VisualizationPage: React.FC = () => {
               />
             )}
           </div>
-          <div className="scrollbar-thin-gray min-h-0 flex-1 overflow-y-auto p-4 pt-0">
+          <div className="scrollbar-thin-gray min-h-0 flex-1 overflow-y-auto px-2 pb-6 sm:px-6">
             <MailContent
               body={data.body}
               attachments={data.attachments}
