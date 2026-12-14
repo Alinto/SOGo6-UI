@@ -72,7 +72,7 @@ export default function MailBulkMoreActionsMenu({
         )}
         {showRemoveImportant && onRemoveImportant && (
           <DropdownMenuItem onClick={onRemoveImportant}>
-            <Star className="mr-2 h-4 w-4 fill-yellow-400 text-yellow-400" />
+            <Star className="fill-star text-star-stroke mr-2 h-4 w-4" />
             {t('unmark_important.string')}
           </DropdownMenuItem>
         )}

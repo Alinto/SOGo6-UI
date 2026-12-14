@@ -35,6 +35,7 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'en-US',
 }))
 
 jest.mock('@/features/mails/hooks/use-current-folder', () => ({
@@ -128,7 +129,7 @@ describe('ListItemClassic', () => {
     expect(screen.getByText('John Doe')).toBeInTheDocument()
     expect(screen.getByText('Test Subject')).toBeInTheDocument()
     expect(screen.getByText('Test snippet')).toBeInTheDocument()
-    expect(screen.getByText('J')).toBeInTheDocument() // Avatar fallback
+    expect(screen.getByText('JD')).toBeInTheDocument() // Avatar fallback
   })
 
   it('passes mail flags to MailListLabels', () => {

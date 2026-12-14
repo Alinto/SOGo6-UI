@@ -1,10 +1,10 @@
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { TooltipButton } from '@/components/ui/buttons/tooltip-button'
 import { Separator } from '@/components/ui/separator'
 import { TooltipWrapper } from '@/components/ui/tooltip'
 import MailListItemCheckbox from '@/features/mails/components/mail-list-item-checkbox'
 import MailFolderLabel from '@/features/mails/components/mail/mail-folder-label'
 import MailListLabels from '@/features/mails/components/mail/mail-list-labels'
+import SenderAvatar from '@/features/mails/components/sender-avatar'
 import { useCurrentFolder } from '@/features/mails/hooks/use-current-folder'
 import { useMailFolderLabel } from '@/features/mails/hooks/use-mail-folder-label'
 import {
@@ -13,6 +13,8 @@ import {
 } from '@/features/mails/store/mail-compose-slice'
 import { folderPathFromParams } from '@/features/mails/utils/folder-path-from-params'
 import { getListDisplayContact } from '@/features/mails/utils/folder-type-helpers'
+import { useAppSelector } from '@/lib/redux/hooks'
+import type { RootState } from '@/lib/redux/store'
 import { cn } from '@/lib/utils'
 import {
   Archive,
@@ -28,11 +30,11 @@ import {
   Trash2,
   User,
 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useParams, usePathname } from 'next/navigation'
 import React from 'react'
 import { ImapMessagesList } from '../mails-types'
-import { formatDate } from './list-item-utils'
+import { formatDate, formatFullDate } from './list-item-utils'
 import {
   MailFlagButton,
   MailRowAnchor,
@@ -68,6 +70,8 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
   const t = useTranslations('MAILS_LIST')
   const tBar = useTranslations('MAILS_COMMONS.mail_display.action-bar')
   const tMinutesAgo = (count: number) => t('time.minutes_ago.string', { count })
+  const tYesterday = () => t('time.yesterday.string')
+  const locale = useLocale()
   const { account, folder } = useParams()
   const pathname = usePathname()
   const accountString = Array.isArray(account) ? account[0] : (account ?? '')
@@ -85,7 +89,10 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
     data.priority === MAIL_PRIORITY_HIGHEST
       ? t('priority.highest.string')
       : t('priority.high.string')
-  const showSnippet = data.snippet.trim().length > 0
+  const isCompact = useAppSelector(
+    (state: RootState) => state.mailLayout?.density === 'compact'
+  )
+  const showSnippet = !isCompact && data.snippet.trim().length > 0
   const hasEventType = data.mailType.includes('event')
   const hasContactType = data.mailType.includes('contact')
   const displayName = getListDisplayContact(data, folderType)
@@ -100,19 +107,21 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
     onOpenMail,
   })
 
-  // Highlight when this mail is open in the right panel
+  // The mail open in the right panel: teal tint and an accent bar on the
+  // left edge, distinct from the hover background.
   const isOpenInPanel = decodeURIComponent(pathname).endsWith(`/${id}`)
   const isSelectedClass = isSelected
     ? 'bg-primary/20'
     : isOpenInPanel
-      ? 'bg-secondary'
+      ? 'bg-primary/15 hover:bg-primary/20 dark:bg-primary/25 dark:hover:bg-primary/30 relative before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-unread'
       : ''
 
   return (
     <>
       <div
         className={cn(
-          'group hover:bg-secondary flex min-h-14 cursor-pointer flex-row items-center gap-2 p-2 transition-colors duration-75',
+          'group hover:bg-secondary border-border/60 flex cursor-pointer flex-row items-center gap-2 border-b px-2 transition-colors duration-75',
+          isCompact ? 'min-h-10 py-1' : 'min-h-14 py-2',
           isSelectedClass,
           data.seen ? '' : 'font-semibold',
           data.deleted && 'opacity-60'
@@ -135,13 +144,14 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
               )}
             </div>
             <span
+              title={formatFullDate(data.date, locale)}
               className={cn(
-                'text-muted-foreground shrink-0 text-sm whitespace-nowrap',
+                'text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums',
                 hasHoverActions &&
                   'group-focus-within:hidden group-hover:hidden'
               )}
             >
-              {formatDate(data.date, undefined, tMinutesAgo)}
+              {formatDate(data.date, locale, tMinutesAgo, tYesterday)}
             </span>
           </div>
           <div className="flex w-full min-w-0 items-start justify-between gap-2">
@@ -239,11 +249,7 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
               : 'group-focus-within:hidden group-hover:hidden'
           )}
         >
-          <Avatar className="h-6 w-6">
-            <AvatarFallback>
-              {(from.name?.[0] ?? from.email?.[0] ?? '?').toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <SenderAvatar name={from.name} email={from.email} />
         </span>
         <MailFlagButton
           flagged={flagged}

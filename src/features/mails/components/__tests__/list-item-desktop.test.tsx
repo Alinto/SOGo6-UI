@@ -35,6 +35,7 @@ jest.mock('@/lib/i18n/navigation', () => ({
 
 jest.mock('next-intl', () => ({
   useTranslations: jest.fn(() => (key: string) => key),
+  useLocale: () => 'en-US',
 }))
 
 jest.mock('@/components/ui/avatar', () => ({
@@ -98,6 +99,7 @@ jest.mock('lucide-react', () => ({
 
 jest.mock('../list-item-utils', () => ({
   formatDate: jest.fn(() => 'Dec 18'),
+  formatFullDate: jest.fn(() => 'Thursday, December 18, 2025 at 10:00 AM'),
 }))
 
 jest.mock('../mail/mail-list-labels', () => ({
@@ -181,7 +183,7 @@ describe('ListItemDesktop', () => {
 
   it('renders avatar with sender initial', () => {
     renderWithRedux(<ListItemDesktop {...defaultProps} />)
-    expect(screen.getByTestId('avatar-fallback')).toHaveTextContent('J')
+    expect(screen.getByTestId('avatar-fallback')).toHaveTextContent('JD')
   })
 
   it('shows attachment icon when hasAttachment is true', () => {
@@ -259,11 +261,27 @@ describe('ListItemDesktop', () => {
     expect(screen.getByText('John Doe')).toHaveClass('font-semibold')
   })
 
-  it('applies muted style for read emails', () => {
-    renderWithRedux(
+  it('applies normal weight and no unread dot for read emails', () => {
+    const { container } = renderWithRedux(
       <ListItemDesktop {...defaultProps} data={{ ...mockData, seen: true }} />
     )
-    expect(screen.getByText('John Doe')).toHaveClass('text-muted-foreground')
+    expect(screen.getByText('John Doe')).toHaveClass('font-normal')
+    expect(container.querySelector('.bg-unread')).toBeNull()
+  })
+
+  it('shows the unread dot for unread emails', () => {
+    const { container } = renderWithRedux(
+      <ListItemDesktop {...defaultProps} data={{ ...mockData, seen: false }} />
+    )
+    expect(container.querySelector('.bg-unread')).toBeInTheDocument()
+  })
+
+  it('puts the full date in the date tooltip', () => {
+    renderWithRedux(<ListItemDesktop {...defaultProps} />)
+    expect(screen.getByText('Dec 18').closest('[title]')).toHaveAttribute(
+      'title',
+      'Thursday, December 18, 2025 at 10:00 AM'
+    )
   })
 
   it('falls back to email when name is empty', () => {

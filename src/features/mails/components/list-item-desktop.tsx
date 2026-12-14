@@ -1,15 +1,17 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { TooltipButton } from '@/components/ui/buttons/tooltip-button'
 import { Separator } from '@/components/ui/separator'
 import { TooltipWrapper } from '@/components/ui/tooltip'
 import MailListItemCheckbox from '@/features/mails/components/mail-list-item-checkbox'
 import MailFolderLabel from '@/features/mails/components/mail/mail-folder-label'
 import MailListLabels from '@/features/mails/components/mail/mail-list-labels'
+import SenderAvatar from '@/features/mails/components/sender-avatar'
 import { useCurrentFolder } from '@/features/mails/hooks/use-current-folder'
 import { useMailFolderLabel } from '@/features/mails/hooks/use-mail-folder-label'
 import { MAIL_PRIORITY_HIGHEST } from '@/features/mails/store/mail-compose-slice'
 import { folderPathFromParams } from '@/features/mails/utils/folder-path-from-params'
 import { getListDisplayContact } from '@/features/mails/utils/folder-type-helpers'
+import { useAppSelector } from '@/lib/redux/hooks'
+import type { RootState } from '@/lib/redux/store'
 import { cn } from '@/lib/utils'
 import {
   Archive,
@@ -25,11 +27,11 @@ import {
   Trash2,
   User,
 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import React, { memo } from 'react'
 import { ImapMessagesList } from '../mails-types'
-import { formatDate } from './list-item-utils'
+import { formatDate, formatFullDate } from './list-item-utils'
 import {
   MailFlagButton,
   MailRowAnchor,
@@ -63,6 +65,8 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
   onOpenMail,
 }) => {
   const t = useTranslations('MAILS_LIST')
+  const locale = useLocale()
+  const tYesterday = () => t('time.yesterday.string')
   const tBar = useTranslations('MAILS_COMMONS.mail_display.action-bar')
   const { account, folder } = useParams()
   const accountString = Array.isArray(account) ? account[0] : (account ?? '')
@@ -81,7 +85,10 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
     data.priority === MAIL_PRIORITY_HIGHEST
       ? t('priority.highest.string')
       : t('priority.high.string')
-  const showSnippet = data.snippet.trim().length > 0
+  const isCompact = useAppSelector(
+    (state: RootState) => state.mailLayout?.density === 'compact'
+  )
+  const showSnippet = !isCompact && data.snippet.trim().length > 0
   const hasEventType = data.mailType.includes('event')
   const hasContactType = data.mailType.includes('contact')
   const displayName = getListDisplayContact(data, folderType)
@@ -100,7 +107,8 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
     <>
       <div
         className={cn(
-          'group hover:bg-secondary flex min-h-10 cursor-pointer flex-row items-center gap-2 p-2 transition-colors duration-75',
+          'group hover:bg-secondary flex cursor-pointer flex-row items-center gap-2 pr-3 pl-1 text-sm transition-colors duration-75',
+          isCompact ? 'min-h-10 py-1' : 'min-h-12 py-2',
           isSelectedClass,
           data.seen ? '' : 'font-semibold',
           data.deleted && 'opacity-60'
@@ -111,9 +119,12 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
           onClick={onClick}
           className="order-3 flex min-w-0 flex-1 items-center gap-2"
         >
-          <div className="flex w-1/5 min-w-0 items-center gap-1">
+          <div className="flex w-44 min-w-0 shrink-0 items-center gap-1 lg:w-56">
             <span
-              className={`text-md min-w-0 truncate ${data.seen ? 'text-muted-foreground' : 'font-semibold'}`}
+              className={cn(
+                'min-w-0 truncate',
+                data.seen ? 'font-normal' : 'font-semibold'
+              )}
             >
               {displayName}
             </span>
@@ -122,9 +133,12 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
             )}
           </div>
 
-          <div className="flex w-3/5 min-w-0 flex-col gap-0.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <div
-              className={`flex min-w-0 items-center gap-1 ${data.seen ? 'text-muted-foreground' : 'font-semibold'}`}
+              className={cn(
+                'flex min-w-0 items-center gap-1',
+                data.seen ? 'font-normal' : 'font-semibold'
+              )}
             >
               {showHighPriority && (
                 <TooltipWrapper content={priorityTitle} side="top">
@@ -184,12 +198,21 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
               <MailListLabels flags={data.flags} />
             </div>
             {showSnippet && (
-              <span className="text-muted-foreground block truncate text-sm">
+              <span className="text-muted-foreground block truncate text-xs font-normal">
                 {data.snippet}
               </span>
             )}
           </div>
         </MailRowAnchor>
+
+        {/* Unread dot: a second cue besides the bold text (sr text in MailRowStatus). */}
+        <span
+          aria-hidden
+          className={cn(
+            'order-0 size-2 shrink-0 rounded-full',
+            data.seen ? 'bg-transparent' : 'bg-unread'
+          )}
+        />
 
         <MailListItemCheckbox
           isSelected={isSelected}
@@ -210,12 +233,7 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
               : 'group-focus-within:hidden group-hover:hidden'
           )}
         >
-          <Avatar className="h-6 w-6">
-            <AvatarImage src="/images/account-avatar.svg" alt="" />
-            <AvatarFallback>
-              {(from.name?.[0] ?? from.email?.[0] ?? '?').toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <SenderAvatar name={from.name} email={from.email} />
         </span>
 
         <MailFlagButton
@@ -224,19 +242,21 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
         />
 
         <span
+          title={formatFullDate(data.date, locale)}
           className={cn(
-            'text-muted-foreground order-4 w-1/5 text-right',
+            'order-4 flex w-36 shrink-0 items-center justify-end gap-2 text-xs whitespace-nowrap tabular-nums',
+            data.seen
+              ? 'text-muted-foreground font-normal'
+              : 'text-foreground font-semibold',
             hasHoverActions && 'group-focus-within:hidden group-hover:hidden'
           )}
         >
-          {hasAttachment && (
-            <Paperclip className="mr-2 inline h-4 w-4" aria-hidden />
-          )}
-          {formatDate(data.date)}
+          {hasAttachment && <Paperclip className="h-4 w-4" aria-hidden />}
+          {formatDate(data.date, locale, undefined, tYesterday)}
         </span>
 
         {hasHoverActions ? (
-          <div className="order-4 hidden w-1/5 items-center justify-end gap-1 group-focus-within:flex group-hover:flex">
+          <div className="order-4 hidden w-36 shrink-0 items-center justify-end gap-1 font-normal group-focus-within:flex group-hover:flex">
             {onToggleRead ? (
               <TooltipButton
                 type="button"

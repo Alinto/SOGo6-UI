@@ -273,25 +273,24 @@ describe('MailboxQuota', () => {
     })
 
     it('shows the bar and a short percentage, the sentence only in the tooltip', () => {
-      mockQuota(420)
+      mockQuota(720)
       render(<MailboxQuota variant="compact" />)
 
-      expect(screen.getByTestId('progress')).toHaveAttribute('data-value', '42')
-      expect(screen.getByText('42%')).toBeInTheDocument()
+      expect(screen.getByTestId('progress')).toHaveAttribute('data-value', '72')
+      expect(screen.getByText('72%')).toBeInTheDocument()
       expect(screen.getByTestId('tooltip-content')).toHaveTextContent(
         'account_switcher.quota.string'
       )
     })
 
-    it('keeps one decimal below 10% so a small usage does not read as 0%', () => {
-      mockQuota(2.6)
-      render(<MailboxQuota variant="compact" />)
-
-      expect(screen.getByText('0.3%')).toBeInTheDocument()
+    it('renders nothing below 70%: a low usage is not worth the space', () => {
+      mockQuota(690)
+      const { container } = render(<MailboxQuota variant="compact" />)
+      expect(container).toBeEmptyDOMElement()
     })
 
     it('exposes the full sentence to assistive technologies and keyboard focus', () => {
-      mockQuota(420)
+      mockQuota(720)
       render(<MailboxQuota variant="compact" />)
 
       const quota = screen.getByTestId('mailbox-quota-compact')
@@ -315,7 +314,7 @@ describe('MailboxQuota', () => {
     })
 
     it('does not render the sentence inline', () => {
-      mockQuota(420)
+      mockQuota(720)
       render(<MailboxQuota variant="compact" />)
 
       expect(screen.getByTestId('mailbox-quota-compact')).not.toHaveTextContent(
