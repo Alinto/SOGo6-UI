@@ -36,7 +36,7 @@
                 "context": "Link to the general mail settings, under the Mail group of the settings sidebar"
             },
             "mail_labels": {
-                "string": "Étiquettes",
+                "string": "Libellés",
                 "context": "Link to the mail labels settings, under the Mail group of the settings sidebar"
             },
             "external_accounts": {
@@ -64,7 +64,7 @@
                 "context": "Link to the general calendar settings, under the Calendar group of the settings sidebar"
             },
             "calendar_labels": {
-                "string": "Étiquettes",
+                "string": "Libellés",
                 "context": "Link to the calendar labels settings, under the Calendar group of the settings sidebar"
             },
             "address_books": {

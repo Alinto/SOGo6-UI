@@ -37,11 +37,11 @@ describe('MailCategoriesForm', () => {
     expect(rows()).toHaveLength(2)
   })
 
-  it('shows a built-in label translated, read-only and not deletable', () => {
+  it('shows a built-in label translated, as text and not deletable', () => {
     renderForm()
     const row = rows()[0]
-    expect(within(row).getByRole('textbox')).toHaveValue('labels.$label2')
-    expect(within(row).getByRole('textbox')).toHaveAttribute('readonly')
+    expect(within(row).getByText('labels.$label2')).toBeInTheDocument()
+    expect(within(row).queryByRole('textbox')).not.toBeInTheDocument()
     expect(within(row).getByText('list.default.string')).toBeInTheDocument()
     expect(within(row).queryAllByRole('button', { name: /delete/ })).toEqual([])
     expect(deleteButtons()).toHaveLength(1)

@@ -162,7 +162,7 @@
                     "string": "Aucun libellé pour l'instant."
                 },
                 "default": {
-                    "string": "Par défaut"
+                    "string": "Libellé intégré, ne peut être ni renommé ni supprimé"
                 },
                 "name": {
                     "string": "Nom du libellé"
@@ -186,7 +186,29 @@
             "Friends": "Amis",
             "validation": {
                 "label-name-required": "Le nom du libellé est requis"
-            }
+            },
+            "CAL_CUSTOMER": "Client",
+            "CAL_CALLS": "Appels",
+            "CAL_FAVORITES": "Favoris",
+            "CAL_MEETING": "Réunion",
+            "CAL_IDEAS": "Idées",
+            "CAL_MISCELLANEOUS": "Divers",
+            "CAL_BIRTHDAY": "Anniversaire",
+            "CAL_ANNIVERSARY": "Anniversaire (fête)",
+            "CAL_VACATION": "Congés",
+            "CAL_TRAVEL": "Voyage",
+            "CAL_PROJECTS": "Projets",
+            "CAL_SUPPLIERS": "Fournisseurs",
+            "CAL_GIFTS": "Cadeaux",
+            "CAL_CLIENTS": "Clients",
+            "CAL_ISSUES": "Problèmes",
+            "CAL_BUSINESS": "Affaires",
+            "CAL_HOLIDAYS": "Vacances",
+            "CAL_PERSONAL": "Personnel",
+            "CAL_STATUS": "Statut",
+            "CAL_COMPETITION": "Concurrence",
+            "CAL_FOLLOW_UP": "Suivi",
+            "CAL_PUBLIC_HOLIDAY": "Jour férié"
         }
     }
 }
