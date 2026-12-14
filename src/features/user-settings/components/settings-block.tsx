@@ -77,7 +77,7 @@ function SettingsBlock({
       // Focus target of the sidebar links (scrollToSettingsSection)
       tabIndex={-1}
       className={cn(
-        'scroll-mt-4 space-y-5 outline-none lg:scroll-mt-6',
+        'scroll-mt-18 space-y-5 outline-none lg:scroll-mt-6',
         className
       )}
     >

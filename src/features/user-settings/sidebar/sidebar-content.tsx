@@ -3,20 +3,33 @@
 import {
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
+  SidebarInput,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
 import { Link, usePathname } from '@/lib/i18n/navigation'
+import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { memo, useCallback, type MouseEvent } from 'react'
 import {
+  memo,
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type MouseEvent,
+} from 'react'
+import {
+  scrollSettingsToTop,
   scrollToSettingsSection,
-  useActiveSettingsSection,
 } from '../components/settings-scroll'
-import { useNavGroups, type SettingsNavLink } from './content'
+import {
+  useNavGroups,
+  type SettingsNavGroup,
+  type SettingsNavLink,
+} from './content'
 
 // Hover is a light tint, active is the darker accent plus an indicator bar,
 // so the two never look alike. The focus ring uses the foreground colour:
@@ -26,38 +39,39 @@ const linkClassName =
   'data-[active=true]:before:bg-sidebar-foreground data-[active=true]:before:absolute data-[active=true]:before:inset-y-2 data-[active=true]:before:left-0 data-[active=true]:before:w-[3px] data-[active=true]:before:rounded-full ' +
   'group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center'
 
-interface NavLinkProps {
-  item: SettingsNavLink
-  groupTitle: string
-  /** The group page is the current page: the link only scrolls. */
-  onGroupPage: boolean
-  groupUrl: string
+/** Ctrl/Cmd/Shift/middle click: let the browser open a new tab. */
+const opensNewTab = (event: MouseEvent) =>
+  event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0
+
+/** Lower case, without accents: "Préférences" matches "prefer". */
+export const normalizeSearch = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim()
+
+interface GroupLinkProps {
+  group: SettingsNavGroup
   isActive: boolean
 }
 
-const NavLink = memo(function NavLink({
-  item,
-  groupTitle,
-  onGroupPage,
-  groupUrl,
-  isActive,
-}: NavLinkProps) {
+const GroupLink = memo(function GroupLink({ group, isActive }: GroupLinkProps) {
   const t = useTranslations()
   const { isMobile, setOpenMobile } = useSidebar()
-  const label = t(item.title)
+  const label = t(group.title)
 
   const onClick = useCallback(
     (event: MouseEvent<HTMLAnchorElement>) => {
       if (isMobile) setOpenMobile(false)
-      // Ctrl/Cmd/middle click: let the browser open a new tab.
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) {
-        return
-      }
-      if (onGroupPage && scrollToSettingsSection(groupUrl, item.id)) {
+      // Already on the group page: back to its top instead of keeping the
+      // current section.
+      if (isActive && !opensNewTab(event)) {
         event.preventDefault()
+        scrollSettingsToTop(group.url, group.items[0]?.id)
       }
     },
-    [isMobile, setOpenMobile, onGroupPage, groupUrl, item.id]
+    [isMobile, setOpenMobile, isActive, group]
   )
 
   return (
@@ -65,16 +79,16 @@ const NavLink = memo(function NavLink({
       <SidebarMenuButton
         asChild
         isActive={isActive}
-        // Shown only when the sidebar is collapsed: "Mail · Labels"
-        tooltip={`${groupTitle} · ${label}`}
+        // Shown only when the sidebar is collapsed
+        tooltip={label}
         className={linkClassName}
       >
         <Link
-          href={item.url}
+          href={group.url}
           onClick={onClick}
-          aria-current={isActive ? 'location' : undefined}
+          aria-current={isActive ? 'page' : undefined}
         >
-          <item.icon aria-hidden="true" />
+          <group.icon aria-hidden="true" />
           <span>{label}</span>
         </Link>
       </SidebarMenuButton>
@@ -82,43 +96,149 @@ const NavLink = memo(function NavLink({
   )
 })
 
+interface SearchResult {
+  group: SettingsNavGroup
+  item: SettingsNavLink
+}
+
+interface ResultLinkProps extends SearchResult {
+  onGroupPage: boolean
+  onDone: () => void
+}
+
+const ResultLink = memo(function ResultLink({
+  group,
+  item,
+  onGroupPage,
+  onDone,
+}: ResultLinkProps) {
+  const t = useTranslations()
+  const { isMobile, setOpenMobile } = useSidebar()
+
+  const onClick = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (opensNewTab(event)) return
+      if (isMobile) setOpenMobile(false)
+      if (onGroupPage && scrollToSettingsSection(group.url, item.id)) {
+        event.preventDefault()
+      }
+      onDone()
+    },
+    [isMobile, setOpenMobile, onGroupPage, group.url, item.id, onDone]
+  )
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild className={`${linkClassName} h-auto py-1.5`}>
+        <Link href={item.url} onClick={onClick}>
+          <item.icon aria-hidden="true" />
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate">{t(item.title)}</span>
+            <span className="text-sidebar-foreground/70 truncate text-xs">
+              {t(group.title)}
+            </span>
+          </span>
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+})
+
+/**
+ * Main settings sidebar: a title, a search field over every section, and one
+ * link per group page (Account, Mail, Calendar, Contacts). The sections of a
+ * group are listed by the group page itself, in a second column
+ * (SettingsSectionNav). Title and search are hidden in the collapsed sidebar.
+ */
 export function Sidebar() {
   const t = useTranslations()
   const pathname = usePathname()
   const groups = useNavGroups()
-  const active = useActiveSettingsSection()
+  const [query, setQuery] = useState('')
+  const titleId = useId()
+  const searchId = useId()
+
+  const search = normalizeSearch(query)
+  const results = useMemo<SearchResult[]>(() => {
+    if (!search) return []
+    return groups.flatMap((group) => {
+      const groupMatches = normalizeSearch(t(group.title)).includes(search)
+      return group.items
+        .filter(
+          (item) =>
+            groupMatches || normalizeSearch(t(item.title)).includes(search)
+        )
+        .map((item) => ({ group, item }))
+    })
+  }, [groups, search, t])
+
+  const onChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value),
+    []
+  )
+  const clear = useCallback(() => setQuery(''), [])
 
   return (
-    <div className="flex flex-col py-1">
-      {groups.map((group) => {
-        const groupTitle = t(group.title)
-        const onGroupPage = pathname === group.url
-        // Before the page reports its first section, highlight the first one.
-        const activeId =
-          active?.page === group.url ? active.section : group.items[0]?.id
-        return (
-          <SidebarGroup key={group.id} className="py-1.5">
-            <SidebarGroupLabel className="text-sidebar-foreground/80 h-7 px-2.5 text-xs font-semibold tracking-wider uppercase">
-              {groupTitle}
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-0.5">
-                {group.items.map((item) => (
-                  <NavLink
-                    key={item.id}
-                    item={item}
-                    groupTitle={groupTitle}
-                    onGroupPage={onGroupPage}
-                    groupUrl={group.url}
-                    isActive={onGroupPage && item.id === activeId}
-                  />
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        )
-      })}
-    </div>
+    <SidebarGroup className="py-2">
+      <div className="flex flex-col gap-3 px-2.5 pt-1 pb-3 group-data-[collapsible=icon]:hidden">
+        <h2 id={titleId} className="text-lg font-semibold">
+          {t('US_SIDEBAR.title.string')}
+        </h2>
+        <div className="relative">
+          <label htmlFor={searchId} className="sr-only">
+            {t('US_SIDEBAR.search.placeholder.string')}
+          </label>
+          <Search
+            aria-hidden="true"
+            className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+          />
+          <SidebarInput
+            id={searchId}
+            type="search"
+            value={query}
+            onChange={onChange}
+            onKeyDown={(event) => event.key === 'Escape' && clear()}
+            placeholder={t('US_SIDEBAR.search.placeholder.string')}
+            autoComplete="off"
+            className="h-9 pl-8"
+          />
+        </div>
+      </div>
+      <SidebarGroupContent>
+        {search ? (
+          results.length > 0 ? (
+            <SidebarMenu className="gap-0.5" aria-live="polite">
+              {results.map(({ group, item }) => (
+                <ResultLink
+                  key={`${group.id}-${item.id}`}
+                  group={group}
+                  item={item}
+                  onGroupPage={pathname === group.url}
+                  onDone={clear}
+                />
+              ))}
+            </SidebarMenu>
+          ) : (
+            <p
+              role="status"
+              className="text-sidebar-foreground/80 px-2.5 py-2 text-sm"
+            >
+              {t('US_SIDEBAR.search.no_results.string')}
+            </p>
+          )
+        ) : (
+          <SidebarMenu className="gap-0.5" aria-labelledby={titleId}>
+            {groups.map((group) => (
+              <GroupLink
+                key={group.id}
+                group={group}
+                isActive={pathname === group.url}
+              />
+            ))}
+          </SidebarMenu>
+        )}
+      </SidebarGroupContent>
+    </SidebarGroup>
   )
 }
 

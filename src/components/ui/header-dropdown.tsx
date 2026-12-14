@@ -39,7 +39,10 @@ import { useOutboxList } from '@/features/offline/hooks/use-outbox'
 import { useOfflineNav } from '@/features/offline/offline-nav-context'
 import { ProfileAvatar } from '@/features/user-profile/components/profile-avatar'
 import { useProfile } from '@/features/user-profile/hooks/use-profile'
-import { settingsSectionHref } from '@/features/user-settings/settings-groups'
+import {
+  SETTINGS_GROUPS,
+  settingsSectionHref,
+} from '@/features/user-settings/settings-groups'
 import { PP_DEFAULT } from '@/features/user-settings/store/user-preferences-api-types'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useRouter } from '@/lib/i18n/navigation'
@@ -232,7 +235,7 @@ const HeaderDropdown: React.FC = () => {
           <DropdownMenuItem
             className="cursor-pointer"
             onClick={() =>
-              navigateApp(settingsSectionHref('account', 'preferences'))
+              navigateApp(SETTINGS_GROUPS.account)
             }
           >
             <Settings className="text-muted-foreground size-4" />

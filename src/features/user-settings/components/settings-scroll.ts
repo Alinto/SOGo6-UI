@@ -109,3 +109,28 @@ export function scrollToSettingsSection(
   window.history.replaceState(window.history.state, '', url)
   return true
 }
+
+/**
+ * Back to the top of the current group page, first section active, anchor
+ * removed from the URL. The settings area is shared by every group page
+ * (layout), so it keeps its scroll position when the page changes.
+ */
+export function scrollSettingsToTop(
+  page: string,
+  firstSection: string | undefined,
+  { smooth = true }: { smooth?: boolean } = {}
+) {
+  const root = getSettingsScrollRoot()
+  if (firstSection) {
+    lockedUntil = Date.now() + 1500
+    setActiveSettingsSection(page, firstSection)
+  }
+  root.scrollTo({
+    top: 0,
+    behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto',
+  })
+  if (window.location.hash) {
+    const url = `${window.location.pathname}${window.location.search}`
+    window.history.replaceState(window.history.state, '', url)
+  }
+}

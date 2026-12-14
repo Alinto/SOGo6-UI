@@ -5,7 +5,10 @@ import type { LucideIcon } from 'lucide-react'
 import {
   AtSign,
   Bell,
+  BookUser,
   Calendar,
+  CalendarDays,
+  CircleUser,
   Contact,
   Filter,
   Forward,
@@ -31,6 +34,8 @@ export interface SettingsNavLink {
 export interface SettingsNavGroup {
   id: SettingsGroupId
   title: string
+  /** Shown in the main sidebar, which lists the groups only. */
+  icon: LucideIcon
   /** The group page. */
   url: string
   items: SettingsNavLink[]
@@ -51,10 +56,12 @@ const when = (condition: boolean, item: Item): Item[] =>
 const group = (
   id: SettingsGroupId,
   title: string,
+  icon: LucideIcon,
   items: Item[]
 ): SettingsNavGroup => ({
   id,
   title,
+  icon,
   url: SETTINGS_GROUPS[id],
   items: items.map((item) => ({
     ...item,
@@ -64,7 +71,8 @@ const group = (
 
 /**
  * Settings navigation: one group per page, one link per section of that page.
- * Every link has an icon so the collapsed sidebar can show it. Sections the
+ * The main sidebar lists the groups, the group page lists its sections in a
+ * second column. Every group has an icon so the collapsed sidebar can show it. Sections the
  * server disables are left out, here and on the page.
  */
 export function useNavGroups(): SettingsNavGroup[] {
@@ -79,7 +87,7 @@ export function useNavGroups(): SettingsNavGroup[] {
 
   return useMemo(
     () => [
-      group('account', 'US_SIDEBAR.groups.account.string', [
+      group('account', 'US_SIDEBAR.groups.account.string', CircleUser, [
         { id: 'profile', title: 'US_SIDEBAR.items.profile.string', icon: User },
         // Password change and MFA each have their own flag
         ...when(passwordChangeEnabled || mfaAvailable, {
@@ -93,7 +101,7 @@ export function useNavGroups(): SettingsNavGroup[] {
           icon: SlidersHorizontal,
         },
       ]),
-      group('mail', 'US_SIDEBAR.groups.mail.string', [
+      group('mail', 'US_SIDEBAR.groups.mail.string', Mail, [
         {
           id: 'general',
           title: 'US_SIDEBAR.items.mail_general.string',
@@ -130,7 +138,7 @@ export function useNavGroups(): SettingsNavGroup[] {
           icon: Bell,
         }),
       ]),
-      group('calendars', 'US_SIDEBAR.groups.calendar.string', [
+      group('calendars', 'US_SIDEBAR.groups.calendar.string', CalendarDays, [
         {
           id: 'general',
           title: 'US_SIDEBAR.items.calendar_general.string',
@@ -142,7 +150,7 @@ export function useNavGroups(): SettingsNavGroup[] {
           icon: Tag,
         },
       ]),
-      group('contacts', 'US_SIDEBAR.groups.contacts.string', [
+      group('contacts', 'US_SIDEBAR.groups.contacts.string', BookUser, [
         {
           id: 'address-books',
           title: 'US_SIDEBAR.items.address_books.string',

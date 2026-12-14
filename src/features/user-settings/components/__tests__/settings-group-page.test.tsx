@@ -122,6 +122,21 @@ describe('SettingsGroupPage', () => {
     spy.mockRestore()
   })
 
+  it('opens at the top when the URL names no section', () => {
+    // The settings area keeps the scroll of the previous group page.
+    render(<SettingsGroupPage group="mail" sections={SECTIONS} />)
+    expect(scrollTo).toHaveBeenCalledWith(
+      expect.objectContaining({ top: 0 })
+    )
+  })
+
+  it('keeps an anchor whose section is not enabled yet', () => {
+    window.history.replaceState(null, '', '/#vacation')
+    render(<SettingsGroupPage group="mail" sections={SECTIONS} />)
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(window.location.hash).toBe('#vacation')
+  })
+
   it('opens on the section named in the URL', () => {
     window.history.replaceState(null, '', '/user_settings/mail#filters')
     render(

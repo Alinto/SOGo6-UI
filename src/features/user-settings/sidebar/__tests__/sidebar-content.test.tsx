@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 // --- Mocks ---
 
@@ -8,6 +8,7 @@ jest.mock('../content', () => ({
       id: 'account',
       title: 'US_SIDEBAR.groups.account.string',
       url: '/user_settings/account',
+      icon: () => null,
       items: [
         {
           id: 'profile',
@@ -27,6 +28,7 @@ jest.mock('../content', () => ({
       id: 'mail',
       title: 'US_SIDEBAR.groups.mail.string',
       url: '/user_settings/mail',
+      icon: () => null,
       items: [
         {
           id: 'filters',
@@ -61,9 +63,9 @@ jest.mock('@/components/ui/sidebar', () => {
   const { Slot } = jest.requireActual('@radix-ui/react-slot')
   return {
     SidebarGroup: ({ children }: any) => <div>{children}</div>,
-    SidebarGroupLabel: ({ children }: any) => <div>{children}</div>,
     SidebarGroupContent: ({ children }: any) => <div>{children}</div>,
     SidebarMenu: ({ children }: any) => <ul>{children}</ul>,
+    SidebarInput: (props: any) => <input {...props} />,
     SidebarMenuItem: ({ children }: any) => <li>{children}</li>,
     SidebarMenuButton: ({ children, isActive }: any) => (
       <Slot data-active={isActive ? 'true' : 'false'}>{children}</Slot>
@@ -75,23 +77,17 @@ jest.mock('@/components/ui/sidebar', () => {
   }
 })
 
+const mockScrollToTop = jest.fn()
 const mockScrollToSection = jest.fn((..._args: unknown[]) => true)
 
-jest.mock('../../components/settings-scroll', () => {
-  const actual = jest.requireActual('../../components/settings-scroll')
-  return {
-    ...actual,
-    scrollToSettingsSection: (...args: unknown[]) =>
-      mockScrollToSection(...args),
-  }
-})
+jest.mock('../../components/settings-scroll', () => ({
+  scrollSettingsToTop: (...args: unknown[]) => mockScrollToTop(...args),
+  scrollToSettingsSection: (...args: unknown[]) =>
+    mockScrollToSection(...args),
+}))
 
 // --- Tests ---
 
-import {
-  clearActiveSettingsSection,
-  setActiveSettingsSection,
-} from '../../components/settings-scroll'
 import { Sidebar } from '../sidebar-content'
 
 const link = (name: string) => screen.getByRole('link', { name })
@@ -101,78 +97,131 @@ describe('Sidebar (user-settings)', () => {
     jest.clearAllMocks()
     mockIsMobile = false
     mockUsePathname.mockReturnValue('/user_settings/account')
-    act(() => clearActiveSettingsSection())
   })
 
-  it('renders the group labels as plain text, not as buttons', () => {
+  it('lists the groups only, as links to their page', () => {
     render(<Sidebar />)
-    expect(
-      screen.getByText('US_SIDEBAR.groups.account.string')
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
-  })
-
-  it('links each entry to its section anchor', () => {
-    render(<Sidebar />)
-    expect(link('US_SIDEBAR.items.filters.string')).toHaveAttribute(
+    expect(screen.getAllByRole('link')).toHaveLength(2)
+    expect(link('US_SIDEBAR.groups.mail.string')).toHaveAttribute(
       'href',
-      '/user_settings/mail#filters'
+      '/user_settings/mail'
     )
+    expect(
+      screen.queryByText('US_SIDEBAR.items.filters.string')
+    ).not.toBeInTheDocument()
   })
 
-  it('highlights the first section of the current group page by default', () => {
+  it('highlights the group of the current page', () => {
     render(<Sidebar />)
-    const profile = link('US_SIDEBAR.items.profile.string')
-    expect(profile).toHaveAttribute('data-active', 'true')
-    expect(profile).toHaveAttribute('aria-current', 'location')
-    expect(link('US_SIDEBAR.items.preferences.string')).toHaveAttribute(
-      'data-active',
-      'false'
-    )
+    const account = link('US_SIDEBAR.groups.account.string')
+    expect(account).toHaveAttribute('data-active', 'true')
+    expect(account).toHaveAttribute('aria-current', 'page')
+    const mail = link('US_SIDEBAR.groups.mail.string')
+    expect(mail).toHaveAttribute('data-active', 'false')
+    expect(mail).not.toHaveAttribute('aria-current')
   })
 
-  it('follows the section reported by the page while scrolling', () => {
+  it('follows the page', () => {
+    mockUsePathname.mockReturnValue('/user_settings/mail')
     render(<Sidebar />)
-    act(() => setActiveSettingsSection('/user_settings/account', 'preferences'))
-    expect(link('US_SIDEBAR.items.preferences.string')).toHaveAttribute(
+    expect(link('US_SIDEBAR.groups.mail.string')).toHaveAttribute(
       'data-active',
       'true'
     )
-    expect(link('US_SIDEBAR.items.profile.string')).toHaveAttribute(
-      'data-active',
-      'false'
-    )
   })
 
-  it('highlights nothing in the groups of other pages', () => {
+  it('shows the title and the search field', () => {
     render(<Sidebar />)
-    const filters = link('US_SIDEBAR.items.filters.string')
-    expect(filters).toHaveAttribute('data-active', 'false')
-    expect(filters).not.toHaveAttribute('aria-current')
+    expect(
+      screen.getByRole('heading', { name: 'US_SIDEBAR.title.string' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('searchbox', {
+        name: 'US_SIDEBAR.search.placeholder.string',
+      })
+    ).toBeInTheDocument()
   })
 
-  it('scrolls to the section instead of navigating on the current page', () => {
+  it('goes back to the top when the current group is clicked', () => {
     render(<Sidebar />)
-    const event = fireEvent.click(link('US_SIDEBAR.items.preferences.string'))
-    expect(mockScrollToSection).toHaveBeenCalledWith(
+    const event = fireEvent.click(link('US_SIDEBAR.groups.account.string'))
+    expect(mockScrollToTop).toHaveBeenCalledWith(
       '/user_settings/account',
-      'preferences'
+      'profile'
     )
-    // fireEvent returns false when the default action was prevented
     expect(event).toBe(false)
   })
 
-  it('lets the link navigate to another group page', () => {
+  it('lets the link of another group navigate', () => {
     render(<Sidebar />)
-    const event = fireEvent.click(link('US_SIDEBAR.items.filters.string'))
-    expect(mockScrollToSection).not.toHaveBeenCalled()
+    const event = fireEvent.click(link('US_SIDEBAR.groups.mail.string'))
+    expect(mockScrollToTop).not.toHaveBeenCalled()
     expect(event).toBe(true)
+  })
+
+  describe('search', () => {
+    const type = (value: string) =>
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value } })
+
+    it('lists the matching sections instead of the groups', () => {
+      render(<Sidebar />)
+      type('filt')
+      expect(screen.getAllByRole('link')).toHaveLength(1)
+      expect(
+        link('US_SIDEBAR.items.filters.string US_SIDEBAR.groups.mail.string')
+      ).toHaveAttribute('href', '/user_settings/mail#filters')
+    })
+
+    it('ignores case and accents', () => {
+      render(<Sidebar />)
+      type('  PRÉFÉR')
+      expect(screen.getAllByRole('link')).toHaveLength(1)
+    })
+
+    it('lists every section of a matching group', () => {
+      render(<Sidebar />)
+      type('groups.account')
+      expect(screen.getAllByRole('link')).toHaveLength(2)
+    })
+
+    it('says when nothing matches', () => {
+      render(<Sidebar />)
+      type('zzz')
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'US_SIDEBAR.search.no_results.string'
+      )
+    })
+
+    it('scrolls on the current page and clears the search', () => {
+      render(<Sidebar />)
+      type('prefer')
+      const event = fireEvent.click(
+        link(
+          'US_SIDEBAR.items.preferences.string US_SIDEBAR.groups.account.string'
+        )
+      )
+      expect(mockScrollToSection).toHaveBeenCalledWith(
+        '/user_settings/account',
+        'preferences'
+      )
+      expect(event).toBe(false)
+      expect(screen.getByRole('searchbox')).toHaveValue('')
+      expect(screen.getAllByRole('link')).toHaveLength(2)
+    })
+
+    it('Escape clears the search', () => {
+      render(<Sidebar />)
+      type('filt')
+      fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' })
+      expect(link('US_SIDEBAR.groups.mail.string')).toBeInTheDocument()
+    })
   })
 
   it('closes the mobile drawer when a link is used', () => {
     mockIsMobile = true
     render(<Sidebar />)
-    fireEvent.click(link('US_SIDEBAR.items.filters.string'))
+    fireEvent.click(link('US_SIDEBAR.groups.mail.string'))
     expect(mockSetOpenMobile).toHaveBeenCalledWith(false)
   })
 })

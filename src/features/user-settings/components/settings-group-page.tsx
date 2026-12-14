@@ -14,6 +14,7 @@ import type { SettingsGroupId } from '../settings-groups'
 import { useNavGroups } from '../sidebar/content'
 import { SettingsPageHeader, SettingsPageShell } from './settings-page-layout'
 import SettingsSaveBar from './settings-save-bar'
+import SettingsSectionNav from './settings-section-nav'
 import {
   SettingsBlockContext,
   SettingsSaveContext,
@@ -24,6 +25,7 @@ import {
   clearActiveSettingsSection,
   getSettingsScrollRoot,
   isScrollSpyLocked,
+  scrollSettingsToTop,
   scrollToSettingsSection,
   setActiveSettingsSection,
   unlockScrollSpy,
@@ -119,9 +121,17 @@ function useInitialAnchor(
 
   useEffect(() => {
     if (handled.current || sectionIds.length === 0) return
-    handled.current = true
     const id = decodeURIComponent(window.location.hash.slice(1))
-    if (!id || !sectionIds.includes(id)) return
+    if (!id) {
+      // No section asked: start at the top, not where the previous group
+      // page was scrolled to.
+      handled.current = true
+      scrollSettingsToTop(page, undefined, { smooth: false })
+      return
+    }
+    // The sections the server enables come with the profile: wait for it.
+    if (!sectionIds.includes(id)) return
+    handled.current = true
 
     const root = getSettingsScrollRoot(content.current)
     const pin = () => scrollToSettingsSection(page, id, { smooth: false })
@@ -184,8 +194,9 @@ function useInitialAnchor(
 }
 
 /**
- * A settings group page: the group title, then one section per sidebar entry
- * of the group, in the same order, and a single save bar for all of them.
+ * A settings group page: a second navigation column listing the sections of
+ * the group, then the group title, one section per entry of that column, in
+ * the same order, and a single save bar for all of them.
  */
 function SettingsGroupPage({
   group,
@@ -223,23 +234,26 @@ function SettingsGroupPage({
   )
 
   if (!navGroup) return null
+  const title = t(navGroup.title)
 
   return (
     <SettingsSaveContext.Provider value={store}>
-      <SettingsPageShell>
-        <SettingsPageHeader
-          title={t(navGroup.title)}
-          description={description}
-        />
-        <div ref={contentRef} className="flex flex-col gap-14">
-          {blocks.map(({ info, Component }) => (
-            <SettingsBlockContext.Provider key={info.id} value={info}>
-              <Component />
-            </SettingsBlockContext.Provider>
-          ))}
+      <div className="flex min-h-full flex-col lg:flex-row">
+        <SettingsSectionNav page={page} label={title} items={items} />
+        <div className="min-w-0 flex-1">
+          <SettingsPageShell>
+            <SettingsPageHeader title={title} description={description} />
+            <div ref={contentRef} className="flex flex-col gap-14">
+              {blocks.map(({ info, Component }) => (
+                <SettingsBlockContext.Provider key={info.id} value={info}>
+                  <Component />
+                </SettingsBlockContext.Provider>
+              ))}
+            </div>
+            <SettingsSaveBar onShowSection={showSection} />
+          </SettingsPageShell>
         </div>
-        <SettingsSaveBar onShowSection={showSection} />
-      </SettingsPageShell>
+      </div>
     </SettingsSaveContext.Provider>
   )
 }

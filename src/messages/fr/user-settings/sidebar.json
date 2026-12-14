@@ -1,5 +1,19 @@
 {
     "US_SIDEBAR": {
+        "title": {
+            "string": "Paramètres",
+            "context": "Title above the groups of the settings sidebar"
+        },
+        "search": {
+            "placeholder": {
+                "string": "Rechercher un paramètre",
+                "context": "Placeholder and label of the search field of the settings sidebar"
+            },
+            "no_results": {
+                "string": "Aucun paramètre trouvé",
+                "context": "Shown in the settings sidebar when the search matches nothing"
+            }
+        },
         "groups": {
             "account": {
                 "string": "Compte",
