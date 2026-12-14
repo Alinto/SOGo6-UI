@@ -556,7 +556,10 @@ describe('EventForm', () => {
         />
       )
 
-      expect(screen.getByDisplayValue('2024-07-15')).toBeInTheDocument()
+      expect(screen.getByTestId('event-form-start')).toHaveAttribute(
+        'data-value',
+        '2024-07-15'
+      )
 
       await user.click(
         screen.getByRole('button', { name: 'eventForm.update.string' })
@@ -628,7 +631,7 @@ describe('EventForm', () => {
       ).toBeInTheDocument()
     })
 
-    it('uses date input for all day events', async () => {
+    it('uses a date-only picker for all day events', async () => {
       const user = userEvent.setup()
       render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
 
@@ -637,30 +640,31 @@ describe('EventForm', () => {
       })
       await user.click(allDaySwitch)
 
-      const dateInputs = screen.getAllByDisplayValue(/^\d{4}-\d{2}-\d{2}$/)
-      expect(dateInputs.length).toBeGreaterThan(0)
-      dateInputs.forEach((input) => {
-        expect((input as HTMLInputElement).type).toBe('date')
-      })
+      for (const id of ['event-form-start', 'event-form-end']) {
+        expect(screen.getByTestId(id).getAttribute('data-value')).toMatch(
+          /^\d{4}-\d{2}-\d{2}$/
+        )
+      }
     })
 
-    it('uses datetime-local input for timed events', () => {
+    it('uses a date and time picker for timed events', () => {
       render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
 
-      const startDateInputs = screen.getAllByDisplayValue(/\d{4}-\d{2}-\d{2}/)
-      startDateInputs.forEach((input) => {
-        const inputElement = input as HTMLInputElement
-        expect(['date', 'datetime-local']).toContain(inputElement.type)
-      })
+      for (const id of ['event-form-start', 'event-form-end']) {
+        expect(screen.getByTestId(id).getAttribute('data-value')).toMatch(
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
+        )
+      }
     })
 
-    it('renders all day event with date input type', () => {
+    it('renders all day event with date values', () => {
       render(
         <EventForm calendarKey="cal-1" event={mockEvent} onCancel={onCancel} />
       )
 
-      const dateInputs = screen.getAllByDisplayValue(/\d{4}-\d{2}-\d{2}/)
-      expect(dateInputs.length).toBeGreaterThan(0)
+      expect(
+        screen.getByTestId('event-form-start').getAttribute('data-value')
+      ).toMatch(/\d{4}-\d{2}-\d{2}/)
     })
   })
 
@@ -678,8 +682,12 @@ describe('EventForm', () => {
         />
       )
 
-      const dateInputs = screen.getAllByDisplayValue(/2024-07-1[56]/)
-      expect(dateInputs.length).toBeGreaterThan(0)
+      expect(
+        screen.getByTestId('event-form-start').getAttribute('data-value')
+      ).toMatch(/2024-07-1[56]/)
+      expect(
+        screen.getByTestId('event-form-end').getAttribute('data-value')
+      ).toMatch(/2024-07-1[56]/)
     })
 
     it('maintains duration when start date is changed', async () => {

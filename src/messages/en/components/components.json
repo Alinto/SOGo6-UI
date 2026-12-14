@@ -22,6 +22,15 @@
             "1d": "1 day before",
             "2d": "2 days before",
             "1w": "1 week before"
+        },
+        "date-time-picker": {
+            "placeholder": "Pick a date",
+            "today": "Today",
+            "tomorrow": "Tomorrow",
+            "next_week": "Next week",
+            "no_date": "No date",
+            "time": "Time",
+            "clear": "Clear date"
         }
     }
 }
