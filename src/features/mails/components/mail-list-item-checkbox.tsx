@@ -38,7 +38,7 @@ const MailListItemCheckbox: React.FC<MailListItemCheckboxProps> = ({
       >
         <Checkbox
           className={cn(
-            'pointer-events-none shrink-0 bg-white',
+            'bg-background pointer-events-none shrink-0',
             checkboxClassName
           )}
           checked={isSelected}

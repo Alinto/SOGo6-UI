@@ -8,10 +8,11 @@ jest.mock('../list-skeleton', () => ({
 }))
 
 describe('MailListLoadingSkeleton', () => {
-  it('renders the skeleton with the loading spinner on top', () => {
-    render(<MailListLoadingSkeleton />)
+  it('renders the skeleton and an sr-only status, without a spinner', () => {
+    const { container } = render(<MailListLoadingSkeleton />)
     expect(screen.getByTestId('mail-list-skeleton')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('loading.string')
+    expect(container.querySelector('.animate-spin')).toBeNull()
   })
 
   it('marks the skeleton busy, but not the status, so it is announced', () => {

@@ -7,6 +7,9 @@ import React, { memo } from 'react'
 
 interface ListLoadingOverlayProps {
   className?: string
+  /** Announce the loading to screen readers only, when a skeleton already
+   *  shows it on screen. */
+  hideSpinner?: boolean
 }
 
 /**
@@ -15,6 +18,7 @@ interface ListLoadingOverlayProps {
  */
 const ListLoadingOverlay: React.FC<ListLoadingOverlayProps> = ({
   className,
+  hideSpinner = false,
 }) => {
   const t = useTranslations('MAILS_LIST')
 
@@ -27,10 +31,12 @@ const ListLoadingOverlay: React.FC<ListLoadingOverlayProps> = ({
         className
       )}
     >
-      <Loader2
-        aria-hidden="true"
-        className="text-primary h-8 w-8 animate-spin"
-      />
+      {!hideSpinner && (
+        <Loader2
+          aria-hidden="true"
+          className="text-primary h-8 w-8 animate-spin"
+        />
+      )}
       <span className="sr-only">{t('loading.string')}</span>
     </div>
   )

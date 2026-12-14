@@ -28,7 +28,7 @@ function SidebarSectionHeader({
     <div className={cn('flex items-center justify-between pr-1', className)}>
       <SidebarGroupLabel
         id={id}
-        className="text-sidebar-foreground/70 text-xs font-semibold tracking-wide uppercase"
+        className="text-sidebar-foreground/90 text-xs font-semibold tracking-wide uppercase"
       >
         {title}
       </SidebarGroupLabel>

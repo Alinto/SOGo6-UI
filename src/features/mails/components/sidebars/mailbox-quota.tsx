@@ -9,11 +9,14 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 
 const QUOTA_WARNING_THRESHOLD_PERCENT = 80
+/** Below this usage, the header shows no quota: a bar at "3 %" is noise. */
+export const QUOTA_COMPACT_VISIBLE_THRESHOLD_PERCENT = 70
 
 interface MailboxQuotaProps {
   /** `full`: bar and sentence, in the sidebar (mobile drawer).
-   *  `compact`: small bar and percentage, in the app header (desktop); the
-   *  sentence and the warning are in its tooltip. */
+   *  `compact`: small bar and percentage, in the app header (desktop), only
+   *  from QUOTA_COMPACT_VISIBLE_THRESHOLD_PERCENT; the sentence and the
+   *  warning are in its tooltip. */
   variant?: 'full' | 'compact'
 }
 
@@ -46,11 +49,11 @@ export function MailboxQuota({ variant = 'full' }: MailboxQuotaProps) {
   })
 
   if (variant === 'compact') {
+    if (percentUsed < QUOTA_COMPACT_VISIBLE_THRESHOLD_PERCENT) return null
     const warning = t('account_switcher.quota.warning.string')
-    // One decimal below 10%, so that a small usage does not read as "0 %".
     const shortPercent = format.number(percentUsed / 100, {
       style: 'percent',
-      maximumFractionDigits: percentUsed < 10 ? 1 : 0,
+      maximumFractionDigits: 0,
     })
     return (
       <TooltipWrapper

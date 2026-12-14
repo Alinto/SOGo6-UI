@@ -153,12 +153,13 @@ export function MailFlagButton({
     >
       <Star
         aria-hidden
-        strokeWidth={1}
+        strokeWidth={1.75}
         className={cn(
-          'h-4 w-4 transition-all duration-200 hover:h-5 hover:w-5',
+          // scale instead of width/height: the row does not move on hover.
+          'h-4 w-4 transition-transform duration-200 hover:scale-125',
           flagged
-            ? 'fill-warning text-warning'
-            : 'text-muted-foreground fill-transparent',
+            ? 'fill-star text-star-stroke'
+            : 'text-muted-foreground hover:text-foreground fill-transparent',
           disabled ? 'cursor-default' : 'cursor-pointer',
           iconClassName
         )}

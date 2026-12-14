@@ -7,6 +7,11 @@
   --color-success-foreground: hsl(var(--success-foreground));
   --color-warning: hsl(var(--warning));
   --color-warning-foreground: hsl(var(--warning-foreground));
+  /* Flag star and unread dot of the mail list. Fallbacks for themes (and the
+     ones served by the API) that do not define them. */
+  --color-star: hsl(var(--star, 43 96% 56%));
+  --color-star-stroke: hsl(var(--star-stroke, 32 95% 44%));
+  --color-unread: hsl(var(--unread, var(--primary)));
   --color-info: hsl(var(--info));
   --color-info-foreground: hsl(var(--info-foreground));
   /*
@@ -123,7 +128,7 @@ html.mail-dragging.mail-drop-forbidden * {
     --popover: 0 0% 100%;
     --popover-foreground: 240 5% 10%;
 
-    --primary: 180 28% 32%;
+    --primary: 180 40% 30%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 220 10% 96%;
@@ -142,12 +147,14 @@ html.mail-dragging.mail-drop-forbidden * {
     --success-foreground: 0 0% 100%;
     --warning: 38 90% 28%;
     --warning-foreground: 0 0% 100%;
+    --star: 43 96% 56%;
+    --star-stroke: 32 95% 44%;
     --info: 210 80% 40%;
     --info-foreground: 0 0% 100%;
 
     --border: 220 13% 91%;
     --input: 220 13% 91%;
-    --ring: 180 28% 32%;
+    --ring: 180 40% 30%;
 
     --chart-1: 180 60% 45%;
     --chart-2: 30 100% 55%;
@@ -157,16 +164,16 @@ html.mail-dragging.mail-drop-forbidden * {
 
     --radius: 0.5rem;
 
-    --sidebar-background: 180 28% 32%;
+    --sidebar-background: 180 40% 30%;
     --sidebar-background-secondary: 0 0% 100%;
     --sidebar-foreground: 0 0% 100%;
     --sidebar-foreground-secondary: 240 5% 10%;
     --sidebar-muted-foreground-secondary: 240 5% 10%;
     --sidebar-primary: 180 60% 45%;
-    --sidebar-accent: 180 28% 24%;
+    --sidebar-accent: 180 40% 22%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 180 28% 32%;
+    --sidebar-ring: 180 40% 30%;
 
     --header-background: 0 0% 100%;
     --header-foreground: 240 5% 10%;
@@ -199,6 +206,9 @@ html.mail-dragging.mail-drop-forbidden * {
     --success-foreground: 0 0% 100%;
     --warning: 38 85% 45%;
     --warning-foreground: 0 0% 10%;
+    --star: 43 96% 56%;
+    --star-stroke: 43 96% 56%;
+    --unread: 180 55% 50%;
     --info: 200 70% 48%;
     --info-foreground: 0 0% 10%;
 

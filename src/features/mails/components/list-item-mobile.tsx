@@ -1,9 +1,9 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
 import { TooltipWrapper } from '@/components/ui/tooltip'
 import MailListItemCheckbox from '@/features/mails/components/mail-list-item-checkbox'
 import MailFolderLabel from '@/features/mails/components/mail/mail-folder-label'
 import MailListLabels from '@/features/mails/components/mail/mail-list-labels'
+import SenderAvatar from '@/features/mails/components/sender-avatar'
 import { useCurrentFolder } from '@/features/mails/hooks/use-current-folder'
 import { useMailFolderLabel } from '@/features/mails/hooks/use-mail-folder-label'
 import { MAIL_PRIORITY_HIGHEST } from '@/features/mails/store/mail-compose-slice'
@@ -19,7 +19,7 @@ import {
   Reply,
   User,
 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import React, { memo, useCallback, useRef } from 'react'
 import { ImapMessagesList } from '../mails-types'
@@ -49,6 +49,8 @@ const ListItemMobile: React.FC<ListItemMobileProps> = ({
   onDelete: onDeleteOverride,
 }) => {
   const t = useTranslations('MAILS_LIST')
+  const locale = useLocale()
+  const tYesterday = () => t('time.yesterday.string')
   const { account, folder } = useParams()
   const accountString = Array.isArray(account) ? account[0] : (account ?? '')
   const folderString = folderPathFromParams(
@@ -216,16 +218,7 @@ const ListItemMobile: React.FC<ListItemMobileProps> = ({
                   isSelected ? 'hidden' : ''
                 )}
               >
-                <Avatar className="bg-secondary flex h-10 w-10 items-center justify-center">
-                  <AvatarImage src="/images/account-avatar.svg" alt="" />
-                  <AvatarFallback className="text-lg font-semibold">
-                    {from.name && from.name.length > 0
-                      ? from.name[0].toUpperCase()
-                      : from.email && from.email.length > 0
-                        ? from.email[0].toUpperCase()
-                        : '?'}
-                  </AvatarFallback>
-                </Avatar>
+                <SenderAvatar name={from.name} email={from.email} size="md" />
               </span>
               <MailRowAnchor
                 href={href}
@@ -243,11 +236,11 @@ const ListItemMobile: React.FC<ListItemMobileProps> = ({
                       <MailFolderLabel name={folderLabel} type={folderType} />
                     )}
                   </div>
-                  <span className="text-muted-foreground shrink-0 select-none">
+                  <span className="text-muted-foreground shrink-0 text-sm tabular-nums select-none">
                     {hasAttachment && (
                       <Paperclip className="mr-2 inline h-4 w-4" aria-hidden />
                     )}
-                    {formatDate(data.date)}
+                    {formatDate(data.date, locale, undefined, tYesterday)}
                   </span>
                 </div>
                 <div className="flex flex-row items-start justify-between gap-2">
