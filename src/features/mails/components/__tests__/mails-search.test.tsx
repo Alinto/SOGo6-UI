@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { clearMailSearch } from '../../store/mail-search-slice'
 import { MailsSearch } from '../mails-search'
@@ -208,7 +208,26 @@ describe('MailsSearch', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('opens the advanced search modal from the "…" button, without the simple search field or scope selector', async () => {
+  it('focuses the search field with the "/" key, except while typing elsewhere', () => {
+    render(
+      <>
+        <MailsSearch />
+        <textarea data-testid="other-field" />
+      </>
+    )
+    const input = screen.getByPlaceholderText('search.placeholder.string')
+
+    const other = screen.getByTestId('other-field')
+    other.focus()
+    fireEvent.keyDown(other, { key: '/' })
+    expect(other).toHaveFocus()
+
+    other.blur()
+    fireEvent.keyDown(document.body, { key: '/' })
+    expect(input).toHaveFocus()
+  })
+
+  it('opens the advanced search modal from the settings button, without the simple search field or scope selector', async () => {
     const user = userEvent.setup()
     render(<MailsSearch />)
 

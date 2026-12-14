@@ -84,9 +84,9 @@ describe('ListFilter', () => {
       expect(screen.getByText('filter.all.string')).toBeInTheDocument()
     })
 
-    it('renders Read, Unread, Starred, Attachments options', () => {
+    it('renders Unread, Starred, Attachments options; Read is in the display menu', () => {
       render(<ListFilter />)
-      expect(screen.getByText('filter.read.string')).toBeInTheDocument()
+      expect(screen.queryByText('filter.read.string')).not.toBeInTheDocument()
       expect(screen.getByText('filter.unread.string')).toBeInTheDocument()
       expect(screen.getByText('filter.flagged.string')).toBeInTheDocument()
       expect(screen.getByText('filter.attachments.string')).toBeInTheDocument()
@@ -119,9 +119,9 @@ describe('ListFilter', () => {
       render(<ListFilter layoutToggleClassName="hidden" />)
       const layoutToggle = screen.getByTestId('toggle-full').parentElement!
       expect(layoutToggle).toHaveClass('hidden')
-      expect(screen.getByTestId('toggle-read').parentElement!).not.toHaveClass(
-        'hidden'
-      )
+      expect(
+        screen.getByTestId('toggle-unread').parentElement!
+      ).not.toHaveClass('hidden')
     })
 
     it('hides layout toggle on mobile', () => {
@@ -141,9 +141,9 @@ describe('ListFilter', () => {
       )
     })
 
-    it('does not force the read filter as pressed', () => {
+    it('does not force the unread filter as pressed', () => {
       render(<ListFilter />)
-      expect(screen.getByTestId('toggle-read')).not.toHaveAttribute(
+      expect(screen.getByTestId('toggle-unread')).not.toHaveAttribute(
         'aria-pressed',
         'true'
       )

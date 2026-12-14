@@ -19,6 +19,8 @@ import { memo, useMemo, useState } from 'react'
 interface ListLabelFilterProps {
   /** Icon-only trigger, for the narrow toolbar. */
   compact?: boolean
+  /** Classes of the text label (e.g. to hide it as the toolbar narrows). */
+  labelClassName?: string
 }
 
 /**
@@ -27,7 +29,10 @@ interface ListLabelFilterProps {
  * The labels live in the URL (`?label=A&label=B`); the labels of an active
  * `match:all` search are shown as chosen too (see useMailListLabelFilter).
  */
-function ListLabelFilter({ compact = false }: ListLabelFilterProps) {
+function ListLabelFilter({
+  compact = false,
+  labelClassName,
+}: ListLabelFilterProps) {
   const t = useTranslations('MAILS_LIST')
   const { account } = useParams()
   const accountId = Array.isArray(account) ? account[0] : (account ?? '0')
@@ -69,17 +74,17 @@ function ListLabelFilter({ compact = false }: ListLabelFilterProps) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="outline"
+          variant="ghost"
           size={compact ? 'icon' : 'sm'}
           aria-label={label}
           data-active={count > 0}
           className={cn(
             'relative shrink-0 cursor-pointer gap-2 font-normal',
-            count > 0 && 'bg-accent text-accent-foreground'
+            count > 0 && 'bg-primary/15 text-foreground font-semibold'
           )}
         >
           <Tag size={16} aria-hidden="true" />
-          {!compact && <span>{label}</span>}
+          {!compact && <span className={labelClassName}>{label}</span>}
           {count > 0 && (
             <span
               data-testid="list-label-filter-count"

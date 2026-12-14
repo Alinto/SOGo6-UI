@@ -112,8 +112,17 @@ describe('ListPagination', () => {
       expect(screen.getByText('2 / 5').closest('button')).toHaveClass('hidden')
     })
 
-    it('treats totalPages 0 as a single page (1 / 1)', () => {
-      render(<ListPagination currentPage={1} totalPages={0} />)
+    it('renders nothing for a single page (totalPages 0 or 1)', () => {
+      const { container, rerender } = render(
+        <ListPagination currentPage={1} totalPages={0} />
+      )
+      expect(container).toBeEmptyDOMElement()
+      rerender(<ListPagination currentPage={1} totalPages={1} />)
+      expect(container).toBeEmptyDOMElement()
+    })
+
+    it('keeps the controls on a page past the last one, to go back', () => {
+      render(<ListPagination currentPage={3} totalPages={1} />)
       expect(screen.getByText('1 / 1')).toBeInTheDocument()
     })
 

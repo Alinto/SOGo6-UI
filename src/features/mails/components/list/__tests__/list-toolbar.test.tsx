@@ -322,11 +322,19 @@ jest.mock('../list-filter-dropdown', () => ({
   ),
 }))
 
-jest.mock('../list-sort', () => ({
+jest.mock('../list-display-menu', () => ({
   __esModule: true,
   default: ({ labelClassName }: { labelClassName?: string }) => (
-    <div data-testid="list-sort" data-label-class={labelClassName} />
+    <div data-testid="list-display-menu" data-label-class={labelClassName} />
   ),
+}))
+
+jest.mock('@/features/mails/hooks/use-restore-mail-layout-preferences', () => ({
+  useRestoreMailLayoutPreferences: jest.fn(),
+}))
+
+jest.mock('@/features/mails/hooks/use-mail-list-status-filter', () => ({
+  useMailListStatusFilter: () => ({ value: 'all', setValue: jest.fn() }),
 }))
 
 jest.mock('../list-refresh', () => ({
@@ -449,9 +457,9 @@ describe('ListToolbar', () => {
       expect(mockRefresh).toHaveBeenCalledTimes(1)
     })
 
-    it('renders ListSort when not mobile', () => {
+    it('renders the display menu (sort, density) when not mobile', () => {
       render(<ListToolbar />)
-      expect(screen.getByTestId('list-sort')).toBeInTheDocument()
+      expect(screen.getByTestId('list-display-menu')).toBeInTheDocument()
     })
 
     it('renders ListPagination', () => {
@@ -477,12 +485,13 @@ describe('ListToolbar', () => {
 
   describe('two-line layout', () => {
     // The toolbar width is measured in JS (clientWidth: 0 in jsdom = narrow).
-    const renderWide = () => {
+    const renderAt = (width: number) => {
       jest
         .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
-        .mockReturnValue(1300)
+        .mockReturnValue(width)
       return render(<ListToolbar />)
     }
+    const renderWide = () => renderAt(1300)
 
     afterEach(() => {
       jest.restoreAllMocks()
@@ -524,6 +533,20 @@ describe('ListToolbar', () => {
       )
       expect(screen.getByTestId('list-toolbar-controls')).toHaveClass(
         'shrink-0'
+      )
+    })
+
+    it('keeps one line with the compact filters at a medium width', () => {
+      renderAt(700)
+      expect(rowOrder()).toEqual([
+        'left',
+        'list-toolbar-breadcrumb',
+        'list-toolbar-controls',
+      ])
+      expect(screen.getByTestId('list-filter-dropdown')).toBeInTheDocument()
+      expect(screen.getByTestId('list-filter')).toHaveAttribute(
+        'data-show-filters',
+        'false'
       )
     })
 
@@ -609,11 +632,11 @@ describe('ListToolbar', () => {
       )
     })
 
-    it('makes sort and pagination more compact as the toolbar narrows', () => {
+    it('makes the display menu and pagination more compact as the toolbar narrows', () => {
       render(<ListToolbar />)
-      expect(screen.getByTestId('list-sort')).toHaveAttribute(
+      expect(screen.getByTestId('list-display-menu')).toHaveAttribute(
         'data-label-class',
-        '@max-[560px]/list-toolbar:hidden'
+        '@max-[1039px]/list-toolbar:hidden'
       )
       expect(screen.getByTestId('list-pagination')).toHaveAttribute(
         'data-page-menu-class',

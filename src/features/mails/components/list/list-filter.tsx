@@ -14,15 +14,19 @@ import React from 'react'
 
 interface ListFilterProps {
   /** Whether to show the filter toggle buttons (false when the compact
-   *  dropdown is used instead); the layout toggle is not affected. */
+   *  dropdown is used instead); the layout toggle is not affected. "Read"
+   *  is in the display menu. */
   showFilters?: boolean
   /** Classes of the full / split layout toggle (e.g. to hide it when narrow). */
   layoutToggleClassName?: string
+  /** Classes of the "Labels" text of the label filter. */
+  labelFilterLabelClassName?: string
 }
 
 const ListFilter: React.FC<ListFilterProps> = ({
   showFilters = true,
   layoutToggleClassName,
+  labelFilterLabelClassName,
 }) => {
   const t = useTranslations('MAILS_LIST')
   const { value: filter, setValue: setFilter } = useMailListStatusFilter()
@@ -48,13 +52,6 @@ const ListFilter: React.FC<ListFilterProps> = ({
                 {t('filter.all.string')}
               </ToggleGroupItem>
               <ToggleGroupItem
-                value="read"
-                aria-label={t('filter.read.string')}
-                className="w-auto flex-none"
-              >
-                {t('filter.read.string')}
-              </ToggleGroupItem>
-              <ToggleGroupItem
                 value="unread"
                 aria-label={t('filter.unread.string')}
                 className="w-auto flex-none"
@@ -78,7 +75,9 @@ const ListFilter: React.FC<ListFilterProps> = ({
             </ToggleGroup>
           </div>
         )}
-        {showFilters && <ListLabelFilter />}
+        {showFilters && (
+          <ListLabelFilter labelClassName={labelFilterLabelClassName} />
+        )}
 
         {!isMobile && (
           <ToggleGroup
