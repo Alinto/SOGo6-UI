@@ -1,6 +1,6 @@
 import { TooltipButton } from '@/components/ui/buttons/tooltip-button'
 import { useRouter } from '@/lib/i18n/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import React from 'react'
@@ -12,6 +12,7 @@ export function MailReturnButton({
   className = '',
   onBack,
   returnUrl,
+  variant = 'back',
 }: MailReturnButtonProps) {
   const { push } = useRouter()
   const { account } = useParams()
@@ -31,9 +32,12 @@ export function MailReturnButton({
       size="icon"
       className={className}
       onClick={handleClick}
-      tooltip={tooltip ?? t('return.string')}
+      tooltip={
+        tooltip ??
+        (variant === 'close' ? t('close.string') : t('return.string'))
+      }
     >
-      <ArrowLeft size={20} />
+      {variant === 'close' ? <X size={20} /> : <ArrowLeft size={20} />}
     </TooltipButton>
   )
 }

@@ -1,7 +1,7 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import SenderAvatar from '@/features/mails/components/sender-avatar'
 import { useMailReplyActions } from '@/features/mails/hooks/use-mail-reply-actions'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import MailActionsBar from './mail-action-bar'
 import { ContactBadge } from './mail-contact-badge'
@@ -24,6 +24,7 @@ export default function MailHeader({
   accountId,
 }: MailHeaderFullProps) {
   const t = useTranslations('MAILS_COMMONS')
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
   const [showAllTo, setShowAllTo] = useState(false)
   const [showAllCc, setShowAllCc] = useState(false)
@@ -44,23 +45,20 @@ export default function MailHeader({
     : (cc ?? []).slice(0, MAX_DISPLAY_CC)
   const plusUndisplayElement = '+'
 
-  const formattedTime = formatMailTime(date)
+  const formattedTime = formatMailTime(date, locale)
+  // Reply is the main action: a labelled button; reply all and forward follow.
+  const [replyAction, ...otherReplyActions] = rightActions
 
   return (
     <div className="mb-3 flex w-full items-start justify-between gap-4">
       {/* Avatar à gauche, aligné en haut */}
       <div className="flex flex-col items-start">
-        <Avatar className="h-12 w-12">
-          <AvatarImage src="/images/account-avatar.svg" alt="" />
-          <AvatarFallback>
-            {(from.name?.[0] ?? from.email?.[0] ?? '?').toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
+        <SenderAvatar name={from.name} email={from.email} size="md" />
       </div>
       {/* Bloc infos à droite de l'avatar */}
       <div className="flex flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-base font-bold">
+          <span className="text-muted-foreground w-10 text-sm">
             {t('mail_display.header.from.string')}
           </span>
           <ContactBadge contact={from} />
@@ -86,7 +84,7 @@ export default function MailHeader({
         </div>
         {/* To */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-base font-bold">
+          <span className="text-muted-foreground w-10 text-sm">
             {t('mail_display.header.to.string')}
           </span>
           {displayedTo.map((contact, idx) => (
@@ -108,7 +106,7 @@ export default function MailHeader({
         {/* CC */}
         {cc?.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-base font-bold">
+            <span className="text-muted-foreground w-10 text-sm">
               {t('mail_display.header.cc.string')}
             </span>
             {displayedCc.map((contact, idx) => (
@@ -134,10 +132,24 @@ export default function MailHeader({
         <span className="text-muted-foreground text-sm whitespace-nowrap">
           {formattedTime}
         </span>
-        <MailActionsBar
-          actions={rightActions}
-          onAction={(idx, action) => handleMailAction(idx, action)}
-        />
+        {replyAction && (
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              data-testid="mail-action-btn-reply"
+              onClick={() => handleMailAction(0, replyAction)}
+            >
+              {replyAction.icon}
+              {replyAction.title}
+            </Button>
+            <MailActionsBar
+              actions={otherReplyActions}
+              onAction={(idx, action) => handleMailAction(idx + 1, action)}
+            />
+          </div>
+        )}
       </div>
     </div>
   )

@@ -37,10 +37,19 @@ describe('parseEmailContact', () => {
 
 // formatMailTime
 describe('formatMailTime', () => {
-  it('formats a timestamp to fr-FR', () => {
+  it('formats a timestamp in the given locale, with the year of a past one', () => {
     // 1 Jan 2022, 15:05
     const ts = new Date('2022-01-01T15:05:00+01:00').getTime()
-    expect(formatMailTime(ts)).toMatch(/1 janvier.*15:05/)
+    expect(formatMailTime(ts, 'fr-FR')).toMatch(/1 janv\.? 2022.*15:05/)
+    expect(formatMailTime(ts, 'en-US')).toMatch(/Sat, Jan 1, 2022.*15:05/)
+  })
+
+  it('omits the year of a date in the current year', () => {
+    const d = new Date()
+    d.setMonth(0, 15)
+    expect(formatMailTime(d.getTime(), 'en-US')).not.toMatch(
+      String(d.getFullYear())
+    )
   })
 
   it.each([

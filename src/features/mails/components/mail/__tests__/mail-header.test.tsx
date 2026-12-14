@@ -13,6 +13,7 @@ import { Provider } from 'react-redux'
 import MailHeader from '../mail-header'
 
 jest.mock('next-intl', () => ({
+  useLocale: () => 'en-US',
   useTranslations: jest.fn(() => (key: string) => {
     const translations: Record<string, string> = {
       'mail_display.header.unsubscribe.string': 'Unsubscribe',

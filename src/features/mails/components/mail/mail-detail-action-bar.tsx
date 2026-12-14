@@ -225,7 +225,7 @@ export default function MailDetailActionBar({
       icon: (
         <Star
           size={18}
-          className={flagged ? 'fill-yellow-400 text-yellow-400' : undefined}
+          className={flagged ? 'fill-star text-star-stroke' : undefined}
         />
       ),
       title: flagged

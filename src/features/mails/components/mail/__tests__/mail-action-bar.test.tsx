@@ -40,9 +40,7 @@ describe('MailActionsBar', () => {
     it('renders the container div', () => {
       render(<MailActionsBar actions={defaultActions} />)
 
-      const container = document.querySelector(
-        'div.inline-flex.items-center.rounded-md.border'
-      )
+      const container = document.querySelector('div.inline-flex.items-center')
       expect(container).toBeInTheDocument()
     })
 
@@ -73,11 +71,8 @@ describe('MailActionsBar', () => {
     it('uses default empty string when className is omitted', () => {
       const { container } = render(<MailActionsBar actions={defaultActions} />)
 
-      expect(container.firstChild).toHaveClass(
-        'inline-flex',
-        'items-center',
-        'rounded-md'
-      )
+      expect(container.firstChild).toHaveClass('inline-flex', 'items-center')
+      expect(container.firstChild).not.toHaveClass('border')
     })
   })
 
@@ -182,61 +177,26 @@ describe('MailActionsBar', () => {
   })
 
   describe('separators', () => {
-    it('renders separator between actions (not before first)', () => {
+    it('renders no separator between actions', () => {
       render(<MailActionsBar actions={defaultActions} />)
 
-      const separators = document.querySelectorAll(
-        'div.bg-muted.mx-1.h-6.w-px[aria-hidden="true"]'
+      expect(document.querySelectorAll('div[aria-hidden="true"]')).toHaveLength(
+        0
       )
-      expect(separators).toHaveLength(1)
-    })
-
-    it('renders n-1 separators for n actions', () => {
-      const threeActions: Action[] = [
-        defaultActions[0],
-        defaultActions[1],
-        { ...defaultActions[0], id: 'a3', title: 'Third' },
-      ]
-      render(<MailActionsBar actions={threeActions} />)
-
-      const separators = document.querySelectorAll('div[aria-hidden="true"]')
-      expect(separators).toHaveLength(2)
-    })
-
-    it('renders no separator when only one action', () => {
-      render(<MailActionsBar actions={[defaultActions[0]]} />)
-
-      const separators = document.querySelectorAll('div.bg-muted.mx-1.h-6.w-px')
-      expect(separators).toHaveLength(0)
     })
   })
 
   describe('children', () => {
-    it('renders children inside the same bordered container as the actions', () => {
+    it('renders children inside the same container as the actions', () => {
       render(
         <MailActionsBar actions={defaultActions}>
           <span data-testid="extra-child">Extra</span>
         </MailActionsBar>
       )
 
-      const container = document.querySelector(
-        'div.inline-flex.items-center.rounded-md.border'
-      )
+      const container = document.querySelector('div.inline-flex.items-center')
       const child = screen.getByTestId('extra-child')
       expect(container).toContainElement(child)
-    })
-
-    it('does not add a separator between the last action and children', () => {
-      render(
-        <MailActionsBar actions={defaultActions}>
-          <span data-testid="extra-child">Extra</span>
-        </MailActionsBar>
-      )
-
-      const separators = document.querySelectorAll(
-        'div.bg-muted.mx-1.h-6.w-px[aria-hidden="true"]'
-      )
-      expect(separators).toHaveLength(1)
     })
   })
 

@@ -1,7 +1,7 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import SenderAvatar from '@/features/mails/components/sender-avatar'
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { ContactBadge } from './mail-contact-badge'
 import { UnsubscribeDialog } from './mail-unsubscribe-dialog'
@@ -16,6 +16,7 @@ export default function MailHeaderMobile({
   date,
 }: MailHeaderFullProps) {
   const t = useTranslations('MAILS_COMMONS')
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
   const [expandRecipients, setExpandRecipients] = useState(false)
 
@@ -24,21 +25,19 @@ export default function MailHeaderMobile({
   const totalTo = safeTo.length
   const totalCc = safeCc.length
 
-  const formattedTime = formatMailTime(date)
+  const formattedTime = formatMailTime(date, locale)
 
   return (
     <div className="flex w-full flex-col gap-3">
       {/* Header top: Avatar + From + Date + Actions */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-start gap-2">
-          <Avatar className="h-10 w-10 shrink-0">
-            <AvatarImage src="/images/account-avatar.svg" alt="" />
-            <AvatarFallback>
-              {from.name?.[0]?.toUpperCase() ||
-                from.email?.[0]?.toUpperCase() ||
-                '?'}
-            </AvatarFallback>
-          </Avatar>
+          <SenderAvatar
+            name={from.name}
+            email={from.email}
+            size="md"
+            className="shrink-0"
+          />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
               <ContactBadge contact={from} />

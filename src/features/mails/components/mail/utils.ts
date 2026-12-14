@@ -87,18 +87,22 @@ export function parseEmailContact(
 }
 
 /** Day and time of a mail; empty when the Date header is missing or unparsable. */
-export function formatMailTime(date: number | string) {
+/** Date of a message in the reader, in the app locale ("Thu, Dec 10, 09:42");
+ *  the year only when it is not the current one. */
+export function formatMailTime(date: number | string, locale?: string) {
   const d = new Date(date)
   if (Number.isNaN(d.getTime())) return ''
-  return d
-    .toLocaleString('fr-FR', {
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    })
-    .replace(',', '')
+  return d.toLocaleString(locale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    ...(d.getFullYear() === new Date().getFullYear()
+      ? {}
+      : { year: 'numeric' }),
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
 }
 
 /**
