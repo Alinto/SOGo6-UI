@@ -670,8 +670,10 @@ describe('EventForm', () => {
 
   describe('date and time handling', () => {
     it('sets initial start and end dates', () => {
-      const startDate = new Date('2024-07-15')
-      const endDate = new Date('2024-07-16')
+      // Local midnight: new Date('2024-07-15') is midnight UTC, the day
+      // before in time zones west of UTC (npm run test:tz).
+      const startDate = new Date(2024, 6, 15)
+      const endDate = new Date(2024, 6, 16)
 
       render(
         <EventForm
