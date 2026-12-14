@@ -7,6 +7,7 @@ const mockUseGetTaskByIdQuery = jest.fn()
 
 jest.mock('../../store/tasks-api', () => ({
   useGetTaskByIdQuery: (...args: unknown[]) => mockUseGetTaskByIdQuery(...args),
+  useGetTasksQuery: () => ({ data: [] }),
   useCreateTaskMutation: () => [jest.fn()],
   useUpdateTaskMutation: () => [jest.fn()],
 }))

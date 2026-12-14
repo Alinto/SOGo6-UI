@@ -3,7 +3,10 @@
 import { useGetCalendarsQuery } from '@/features/calendars'
 import { isPersonalCalendar } from '@/features/calendars/utils/calendar-source-type'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
+import { useTranslations } from 'next-intl'
 import { useCallback, useMemo } from 'react'
+import { toast } from 'sonner'
+import type { TaskEmptyVariant } from '../components/task-empty-state'
 import {
   useCreateTaskMutation,
   useDeleteTaskMutation,
@@ -16,13 +19,39 @@ import {
   selectTasksUi,
   setCalendarFilter,
   setSearchQuery,
+  setSelectedTask,
   setStatusFilter,
 } from '../store/tasks-ui-slice'
-import type { Task, TaskListFilter } from '../tasks-types'
-import { taskMatchesListFilter } from '../utils/task-list-filter'
+import type {
+  Task,
+  TaskDraft,
+  TaskListFilter,
+  TaskUpdateBody,
+} from '../tasks-types'
+import { groupTasks, sortTasks } from '../utils/task-grouping'
+import { isActiveTask, taskMatchesListFilter } from '../utils/task-list-filter'
+import {
+  getSubtaskProgressMap,
+  hideNestedSubtasks,
+} from '../utils/task-relations'
 import { useTasksSource } from './use-tasks-source'
 
+/** Would this closed task match the view if it were still open? */
+function matchesViewIgnoringStatus(task: Task, filter: TaskListFilter) {
+  if (filter === 'all') return true
+  return taskMatchesListFilter({ ...task, status: 'needs_action' }, filter)
+}
+
+function completionBody(complete: boolean): TaskUpdateBody {
+  return {
+    status: complete ? 'completed' : 'needs_action',
+    percent_complete: complete ? 100 : 0,
+    completed_at: complete ? new Date().toISOString() : null,
+  }
+}
+
 export function useTaskState() {
+  const t = useTranslations('TASKS')
   const dispatch = useAppDispatch()
   const ui = useAppSelector(selectTasksUi)
   const {
@@ -45,10 +74,73 @@ export function useTaskState() {
   const [updateTask] = useUpdateTaskMutation()
   const [deleteTask] = useDeleteTaskMutation()
 
+  const allTasks = useMemo(() => tasksSource ?? [], [tasksSource])
+
+  const byCategory = useMemo(() => {
+    if (!ui.selectedCategory) return allTasks
+    return allTasks.filter((task) =>
+      (task.categories ?? []).includes(ui.selectedCategory as string)
+    )
+  }, [allTasks, ui.selectedCategory])
+
   const filteredTasks = useMemo(() => {
-    if (!tasksSource) return []
-    return tasksSource.filter((t) => taskMatchesListFilter(t, ui.statusFilter))
-  }, [tasksSource, ui.statusFilter])
+    const matching = byCategory.filter((task) =>
+      taskMatchesListFilter(task, ui.statusFilter)
+    )
+    // The board always has a Completed column.
+    const showClosed =
+      (ui.showCompleted || ui.viewMode === 'board') &&
+      ui.statusFilter !== 'completed' &&
+      ui.statusFilter !== 'overdue'
+    if (!showClosed) return matching
+    const closed = byCategory.filter(
+      (task) =>
+        task.status === 'completed' &&
+        matchesViewIgnoringStatus(task, ui.statusFilter)
+    )
+    return [...matching, ...closed]
+  }, [byCategory, ui.showCompleted, ui.statusFilter, ui.viewMode])
+
+  /** Visible tasks, sorted; subtasks fold under a parent shown in the list. */
+  const tasks = useMemo(
+    () => sortTasks(hideNestedSubtasks(filteredTasks), ui.sortBy),
+    [filteredTasks, ui.sortBy]
+  )
+
+  const groups = useMemo(() => {
+    // Everything in the Completed view would land in one "Completed" date group.
+    const groupBy =
+      ui.statusFilter === 'completed' && ui.groupBy === 'date'
+        ? 'none'
+        : ui.groupBy
+    return groupTasks(tasks, groupBy, { calendars })
+  }, [calendars, tasks, ui.groupBy, ui.statusFilter])
+
+  const subtaskProgress = useMemo(
+    () => getSubtaskProgressMap(allTasks),
+    [allTasks]
+  )
+
+  const openCount = useMemo(
+    () => tasks.filter(isActiveTask).length,
+    [tasks]
+  )
+
+  const emptyVariant: TaskEmptyVariant = useMemo(() => {
+    if (ui.searchQuery.trim().length >= 2) return 'search'
+    if (ui.selectedCategory || (ui.selectedCalendarKey && allTasks.length > 0))
+      return 'filtered'
+    if (ui.statusFilter === 'all') {
+      return allTasks.length > 0 ? 'all_done' : 'all'
+    }
+    return ui.statusFilter
+  }, [
+    allTasks.length,
+    ui.searchQuery,
+    ui.selectedCalendarKey,
+    ui.selectedCategory,
+    ui.statusFilter,
+  ])
 
   const handleToggleComplete = useCallback(
     async (task: Task) => {
@@ -58,19 +150,41 @@ export function useTaskState() {
       const isNowComplete = task.status !== 'completed'
       await updateTask({
         taskKey,
-        body: {
-          status: isNowComplete ? 'completed' : 'needs_action',
-          percent_complete: isNowComplete ? 100 : 0,
-          completed_at: isNowComplete ? new Date().toISOString() : null,
-        },
+        body: completionBody(isNowComplete),
         silentSuccess: true,
       }).unwrap()
+
+      toast(
+        isNowComplete ? t('toast.completed.string') : t('toast.reopened.string'),
+        {
+          description: task.title,
+          action: {
+            label: t('toast.undo.string'),
+            onClick: () => {
+              void updateTask({
+                taskKey,
+                body: {
+                  status: task.status ?? 'needs_action',
+                  percent_complete: task.percent_complete ?? 0,
+                  completed_at: task.completed_at ?? null,
+                },
+                silentSuccess: true,
+              })
+            },
+          },
+        }
+      )
     },
-    [updateTask]
+    [t, updateTask]
   )
 
   return {
-    tasks: filteredTasks,
+    tasks,
+    allTasks,
+    groups,
+    subtaskProgress,
+    openCount,
+    emptyVariant,
     isLoading,
     isFetching,
     isError,
@@ -83,8 +197,9 @@ export function useTaskState() {
     createTask,
     updateTask,
     deleteTask,
-    openCreateForm: () => dispatch(openCreateForm()),
+    openCreateForm: (draft?: TaskDraft) => dispatch(openCreateForm(draft)),
     openEditForm: (key: string) => dispatch(openEditForm(key)),
+    openTask: (key: string | null) => dispatch(setSelectedTask(key)),
     closeForm: () => dispatch(closeForm()),
     setStatusFilter: (f: TaskListFilter) => dispatch(setStatusFilter(f)),
     setSearch: (q: string) => dispatch(setSearchQuery(q)),

@@ -19,6 +19,27 @@ export type TaskListFilter =
 
 export type TaskVisibility = 'public' | 'private' | 'confidential'
 
+/** RFC 5545 RELATED-TO. A subtask points at its parent with relation_type 'parent'. */
+export interface TaskRelation {
+  uid: string
+  relation_type?: 'parent' | 'child' | 'sibling'
+}
+
+export type TaskSortBy = 'due' | 'priority' | 'title' | 'created'
+
+export type TaskGroupBy = 'date' | 'priority' | 'calendar' | 'none'
+
+export type TaskViewMode = 'list' | 'board'
+
+/** Values a new task can be opened with (quick actions, "create task from mail"). */
+export interface TaskDraft {
+  title?: string
+  description?: string | null
+  due?: string | null
+  calendarKey?: string | null
+  parentUid?: string | null
+}
+
 export interface Task {
   key?: string
   id: string | null
@@ -38,7 +59,7 @@ export interface Task {
   reminders?: EventReminder[]
   organizer?: EventAttendee | null
   attendees?: EventAttendee[]
-  related_to?: string[]
+  related_to?: TaskRelation[]
   component_type?: 'task'
   created_at?: string | null
   updated_at?: string | null
@@ -58,7 +79,7 @@ export type TaskCreateBody = {
   reminders?: EventReminder[]
   organizer?: EventAttendee | null
   attendees?: EventAttendee[]
-  related_to?: string[]
+  related_to?: TaskRelation[]
 }
 
 export type TaskUpdateBody = Partial<TaskCreateBody>

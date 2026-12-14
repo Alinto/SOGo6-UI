@@ -164,9 +164,39 @@ describe('TasksSidebar', () => {
         screen.getByText('sidebar.calendars.title.string')
       ).toBeInTheDocument()
       expect(screen.getByText('Personal')).toBeInTheDocument()
+      // No "All calendars" entry: clicking the selected calendar clears the filter.
       expect(
-        screen.getByText('sidebar.calendars.all.string')
-      ).toBeInTheDocument()
+        screen.queryByText('sidebar.calendars.all.string')
+      ).not.toBeInTheDocument()
+    })
+
+    it('lists the labels used by tasks', () => {
+      mockUseTasksSource.mockReturnValue({
+        tasks: [{ ...sampleTasks[0], categories: ['Work'] }],
+        isLoading: false,
+      })
+      render(<TasksSidebar />)
+      expect(screen.getByText('sidebar.labels.title.string')).toBeInTheDocument()
+      expect(screen.getByText('Work')).toBeInTheDocument()
+    })
+
+    it('hides read-only calendars that hold no task', () => {
+      mockUseGetCalendarsQuery.mockReturnValue({
+        data: [
+          { key: 'cal-1', id: 'cal-1', name: 'Personal', color: '#111' },
+          {
+            key: 'cal-ics',
+            id: 'cal-ics',
+            name: 'Weather',
+            color: '#222',
+            source_type: 'ics',
+          },
+        ],
+        isLoading: false,
+      })
+      render(<TasksSidebar />)
+      expect(screen.getByText('Personal')).toBeInTheDocument()
+      expect(screen.queryByText('Weather')).not.toBeInTheDocument()
     })
   })
 
@@ -178,11 +208,11 @@ describe('TasksSidebar', () => {
       expect(mockDispatch).toHaveBeenCalledWith(setStatusFilter('today'))
     })
 
-    it('dispatches setCalendarFilter(null) when all calendars is clicked', async () => {
+    it('dispatches setCalendarFilter(key) when a calendar is clicked', async () => {
       const user = userEvent.setup()
       render(<TasksSidebar />)
-      await user.click(screen.getByText('sidebar.calendars.all.string'))
-      expect(mockDispatch).toHaveBeenCalledWith(setCalendarFilter(null))
+      await user.click(screen.getByText('Personal'))
+      expect(mockDispatch).toHaveBeenCalledWith(setCalendarFilter('cal-1'))
     })
 
     it('toggles calendar filter off when the same calendar is clicked again', async () => {
@@ -233,14 +263,11 @@ describe('TasksSidebar', () => {
     })
 
     it('limits the entries to the room above the footer, then shows "+N"', () => {
-      // 5 views + "all calendars" + 1 calendar + the "+N" row.
-      mockRailHeight = roomFor(8)
+      // 5 views + 1 calendar + the "+N" row.
+      mockRailHeight = roomFor(7)
 
       render(<TasksSidebar />)
 
-      expect(
-        screen.getByText('sidebar.calendars.all.string')
-      ).toBeInTheDocument()
       expect(screen.getByText('Personal')).toBeInTheDocument()
       expect(screen.queryByText('Work')).not.toBeInTheDocument()
       expect(screen.queryByText('Family')).not.toBeInTheDocument()

@@ -1,32 +1,109 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { ClipboardList } from 'lucide-react'
+import {
+  CalendarCheck,
+  CalendarDays,
+  CheckCheck,
+  ClipboardList,
+  Filter,
+  PartyPopper,
+  Plus,
+  SearchX,
+  Sun,
+  type LucideIcon,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo } from 'react'
 
+export type TaskEmptyVariant =
+  | 'all'
+  | 'all_done'
+  | 'today'
+  | 'upcoming'
+  | 'overdue'
+  | 'completed'
+  | 'search'
+  | 'filtered'
+
 type TaskEmptyStateProps = {
+  variant?: TaskEmptyVariant
   onCreateClick: () => void
 }
 
-function TaskEmptyState({ onCreateClick }: TaskEmptyStateProps) {
+const ICONS: Record<TaskEmptyVariant, LucideIcon> = {
+  all: ClipboardList,
+  all_done: PartyPopper,
+  today: Sun,
+  upcoming: CalendarDays,
+  overdue: CalendarCheck,
+  completed: CheckCheck,
+  search: SearchX,
+  filtered: Filter,
+}
+
+/** Views where an empty list is good news: no call to create a task first. */
+const POSITIVE: TaskEmptyVariant[] = ['all_done', 'overdue', 'today']
+
+function TaskEmptyState({ variant = 'all', onCreateClick }: TaskEmptyStateProps) {
   const t = useTranslations('TASKS')
+  const Icon = ICONS[variant]
+
+  const titles: Record<TaskEmptyVariant, string> = {
+    all: t('empty.all.title.string'),
+    all_done: t('empty.all_done.title.string'),
+    today: t('empty.today.title.string'),
+    upcoming: t('empty.upcoming.title.string'),
+    overdue: t('empty.overdue.title.string'),
+    completed: t('empty.completed.title.string'),
+    search: t('empty.search.title.string'),
+    filtered: t('empty.filtered.title.string'),
+  }
+  const descriptions: Record<TaskEmptyVariant, string> = {
+    all: t('empty.all.description.string'),
+    all_done: t('empty.all_done.description.string'),
+    today: t('empty.today.description.string'),
+    upcoming: t('empty.upcoming.description.string'),
+    overdue: t('empty.overdue.description.string'),
+    completed: t('empty.completed.description.string'),
+    search: t('empty.search.description.string'),
+    filtered: t('empty.filtered.description.string'),
+  }
+
+  const showCreate = variant !== 'completed' && variant !== 'search'
+  const positive = POSITIVE.includes(variant)
 
   return (
     <div
       data-testid="tasks-empty-state"
-      className="flex flex-col items-center justify-center gap-4 py-16 text-center"
+      data-variant={variant}
+      className="flex flex-col items-center justify-center gap-5 px-4 py-20 text-center"
     >
-      <ClipboardList className="text-muted-foreground h-12 w-12 opacity-40" />
-      <div className="space-y-1">
-        <p className="text-sm font-medium">{t('empty_title.string')}</p>
-        <p className="text-muted-foreground max-w-sm text-xs">
-          {t('empty_description.string')}
+      <div
+        className={
+          positive
+            ? 'bg-primary/10 text-primary flex h-16 w-16 items-center justify-center rounded-2xl'
+            : 'bg-muted text-muted-foreground flex h-16 w-16 items-center justify-center rounded-2xl'
+        }
+      >
+        <Icon className="h-8 w-8" aria-hidden />
+      </div>
+      <div className="space-y-1.5">
+        <p className="text-base font-semibold">{titles[variant]}</p>
+        <p className="text-muted-foreground max-w-sm text-sm">
+          {descriptions[variant]}
         </p>
       </div>
-      <Button type="button" onClick={onCreateClick}>
-        {t('new_task.string')}
-      </Button>
+      {showCreate && (
+        <Button
+          type="button"
+          variant={positive ? 'outline' : 'default'}
+          onClick={onCreateClick}
+        >
+          <Plus className="mr-1.5 h-4 w-4" aria-hidden />
+          {t('new_task.string')}
+        </Button>
+      )}
     </div>
   )
 }

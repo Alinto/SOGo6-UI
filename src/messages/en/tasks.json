@@ -228,6 +228,11 @@
       "railMore": {
         "string": "{count, plural, one {# more item} other {# more items}}",
         "context": "Tooltip of the collapsed sidebar entry standing for the views and calendars that do not fit; clicking it expands the sidebar"
+      },
+      "labels": {
+        "title": {
+          "string": "Labels"
+        }
       }
     },
     "fast_access": {
@@ -243,6 +248,305 @@
       "loading": {
         "string": "Loading tasks…"
       }
+    },
+    "empty": {
+      "all": {
+        "title": {
+          "string": "No tasks yet"
+        },
+        "description": {
+          "string": "Add your first task to get organized."
+        }
+      },
+      "all_done": {
+        "title": {
+          "string": "All done"
+        },
+        "description": {
+          "string": "No open task left. Enjoy the calm."
+        }
+      },
+      "today": {
+        "title": {
+          "string": "Nothing due today"
+        },
+        "description": {
+          "string": "Your day is clear."
+        }
+      },
+      "upcoming": {
+        "title": {
+          "string": "Nothing coming up"
+        },
+        "description": {
+          "string": "No task is due in the next 7 days."
+        }
+      },
+      "overdue": {
+        "title": {
+          "string": "No overdue tasks"
+        },
+        "description": {
+          "string": "You are on top of things."
+        }
+      },
+      "completed": {
+        "title": {
+          "string": "No completed tasks"
+        },
+        "description": {
+          "string": "Tasks you complete will show up here."
+        }
+      },
+      "search": {
+        "title": {
+          "string": "No matching tasks"
+        },
+        "description": {
+          "string": "Try another search."
+        }
+      },
+      "filtered": {
+        "title": {
+          "string": "No tasks here"
+        },
+        "description": {
+          "string": "No task matches this calendar or label."
+        }
+      }
+    },
+    "due": {
+      "today": {
+        "string": "Today"
+      },
+      "tomorrow": {
+        "string": "Tomorrow"
+      },
+      "yesterday": {
+        "string": "Yesterday"
+      }
+    },
+    "groups": {
+      "overdue": {
+        "string": "Overdue"
+      },
+      "today": {
+        "string": "Today"
+      },
+      "tomorrow": {
+        "string": "Tomorrow"
+      },
+      "this_week": {
+        "string": "Next 7 days"
+      },
+      "later": {
+        "string": "Later"
+      },
+      "no_date": {
+        "string": "No date"
+      },
+      "completed": {
+        "string": "Completed"
+      }
+    },
+    "toolbar": {
+      "count": {
+        "string": "{count, plural, =0 {No open task} one {# open task} other {# open tasks}}"
+      },
+      "completed_count": {
+        "string": "{count, plural, =0 {No completed task} one {# completed task} other {# completed tasks}}"
+      },
+      "display": {
+        "string": "Display"
+      },
+      "sort": {
+        "title": {
+          "string": "Sort by"
+        },
+        "due": {
+          "string": "Due date"
+        },
+        "priority": {
+          "string": "Priority"
+        },
+        "title_field": {
+          "string": "Title"
+        },
+        "created": {
+          "string": "Recently added"
+        }
+      },
+      "group": {
+        "title": {
+          "string": "Group by"
+        },
+        "date": {
+          "string": "Date"
+        },
+        "priority": {
+          "string": "Priority"
+        },
+        "calendar": {
+          "string": "Calendar"
+        },
+        "none": {
+          "string": "No grouping"
+        }
+      },
+      "view": {
+        "title": {
+          "string": "View"
+        },
+        "list": {
+          "string": "List"
+        },
+        "board": {
+          "string": "Board"
+        }
+      },
+      "select": {
+        "string": "Select tasks"
+      }
+    },
+    "quick_add": {
+      "placeholder": {
+        "string": "Add a task…"
+      },
+      "label": {
+        "string": "New task title"
+      },
+      "hint": {
+        "string": "Press Enter to add"
+      }
+    },
+    "detail": {
+      "close": {
+        "string": "Close"
+      },
+      "open": {
+        "string": "Open task {title}"
+      },
+      "title_label": {
+        "string": "Task title"
+      },
+      "title_placeholder": {
+        "string": "Task title"
+      },
+      "description_placeholder": {
+        "string": "Add notes…"
+      },
+      "more_actions": {
+        "string": "More actions"
+      },
+      "delete": {
+        "string": "Delete task"
+      },
+      "created": {
+        "string": "Created {date}"
+      },
+      "updated": {
+        "string": "Updated {date}"
+      },
+      "not_found": {
+        "string": "This task no longer exists."
+      },
+      "properties": {
+        "status": {
+          "string": "Status"
+        },
+        "due": {
+          "string": "Due"
+        },
+        "start": {
+          "string": "Start"
+        },
+        "priority": {
+          "string": "Priority"
+        },
+        "calendar": {
+          "string": "Calendar"
+        },
+        "reminder": {
+          "string": "Reminder"
+        },
+        "labels": {
+          "string": "Labels"
+        },
+        "progress": {
+          "string": "Progress"
+        }
+      },
+      "reminder_needs_due": {
+        "string": "Set a due date to add a reminder"
+      },
+      "subtasks": {
+        "title": {
+          "string": "Subtasks"
+        },
+        "add_placeholder": {
+          "string": "Add a subtask…"
+        },
+        "add_label": {
+          "string": "New subtask title"
+        },
+        "parent": {
+          "string": "Subtask of {title}"
+        }
+      }
+    },
+    "labels": {
+      "add_placeholder": {
+        "string": "Add a label…"
+      },
+      "add_label": {
+        "string": "New label"
+      },
+      "remove": {
+        "string": "Remove label {label}"
+      },
+      "more": {
+        "string": "+{count}"
+      }
+    },
+    "subtasks_count": {
+      "string": "{done}/{total} subtasks"
+    },
+    "subtasks_short": {
+      "string": "{done}/{total}"
+    },
+    "board": {
+      "empty": {
+        "string": "Drop tasks here"
+      },
+      "move_hint": {
+        "string": "Drag a card to change its status"
+      }
+    },
+    "toast": {
+      "completed": {
+        "string": "Task completed"
+      },
+      "reopened": {
+        "string": "Task reopened"
+      },
+      "undo": {
+        "string": "Undo"
+      }
+    },
+    "form_more_options": {
+      "string": "More options"
+    },
+    "form_title_placeholder": {
+      "string": "What needs to be done?"
+    },
+    "form_description_placeholder": {
+      "string": "Notes"
+    },
+    "create_from_mail": {
+      "string": "Create task"
+    },
+    "from_mail": {
+      "string": "From email: {subject}"
     }
   }
 }

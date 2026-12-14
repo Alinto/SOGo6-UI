@@ -18,6 +18,7 @@ import {
   FishingHook,
   Flag,
   Inbox,
+  ListPlus,
   Mail,
   MoreHorizontal,
   Printer,
@@ -68,6 +69,8 @@ export type MailMoreActionsMenuProps = {
   onPrint?: () => void
   printDisabled?: boolean
   onViewSource?: () => void
+  /** Open the task form prefilled from this mail. */
+  onCreateTask?: () => void
   triggerClassName?: string
 }
 
@@ -101,9 +104,11 @@ export default function MailMoreActionsMenu({
   onPrint,
   printDisabled = false,
   onViewSource,
+  onCreateTask,
   triggerClassName,
 }: MailMoreActionsMenuProps) {
   const t = useTranslations('MAILS_COMMONS.mail_display.action-bar')
+  const tTasks = useTranslations('TASKS')
   const [open, setOpen] = useState(false)
   const moveCopyOptions = useMailMoveCopyDestinations(
     accountId,
@@ -185,6 +190,15 @@ export default function MailMoreActionsMenu({
               disabled={copyDisabled}
             />
           </>
+        )}
+        {onCreateTask && (
+          <DropdownMenuItem
+            onClick={onCreateTask}
+            data-testid="mail-action-create-task"
+          >
+            <ListPlus className="mr-2 h-4 w-4" />
+            {tTasks('create_from_mail.string')}
+          </DropdownMenuItem>
         )}
         {showPrint && onPrint && (
           <DropdownMenuItem disabled={printDisabled} onClick={onPrint}>

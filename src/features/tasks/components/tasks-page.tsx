@@ -10,26 +10,53 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { useTaskSelection } from '../hooks/use-task-selection'
+import { useTaskShortcuts } from '../hooks/use-task-shortcuts'
 import { useTaskState } from '../hooks/use-task-state'
+import type {
+  Task,
+  TaskListFilter,
+  TaskStatus,
+  TaskUpdateBody,
+} from '../tasks-types'
+import { statusChangeBody } from '../utils/task-status'
+import TaskBoard from './task-board'
+import TaskDetailPanel from './task-detail-panel'
 import TaskList from './task-list'
+import TaskQuickAdd, { TASK_QUICK_ADD_INPUT_ID } from './task-quick-add'
 import TaskSelectionToolbar from './task-selection-toolbar'
+import TasksToolbar from './tasks-toolbar'
+
+const PANEL_SIDE_BY_SIDE_QUERY = '(min-width: 1280px)'
 
 function TasksPage() {
   const t = useTranslations('TASKS')
+  // Below xl the list would get too narrow next to the panel: use a sheet.
+  const hasRoomForPanel = useMediaQuery(PANEL_SIDE_BY_SIDE_QUERY)
   const {
     tasks,
+    allTasks,
+    groups,
+    subtaskProgress,
+    openCount,
+    emptyVariant,
     isLoading,
     isError,
     refetch,
     calendars,
+    writableCalendars,
     ui,
     handleToggleComplete,
+    createTask,
+    updateTask,
     deleteTask,
     openCreateForm,
-    openEditForm,
+    openTask,
   } = useTaskState()
 
   const {
@@ -48,9 +75,11 @@ function TasksPage() {
 
   const [deleteKey, setDeleteKey] = useState<string | null>(null)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+  const openTaskKey = ui.selectedTaskKey
+  const isBoard = ui.viewMode === 'board'
 
-  const pageSubtitle = useMemo(() => {
-    const labels: Record<typeof ui.statusFilter, string> = {
+  const viewTitle = useMemo(() => {
+    const labels: Record<TaskListFilter, string> = {
       all: t('sidebar.smart_views.all.string'),
       today: t('sidebar.smart_views.today.string'),
       upcoming: t('sidebar.smart_views.upcoming.string'),
@@ -60,72 +89,207 @@ function TasksPage() {
     return labels[ui.statusFilter]
   }, [t, ui.statusFilter])
 
-  useEffect(() => {
-    if (!selectionMode) return
+  const subtitle = useMemo(() => {
+    const parts = [
+      ui.statusFilter === 'completed'
+        ? t('toolbar.completed_count.string', { count: tasks.length })
+        : t('toolbar.count.string', { count: openCount }),
+    ]
+    const calendar = calendars.find(
+      (c) => (c.key ?? c.id) === ui.selectedCalendarKey
+    )
+    if (calendar) parts.push(calendar.name)
+    if (ui.selectedCategory) parts.push(ui.selectedCategory)
+    return parts.join(' · ')
+  }, [
+    calendars,
+    openCount,
+    t,
+    tasks.length,
+    ui.selectedCalendarKey,
+    ui.selectedCategory,
+    ui.statusFilter,
+  ])
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        handleExitSelectionMode()
-      }
-    }
+  const handleCreate = useCallback(
+    (values: Parameters<typeof createTask>[0]) => createTask(values).unwrap(),
+    [createTask]
+  )
 
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [handleExitSelectionMode, selectionMode])
+  const handleUpdate = useCallback(
+    (taskKey: string, body: TaskUpdateBody) =>
+      updateTask({ taskKey, body, silentSuccess: true }).unwrap(),
+    [updateTask]
+  )
+
+  const handleChangeStatus = useCallback(
+    (task: Task, status: TaskStatus) => {
+      const taskKey = task.key ?? task.id
+      if (!taskKey) return
+      void updateTask({
+        taskKey,
+        body: statusChangeBody(status, task.percent_complete),
+        silentSuccess: true,
+      })
+    },
+    [updateTask]
+  )
+
+  const closePanel = useCallback(() => openTask(null), [openTask])
+
+  const focusQuickAdd = useCallback(() => {
+    const input = document.getElementById(TASK_QUICK_ADD_INPUT_ID)
+    if (input) input.focus()
+    else openCreateForm()
+  }, [openCreateForm])
+
+  const openTaskData = useMemo(
+    () =>
+      openTaskKey
+        ? (allTasks.find((task) => (task.key ?? task.id) === openTaskKey) ??
+          null)
+        : null,
+    [allTasks, openTaskKey]
+  )
+
+  useTaskShortcuts({
+    onNew: focusQuickAdd,
+    onSearch: () => {
+      const search = document.querySelector<HTMLInputElement>(
+        '[data-testid="tasks-search"]'
+      )
+      search?.focus()
+    },
+    onToggleOpenTask: openTaskData
+      ? () => void handleToggleComplete(openTaskData)
+      : undefined,
+    onEscape: () => {
+      if (selectionMode) handleExitSelectionMode()
+      else if (openTaskKey) closePanel()
+    },
+  })
 
   const handleConfirmDelete = useCallback(async () => {
     if (!deleteKey) return
     await deleteTask(deleteKey).unwrap()
+    if (deleteKey === openTaskKey) closePanel()
     setDeleteKey(null)
-  }, [deleteKey, deleteTask])
+  }, [closePanel, deleteKey, deleteTask, openTaskKey])
 
   const handleConfirmBulkDelete = useCallback(async () => {
     await handleBulkDelete()
     setBulkDeleteOpen(false)
   }, [handleBulkDelete])
 
+  const detailPanel = openTaskKey ? (
+    <TaskDetailPanel
+      taskKey={openTaskKey}
+      allTasks={allTasks}
+      calendars={calendars}
+      onClose={closePanel}
+      onOpenTask={openTask}
+      onDelete={setDeleteKey}
+      onToggleComplete={handleToggleComplete}
+      onUpdate={handleUpdate}
+      onCreate={handleCreate}
+    />
+  ) : null
+
   return (
-    <div
-      className="flex h-full flex-col gap-4 p-4 md:p-6"
-      data-testid="tasks-page"
-    >
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">{t('page_title.string')}</h1>
-        <p className="text-muted-foreground text-sm">{pageSubtitle}</p>
-      </header>
+    <div className="flex h-full min-h-0" data-testid="tasks-page">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div
+          className={cn(
+            'mx-auto flex h-full min-h-0 w-full flex-col gap-4 p-4 md:p-6',
+            isBoard ? 'max-w-6xl' : 'max-w-4xl'
+          )}
+        >
+          {selectionMode ? (
+            <TaskSelectionToolbar
+              selectionMode
+              selectedCount={selectedTaskKeys.length}
+              allSelected={allSelected}
+              someSelected={someSelected}
+              bulkActionIsReopen={bulkActionIsReopen}
+              canSelect={!isLoading && tasks.length > 0}
+              onEnterSelectionMode={handleEnterSelectionMode}
+              onExitSelectionMode={handleExitSelectionMode}
+              onSelectAll={handleSelectAll}
+              onBulkComplete={handleBulkComplete}
+              onBulkDelete={() => setBulkDeleteOpen(true)}
+            />
+          ) : (
+            <TasksToolbar
+              title={viewTitle}
+              subtitle={subtitle}
+              canSelect={!isLoading && tasks.length > 0}
+              onEnterSelectionMode={handleEnterSelectionMode}
+            />
+          )}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
-        <TaskSelectionToolbar
-          selectionMode={selectionMode}
-          selectedCount={selectedTaskKeys.length}
-          allSelected={allSelected}
-          someSelected={someSelected}
-          bulkActionIsReopen={bulkActionIsReopen}
-          canSelect={!isLoading && tasks.length > 0}
-          onEnterSelectionMode={handleEnterSelectionMode}
-          onExitSelectionMode={handleExitSelectionMode}
-          onSelectAll={handleSelectAll}
-          onBulkComplete={handleBulkComplete}
-          onBulkDelete={() => setBulkDeleteOpen(true)}
-        />
+          {!selectionMode && !isLoading && !isError && (
+            <TaskQuickAdd
+              calendars={writableCalendars}
+              statusFilter={ui.statusFilter}
+              selectedCalendarKey={ui.selectedCalendarKey}
+              selectedCategory={ui.selectedCategory}
+              onCreate={handleCreate}
+            />
+          )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <TaskList
-            tasks={tasks}
-            calendars={calendars}
-            isLoading={isLoading}
-            isError={isError}
-            onRetry={refetch}
-            onToggleComplete={handleToggleComplete}
-            onEdit={openEditForm}
-            onDelete={setDeleteKey}
-            onCreateClick={openCreateForm}
-            selectionMode={selectionMode}
-            selectedTaskKeys={selectedTaskKeys}
-            onToggleSelection={handleToggleTaskSelection}
-          />
+          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+            {isBoard && !isLoading && !isError && tasks.length > 0 ? (
+              <TaskBoard
+                tasks={tasks}
+                calendars={calendars}
+                subtaskProgress={subtaskProgress}
+                activeTaskKey={openTaskKey}
+                onOpen={openTask}
+                onChangeStatus={handleChangeStatus}
+              />
+            ) : (
+              <TaskList
+                groups={groups}
+                calendars={calendars}
+                isLoading={isLoading}
+                isError={isError}
+                onRetry={refetch}
+                onToggleComplete={handleToggleComplete}
+                onEdit={openTask}
+                onDelete={setDeleteKey}
+                onCreateClick={focusQuickAdd}
+                emptyVariant={emptyVariant}
+                activeTaskKey={openTaskKey}
+                subtaskProgress={subtaskProgress}
+                hideCalendar={Boolean(ui.selectedCalendarKey)}
+                selectionMode={selectionMode}
+                selectedTaskKeys={selectedTaskKeys}
+                onToggleSelection={handleToggleTaskSelection}
+              />
+            )}
+          </div>
         </div>
       </div>
+
+      {hasRoomForPanel && detailPanel && (
+        <div className="bg-background w-[420px] shrink-0 border-l 2xl:w-[460px]">
+          {detailPanel}
+        </div>
+      )}
+
+      {!hasRoomForPanel && (
+        <Sheet
+          open={Boolean(openTaskKey)}
+          onOpenChange={(open) => !open && closePanel()}
+        >
+          <SheetContent side="right" className="w-full p-0 sm:max-w-md">
+            <SheetTitle className="sr-only">
+              {openTaskData?.title ?? viewTitle}
+            </SheetTitle>
+            {detailPanel}
+          </SheetContent>
+        </Sheet>
+      )}
 
       <AlertDialog
         open={deleteKey !== null}

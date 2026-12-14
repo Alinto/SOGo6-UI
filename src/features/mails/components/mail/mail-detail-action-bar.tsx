@@ -9,6 +9,7 @@ import {
   useLazyGetMailRawQuery,
 } from '@/features/mails/store/mails-api'
 import { getMailPermissions } from '@/features/mails/utils/folder-permissions'
+import { useCreateTaskFromMail } from '@/features/tasks/hooks/use-create-task-from-mail'
 import { useRouter } from '@/lib/i18n/navigation'
 import { Inbox, Mail, ShieldX, Star, Tag, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -104,6 +105,7 @@ export default function MailDetailActionBar({
     onRemoved: handleRemoved,
   })
 
+  const createTaskFromMail = useCreateTaskFromMail()
   const [downloadMail] = useDownloadMailMutation()
   const [fetchRaw] = useLazyGetMailRawQuery()
 
@@ -281,6 +283,7 @@ export default function MailDetailActionBar({
       onIllegal={() => void reportIllegal()}
       onDownload={() => void handleDownload()}
       onViewSource={() => void handleViewSource()}
+      onCreateTask={() => createTaskFromMail(mail)}
       onSelectDestination={handleSelectMoveCopyDestination}
       onCreateFolder={setCreateFolderMode}
     />
@@ -299,6 +302,7 @@ export default function MailDetailActionBar({
       onPrint={onPrint}
       printDisabled={isPrintDisabled}
       onViewSource={() => void handleViewSource()}
+      onCreateTask={() => createTaskFromMail(mail)}
       triggerClassName="rounded-r-md"
     />
   ) : null
