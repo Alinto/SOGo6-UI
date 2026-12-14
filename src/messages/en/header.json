@@ -32,6 +32,10 @@
             "system": {
                 "string": "Auto",
                 "context": "Auto theme switcher in the header"
+            },
+            "accessibility": {
+                "string": "Accessibility themes",
+                "context": "Menu entry opening the accessibility themes (dyslexia, colour blindness) in the header dropdown"
             }
         },
         "admin": {
@@ -41,10 +45,6 @@
             }
         },
         "account": {
-            "section": {
-                "string": "Account",
-                "context": "Section title for the header dropdown"
-            },
             "profile": {
                 "string": "Profile",
                 "context": "Link to the account profile in the header dropdown"
@@ -65,23 +65,7 @@
         "settings": {
             "title": {
                 "string": "Settings",
-                "context": "Section title for the header dropdown"
-            },
-            "general": {
-                "string": "General",
-                "context": "Link to the general settings in the header dropdown"
-            },
-            "calendar": {
-                "string": "Calendar",
-                "context": "Link to the calendar settings in the header dropdown"
-            },
-            "address_books": {
-                "string": "Address books",
-                "context": "Link to the address books settings in the header dropdown"
-            },
-            "email": {
-                "string": "Email",
-                "context": "Link to the emails settings in the header dropdown"
+                "context": "Link to the user settings in the header dropdown"
             }
         }
     }

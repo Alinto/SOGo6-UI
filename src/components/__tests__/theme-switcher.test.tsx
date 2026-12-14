@@ -21,6 +21,7 @@ const mockTranslations: Record<string, string> = {
   'theme.tritanopia.string': 'Tritanopia',
   'theme.deuteranopia.string': 'Deuteranopia',
   'theme.protanopia.string': 'Protanopia',
+  'theme.accessibility.string': 'Accessibility themes',
 }
 
 jest.mock('next-intl', () => ({
@@ -34,9 +35,9 @@ jest.mock('lucide-react', () => ({
       ChevronDown
     </div>
   ),
-  ComputerIcon: ({ className }: { className?: string }) => (
-    <div data-testid="computer-icon" className={className}>
-      ComputerIcon
+  Monitor: ({ className }: { className?: string }) => (
+    <div data-testid="monitor-icon" className={className}>
+      Monitor
     </div>
   ),
   Moon: ({ className }: { className?: string }) => (
@@ -53,8 +54,16 @@ jest.mock('lucide-react', () => ({
 
 // Mock UI components
 jest.mock('../ui/collapsible', () => ({
-  Collapsible: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="collapsible">{children}</div>
+  Collapsible: ({
+    children,
+    className,
+  }: {
+    children: React.ReactNode
+    className?: string
+  }) => (
+    <div data-testid="collapsible" className={className}>
+      {children}
+    </div>
   ),
   CollapsibleContent: ({
     children,
@@ -70,11 +79,14 @@ jest.mock('../ui/collapsible', () => ({
   CollapsibleTrigger: ({
     children,
     className,
+    ...props
   }: {
     children: React.ReactNode
     className?: string
+    'aria-label'?: string
+    title?: string
   }) => (
-    <button data-testid="collapsible-trigger" className={className}>
+    <button data-testid="collapsible-trigger" className={className} {...props}>
       {children}
     </button>
   ),
@@ -127,7 +139,7 @@ describe('ThemeSwitcher', () => {
       // Check for icons
       expect(screen.getByTestId('moon-icon')).toBeInTheDocument()
       expect(screen.getByTestId('sun-icon')).toBeInTheDocument()
-      expect(screen.getByTestId('computer-icon')).toBeInTheDocument()
+      expect(screen.getByTestId('monitor-icon')).toBeInTheDocument()
     })
 
     it('should render collapsible trigger', () => {
@@ -333,6 +345,24 @@ describe('ThemeSwitcher', () => {
       )
     })
 
+    it('should order the modes light, dark, system in a labelled group', () => {
+      render(<ThemeSwitcher />)
+
+      const group = screen.getByRole('group', { name: 'theme.title.string' })
+      const labels = Array.from(group.querySelectorAll('button')).map((b) =>
+        b.getAttribute('aria-label')
+      )
+      expect(labels).toEqual(['Light Mode', 'Dark Mode', 'System'])
+    })
+
+    it('should hide the accessibility themes when asked', () => {
+      render(<ThemeSwitcher accessibilityThemes={false} />)
+
+      expect(screen.queryByTestId('collapsible')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('toggle-dyslexia')).not.toBeInTheDocument()
+      expect(screen.getByTestId('toggle-system')).toBeInTheDocument()
+    })
+
     it('should have collapsible content with proper styling', () => {
       render(<ThemeSwitcher />)
 
@@ -340,18 +370,19 @@ describe('ThemeSwitcher', () => {
       expect(collapsibleContent).toHaveClass('flex', 'flex-col', 'gap-2')
     })
 
-    it('should have collapsible trigger with proper styling', () => {
+    it('should label the accessibility themes trigger', () => {
       render(<ThemeSwitcher />)
 
       const collapsibleTrigger = screen.getByTestId('collapsible-trigger')
       expect(collapsibleTrigger).toHaveClass('cursor-pointer')
-    })
-
-    it('should have chevron icon with proper styling', () => {
-      render(<ThemeSwitcher />)
-
-      const chevronIcon = screen.getByTestId('chevron-down-icon')
-      expect(chevronIcon).toHaveClass('text-muted-foreground', 'pt-2')
+      expect(collapsibleTrigger).toHaveAttribute(
+        'aria-label',
+        'Accessibility themes'
+      )
+      expect(collapsibleTrigger).toHaveAttribute(
+        'title',
+        'Accessibility themes'
+      )
     })
   })
 

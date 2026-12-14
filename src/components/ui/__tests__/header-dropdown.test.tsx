@@ -130,42 +130,25 @@ jest.mock('@/components/theme-switcher', () => ({
 }))
 
 // Mock lucide-react icons
-jest.mock('lucide-react', () => ({
-  BookA: ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-    <div {...props} className={className} data-testid="book-a-icon" />
-  ),
-  CalendarCog: ({
-    className,
-    ...props
-  }: React.HTMLAttributes<HTMLDivElement>) => (
-    <div {...props} className={className} data-testid="calendar-cog-icon" />
-  ),
-  CircleUserRound: ({
-    className,
-    ...props
-  }: React.HTMLAttributes<HTMLDivElement>) => (
-    <div
-      {...props}
-      className={className}
-      data-testid="circle-user-round-icon"
-    />
-  ),
-  Cog: ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-    <div {...props} className={className} data-testid="cog-icon" />
-  ),
-  LogOut: ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-    <div {...props} className={className} data-testid="log-out-icon" />
-  ),
-  Mail: ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-    <div {...props} className={className} data-testid="mail-icon" />
-  ),
-  UserRoundCog: ({
-    className,
-    ...props
-  }: React.HTMLAttributes<HTMLDivElement>) => (
-    <div {...props} className={className} data-testid="user-round-cog-icon" />
-  ),
-}))
+jest.mock('lucide-react', () => {
+  const icon = (testId: string) => {
+    const Icon = ({ className }: { className?: string }) => (
+      <div className={className} data-testid={testId} />
+    )
+    Icon.displayName = testId
+    return Icon
+  }
+  return {
+    PersonStanding: icon('person-standing-icon'),
+    Check: icon('check-icon'),
+    ChevronRight: icon('chevron-right-icon'),
+    Circle: icon('circle-icon'),
+    CircleUserRound: icon('circle-user-round-icon'),
+    LogOut: icon('log-out-icon'),
+    Settings: icon('settings-icon'),
+    ShieldCheck: icon('shield-check-icon'),
+  }
+})
 
 // Mock Radix UI dropdown menu primitives directly
 jest.mock('@radix-ui/react-dropdown-menu', () => {
@@ -335,9 +318,15 @@ jest.mock('@radix-ui/react-dropdown-menu', () => {
   }) => <span {...props}>{children}</span>
   Shortcut.displayName = 'DropdownMenuShortcut'
 
+  const ItemIndicator = ({ children }: { children?: React.ReactNode }) => (
+    <span>{children}</span>
+  )
+  ItemIndicator.displayName = 'DropdownMenuItemIndicator'
+
   return {
     Root,
     Trigger,
+    ItemIndicator,
     Portal,
     Content,
     Item,
@@ -443,35 +432,42 @@ describe('HeaderDropdown component', () => {
   it('renders HeaderDropdown component', () => {
     render(<HeaderDropdown />)
     expect(screen.getByText('John Doe')).toBeInTheDocument()
-    expect(screen.getByText('jdoe@sogo.nu')).toBeInTheDocument()
+    // The email is in the trigger tooltip and at the top of the menu.
+    expect(screen.getByTestId('header-dropdown-trigger')).toHaveAttribute(
+      'title',
+      'jdoe@sogo.nu'
+    )
   })
 
   it('renders dropdown menu items', async () => {
     render(<HeaderDropdown />)
 
     fireEvent.click(screen.getByTestId('header-dropdown-trigger'))
-    expect(screen.getByText('account.section.string')).toBeInTheDocument()
+    expect(screen.getByText('theme.title.string')).toBeInTheDocument()
+    expect(screen.getByText('theme.accessibility.string')).toBeInTheDocument()
     expect(screen.getByText('account.profile.string')).toBeInTheDocument()
     expect(screen.getByText('account.security.string')).toBeInTheDocument()
     expect(screen.getByText('settings.title.string')).toBeInTheDocument()
-    expect(screen.getByText('settings.general.string')).toBeInTheDocument()
-    expect(screen.getByText('settings.calendar.string')).toBeInTheDocument()
-    expect(
-      screen.getByText('settings.address_books.string')
-    ).toBeInTheDocument()
-    expect(screen.getByText('settings.email.string')).toBeInTheDocument()
     expect(screen.getByText('logout.string')).toBeInTheDocument()
   })
 
-  it('renders icons in dropdown menu items', () => {
+  it('gives each menu entry its own icon', () => {
     render(<HeaderDropdown />)
     fireEvent.click(screen.getByTestId('header-dropdown-trigger'))
     expect(screen.getByTestId('circle-user-round-icon')).toBeInTheDocument()
-    expect(screen.getAllByTestId('user-round-cog-icon')).toHaveLength(2) // Used in both account security and settings general
-    expect(screen.getByTestId('calendar-cog-icon')).toBeInTheDocument()
-    expect(screen.getByTestId('book-a-icon')).toBeInTheDocument()
-    expect(screen.getByTestId('mail-icon')).toBeInTheDocument()
+    expect(screen.getByTestId('shield-check-icon')).toBeInTheDocument()
+    expect(screen.getByTestId('settings-icon')).toBeInTheDocument()
+    expect(screen.getByTestId('person-standing-icon')).toBeInTheDocument()
     expect(screen.getByTestId('log-out-icon')).toBeInTheDocument()
+  })
+
+  it('lists the accessibility themes in a submenu', () => {
+    render(<HeaderDropdown />)
+    fireEvent.click(screen.getByTestId('header-dropdown-trigger'))
+    expect(screen.getByText('theme.dyslexia.string')).toBeInTheDocument()
+    expect(screen.getByText('theme.tritanopia.string')).toBeInTheDocument()
+    expect(screen.getByText('theme.deuteranopia.string')).toBeInTheDocument()
+    expect(screen.getByText('theme.protanopia.string')).toBeInTheDocument()
   })
 
   it('logs out immediately when the outbox is empty', async () => {

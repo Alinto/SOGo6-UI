@@ -3,9 +3,11 @@
 exports[`HeaderDropdown component matches snapshot 1`] = `
 <DocumentFragment>
   <div>
-    <div
+    <button
       class="hover:cursor-pointer"
       data-testid="header-dropdown-trigger"
+      title="jdoe@sogo.nu"
+      type="button"
     >
       <div
         class="avatar"
@@ -14,19 +16,12 @@ exports[`HeaderDropdown component matches snapshot 1`] = `
           JD
         </span>
       </div>
-      <div
-        class="text-header-foreground text-sm"
+      <span
+        class="text-header-foreground hidden max-w-40 truncate text-sm font-medium lg:inline"
       >
-        <div>
-          John Doe
-        </div>
-        <div
-          class="block text-sm"
-        >
-          jdoe@sogo.nu
-        </div>
-      </div>
-    </div>
+        John Doe
+      </span>
+    </button>
   </div>
 </DocumentFragment>
 `;

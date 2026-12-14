@@ -1,6 +1,8 @@
 'use client'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { getSenderAvatarColor } from '@/features/mails/utils/sender-avatar'
+import { cn } from '@/lib/utils'
 import { memo } from 'react'
 import {
   PP_DEFAULT,
@@ -22,6 +24,9 @@ interface ProfileAvatarProps {
   useInitialsFallback?: boolean
   size?: 'sm' | 'md' | 'lg'
   className?: string
+  /** Initials on a color derived from the email (as the mail list senders)
+   *  instead of the neutral background. */
+  colorFallback?: boolean
 }
 
 const sizeMap = {
@@ -48,6 +53,7 @@ export const ProfileAvatar = memo(function ProfileAvatar({
   useInitialsFallback = false,
   size = 'md',
   className,
+  colorFallback = false,
 }: ProfileAvatarProps) {
   const avatarSource = useAvatarSource({
     pictureSource,
@@ -69,11 +75,22 @@ export const ProfileAvatar = memo(function ProfileAvatar({
   }
 
   return (
-    <Avatar className={`${sizeClass} ${className || ''}`}>
+    <Avatar className={cn(sizeClass, className)}>
       {avatarSource.type === 'image' && avatarSource.src && (
         <AvatarImage src={avatarSource.src} alt={avatarSource.alt} />
       )}
-      <AvatarFallback className={`text-foreground ${textSizeClass}`}>
+      <AvatarFallback
+        className={cn(
+          textSizeClass,
+          colorFallback
+            ? cn(
+                'font-semibold text-white',
+                size === 'sm' && 'text-sm',
+                getSenderAvatarColor(email || fallbackUsername)
+              )
+            : 'text-foreground'
+        )}
+      >
         {useInitialsFallback ? getFallbackInitials() : fallbackUsername}
       </AvatarFallback>
     </Avatar>
