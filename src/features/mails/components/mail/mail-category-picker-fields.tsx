@@ -1,11 +1,11 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { useMailTagDisplayName } from '@/features/mails/hooks/use-mail-tag-display-name'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ColorPicker } from '@/components/ui/color-picker'
 import { Input } from '@/components/ui/input'
 import type { MailCategoryOption } from '@/features/mails/hooks/use-mail-category-picker'
-import { mailTagDisplayName } from '@/features/mails/utils/searchable-mail-tags'
 import { Loader2, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -25,7 +25,7 @@ export function MailCategoryList({
   busy,
 }: MailCategoryListProps) {
   const t = useTranslations('MAILS_COMMONS.mail_display.action-bar')
-  const tCategories = useTranslations('US_MAIL_CATEGORY_LABELS')
+  const tagDisplayName = useMailTagDisplayName()
 
   return (
     <div className="flex max-h-64 flex-col gap-2 overflow-y-auto py-2">
@@ -37,9 +37,7 @@ export function MailCategoryList({
       {allCategories.map((category) => {
         const isIndeterminate = indeterminate?.has(category.name) ?? false
         const isSelected = selected.has(category.name)
-        const displayName = mailTagDisplayName(category, (name) =>
-          tCategories(`labels.${name}`)
-        )
+        const displayName = tagDisplayName(category)
         return (
           <label
             key={category.name}

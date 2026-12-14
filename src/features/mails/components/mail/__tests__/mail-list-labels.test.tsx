@@ -67,10 +67,10 @@ describe('MailListLabels', () => {
   it('renders the translated name for a default category', () => {
     mockUseGetUserPreferencesQuery.mockReturnValue(
       buildPreferences([
-        { name: 'Important', color: '#ff0000', is_default: true },
+        { name: '$label1', color: '#ff0000', is_default: true },
       ])
     )
-    render(<MailListLabels flags={['Important']} />)
-    expect(screen.getByText('labels.Important')).toBeInTheDocument()
+    render(<MailListLabels flags={['$label1']} />)
+    expect(screen.getByText('labels.$label1')).toBeInTheDocument()
   })
 })

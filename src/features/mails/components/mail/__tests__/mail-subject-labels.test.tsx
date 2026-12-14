@@ -112,11 +112,11 @@ describe('MailSubjectLabels', () => {
   it('renders the translated name for a default category', () => {
     mockUseGetUserPreferencesQuery.mockReturnValue(
       buildPreferences([
-        { name: 'Important', color: '#ff0000', is_default: true },
+        { name: '$label1', color: '#ff0000', is_default: true },
       ])
     )
-    render(<MailSubjectLabels {...defaultProps} flags={['Important']} />)
-    expect(screen.getByText('labels.Important')).toBeInTheDocument()
+    render(<MailSubjectLabels {...defaultProps} flags={['$label1']} />)
+    expect(screen.getByText('labels.$label1')).toBeInTheDocument()
   })
 
   it('calls mailAction to untag when the remove button is clicked', () => {

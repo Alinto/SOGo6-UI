@@ -300,7 +300,7 @@ describe('SearchMoreOptions — label options', () => {
     ])
   })
 
-  it('translates default tags and keeps their raw name as value', () => {
+  it('shows untranslatable default tags by name, raw name as value', () => {
     mockUseGetMailboxTagsQuery.mockReturnValue({
       data: [
         { name: 'Work', color: '#8b5cf6', is_default: true },
@@ -309,7 +309,7 @@ describe('SearchMoreOptions — label options', () => {
     } as never)
     render(<TestHost accountId="0" />)
     expect(labelOptions()).toEqual([
-      { value: 'Work', label: 'labels.Work', color: '#8b5cf6' },
+      { value: 'Work', label: 'Work', color: '#8b5cf6' },
       { value: '56', label: '56', color: '#ef4444' },
     ])
   })
@@ -326,7 +326,7 @@ describe('SearchMoreOptions — label options', () => {
     } as never)
     render(<TestHost accountId="0" />)
     expect(labelOptions()).toEqual([
-      { value: 'Family', label: 'labels.Family', color: '#eab308' },
+      { value: 'Family', label: 'Family', color: '#eab308' },
       { value: 'toto', label: 'toto', color: '#22c55e' },
     ])
   })

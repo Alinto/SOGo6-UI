@@ -20,14 +20,16 @@ export function tagColor(tag: Pick<MailboxTag, 'color'>): string {
 
 /**
  * Text shown for a tag: the translation of a built-in category (`$label1`..),
- * else its display label, else the IMAP keyword itself.
+ * else its display label, else the IMAP keyword itself. `translateBuiltIn`
+ * returns undefined for a name it has no translation for (e.g. a default
+ * category migrated from another server), which then falls back too.
  */
 export function mailTagDisplayName(
-  tag: Pick<MailboxTag, 'name' | 'is_default' | 'label'>,
-  translateBuiltIn: (name: string) => string
+  tag: Pick<MailboxTag, 'name' | 'is_default'> & { label?: string | null },
+  translateBuiltIn: (name: string) => string | undefined
 ): string {
-  if (tag.is_default) return translateBuiltIn(tag.name)
-  return tag.label || tag.name
+  const builtIn = tag.is_default ? translateBuiltIn(tag.name) : undefined
+  return builtIn || tag.label || tag.name
 }
 
 /**

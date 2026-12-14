@@ -1,10 +1,9 @@
 'use client'
 
 import MailLabelBadge from '@/features/mails/components/mail/mail-label-badge'
+import { useMailTagDisplayName } from '@/features/mails/hooks/use-mail-tag-display-name'
 import { matchMailLabels } from '@/features/mails/utils/match-mail-labels'
-import { mailTagDisplayName } from '@/features/mails/utils/searchable-mail-tags'
 import { useGetUserPreferencesQuery } from '@/features/user-settings/store/user-preferences-api'
-import { useTranslations } from 'next-intl'
 import { useMemo } from 'react'
 
 export type MailListLabelsProps = {
@@ -12,7 +11,7 @@ export type MailListLabelsProps = {
 }
 
 export default function MailListLabels({ flags = [] }: MailListLabelsProps) {
-  const tCategories = useTranslations('US_MAIL_CATEGORY_LABELS')
+  const tagDisplayName = useMailTagDisplayName()
   const { data } = useGetUserPreferencesQuery()
 
   const categories = useMemo(
@@ -34,9 +33,7 @@ export default function MailListLabels({ flags = [] }: MailListLabelsProps) {
           key={label.name}
           name={label.name}
           color={label.color}
-          displayName={mailTagDisplayName(label, (name) =>
-            tCategories(`labels.${name}`)
-          )}
+          displayName={tagDisplayName(label)}
           size="sm"
         />
       ))}
