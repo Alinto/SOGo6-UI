@@ -23,30 +23,43 @@ export async function GET(
 
 /**
  * PATCH /fakeApi/events/[eventId]
+ * A `calendar_key` naming another calendar moves the event there under a new
+ * key, like the real API (which moves the whole series).
  */
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ eventId: string }> }
 ) {
   const { eventId } = await params
-  const body = await request.json()
+  const { calendar_key: targetCalendarKey, ...body } = await request.json()
 
   const found = findEventByKey(request, eventId)
   if (!found) {
     return NextResponse.json({ error: 'Event not found' }, { status: 404 })
   }
 
+  const isMove =
+    typeof targetCalendarKey === 'string' &&
+    targetCalendarKey !== found.calendarId
+  const newId = isMove ? crypto.randomUUID() : eventId
+  const calendarId = isMove ? targetCalendarKey : found.calendarId
+
   const updatedEvent: CalendarEvent = {
     ...found.event,
     ...body,
-    id: eventId,
-    calendar_id: found.calendarId,
+    id: newId,
+    calendar_id: calendarId,
+    ...(isMove ? { key: newId, calendar_key: calendarId } : {}),
     updated_at: new Date().toISOString(),
     sequence: (found.event.sequence ?? 0) + 1,
   }
 
   const delta = readDelta(request)
-  delta.upserts[eventId] = updatedEvent
+  if (isMove) {
+    delete delta.upserts[eventId]
+    if (!delta.deletedIds.includes(eventId)) delta.deletedIds.push(eventId)
+  }
+  delta.upserts[newId] = updatedEvent
 
   const response = NextResponse.json(updatedEvent)
   writeDelta(response, delta, request)

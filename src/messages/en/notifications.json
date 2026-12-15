@@ -35,7 +35,7 @@
                 "string": "Event not moved"
             },
             "message": {
-                "string": "An event cannot be moved to another calendar. Drag it within its own column to change its time."
+                "string": "Dragging does not change the calendar of an event: open the event and choose another calendar. Drag it within its own column to change its time."
             }
         },
         "calendar_event_occurrence_not_deleted": {
@@ -779,6 +779,30 @@
                 },
                 "message": {
                     "string": "Failed to update the event. Please try again."
+                }
+            }
+        },
+        "calendar_event_move": {
+            "success": {
+                "title": {
+                    "string": "Event moved"
+                },
+                "message": {
+                    "string": "The event has been moved to the chosen calendar."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Event not moved"
+                },
+                "duplicate": {
+                    "string": "The chosen calendar already holds this event."
+                },
+                "invitation_owner": {
+                    "string": "An invitation you received can only move to another of your own calendars."
+                },
+                "access_denied": {
+                    "string": "You are not allowed to move this event to the chosen calendar."
                 }
             }
         },

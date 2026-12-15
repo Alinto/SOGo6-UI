@@ -45,6 +45,17 @@ jest.mock('next-intl', () => ({
   useLocale: jest.fn(() => 'en'),
 }))
 
+// The connected account is me@example.com.
+jest.mock('@/lib/redux/hooks', () => ({
+  useAppSelector: (select: (state: unknown) => unknown) =>
+    select({ auth: { user: { email: 'me@example.com' } } }),
+}))
+
+jest.mock('@/hooks/use-is-other-owner', () => ({
+  useIsOtherOwner: () => (owner?: string | null) =>
+    Boolean(owner) && owner !== 'me@example.com',
+}))
+
 import type { Calendar, CalendarEvent } from '@/features/calendars/types'
 import { EventForm } from '../event-form'
 
@@ -219,20 +230,283 @@ describe('EventForm', () => {
         ).not.toBeInTheDocument()
       })
 
-      it('locks the calendar select when editing (PATCH cannot move an event)', () => {
-        render(
-          <EventForm
-            calendarKey="cal-1"
-            calendars={calendarsWithMixedRights}
-            event={mockEvent}
-            onCancel={onCancel}
-          />
-        )
-        expect(
-          screen.getByRole('combobox', {
-            name: 'eventForm.calendar.label.string',
+      describe('moving an edited event', () => {
+        const otherOwnerCalendar: Calendar = {
+          ...sharedWithCreateRight,
+          owner: 'boss@example.com',
+        }
+        const ownCalendars: Calendar[] = [
+          { ...mockCalendars[0], owner: 'me@example.com' },
+          mockCalendars[1],
+          readOnlySubscription,
+          sharedNoCreateRight,
+          otherOwnerCalendar,
+        ]
+
+        it('lists the current calendar and the writable targets', async () => {
+          const user = userEvent.setup()
+          render(
+            <EventForm
+              calendarKey="cal-1"
+              calendars={ownCalendars}
+              event={mockEvent}
+              onCancel={onCancel}
+            />
+          )
+          await openCalendarSelect(user)
+          const listbox = within(screen.getByRole('listbox'))
+
+          expect(listbox.getByText('Calendar 1')).toBeInTheDocument()
+          expect(listbox.getByText('Calendar 2')).toBeInTheDocument()
+          expect(listbox.getByText('Shared (can create)')).toBeInTheDocument()
+          expect(listbox.queryByText('Subscribed')).not.toBeInTheDocument()
+          expect(
+            listbox.queryByText('Shared (view only)')
+          ).not.toBeInTheDocument()
+        })
+
+        it('locks the select without the delete right on the current calendar', () => {
+          render(
+            <EventForm
+              calendarKey="cal-1"
+              calendars={ownCalendars}
+              event={{
+                ...mockEvent,
+                rights: {
+                  public: 'modify',
+                  confidential: 'modify',
+                  private: 'modify',
+                  can_create_objects: true,
+                  can_erase_objects: false,
+                },
+              }}
+              onCancel={onCancel}
+            />
+          )
+          expect(
+            screen.getByRole('combobox', {
+              name: 'eventForm.calendar.label.string',
+            })
+          ).toBeDisabled()
+        })
+
+        it('locks the select when only the date and time are visible', () => {
+          render(
+            <EventForm
+              calendarKey="cal-1"
+              calendars={ownCalendars}
+              event={{
+                ...mockEvent,
+                rights: {
+                  public: 'view-date-time',
+                  confidential: 'view-date-time',
+                  private: 'view-date-time',
+                  can_create_objects: true,
+                  can_erase_objects: true,
+                },
+              }}
+              onCancel={onCancel}
+            />
+          )
+          expect(
+            screen.getByRole('combobox', {
+              name: 'eventForm.calendar.label.string',
+            })
+          ).toBeDisabled()
+        })
+
+        it('keeps a received invitation with its owner', async () => {
+          const user = userEvent.setup()
+          render(
+            <EventForm
+              calendarKey="cal-1"
+              calendars={ownCalendars}
+              event={{
+                ...mockEvent,
+                organizer: { email: 'someone@example.com' },
+                attendees: [{ email: 'me@example.com' }],
+              }}
+              onCancel={onCancel}
+            />
+          )
+          await openCalendarSelect(user)
+          const listbox = within(screen.getByRole('listbox'))
+
+          expect(listbox.getByText('Calendar 2')).toBeInTheDocument()
+          expect(
+            listbox.queryByText('Shared (can create)')
+          ).not.toBeInTheDocument()
+        })
+
+        it('lets the organizer give an event with attendees to another owner', async () => {
+          const user = userEvent.setup()
+          render(
+            <EventForm
+              calendarKey="cal-1"
+              calendars={ownCalendars}
+              event={{
+                ...mockEvent,
+                organizer: { email: 'me@example.com' },
+                attendees: [{ email: 'guest@example.com' }],
+              }}
+              onCancel={onCancel}
+            />
+          )
+          await openCalendarSelect(user)
+          await user.click(
+            within(screen.getByRole('listbox')).getByText('Shared (can create)')
+          )
+
+          expect(
+            screen.getByText(
+              'eventForm.calendar.newOwner.string eventForm.calendar.attendeesNotified.string'
+            )
+          ).toBeInTheDocument()
+        })
+
+        it('sends the new calendar and reports the moved event', async () => {
+          const user = userEvent.setup()
+          const moved = { ...mockEvent, key: 'event-new', calendar_key: 'cal-2' }
+          mockUpdate.mockImplementationOnce(() => ({
+            unwrap: () => Promise.resolve(moved),
+          }))
+          const onUpdated = jest.fn()
+          render(
+            <EventForm
+              calendarKey="cal-1"
+              calendars={ownCalendars}
+              event={mockEvent}
+              onCancel={onCancel}
+              onUpdated={onUpdated}
+            />
+          )
+          await openCalendarSelect(user)
+          await user.click(
+            within(screen.getByRole('listbox')).getByText('Calendar 2')
+          )
+          await user.click(
+            screen.getByRole('button', { name: 'eventForm.update.string' })
+          )
+
+          // Only the calendar changed: it is sent alone, so the server moves
+          // the event without inviting its attendees again.
+          await waitFor(() => {
+            expect(mockUpdate).toHaveBeenCalledWith({
+              eventKey: 'event-1',
+              body: { calendar_key: 'cal-2' },
+            })
           })
-        ).toBeDisabled()
+          expect(onUpdated).toHaveBeenCalledWith(moved)
+          expect(onCancel).toHaveBeenCalled()
+        })
+
+        it('does not send calendar_key when the calendar is unchanged', async () => {
+          const user = userEvent.setup()
+          render(
+            <EventForm
+              calendarKey="cal-1"
+              calendars={ownCalendars}
+              event={mockEvent}
+              onCancel={onCancel}
+            />
+          )
+          await user.click(
+            screen.getByRole('button', { name: 'eventForm.update.string' })
+          )
+
+          await waitFor(() => expect(mockUpdate).toHaveBeenCalled())
+          const [[arg]] = mockUpdate.mock.calls as unknown as [
+            [{ body: Record<string, unknown> }],
+          ]
+          expect(arg.body).not.toHaveProperty('calendar_key')
+        })
+
+        it('moves the whole series of an occurrence without asking the scope', async () => {
+          const user = userEvent.setup()
+          render(
+            <EventForm
+              calendarKey="cal-1"
+              calendars={ownCalendars}
+              event={{
+                ...mockEvent,
+                recurrence_rule: { frequency: 'weekly', interval: 1 },
+                recurrence_id: '2024-07-22T10:00:00.000Z',
+                date_start: '2024-07-22T10:00:00.000Z',
+                date_end: '2024-07-22T11:00:00.000Z',
+                series_date_start: '2024-07-15T10:00:00.000Z',
+                series_date_end: '2024-07-15T11:00:00.000Z',
+              }}
+              onCancel={onCancel}
+            />
+          )
+          await openCalendarSelect(user)
+          await user.click(
+            within(screen.getByRole('listbox')).getByText('Calendar 2')
+          )
+          await user.click(
+            screen.getByRole('button', { name: 'eventForm.update.string' })
+          )
+
+          await waitFor(() => expect(mockUpdate).toHaveBeenCalled())
+          expect(
+            screen.queryByRole('button', { name: 'recurrenceScope.ONE.string' })
+          ).not.toBeInTheDocument()
+          const [[arg]] = mockUpdate.mock.calls as unknown as [
+            [{ body: Record<string, unknown> }],
+          ]
+          expect(arg.body).toEqual({ calendar_key: 'cal-2' })
+        })
+
+        it('asks the scope of a content change made with a new calendar', async () => {
+          const user = userEvent.setup()
+          render(
+            <EventForm
+              calendarKey="cal-1"
+              calendars={ownCalendars}
+              event={{
+                ...mockEvent,
+                recurrence_rule: { frequency: 'weekly', interval: 1 },
+                recurrence_id: '2024-07-22T10:00:00.000Z',
+                date_start: '2024-07-22T10:00:00.000Z',
+                date_end: '2024-07-22T11:00:00.000Z',
+                series_date_start: '2024-07-15T10:00:00.000Z',
+                series_date_end: '2024-07-15T11:00:00.000Z',
+              }}
+              onCancel={onCancel}
+            />
+          )
+          const title = screen.getByRole('textbox', {
+            name: 'eventForm.title.label.string',
+          })
+          await user.clear(title)
+          await user.type(title, 'Renamed')
+          await openCalendarSelect(user)
+          await user.click(
+            within(screen.getByRole('listbox')).getByText('Calendar 2')
+          )
+          await user.click(
+            screen.getByRole('button', { name: 'eventForm.update.string' })
+          )
+
+          expect(
+            await screen.findByText(
+              'recurrenceScope.description.string eventForm.calendar.moveSeries.string'
+            )
+          ).toBeInTheDocument()
+          await user.click(
+            screen.getByRole('button', { name: 'recurrenceScope.ONE.string' })
+          )
+
+          await waitFor(() => expect(mockUpdate).toHaveBeenCalled())
+          const [[arg]] = mockUpdate.mock.calls as unknown as [
+            [{ body: Record<string, unknown> }],
+          ]
+          expect(arg.body).toMatchObject({
+            title: 'Renamed',
+            calendar_key: 'cal-2',
+            recurrence_id: '2024-07-22T10:00:00.000Z',
+          })
+        })
       })
     })
 

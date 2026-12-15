@@ -73,6 +73,47 @@ function isEventRevisionObsolete(rejection: unknown): boolean {
   return error?.data?.error_code === EVENT_REVISION_OBSOLETE_CODE
 }
 
+/** Server refusals of an event move to another calendar, and what to tell the user. */
+const EVENT_MOVE_ERROR_MESSAGES: Record<string, string> = {
+  // The target calendar already holds this event.
+  S000633: 'calendar_event_move.error.duplicate.string',
+  // A received invitation stays with its owner.
+  S000634: 'calendar_event_move.error.invitation_owner.string',
+  // Missing right on one of the calendars, or event not fully visible.
+  S000620: 'calendar_event_move.error.access_denied.string',
+}
+
+/** Notify the outcome of a PATCH that moves an event to another calendar. */
+async function notifyMoveCalendarEvent(
+  dispatch: (action: UnknownAction) => unknown,
+  queryFulfilled: Promise<unknown>
+) {
+  try {
+    await queryFulfilled
+    dispatch(
+      addNotification({
+        type: 'success',
+        title: 'calendar_event_move.success.title.string',
+        message: 'calendar_event_move.success.message.string',
+        duration: 3000,
+      })
+    )
+  } catch (rejection) {
+    const code = (rejection as { error?: { data?: { error_code?: unknown } } })
+      ?.error?.data?.error_code
+    dispatch(
+      addNotification({
+        type: 'error',
+        title: 'calendar_event_move.error.title.string',
+        message:
+          (typeof code === 'string' && EVENT_MOVE_ERROR_MESSAGES[code]) ||
+          'calendar_event_update.error.message.string',
+        duration: 6000,
+      })
+    )
+  }
+}
+
 const calendarUrl = (key: string) => `calendars/${encodeURIComponent(key)}`
 
 export function exportCalendarQuery(calendarKey: string) {
@@ -1013,6 +1054,10 @@ const injectedEndpoints = apiSlice.injectEndpoints({
           } catch {
             await notifyUpdateCalendarEvent(dispatch, queryFulfilled)
           }
+          return
+        }
+        if (arg.body.calendar_key) {
+          await notifyMoveCalendarEvent(dispatch, queryFulfilled)
           return
         }
         await notifyUpdateCalendarEvent(dispatch, queryFulfilled)

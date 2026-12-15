@@ -162,6 +162,11 @@ export type CalendarEventUpdateBody = Omit<
   description?: string | null
   location?: string | null
   url?: string | null
+  /**
+   * Moves the whole event (every occurrence, whatever the recurrence scope)
+   * to this calendar. The response carries the event's new key.
+   */
+  calendar_key?: string
   recurrence_id?: string
   recurrence_range?: 'ONE' | 'THISANDFUTURE' | 'ALL'
   recurrence_exceptions?: string[]

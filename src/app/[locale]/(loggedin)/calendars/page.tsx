@@ -51,6 +51,7 @@ import {
 } from '@/features/calendars/utils/event-permissions'
 import { isCalendarWritable } from '@/features/calendars/utils/is-calendar-writable'
 import {
+  followMovedEvent,
   mergeEventDetailWithListSelection,
   pickNonEmptyCalendarRef,
 } from '@/features/calendars/utils/merge-event-detail'
@@ -455,6 +456,15 @@ const CalendarPage = () => {
                   calendarKey={eventCalendarKey}
                   calendars={calendarState.calendarsData ?? []}
                   onCancel={() => setDialogMode('view')}
+                  onUpdated={(updated) => {
+                    // A calendar change gives the event a new key: follow it,
+                    // the old one no longer exists.
+                    if (updated.key && updated.key !== eventKeyForQuery) {
+                      setSelectedEvent((selected) =>
+                        followMovedEvent(selected, updated)
+                      )
+                    }
+                  }}
                 />
               </div>
             </>

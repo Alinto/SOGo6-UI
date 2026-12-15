@@ -26,6 +26,8 @@ export function eventNeedsRecurrenceScope(
 interface RecurrenceScopeDialogProps {
   open: boolean
   mode: 'edit' | 'delete'
+  /** Extra sentence under the question (e.g. a calendar change moves the whole series). */
+  notice?: string
   onSelect: (scope: RecurrenceScope) => void
   onCancel: () => void
 }
@@ -33,6 +35,7 @@ interface RecurrenceScopeDialogProps {
 export function RecurrenceScopeDialog({
   open,
   mode,
+  notice,
   onSelect,
   onCancel,
 }: RecurrenceScopeDialogProps) {
@@ -54,6 +57,7 @@ export function RecurrenceScopeDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {t('recurrenceScope.description.string')}
+            {notice ? ` ${notice}` : null}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="flex flex-col gap-2 py-2">

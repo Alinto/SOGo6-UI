@@ -1,5 +1,8 @@
 import type { CalendarEvent } from '@/features/calendars/calendars-types'
-import { mergeEventDetailWithListSelection } from '../merge-event-detail'
+import {
+  followMovedEvent,
+  mergeEventDetailWithListSelection,
+} from '../merge-event-detail'
 
 const base: CalendarEvent = {
   id: 'master',
@@ -55,5 +58,48 @@ describe('mergeEventDetailWithListSelection', () => {
       calendar_key: '',
     })
     expect(merged.calendar_id).toBe('cal-1')
+  })
+})
+
+describe('followMovedEvent', () => {
+  const moved: CalendarEvent = {
+    ...base,
+    id: 'moved',
+    key: 'moved',
+    calendar_id: 'cal-2',
+    calendar_key: 'cal-2',
+    recurrence_id: null,
+    date_start: '2026-11-04T09:00:00.000Z',
+  }
+
+  it('keeps the clicked occurrence with the new key and calendar', () => {
+    const occurrence: CalendarEvent = {
+      ...base,
+      recurrence_id: '2026-12-02T09:00:00.000Z',
+      date_start: '2026-12-02T09:00:00.000Z',
+    }
+    expect(followMovedEvent(occurrence, moved)).toEqual({
+      ...occurrence,
+      id: 'moved',
+      key: 'moved',
+      calendar_id: 'cal-2',
+      calendar_key: 'cal-2',
+    })
+  })
+
+  it('selects the saved event for a single event', () => {
+    expect(followMovedEvent(base, moved)).toBe(moved)
+  })
+
+  it('selects the saved occurrence when the save returned one', () => {
+    const occurrence: CalendarEvent = {
+      ...base,
+      recurrence_id: '2026-12-02T09:00:00.000Z',
+    }
+    const savedOccurrence = {
+      ...moved,
+      recurrence_id: occurrence.recurrence_id,
+    }
+    expect(followMovedEvent(occurrence, savedOccurrence)).toBe(savedOccurrence)
   })
 })

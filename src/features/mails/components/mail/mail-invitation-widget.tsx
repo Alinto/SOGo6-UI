@@ -245,24 +245,15 @@ const MailInvitationWidget: React.FC<MailInvitationWidgetProps> = ({
     )
   }
 
-  if (state.kind === 'event-not-found') {
+  if (state.kind === 'not-in-calendar') {
+    // E.g. opened in a colleague's folder: reading it changes no calendar.
     return (
       <InvitationDetails
         parsed={state.parsed}
         statusMessage={
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-muted-foreground text-sm">
-              {t('sync_pending.string')}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={state.retry}
-            >
-              {t('retry.string')}
-            </Button>
-          </div>
+          <p className="text-muted-foreground text-sm">
+            {t('not_in_calendar.string')}
+          </p>
         }
       />
     )
