@@ -54,8 +54,10 @@ jest.mock('../../hooks/use-mail-category-picker', () => ({
 
 jest.mock('../search-folders', () => ({
   __esModule: true,
-  default: () => null,
-  flattenFolders: () => [],
+  default: ({ value }: { value: string }) => (
+    <span data-testid="search-folders">{value}</span>
+  ),
+  ALL_FOLDERS: 'all',
 }))
 
 jest.mock('../search-more-options', () => ({
@@ -430,9 +432,7 @@ describe('MailsSearch', () => {
 
     // The advanced modal's own "folder" field should stay at its default
     // (inbox), not the simple bar's current-folder scope.
-    expect(
-      screen.getByRole('button', { name: 'search.folders_all.string' })
-    ).not.toHaveClass('bg-primary')
+    expect(screen.getByTestId('search-folders')).toHaveTextContent('INBOX')
   })
 
   describe('advanced search route', () => {

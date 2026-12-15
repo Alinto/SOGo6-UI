@@ -3,16 +3,22 @@ import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { DropdownMenuItem } from '@radix-ui/react-dropdown-menu'
-import { Check } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import {
+  Check,
+  ChevronDown,
+  Folder as FolderIcon,
+  Layers,
+  SearchIcon,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
-import { AutoSizer, List } from 'react-virtualized'
+import { List } from 'react-virtualized'
 import { ImapFolder } from '../mails-types'
 import { useGetFoldersQuery } from '../store/mails-api'
 import { getFolderLabel } from '../utils/folder-path-from-params'
@@ -47,18 +53,34 @@ export function flattenFolders(
   return result
 }
 
+/** Folder scope meaning "every folder of the account". */
+export const ALL_FOLDERS = 'all'
+
+// Menu rows: same height and text size as the app's other menus. Every
+// row starts at ROW_PADDING, subfolders indented by LEVEL_INDENT per level.
+const ROW_HEIGHT = 32
+const MAX_VISIBLE_ROWS = 12
+const ROW_PADDING = 8
+const LEVEL_INDENT = 16
+// Content width (w-72) minus its 1px border and 4px padding on each side.
+const LIST_WIDTH = 278
+const ROW_CLASS = 'h-8 pr-2'
+const SELECTED_ROW_CLASS = 'bg-accent font-medium'
+
 interface SearchFoldersProps {
   value: string
   onValueChange: (path: string) => void
   accountId?: string
-  pinnedPaths?: string[]
 }
 
+/**
+ * Folder scope of the advanced search: one menu holding every searchable
+ * folder plus "All folders", with a filter field for long folder trees.
+ */
 const SearchFolders = ({
   value,
   onValueChange,
   accountId,
-  pinnedPaths = [],
 }: SearchFoldersProps) => {
   const { data } = useGetFoldersQuery({ accountId })
   const [search, setSearch] = useState('')
@@ -105,65 +127,101 @@ const SearchFolders = ({
       : []
   }, [data, flatData, search, t])
 
-  const selectedFolder = useMemo(() => {
-    if (pinnedPaths.includes(value)) return undefined
-    return flatData.find((f) => f.path === value)
-  }, [flatData, value, pinnedPaths])
+  const selectedFolder = useMemo(
+    () => flatData.find((f) => f.path === value),
+    [flatData, value]
+  )
+  const isAllFolders = value === ALL_FOLDERS
+  // Before the folders are loaded, the raw path is the best label we have.
+  const triggerLabel = isAllFolders
+    ? t('search.folders_all.string')
+    : selectedFolder
+      ? getFolderLabel(selectedFolder, t)
+      : value
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant={selectedFolder ? 'default' : 'outline'}>
-          {selectedFolder
-            ? getFolderLabel(selectedFolder, t)
-            : t('search.others.string')}
+        <Button
+          variant="outline"
+          className="bg-background max-w-64 min-w-0 justify-between font-normal"
+        >
+          <FolderIcon className="text-muted-foreground size-4" aria-hidden />
+          <span className="truncate">{triggerLabel}</span>
+          <ChevronDown className="text-muted-foreground size-4" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuGroup>
+      <DropdownMenuContent align="start" className="w-72">
+        <div className="relative">
+          <SearchIcon
+            className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+            aria-hidden
+          />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('search.folders.string')}
+            // The menu's type-to-select would move the focus to a folder
+            // while typing here: only let the navigation keys reach it.
+            onKeyDown={(e) => {
+              if (!['ArrowDown', 'ArrowUp', 'Escape', 'Tab'].includes(e.key)) {
+                e.stopPropagation()
+              }
+            }}
+            placeholder={t('search.folders_filter.string')}
+            aria-label={t('search.folders_filter.string')}
+            className="h-8 pl-8 text-sm"
           />
-        </DropdownMenuGroup>
+        </div>
         <DropdownMenuSeparator />
-        <DropdownMenuGroup className="max-h-96 w-72 overflow-y-auto p-0">
-          <div style={{ height: 384, width: 288 }}>
-            <AutoSizer>
-              {({ height, width }) => (
-                <List
-                  width={width}
-                  height={height}
-                  rowCount={filteredData.length}
-                  rowHeight={36}
-                  rowRenderer={({ index, key, style }) => {
-                    const f = filteredData[index]
-                    return (
-                      <div key={key} style={style}>
-                        <DropdownMenuItem
-                          className="hover:bg-accent flex cursor-pointer items-center truncate rounded-md px-2"
-                          style={{ paddingLeft: f.level * 20 }}
-                          aria-selected={f.path === value}
-                          onClick={() => onValueChange(f.path)}
-                        >
-                          <AppIcon
-                            name={iconSelectorByType(f.type)}
-                            className="mr-2 h-4 w-4"
-                          />
-                          {getFolderLabel(f, t)}
-                          {f.path === value && (
-                            <Check className="ml-auto h-4 w-4" />
-                          )}
-                        </DropdownMenuItem>
-                      </div>
-                    )
-                  }}
-                />
-              )}
-            </AutoSizer>
-          </div>
-        </DropdownMenuGroup>
+        <DropdownMenuItem
+          className={cn(ROW_CLASS, isAllFolders && SELECTED_ROW_CLASS)}
+          style={{ paddingLeft: ROW_PADDING }}
+          aria-selected={isAllFolders}
+          onClick={() => onValueChange(ALL_FOLDERS)}
+        >
+          <Layers className="text-muted-foreground size-4" aria-hidden />
+          <span className="flex-1 truncate">
+            {t('search.folders_all.string')}
+          </span>
+          {isAllFolders && <Check className="size-4" aria-hidden />}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {filteredData.length === 0 ? (
+          <p className="text-muted-foreground px-2 py-1.5 text-sm">
+            {t('search.folders_empty.string')}
+          </p>
+        ) : (
+          <List
+            width={LIST_WIDTH}
+            // As tall as its rows, up to MAX_VISIBLE_ROWS, then it scrolls.
+            height={Math.min(filteredData.length, MAX_VISIBLE_ROWS) * ROW_HEIGHT}
+            rowCount={filteredData.length}
+            rowHeight={ROW_HEIGHT}
+            rowRenderer={({ index, key, style }) => {
+              const f = filteredData[index]
+              const selected = f.path === value
+              return (
+                <div key={key} style={style}>
+                  <DropdownMenuItem
+                    className={cn(ROW_CLASS, selected && SELECTED_ROW_CLASS)}
+                    style={{ paddingLeft: ROW_PADDING + f.level * LEVEL_INDENT }}
+                    aria-selected={selected}
+                    onClick={() => onValueChange(f.path)}
+                  >
+                    <AppIcon
+                      name={iconSelectorByType(f.type)}
+                      className="text-muted-foreground size-4 shrink-0"
+                    />
+                    <span className="flex-1 truncate">
+                      {getFolderLabel(f, t)}
+                    </span>
+                    {selected && <Check className="size-4" aria-hidden />}
+                  </DropdownMenuItem>
+                </div>
+              )
+            }}
+          />
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

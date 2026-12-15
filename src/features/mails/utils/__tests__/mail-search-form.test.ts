@@ -12,6 +12,7 @@ import {
   mailSearchParamsToUrlSearchParams,
   queryTextToSearchFormValues,
   resolveDateRangePreset,
+  splitQueryTokens,
   urlSearchParamsToMailSearchParams,
 } from '../mail-search-form'
 
@@ -610,5 +611,17 @@ describe('isSimpleBarCompatible', () => {
     expect(isSimpleBarCompatible({ to: ['jane', 'bob'], operator: 'OR' })).toBe(
       false
     )
+  })
+})
+
+describe('splitQueryTokens', () => {
+  it('keeps quoted values whole', () => {
+    expect(
+      splitQueryTokens('match:any subject:"a b" "free words" is:read')
+    ).toEqual(['match:any', 'subject:"a b"', '"free words"', 'is:read'])
+  })
+
+  it('gives no token for an empty query', () => {
+    expect(splitQueryTokens('')).toEqual([])
   })
 })

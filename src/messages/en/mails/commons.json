@@ -417,6 +417,10 @@
                 "between": {
                     "string": "Between",
                     "description": "Date range preset: messages between two given dates"
+                },
+                "custom": {
+                    "string": "Custom…",
+                    "description": "Date range chip: pick a start and/or end date"
                 }
             },
             "others": {
@@ -525,7 +529,105 @@
                 "or": {
                     "string": "Any criteria",
                     "description": "Operator option: results must match at least one selected search criterion"
+                },
+                "hint": {
+                    "string": "Applies to From, To, Bcc, Subject and words",
+                    "description": "Hint next to the match selector: which criteria the all/any choice combines"
                 }
+            },
+            "search_in": {
+                "string": "Search in",
+                "description": "Label before the folder picker of the advanced search"
+            },
+            "section": {
+                "who": {
+                    "string": "Who",
+                    "description": "Advanced search section heading: sender and recipient criteria"
+                },
+                "what": {
+                    "string": "What",
+                    "description": "Advanced search section heading: subject and message words"
+                },
+                "when": {
+                    "string": "When",
+                    "description": "Advanced search section heading: date range"
+                },
+                "filters": {
+                    "string": "Filters",
+                    "description": "Advanced search section heading: read status, starred, attachments, labels"
+                }
+            },
+            "add_bcc": {
+                "string": "Add Bcc",
+                "description": "Link button revealing the Bcc field of the advanced search"
+            },
+            "address_placeholder": {
+                "string": "Name or address",
+                "description": "Placeholder of the From, To or Cc and Bcc fields of the advanced search"
+            },
+            "subject_placeholder": {
+                "string": "Words in the subject",
+                "description": "Placeholder of the subject field of the advanced search"
+            },
+            "full_text_placeholder": {
+                "string": "Anywhere in the message",
+                "description": "Placeholder of the free words field of the advanced search"
+            },
+            "more_criteria": {
+                "string": "More criteria",
+                "description": "Disclosure button showing the rarely used criteria (size) of the advanced search"
+            },
+            "attachment_group": {
+                "pdf": {
+                    "string": "PDF",
+                    "description": "Attachment type chip: PDF files"
+                },
+                "documents": {
+                    "string": "Documents",
+                    "description": "Attachment type chip: text documents (doc, docx, txt)"
+                },
+                "spreadsheets": {
+                    "string": "Spreadsheets",
+                    "description": "Attachment type chip: spreadsheets (xls, xlsx, csv)"
+                },
+                "presentations": {
+                    "string": "Presentations",
+                    "description": "Attachment type chip: presentations (ppt, pptx)"
+                },
+                "images": {
+                    "string": "Images",
+                    "description": "Attachment type chip: images (jpg, png, gif)"
+                },
+                "archives": {
+                    "string": "Archives",
+                    "description": "Attachment type chip: archives (zip)"
+                }
+            },
+            "preview": {
+                "label": {
+                    "string": "Your search",
+                    "description": "Heading of the query preview at the bottom of the advanced search"
+                },
+                "empty": {
+                    "string": "No criteria: every message of the folder.",
+                    "description": "Query preview when the advanced search has no criteria"
+                },
+                "hint": {
+                    "string": "You can also type this query in the search bar.",
+                    "description": "Hint under the query preview: the same query can be typed in the search bar"
+                },
+                "remove": {
+                    "string": "Remove {token}",
+                    "description": "ARIA label of the button removing one criterion from the query preview; {token} is the criterion, e.g. from:alice"
+                }
+            },
+            "folders_filter": {
+                "string": "Find a folder",
+                "description": "Placeholder and label of the field filtering the folder menu of the advanced search"
+            },
+            "folders_empty": {
+                "string": "No folder found",
+                "description": "Shown in the folder menu of the advanced search when no folder matches the filter"
             }
         },
         "from": {

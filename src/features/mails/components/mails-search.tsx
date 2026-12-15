@@ -39,13 +39,11 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useMailListLabels } from '../hooks/use-mail-list-labels'
 import type { MailSearchFieldScope, MailSearchParams } from '../mails-types'
 import { clearMailSearch, setMailSearch } from '../store/mail-search-slice'
-import { useGetFoldersQuery } from '../store/mails-api'
 import {
   MAIL_LIST_LABEL_PARAM,
   toMailListApiFilter,
 } from '../utils/client-mail-list-filter'
 import { folderPathFromParams } from '../utils/folder-path-from-params'
-import { normalizeFolderType } from '../utils/folder-type-helpers'
 import {
   ADVANCED_QUERY_TOKEN_RE,
   ADVANCED_SEARCH_ROUTE_SEGMENT,
@@ -67,8 +65,12 @@ import {
   searchParamsToQuickFilter,
   type MailListQuickFilter,
 } from '../utils/quick-filter-search'
-import SearchFolders, { flattenFolders } from './search-folders'
+import SearchFolders, { ALL_FOLDERS } from './search-folders'
 import SearchMoreOptions from './search-more-options'
+import SearchQueryPreview, {
+  countSearchCriteria,
+  useSearchQueryTokens,
+} from './search-query-preview'
 
 // Key focusing the search field from anywhere in the mail module, as in
 // most mail clients. Shown in the field while it is empty.
@@ -346,23 +348,12 @@ export function MailsSearch() {
     quickFilterText,
   ])
 
-  const { data: folders } = useGetFoldersQuery({ accountId })
-  const flatFolders = useMemo(
-    () =>
-      flattenFolders(
-        Array.isArray(folders) ? folders : folders ? [folders] : []
-      ),
-    [folders]
-  )
-  const inboxPath = flatFolders.find(
-    (f) => normalizeFolderType(f.type) === 'INBOX'
-  )?.path
-  const draftsPath = flatFolders.find(
-    (f) => normalizeFolderType(f.type) === 'DRAFT'
-  )?.path
-  const sentPath = flatFolders.find(
-    (f) => normalizeFolderType(f.type) === 'SENT'
-  )?.path
+  const advancedTokens = useSearchQueryTokens(advancedForm)
+  const advancedCriteriaCount = countSearchCriteria(advancedTokens)
+  const advancedFolder = useWatch({
+    control: advancedForm.control,
+    name: 'folder',
+  })
 
   const fieldScopeOptions: { value: MailSearchFieldScope; label: string }[] = [
     { value: 'subject', label: t('subject.string') },
@@ -711,104 +702,62 @@ export function MailsSearch() {
       </Form>
 
       <Dialog open={advancedOpen} onOpenChange={closeAdvancedModal}>
-        <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden pl-8 sm:max-w-2xl">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <DialogHeader className="px-6 pt-5 pb-4">
             <DialogTitle>{t('search.advanced.string')}</DialogTitle>
           </DialogHeader>
           <Form {...advancedForm}>
             <form
-              className="flex min-h-0 flex-1 flex-col gap-4"
+              className="flex min-h-0 flex-1 flex-col"
               // react-hook-form's handleSubmit reads internal refs when the returned
               // handler runs on submit, not while this closure is created during render.
               // eslint-disable-next-line react-hooks/refs
               onSubmit={advancedForm.handleSubmit(handleAdvancedSubmit)}
             >
-              <div className="scrollbar-thin-foreground grid min-h-0 flex-1 gap-4 overflow-y-auto pr-2 pb-2 pl-2">
-                <FormField
-                  control={advancedForm.control}
-                  name="folder"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('search.folders.string')}</FormLabel>
-                      <div className="flex flex-wrap gap-2">
-                        {inboxPath && (
-                          <Button
-                            type="button"
-                            className="mr-2"
-                            variant={
-                              field.value === inboxPath ? 'default' : 'outline'
-                            }
-                            onClick={() => field.onChange(inboxPath)}
-                          >
-                            {t('folders.inbox.string')}
-                          </Button>
-                        )}
-                        {draftsPath && (
-                          <Button
-                            type="button"
-                            className="mr-2"
-                            variant={
-                              field.value === draftsPath ? 'default' : 'outline'
-                            }
-                            onClick={() => field.onChange(draftsPath)}
-                          >
-                            {t('folders.drafts.string')}
-                          </Button>
-                        )}
-                        {sentPath && (
-                          <Button
-                            type="button"
-                            className="mr-2"
-                            variant={
-                              field.value === sentPath ? 'default' : 'outline'
-                            }
-                            onClick={() => field.onChange(sentPath)}
-                          >
-                            {t('folders.sent.string')}
-                          </Button>
-                        )}
-                        <SearchFolders
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          accountId={accountId}
-                          pinnedPaths={[inboxPath, draftsPath, sentPath].filter(
-                            (p): p is string => !!p
-                          )}
-                        />
-                        <Button
-                          type="button"
-                          className="mr-2"
-                          variant={
-                            field.value === 'all' ? 'default' : 'outline'
+              <div className="scrollbar-thin-foreground flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-5">
+                <div className="bg-muted/60 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3.5 py-3">
+                  <span className="text-sm font-medium">
+                    {t('search.search_in.string')}
+                  </span>
+                  <FormField
+                    control={advancedForm.control}
+                    name="folder"
+                    render={({ field }) => (
+                      <SearchFolders
+                        value={field.value}
+                        onValueChange={(path) => {
+                          field.onChange(path)
+                          // Subfolders mean nothing across every folder.
+                          if (path === ALL_FOLDERS) {
+                            advancedForm.setValue('includeSubfolders', false, {
+                              shouldDirty: true,
+                            })
                           }
-                          onClick={() => field.onChange('all')}
-                        >
-                          {t('search.folders_all.string')}
-                        </Button>
-                      </div>
-                    </FormItem>
+                        }}
+                        accountId={accountId}
+                      />
+                    )}
+                  />
+                  {advancedFolder !== ALL_FOLDERS && (
+                    <FormField
+                      control={advancedForm.control}
+                      name="includeSubfolders"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center space-y-0 space-x-2">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormLabel className="cursor-pointer font-normal">
+                            {t('search.include_subfolders.string')}
+                          </FormLabel>
+                        </FormItem>
+                      )}
+                    />
                   )}
-                />
-
-                <FormField
-                  control={advancedForm.control}
-                  name="includeSubfolders"
-                  render={({ field }) => (
-                    <FormItem className="flex items-center space-y-0 space-x-2">
-                      <FormControl>
-                        <Checkbox
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                      <FormLabel className="cursor-pointer font-normal">
-                        {t('search.include_subfolders.string')}
-                      </FormLabel>
-                    </FormItem>
-                  )}
-                />
-
-                <Separator className="my-1" />
+                </div>
 
                 <SearchMoreOptions
                   form={advancedForm}
@@ -817,18 +766,30 @@ export function MailsSearch() {
                 />
               </div>
 
-              <Separator className="my-1" />
-
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => advancedForm.reset(defaultSearchFormValues)}
-                >
-                  {formT('reset.default.string')}
-                </Button>
-                <Button type="submit">{t('search.confirm.string')}</Button>
-              </DialogFooter>
+              <div className="bg-muted/30 flex flex-col gap-4 border-t px-6 pt-4 pb-5">
+                <SearchQueryPreview form={advancedForm} />
+                <DialogFooter className="sm:justify-between">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => advancedForm.reset(defaultSearchFormValues)}
+                  >
+                    {formT('reset.default.string')}
+                  </Button>
+                  <Button type="submit">
+                    <SearchIcon className="size-4" aria-hidden />
+                    {t('search.confirm.string')}
+                    {advancedCriteriaCount > 0 && (
+                      <span
+                        aria-hidden
+                        className="bg-primary-foreground/20 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs"
+                      >
+                        {advancedCriteriaCount}
+                      </span>
+                    )}
+                  </Button>
+                </DialogFooter>
+              </div>
             </form>
           </Form>
         </DialogContent>

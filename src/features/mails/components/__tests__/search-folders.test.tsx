@@ -80,10 +80,10 @@ jest.mock('@/components/ui/app-icon', () => ({
 import SearchFolders from '../search-folders'
 
 describe('SearchFolders', () => {
-  it('renders trigger button with translation key when nothing is selected', () => {
+  it('shows "All folders" on the trigger button for the "all" scope', () => {
     render(<SearchFolders value="all" onValueChange={jest.fn()} />)
     expect(
-      screen.getByRole('button', { name: 'search.others.string' })
+      screen.getByRole('button', { name: 'search.folders_all.string' })
     ).toBeInTheDocument()
   })
 
@@ -92,17 +92,24 @@ describe('SearchFolders', () => {
     expect(screen.getByRole('button', { name: 'Work' })).toBeInTheDocument()
   })
 
-  it('stays inert when the selected value is a pinned quick-select folder', () => {
-    render(
-      <SearchFolders
-        value="INBOX"
-        onValueChange={jest.fn()}
-        pinnedPaths={['INBOX']}
-      />
-    )
+  it('shows a special folder under its translated name', () => {
+    render(<SearchFolders value="INBOX" onValueChange={jest.fn()} />)
     expect(
-      screen.getByRole('button', { name: 'search.others.string' })
+      screen.getByRole('button', { name: 'folders.inbox.string' })
     ).toBeInTheDocument()
+  })
+
+  it('calls onValueChange with "all" when "All folders" is picked', async () => {
+    const user = userEvent.setup()
+    const onValueChange = jest.fn()
+    render(<SearchFolders value="INBOX" onValueChange={onValueChange} />)
+
+    await user.click(
+      screen.getByRole('button', { name: 'folders.inbox.string' })
+    )
+    await user.click(screen.getByText('search.folders_all.string'))
+
+    expect(onValueChange).toHaveBeenCalledWith('all')
   })
 
   it('filters folder list when typing in search input', async () => {
@@ -110,10 +117,10 @@ describe('SearchFolders', () => {
     render(<SearchFolders value="all" onValueChange={jest.fn()} />)
 
     await user.click(
-      screen.getByRole('button', { name: 'search.others.string' })
+      screen.getByRole('button', { name: 'search.folders_all.string' })
     )
     await user.type(
-      screen.getByPlaceholderText('search.folders.string'),
+      screen.getByPlaceholderText('search.folders_filter.string'),
       'Work'
     )
 
@@ -128,10 +135,10 @@ describe('SearchFolders', () => {
     render(<SearchFolders value="all" onValueChange={jest.fn()} />)
 
     await user.click(
-      screen.getByRole('button', { name: 'search.others.string' })
+      screen.getByRole('button', { name: 'search.folders_all.string' })
     )
     await user.type(
-      screen.getByPlaceholderText('search.folders.string'),
+      screen.getByPlaceholderText('search.folders_filter.string'),
       'folders.inbox'
     )
 
@@ -145,10 +152,38 @@ describe('SearchFolders', () => {
     render(<SearchFolders value="all" onValueChange={onValueChange} />)
 
     await user.click(
-      screen.getByRole('button', { name: 'search.others.string' })
+      screen.getByRole('button', { name: 'search.folders_all.string' })
     )
     await user.click(screen.getByText('Archive'))
 
     expect(onValueChange).toHaveBeenCalledWith('Archive')
+  })
+
+  it('says when no folder matches the filter', async () => {
+    const user = userEvent.setup()
+    render(<SearchFolders value="all" onValueChange={jest.fn()} />)
+
+    await user.click(
+      screen.getByRole('button', { name: 'search.folders_all.string' })
+    )
+    await user.type(
+      screen.getByPlaceholderText('search.folders_filter.string'),
+      'nothing-like-this'
+    )
+
+    expect(screen.getByText('search.folders_empty.string')).toBeInTheDocument()
+  })
+
+  it('indents subfolders from the same base as top-level folders', async () => {
+    const user = userEvent.setup()
+    render(<SearchFolders value="all" onValueChange={jest.fn()} />)
+
+    await user.click(
+      screen.getByRole('button', { name: 'search.folders_all.string' })
+    )
+
+    const row = (name: string) => screen.getByText(name).closest('[role]')
+    expect(row('folders.inbox.string')).toHaveStyle({ paddingLeft: '8px' })
+    expect(row('Work')).toHaveStyle({ paddingLeft: '24px' })
   })
 })

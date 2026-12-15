@@ -8,7 +8,10 @@ import {
   searchFormSchema,
   type SearchFormValues,
 } from '../../utils/mail-search-form'
-import SearchMoreOptions from '../search-more-options'
+import SearchMoreOptions, {
+  attachmentTypesToGroups,
+  groupsToAttachmentTypes,
+} from '../search-more-options'
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string, params?: { email?: string }) =>
@@ -141,11 +144,23 @@ describe('SearchMoreOptions — from/to/bcc autocomplete', () => {
 
   it('renders the from/to/bcc fields as tag inputs instead of plain text inputs', () => {
     render(<TestHost />)
-    expect(screen.getByPlaceholderText('from.string')).toBeInTheDocument()
+    expect(screen.getByTestId('from')).toBeInTheDocument()
+    expect(screen.getByTestId('to')).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'search.add_bcc.string' })
+    )
+    expect(screen.getByTestId('bcc')).toBeInTheDocument()
+  })
+
+  it('hides the bcc field until asked for', () => {
+    render(<TestHost />)
+    expect(screen.queryByTestId('bcc')).not.toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'search.add_bcc.string' })
+    )
     expect(
-      screen.getByPlaceholderText('search.to_or_cc.string')
-    ).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('bcc.string')).toBeInTheDocument()
+      screen.queryByRole('button', { name: 'search.add_bcc.string' })
+    ).not.toBeInTheDocument()
   })
 
   it('shows contact/user suggestions when typing in the "from" field', async () => {
@@ -161,7 +176,7 @@ describe('SearchMoreOptions — from/to/bcc autocomplete', () => {
     })
 
     render(<TestHost />)
-    const fromInput = screen.getByPlaceholderText('from.string')
+    const fromInput = screen.getByTestId('from')
     fireEvent.change(fromInput, { target: { value: 'ali' } })
     fireEvent.focus(fromInput)
 
@@ -185,7 +200,7 @@ describe('SearchMoreOptions — from/to/bcc autocomplete', () => {
     let latestValues: SearchFormValues | undefined
     render(<TestHost onValuesChange={(values) => (latestValues = values)} />)
 
-    const toInput = screen.getByPlaceholderText('search.to_or_cc.string')
+    const toInput = screen.getByTestId('to')
     fireEvent.change(toInput, { target: { value: 'bob' } })
     fireEvent.focus(toInput)
 
@@ -208,7 +223,7 @@ describe('SearchMoreOptions — from/to/bcc autocomplete', () => {
   it('allows adding a partial/non-email value (search values are not restricted to full addresses)', async () => {
     render(<TestHost />)
 
-    const fromInput = screen.getByPlaceholderText('from.string')
+    const fromInput = screen.getByTestId('from')
     fireEvent.change(fromInput, { target: { value: 'jane' } })
     fireEvent.focus(fromInput)
 
@@ -225,13 +240,12 @@ describe('SearchMoreOptions — from/to/bcc autocomplete', () => {
 
   it('does not offer to add an unknown address as typed', async () => {
     render(<TestHost />)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'search.add_bcc.string' })
+    )
 
-    for (const placeholder of [
-      'from.string',
-      'search.to_or_cc.string',
-      'bcc.string',
-    ]) {
-      const input = screen.getByPlaceholderText(placeholder)
+    for (const field of ['from', 'to', 'bcc']) {
+      const input = screen.getByTestId(field)
       fireEvent.change(input, { target: { value: 'unknown@example.com' } })
       fireEvent.focus(input)
 
@@ -328,6 +342,95 @@ describe('SearchMoreOptions — label options', () => {
     expect(labelOptions()).toEqual([
       { value: 'Family', label: 'Family', color: '#eab308' },
       { value: 'toto', label: 'toto', color: '#22c55e' },
+    ])
+  })
+})
+
+describe('SearchMoreOptions — sections', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockUseRecipientSuggestions.mockReturnValue({
+      suggestions: [],
+      isFetching: false,
+    })
+  })
+
+  it('offers the all/any choice only once there are two text criteria', () => {
+    render(<TestHost />)
+    const andOption = () =>
+      screen.queryByRole('radio', { name: 'search.operator.and.string' })
+
+    fireEvent.change(
+      screen.getByPlaceholderText('search.subject_placeholder.string'),
+      { target: { value: 'invoice' } }
+    )
+    expect(andOption()).not.toBeInTheDocument()
+
+    fireEvent.change(
+      screen.getByPlaceholderText('search.full_text_placeholder.string'),
+      { target: { value: 'urgent' } }
+    )
+    expect(andOption()).toBeInTheDocument()
+  })
+
+  it('shows the date fields for a custom range', () => {
+    let latestValues: SearchFormValues | undefined
+    render(<TestHost onValuesChange={(values) => (latestValues = values)} />)
+    expect(
+      screen.queryByText('search.date_from.string')
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole('radio', { name: 'search.date_range.custom.string' })
+    )
+
+    expect(screen.getByText('search.date_from.string')).toBeInTheDocument()
+    expect(screen.getByText('search.date_to.string')).toBeInTheDocument()
+    expect(latestValues?.dateRangePreset).toBe('between')
+  })
+
+  it('searches every extension of an attachment type family', () => {
+    let latestValues: SearchFormValues | undefined
+    render(<TestHost onValuesChange={(values) => (latestValues = values)} />)
+    expect(
+      screen.queryByText('search.attachment_group.documents.string')
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'search.with_attachments.string' })
+    )
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'search.attachment_group.documents.string',
+      })
+    )
+
+    expect(latestValues?.hasAttachment).toBe(true)
+    expect(latestValues?.attachmentType).toEqual(['doc', 'docx', 'txt'])
+  })
+
+  it('shows the size criterion under "More criteria"', () => {
+    render(<TestHost />)
+    expect(screen.queryByText('search.size.label.string')).not.toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'search.more_criteria.string' })
+    )
+    expect(screen.getByText('search.size.label.string')).toBeInTheDocument()
+  })
+})
+
+describe('attachment type families', () => {
+  it('selects a family when one of its extensions is searched', () => {
+    expect(attachmentTypesToGroups(['DOCX', 'pdf'])).toEqual([
+      'pdf',
+      'documents',
+    ])
+  })
+
+  it('keeps the extensions no family covers', () => {
+    expect(groupsToAttachmentTypes(['pdf'], ['odt', 'doc'])).toEqual([
+      'odt',
+      'pdf',
     ])
   })
 })

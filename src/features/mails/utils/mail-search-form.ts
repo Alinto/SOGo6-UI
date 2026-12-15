@@ -351,6 +351,18 @@ export function mailSearchParamsToQueryText(params: MailSearchParams): string {
 const QUERY_TOKEN_RE =
   /([A-Za-z]+):"([^"]*)"|([A-Za-z]+):(\S+)|"([^"]*)"|(\S+)/g
 
+/**
+ * Splits a query (as rendered by `mailSearchParamsToQueryText`) into its
+ * tokens, quoted values kept whole: `subject:"a b" is:read` gives
+ * `['subject:"a b"', 'is:read']`.
+ */
+export function splitQueryTokens(text: string): string[] {
+  return Array.from(
+    text.matchAll(new RegExp(QUERY_TOKEN_RE.source, 'g')),
+    (match) => match[0]
+  )
+}
+
 function applyQueryToken(
   values: SearchFormValues,
   key: string,
