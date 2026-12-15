@@ -18,12 +18,14 @@ import { useIsMobile } from '@/hooks/useMediaQuery'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { addDays, format, isSameMonth, startOfWeek } from 'date-fns'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo } from 'react'
 import { Views } from 'react-big-calendar'
 
 import { CalendarDayDatePicker } from './calendar-day-date-picker'
+
+const SCHEDULE_DAYS = 30
 
 export interface CalendarToolbarProps {
   view: CalendarViewMode
@@ -35,6 +37,8 @@ export interface CalendarToolbarProps {
   onNavigateDate: (date: Date) => void
   timezone: string
   onTimezoneChange: (timezone: string) => void
+  /** Events of the shown range are being fetched. */
+  isLoading?: boolean
   className?: string
 }
 
@@ -48,6 +52,7 @@ export function CalendarToolbar({
   onNavigateDate,
   timezone,
   onTimezoneChange,
+  isLoading = false,
   className,
 }: CalendarToolbarProps) {
   const t = useTranslations('CALENDARS.toolbar')
@@ -57,10 +62,8 @@ export function CalendarToolbar({
   const dateFnsLocale = useMemo(() => getDateFnsLocale(locale), [locale])
 
   const weekMonthDisplay = useMemo(() => {
-    const weekStart = startOfWeek(date, {
-      weekStartsOn: 1,
-      locale: dateFnsLocale,
-    })
+    // Same week start as the grid: the locale's (Sunday in en, Monday in fr).
+    const weekStart = startOfWeek(date, { locale: dateFnsLocale })
     const weekEnd = addDays(weekStart, 6)
 
     if (isSameMonth(weekStart, weekEnd)) {
@@ -69,9 +72,27 @@ export function CalendarToolbar({
     return `${format(weekStart, 'MMM', { locale: dateFnsLocale })} – ${format(weekEnd, 'MMM yyyy', { locale: dateFnsLocale })}`
   }, [date, dateFnsLocale])
 
-  const dayDisplay = useMemo(() => {
-    return format(date, 'd MMM. yyyy', { locale: dateFnsLocale })
-  }, [date, dateFnsLocale])
+  const dayDisplay = useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(date),
+    [date, locale]
+  )
+
+  // The schedule lists the 30 days from the selected day.
+  const scheduleDisplay = useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).formatRange(date, addDays(date, SCHEDULE_DAYS)),
+    [date, locale]
+  )
 
   const monthDisplay = useMemo(() => {
     return format(date, 'MMMM yyyy', { locale: dateFnsLocale })
@@ -111,6 +132,17 @@ export function CalendarToolbar({
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
+        <span role="status" className="flex items-center">
+          {isLoading && (
+            <>
+              <Loader2
+                className="text-muted-foreground h-4 w-4 animate-spin"
+                aria-hidden="true"
+              />
+              <span className="sr-only">{t('loadingEvents.string')}</span>
+            </>
+          )}
+        </span>
 
         {!isMobile && (
           <>
@@ -127,6 +159,9 @@ export function CalendarToolbar({
             {view === Views.MONTH && (
               <div className="font-bold">{monthDisplay}</div>
             )}
+            {view === Views.AGENDA && (
+              <div className="font-bold">{scheduleDisplay}</div>
+            )}
           </>
         )}
       </div>
@@ -137,6 +172,7 @@ export function CalendarToolbar({
           onValueChange={(value) => onViewChange(value as CalendarViewMode)}
         >
           <SelectTrigger
+            aria-label={t('selectView.string')}
             className={cn(
               'w-auto',
               isMobile ? 'min-w-[90px]' : 'min-w-[100px]'
@@ -145,13 +181,13 @@ export function CalendarToolbar({
             <SelectValue placeholder={t('selectView.string')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={Views.MONTH}>
-              {t('views.month.string')}
-            </SelectItem>
-            <SelectItem value={Views.WEEK}>{t('views.week.string')}</SelectItem>
             <SelectItem value={Views.DAY}>{t('views.day.string')}</SelectItem>
             <SelectItem value={DAY_BY_CALENDAR_VIEW}>
               {t('views.dayByCalendar.string')}
+            </SelectItem>
+            <SelectItem value={Views.WEEK}>{t('views.week.string')}</SelectItem>
+            <SelectItem value={Views.MONTH}>
+              {t('views.month.string')}
             </SelectItem>
             <SelectItem value={Views.AGENDA}>
               {t('views.schedule.string')}
@@ -163,6 +199,7 @@ export function CalendarToolbar({
           <TimezoneSelect
             value={timezone}
             onValueChange={onTimezoneChange}
+            aria-label={t('timezone.string')}
             className="w-[280px]"
           />
         )}
@@ -179,6 +216,7 @@ export function CalendarToolbar({
             />
           )}
           {view === Views.MONTH && <span>{monthDisplay}</span>}
+          {view === Views.AGENDA && <span>{scheduleDisplay}</span>}
         </div>
       )}
     </div>

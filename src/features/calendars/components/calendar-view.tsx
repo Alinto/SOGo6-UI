@@ -52,6 +52,33 @@ const localizer = dateFnsLocalizer({
   locales: DATE_LOCALES,
 })
 
+/** True when the locale writes times on a 12-hour clock (en: 2 PM). */
+function usesTwelveHourClock(locale: string): boolean {
+  const hourCycle = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+  }).resolvedOptions().hourCycle
+  return hourCycle === 'h11' || hourCycle === 'h12'
+}
+
+/** Dark or white text, whichever reads better on a `#rrggbb` background. */
+function readableTextColor(background: string): string {
+  const hex = /^#([0-9a-f]{6})$/i.exec(background.trim())?.[1]
+  if (!hex) return '#fff'
+  const channel = (offset: number) => {
+    const value = parseInt(hex.slice(offset, offset + 2), 16) / 255
+    return value <= 0.03928
+      ? value / 12.92
+      : Math.pow((value + 0.055) / 1.055, 2.4)
+  }
+  const luminance =
+    0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4)
+  // Above ~0.18 white text falls under a 4.5:1 contrast ratio.
+  return luminance > 0.18 ? '#111827' : '#fff'
+}
+
+/** Time grids open on the working day rather than on midnight. */
+const SCROLL_TO_TIME = new Date(1970, 0, 1, 8, 0, 0)
+
 const DnDCalendar = withDragAndDrop<CalendarEventWithDate, CalendarColumn>(
   ShadcnBigCalendar
 )
@@ -227,7 +254,7 @@ function CalendarView({
 
     Object.entries(calendarColorMap).forEach(([calendarId, color]) => {
       cssRules += `
-        .rbc-event[data-calendar-id="${calendarId}"] {
+        .rbc-event[data-calendar-id="${CSS.escape(calendarId)}"] {
           background-color: ${color} !important;
           border-color: ${color} !important;
         }
@@ -253,7 +280,7 @@ function CalendarView({
         backgroundColor: color,
         borderRadius: '4px',
         opacity: event.status === 'cancelled' ? 0.5 : 0.9,
-        color: '#fff',
+        color: readableTextColor(color),
         border: `1px solid ${color}`,
         display: 'block',
         textDecoration: event.status === 'cancelled' ? 'line-through' : 'none',
@@ -357,19 +384,30 @@ function CalendarView({
               eventPropGetter={eventStyleGetter}
               toolbar={false}
               culture={locale}
+              scrollToTime={SCROLL_TO_TIME}
               formats={{
+                // Month cells: 1, 2… rather than the default 01, 02…
+                dateFormat: 'd',
+                // 'p' is the locale's short time: 2:30 PM in en, 14:30 in fr.
                 timeGutterFormat: (
                   date: Date,
                   culture: string | undefined,
                   localizer: DateLocalizer | undefined
-                ) => (localizer ? localizer.format(date, 'h a', culture) : ''),
+                ) =>
+                  localizer
+                    ? localizer.format(
+                        date,
+                        usesTwelveHourClock(locale) ? 'h a' : 'HH:mm',
+                        culture
+                      )
+                    : '',
                 eventTimeRangeFormat: (
                   { start, end }: { start: Date; end: Date },
                   culture: string | undefined,
                   localizer: DateLocalizer | undefined
                 ) =>
                   localizer
-                    ? `${localizer.format(start, 'h:mm a', culture)} – ${localizer.format(end, 'h:mm a', culture)}`
+                    ? `${localizer.format(start, 'p', culture)} – ${localizer.format(end, 'p', culture)}`
                     : '',
                 agendaTimeRangeFormat: (
                   { start, end }: { start: Date; end: Date },
@@ -377,7 +415,7 @@ function CalendarView({
                   localizer: DateLocalizer | undefined
                 ) =>
                   localizer
-                    ? `${localizer.format(start, 'h:mm a', culture)} – ${localizer.format(end, 'h:mm a', culture)}`
+                    ? `${localizer.format(start, 'p', culture)} – ${localizer.format(end, 'p', culture)}`
                     : '',
               }}
             />

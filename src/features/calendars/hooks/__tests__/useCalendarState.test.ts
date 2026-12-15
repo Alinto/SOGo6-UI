@@ -375,14 +375,64 @@ describe('useCalendarState', () => {
       expect(result.current.date.getDate()).toBe(1)
     })
 
-    it('loads the same three-day range as the day view', () => {
+    it('loads the same range as the day view, with a timezone margin', () => {
       const { result } = renderHook(() => useCalendarState())
       selectDayByCalendar(result, new Date(2026, 11, 2, 12))
 
+      // Day ±1, plus one day each side for the display timezone.
       const lastArgs = mockUseGetEventsQuery.mock.calls.at(-1)?.[0]
-      expect(new Date(lastArgs.startDate)).toEqual(new Date(2026, 11, 1))
+      expect(new Date(lastArgs.startDate)).toEqual(new Date(2026, 10, 30))
       expect(new Date(lastArgs.endDate)).toEqual(
-        new Date(2026, 11, 3, 23, 59, 59, 999)
+        new Date(2026, 11, 4, 23, 59, 59, 999)
+      )
+    })
+  })
+
+  describe('month view', () => {
+    const selectMonth = (
+      result: { current: ReturnType<typeof useCalendarState> },
+      date: Date
+    ) => {
+      act(() => {
+        result.current.handleViewChange(Views.MONTH)
+        result.current.handleNavigate(date)
+      })
+    }
+
+    it('goes from 31 January to February, not March', () => {
+      const { result } = renderHook(() => useCalendarState())
+      selectMonth(result, new Date(2027, 0, 31, 12))
+
+      act(() => {
+        result.current.navigateToNext()
+      })
+      expect(result.current.date.getMonth()).toBe(1)
+      expect(result.current.date.getDate()).toBe(28)
+    })
+
+    it('goes from 31 March back to February', () => {
+      const { result } = renderHook(() => useCalendarState())
+      selectMonth(result, new Date(2027, 2, 31, 12))
+
+      act(() => {
+        result.current.navigateToPrevious()
+      })
+      expect(result.current.date.getMonth()).toBe(1)
+    })
+
+    it('loads the days of the adjacent months shown in the grid', () => {
+      const { result } = renderHook(() => useCalendarState())
+      selectMonth(result, new Date(2026, 11, 15, 12))
+
+      // 1 Dec − 6 days − 1 day margin, 31 Dec + 6 days + 1 day margin.
+      const lastArgs = mockUseGetEventsQuery.mock.calls.at(-1)?.[0]
+      const start = new Date(lastArgs.startDate)
+      const end = new Date(lastArgs.endDate)
+      expect(start).toEqual(new Date(2026, 10, 24))
+      expect(end).toEqual(new Date(2027, 0, 7, 23, 59, 59, 999))
+      // Within the backend limit (45 days).
+      expect(end.getTime() - start.getTime()).toBeLessThan(
+        45 * 24 * 60 * 60 * 1000
       )
     })
   })

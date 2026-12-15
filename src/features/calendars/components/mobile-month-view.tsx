@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { type CalendarEvent } from '@/features/calendars'
+import { eventOverlapsDay } from '@/features/calendars/utils/all-day-range'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import {
@@ -67,7 +68,7 @@ export function MobileMonthView({
 
   // Check if a day has events
   const hasEventsOnDay = (day: Date) => {
-    return events.some((event) => isSameDay(new Date(event.start), day))
+    return events.some((event) => eventOverlapsDay(event, day))
   }
 
   // Handle day click - navigate to month if clicking on a day from another month

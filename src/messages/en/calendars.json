@@ -93,6 +93,12 @@
       "selectView": {
         "string": "Select view"
       },
+      "timezone": {
+        "string": "Display timezone"
+      },
+      "loadingEvents": {
+        "string": "Loading events…"
+      },
       "views": {
         "month": {
           "string": "Month"
@@ -276,6 +282,9 @@
       }
     },
     "sidebar": {
+      "moreActions": {
+        "string": "Actions for {name}"
+      },
       "personals": {
         "string": "Personal Calendars"
       },
@@ -684,6 +693,15 @@
       "errors": {
         "date_order": {
           "string": "End date must be on or after the start date."
+        },
+        "end_after_start": {
+          "string": "End time must be after the start time."
+        },
+        "title_required": {
+          "string": "Enter a title for the event."
+        },
+        "recurrence_until_required": {
+          "string": "Pick the day the repetition ends."
         },
         "invalid": {
           "string": "The event could not be saved: check the fields of the form."
@@ -1160,6 +1178,9 @@
           },
           "description": {
             "string": "This action cannot be undone."
+          },
+          "descriptionNamed": {
+            "string": "\"{title}\" will be deleted. This action cannot be undone."
           },
           "button": {
             "string": "Delete"

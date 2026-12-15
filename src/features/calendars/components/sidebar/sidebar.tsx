@@ -38,6 +38,7 @@ function renderCalendar(calendar: Calendar, section: CalendarSection) {
       sourceType={calendar.source_type}
       name={calendar.name}
       color={calendar.color}
+      description={calendar.description}
       owner={section === 'shared' ? calendar.owner : undefined}
       publicUrl={calendar.public_url}
       isShared={section === 'shared' ? true : undefined}

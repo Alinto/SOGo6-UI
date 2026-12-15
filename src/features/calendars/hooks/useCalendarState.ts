@@ -28,11 +28,21 @@ import {
   localDateToAllDayIso,
   toWallClock,
 } from '@/features/calendars/utils/timezone-wall-clock'
-import { endOfDay, startOfDay } from 'date-fns'
+import {
+  addDays,
+  addMonths,
+  endOfDay,
+  endOfMonth,
+  startOfDay,
+  startOfMonth,
+} from 'date-fns'
 import { useEffect, useMemo, useState } from 'react'
 import type { SlotInfo } from 'react-big-calendar'
 import { Views } from 'react-big-calendar'
 import type { EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
+
+/** Days listed by the schedule view, from the selected day. */
+const SCHEDULE_DAYS = 30
 
 /** Which request failed: the calendars list, or the events of the shown range. */
 export type CalendarLoadError = 'calendars' | 'events' | null
@@ -55,6 +65,8 @@ interface UseCalendarStateReturn {
   defaultCalendar: Calendar | undefined
   loadError: CalendarLoadError
   retryLoad: () => void
+  /** Events of the shown range are being fetched. */
+  isEventsFetching: boolean
 
   setView: (_view: CalendarViewMode) => void
   setDate: (_date: Date) => void
@@ -132,25 +144,24 @@ export function useCalendarState(): UseCalendarStateReturn {
         break
       }
       case Views.MONTH: {
-        // Current calendar month only (28–31 days)
-        // Leading/trailing days from adjacent months in the grid may not load; navigate to load them.
-        start.setDate(1)
-        end.setDate(1)
-        end.setMonth(end.getMonth() + 1)
-        end.setDate(0)
+        // The grid also shows up to 6 days of the months around: load them
+        // (31 + 2 × 6 days, plus the timezone margin below: within 45).
+        start.setTime(addDays(startOfMonth(start), -6).getTime())
+        end.setTime(addDays(endOfMonth(end), 6).getTime())
         break
       }
       case Views.AGENDA:
       default: {
-        // 30 days from selected day
-        end.setDate(end.getDate() + 30)
+        end.setDate(end.getDate() + SCHEDULE_DAYS)
         break
       }
     }
 
+    // Day bounds are browser-local but the grid shows the display timezone:
+    // one more day on each side keeps events near the edges.
     return {
-      startDate: startOfDay(start).toISOString(),
-      endDate: endOfDay(end).toISOString(),
+      startDate: startOfDay(addDays(start, -1)).toISOString(),
+      endDate: endOfDay(addDays(end, 1)).toISOString(),
     }
   }, [date, view])
 
@@ -158,6 +169,7 @@ export function useCalendarState(): UseCalendarStateReturn {
 
   const {
     currentData,
+    isFetching: isEventsFetching,
     isError: isEventsError,
     refetch: refetchEvents,
   } = useGetEventsQuery(
@@ -231,45 +243,26 @@ export function useCalendarState(): UseCalendarStateReturn {
     setView(newView)
   }
 
-  const navigateToPrevious = () => {
-    const newDate = new Date(date)
+  // addMonths clamps to the month end: from 31 Jan, next is 28 Feb, not 3 Mar.
+  const shiftDate = (direction: 1 | -1) => {
     switch (view) {
       case Views.MONTH:
-        newDate.setMonth(newDate.getMonth() - 1)
-        break
+        return addMonths(date, direction)
       case Views.WEEK:
-        newDate.setDate(newDate.getDate() - 7)
-        break
+        return addDays(date, 7 * direction)
       case Views.DAY:
       case DAY_BY_CALENDAR_VIEW:
-        newDate.setDate(newDate.getDate() - 1)
-        break
+        return addDays(date, direction)
       case Views.AGENDA:
-        newDate.setMonth(newDate.getMonth() - 1)
-        break
+        return addDays(date, SCHEDULE_DAYS * direction)
+      default:
+        return date
     }
-    setDate(newDate)
   }
 
-  const navigateToNext = () => {
-    const newDate = new Date(date)
-    switch (view) {
-      case Views.MONTH:
-        newDate.setMonth(newDate.getMonth() + 1)
-        break
-      case Views.WEEK:
-        newDate.setDate(newDate.getDate() + 7)
-        break
-      case Views.DAY:
-      case DAY_BY_CALENDAR_VIEW:
-        newDate.setDate(newDate.getDate() + 1)
-        break
-      case Views.AGENDA:
-        newDate.setMonth(newDate.getMonth() + 1)
-        break
-    }
-    setDate(newDate)
-  }
+  const navigateToPrevious = () => setDate(shiftDate(-1))
+
+  const navigateToNext = () => setDate(shiftDate(1))
 
   const navigateToToday = () => {
     setDate(new Date())
@@ -333,7 +326,6 @@ export function useCalendarState(): UseCalendarStateReturn {
       false
     const nextStart = new Date(start)
     const nextEnd = new Date(end)
-    const previousEvents = events
     // The grid works in wall-clock time of the display timezone (all-day
     // events in local calendar days): convert back to real instants.
     const nextStartIso = allDay
@@ -376,7 +368,12 @@ export function useCalendarState(): UseCalendarStateReturn {
     })
       .unwrap()
       .catch(() => {
-        setEvents(previousEvents)
+        // Put back this event only: other moves may have succeeded since.
+        setEvents((currentEvents) =>
+          currentEvents.map((existingEvent) =>
+            existingEvent.id === event.id ? event : existingEvent
+          )
+        )
       })
   }
 
@@ -400,6 +397,7 @@ export function useCalendarState(): UseCalendarStateReturn {
     defaultCalendar,
     loadError,
     retryLoad,
+    isEventsFetching,
     setView,
     setDate,
     setEvents,

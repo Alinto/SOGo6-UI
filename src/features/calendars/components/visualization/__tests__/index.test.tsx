@@ -1,5 +1,8 @@
 import '@testing-library/jest-dom'
-import { render, screen } from '@testing-library/react'
+import { render as rtlRender, screen } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
+
+import { Dialog } from '@/components/ui/dialog'
 
 import type { CalendarEvent } from '../../../calendars-types'
 import Visualization from '../index'
@@ -24,6 +27,14 @@ const baseEvent: CalendarEvent = {
   created_at: '2024-01-01T00:00:00.000Z',
   updated_at: '2024-01-01T00:00:00.000Z',
 }
+
+// The title is the dialog title: render inside a dialog, as on the page.
+const render = (ui: ReactElement) =>
+  rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <Dialog open>{children}</Dialog>
+    ),
+  })
 
 describe('Visualization', () => {
   beforeEach(() => {

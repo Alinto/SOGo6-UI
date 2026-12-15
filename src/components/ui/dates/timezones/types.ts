@@ -10,4 +10,6 @@ export interface TimezoneSelectProps {
   placeholder?: string
   className?: string
   disabled?: boolean
+  /** Accessible name, when no visible label is tied to the field. */
+  'aria-label'?: string
 }

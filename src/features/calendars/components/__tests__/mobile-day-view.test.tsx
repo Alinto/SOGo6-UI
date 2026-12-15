@@ -5,10 +5,12 @@ import { MobileDayView } from '../mobile-day-view'
 // Mock next-intl
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
-  useTranslations: () => (key: string) => {
+  useTranslations: () => (key: string, values?: { count?: number }) => {
+    if (key === 'weekView.eventsCount.string') {
+      const count = values?.count ?? 0
+      return `${count} ${count === 1 ? 'event' : 'events'}`
+    }
     const translations: Record<string, string> = {
-      'event.string': 'event',
-      'event.plural': 'events',
       'noEvents.string': 'No events',
       'swipeToChangeDay.string': 'Swipe to change day',
       'swipeToNavigate.string': '← Swipe to navigate →',

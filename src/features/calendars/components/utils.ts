@@ -132,6 +132,23 @@ export const SAMPLE_API_DATA: AvailabilityData = {
   },
 }
 
+/**
+ * `yyyy-mm-dd` of the browser-local day of `date`. The free/busy grid works
+ * in local days and hours, like the form times and the event marker.
+ */
+export const localDayKey = (date: Date): string =>
+  [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-')
+
+/** Local time (ms) of a quarter-hour slot of a `yyyy-mm-dd` day. */
+const localSlotMs = (dayKey: string, hour: number, minute: number): number => {
+  const [year, month, day] = dayKey.split('-').map(Number)
+  return new Date(year, month - 1, day, hour, minute, 0, 0).getTime()
+}
+
 export const getNext7Days = (): Day[] => {
   const days: Day[] = []
   const today = new Date()
@@ -140,7 +157,7 @@ export const getNext7Days = (): Day[] => {
     const date = new Date(today)
     date.setDate(today.getDate() + i)
     days.push({
-      date: date.toISOString().split('T')[0],
+      date: localDayKey(date),
       dayName: date.toLocaleDateString('en-US', { weekday: 'short' }),
       dayMonth: date.toLocaleDateString('en-US', {
         month: 'short',
@@ -163,11 +180,8 @@ export const isQuarterBusy = (
   quarter: number,
   busyPeriods: BusyPeriod[]
 ): boolean => {
-  // dateString is YYYY-MM-DD from toISOString().split('T')[0] (UTC calendar day).
-  const [year, month, day] = dateString.split('-').map(Number)
-  const slotStart = new Date(
-    Date.UTC(year, month - 1, day, hour, quarter * 15, 0, 0)
-  )
+  // dateString is a local YYYY-MM-DD day (localDayKey).
+  const slotStart = new Date(localSlotMs(dateString, hour, quarter * 15))
   const slotEnd = new Date(slotStart.getTime() + 15 * 60 * 1000)
 
   return busyPeriods.some((period) => {
@@ -277,14 +291,13 @@ export const getAllAvailableSlots = (
 
   for (let dayIndex = 0; dayIndex < days.length; dayIndex++) {
     const day = days[dayIndex]
-    const [y, mo, d] = day.date.split('-').map(Number)
 
     let gapStartMs: number | null = null
 
     for (let h = 0; h < 24; h++) {
       for (let q = 0; q < 4; q++) {
         const slotIndex = dayIndex * slotsPerDay + h * 4 + q
-        const slotStartMs = Date.UTC(y, mo - 1, d, h, q * 15, 0, 0)
+        const slotStartMs = localSlotMs(day.date, h, q * 15)
 
         const allFree = availabilityData.every(
           (person) => person.availability[slotIndex]?.status === 'available'
@@ -308,7 +321,7 @@ export const getAllAvailableSlots = (
     }
 
     if (gapStartMs !== null) {
-      const dayEndMs = Date.UTC(y, mo - 1, d, 24, 0, 0, 0)
+      const dayEndMs = localSlotMs(day.date, 24, 0)
       if (dayEndMs - gapStartMs >= durationMs) {
         result.push({
           day: day.date,
@@ -328,8 +341,7 @@ export const isPartOfOptimalSlot = (
   hour: number,
   quarter: number
 ): boolean => {
-  const [y, mo, d] = dayDate.split('-').map(Number)
-  const slotStartMs = Date.UTC(y, mo - 1, d, hour, quarter * 15, 0, 0)
+  const slotStartMs = localSlotMs(dayDate, hour, quarter * 15)
   const slotEndMs = slotStartMs + 15 * 60 * 1000
 
   return allAvailableSlots.some(
@@ -384,18 +396,23 @@ export function mapBackendFreeBusyToAvailability(
       ) {
         const startDate = parseCompactUtc(period.start)
         const endDate = parseCompactUtc(period.end)
-        // UTC calendar day — must match timeline day.date (ISO date part, UTC).
-        const dateKey = [
-          startDate.getUTCFullYear(),
-          String(startDate.getUTCMonth() + 1).padStart(2, '0'),
-          String(startDate.getUTCDate()).padStart(2, '0'),
-        ].join('-')
-
-        if (!busyByDate[dateKey]) busyByDate[dateKey] = []
-        busyByDate[dateKey].push({
+        const busy = {
           from: startDate.toISOString(),
           to: endDate.toISOString(),
-        })
+        }
+        // File the period under every local day it covers: a 22:00–02:00
+        // period also makes the next morning busy.
+        const day = new Date(
+          startDate.getFullYear(),
+          startDate.getMonth(),
+          startDate.getDate()
+        )
+        do {
+          const dateKey = localDayKey(day)
+          if (!busyByDate[dateKey]) busyByDate[dateKey] = []
+          busyByDate[dateKey].push(busy)
+          day.setDate(day.getDate() + 1)
+        } while (day < endDate)
       }
     }
 

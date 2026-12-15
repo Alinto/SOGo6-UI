@@ -56,7 +56,14 @@ const AddCalendar: React.FC<AddCalendarProps> = () => {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // Escape or overlay click: start empty next time, like Cancel.
+        if (!next) form.reset()
+        setOpen(next)
+      }}
+    >
       <DialogTrigger asChild>
         <SidebarGroupAction title={t('sidebar.add.string')}>
           <Plus />

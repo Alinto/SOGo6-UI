@@ -666,6 +666,111 @@ describe('EventForm', () => {
         screen.getByTestId('event-form-start').getAttribute('data-value')
       ).toMatch(/\d{4}-\d{2}-\d{2}/)
     })
+
+    it('shows the inclusive last day of a stored all-day event', () => {
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          calendars={mockCalendars}
+          event={{
+            ...mockEvent,
+            all_day: true,
+            // Stored end is exclusive: the event covers 15, 16 and 17.
+            date_start: '2024-07-15T00:00:00.000Z',
+            date_end: '2024-07-18T00:00:00.000Z',
+          }}
+          onCancel={onCancel}
+        />
+      )
+
+      expect(screen.getByTestId('event-form-end')).toHaveAttribute(
+        'data-value',
+        '2024-07-17'
+      )
+    })
+
+    it('opens a whole-day selection as an all-day event', () => {
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          calendars={mockCalendars}
+          start={new Date(2024, 6, 15)}
+          end={new Date(2024, 6, 16)}
+          allDay
+          onCancel={onCancel}
+        />
+      )
+
+      expect(
+        screen.getByRole('switch', { name: 'eventForm.allDay.label.string' })
+      ).toBeChecked()
+      // One day: the last day shown is the start day.
+      expect(screen.getByTestId('event-form-end')).toHaveAttribute(
+        'data-value',
+        '2024-07-15'
+      )
+    })
+
+    it('sends the exclusive end of the inclusive last day typed', async () => {
+      const user = userEvent.setup()
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          calendars={mockCalendars}
+          start={new Date(2024, 6, 15)}
+          end={new Date(2024, 6, 18)}
+          allDay
+          onCancel={onCancel}
+        />
+      )
+
+      await user.type(
+        screen.getByRole('textbox', { name: 'eventForm.title.label.string' }),
+        'Trip'
+      )
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.create.string' })
+      )
+
+      await waitFor(() => {
+        expect(mockCreate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            body: expect.objectContaining({
+              all_day: true,
+              date_start: '2024-07-15T00:00:00.000Z',
+              date_end: '2024-07-18T00:00:00.000Z',
+            }),
+          })
+        )
+      })
+    })
+
+    it('puts the times back when all-day is turned off again', async () => {
+      const user = userEvent.setup()
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          start={new Date(2024, 6, 15, 10, 0)}
+          end={new Date(2024, 6, 15, 11, 30)}
+          onCancel={onCancel}
+        />
+      )
+      const allDaySwitch = screen.getByRole('switch', {
+        name: 'eventForm.allDay.label.string',
+      })
+
+      await user.click(allDaySwitch)
+      await user.click(allDaySwitch)
+
+      expect(screen.getByTestId('event-form-start')).toHaveAttribute(
+        'data-value',
+        '2024-07-15T10:00'
+      )
+      expect(screen.getByTestId('event-form-end')).toHaveAttribute(
+        'data-value',
+        '2024-07-15T11:30'
+      )
+    })
   })
 
   describe('date and time handling', () => {

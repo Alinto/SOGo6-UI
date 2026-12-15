@@ -65,7 +65,11 @@ export function RecurrenceScopeDialog({
               className="justify-start"
               onClick={() => onSelect(scope)}
             >
-              {t(`recurrenceScope.${scope}.string`)}
+              {scope === 'ONE'
+                ? t('recurrenceScope.ONE.string')
+                : scope === 'THISANDFUTURE'
+                  ? t('recurrenceScope.THISANDFUTURE.string')
+                  : t('recurrenceScope.ALL.string')}
             </Button>
           ))}
         </div>

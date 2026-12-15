@@ -3,11 +3,12 @@ import { render, screen } from '@testing-library/react'
 import { AgendaView } from '../agenda-view'
 
 jest.mock('next-intl', () => ({
+  useLocale: () => 'en-US',
   useTranslations: jest.fn(() => (key: string) => {
     const translations: Record<string, string> = {
       'schedule.noEvents.string': 'No events',
       'schedule.noUpcomingEvents.string': 'No upcoming events for this period',
-      'forms.createCalendar.durationOptions.allDay.string': 'All Day',
+      'eventForm.allDay.label.string': 'All Day',
     }
     return translations[key] || key
   }),
@@ -117,7 +118,7 @@ describe('AgendaView', () => {
     expect(screen.getByText('Annual tech conference')).toBeInTheDocument()
   })
 
-  it('should display "All Day" badge for all-day events', () => {
+  it('shows "All Day" instead of a time range for all-day events', () => {
     render(
       <AgendaView
         events={mockEvents}
@@ -127,6 +128,60 @@ describe('AgendaView', () => {
     )
 
     expect(screen.getByText('All Day')).toBeInTheDocument()
+    // Only the timed event shows a time range.
+    expect(screen.getAllByText(/\d:\d\d/)).toHaveLength(1)
+  })
+
+  it('keeps today all-day and ongoing events, from the start of the day', () => {
+    const day = new Date(2024, 0, 15, 14, 0)
+    const events = [
+      {
+        ...mockEvents[1],
+        id: 'today-all-day',
+        title: 'Today all day',
+        start: new Date(2024, 0, 15),
+        end: new Date(2024, 0, 16),
+      },
+      {
+        ...mockEvents[0],
+        id: 'yesterday',
+        title: 'Ended yesterday',
+        start: new Date(2024, 0, 14, 9),
+        end: new Date(2024, 0, 14, 10),
+      },
+    ]
+
+    render(
+      <AgendaView
+        events={events}
+        date={day}
+        calendarColorMap={mockCalendarColorMap}
+      />
+    )
+
+    expect(screen.getByText('Today all day')).toBeInTheDocument()
+    expect(screen.queryByText('Ended yesterday')).not.toBeInTheDocument()
+  })
+
+  it('shows the whole span of a multi-day all-day event', () => {
+    const events = [
+      {
+        ...mockEvents[1],
+        start: new Date(2024, 0, 16),
+        // Exclusive end: the event covers the 16th and the 17th.
+        end: new Date(2024, 0, 18),
+      },
+    ]
+
+    render(
+      <AgendaView
+        events={events}
+        date={mockDate}
+        calendarColorMap={mockCalendarColorMap}
+      />
+    )
+
+    expect(screen.getByText(/January 16.*17, 2024/)).toBeInTheDocument()
   })
 
   it('should use default color when calendar color is not in map', () => {

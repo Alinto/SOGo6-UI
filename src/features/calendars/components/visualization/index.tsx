@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 import {
@@ -12,7 +13,7 @@ import {
   Users,
   Video,
 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import React, { memo } from 'react'
 import type {
   CalendarEvent,
@@ -27,12 +28,18 @@ import {
   FULL_EVENT_PERMISSIONS,
   type EventPermissions,
 } from '../../utils/event-permissions'
+import {
+  formatEventDateLabel,
+  formatEventTimeLabel,
+} from '../../utils/format-event-range'
 
 interface VisualizationProps {
   data: CalendarEvent
   /** Calendar color; events inherit color from their calendar, not per-event overrides. */
   accentColor?: string
   permissions?: EventPermissions
+  /** Timezone the calendar grid is shown in; the dialog uses the same one. */
+  timeZone?: string
 }
 
 const BULLET_SEPARATOR = '·'
@@ -117,8 +124,10 @@ const Visualization: React.FC<VisualizationProps> = ({
   data,
   accentColor,
   permissions = FULL_EVENT_PERMISSIONS,
+  timeZone,
 }) => {
   const t = useTranslations('CALENDARS')
+  const locale = useLocale()
   const {
     currentAttendeeStatus,
     isAttendee,
@@ -165,19 +174,17 @@ const Visualization: React.FC<VisualizationProps> = ({
 
   const startDate = new Date(data.date_start ?? '')
   const endDate = new Date(data.date_end ?? '')
-  const dateStr = startDate.toLocaleDateString(undefined, {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
-  const timeStr = `${startDate.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  })} – ${endDate.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  })}`
+  const allDay = data.all_day ?? false
+  // All-day bounds are UTC midnights: read them in UTC, not the display zone.
+  const boundsTimeZone = allDay ? 'UTC' : timeZone
+  const hasValidDates =
+    !Number.isNaN(startDate.getTime()) && !Number.isNaN(endDate.getTime())
+  const dateStr = hasValidDates
+    ? formatEventDateLabel(startDate, endDate, allDay, locale, boundsTimeZone)
+    : ''
+  const timeStr = hasValidDates
+    ? formatEventTimeLabel(startDate, endDate, allDay, locale, boundsTimeZone)
+    : null
 
   const organizer = data.organizer
   const otherAttendees = (data.attendees ?? []).filter(
@@ -185,10 +192,12 @@ const Visualization: React.FC<VisualizationProps> = ({
       !organizer ||
       attendee.email.toLowerCase() !== organizer.email.toLowerCase()
   )
-  const showAttendeesSection =
-    organizer !== undefined || otherAttendees.length > 0
+  // An event with only its organizer is not a meeting: no attendee list.
+  const showAttendeesSection = otherAttendees.length > 0
 
-  const dateTimeLabel = data.all_day ? dateStr : `${dateStr} · ${timeStr}`
+  const dateTimeLabel = timeStr
+    ? `${dateStr} ${BULLET_SEPARATOR} ${timeStr}`
+    : dateStr
 
   const { canViewDetails } = permissions
 
@@ -229,7 +238,7 @@ const Visualization: React.FC<VisualizationProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium">
-                    {organizer.name ?? organizer.email}
+                    {organizer.name || organizer.email}
                   </p>
                   {organizer.name && (
                     <p className="text-muted-foreground text-sm">
@@ -389,11 +398,11 @@ const Visualization: React.FC<VisualizationProps> = ({
         }}
       />
       <div className="space-y-2">
-        <h2 className="text-xl font-semibold">
+        <DialogTitle className="text-xl font-semibold">
           {canViewDetails
             ? data.title
             : t('visualization.restricted.title.string')}
-        </h2>
+        </DialogTitle>
         <p className="text-muted-foreground text-sm">{dateTimeLabel}</p>
       </div>
 

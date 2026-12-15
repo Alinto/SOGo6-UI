@@ -11,6 +11,14 @@ import {
   parseCompactUtc,
 } from '../utils'
 
+/** ISO instant of a browser-local time on 18 May 2026 (the grid is local). */
+const localIso = (hour: number, minute = 0) =>
+  new Date(2026, 4, 18, hour, minute).toISOString()
+
+/** Backend compact UTC form ("YYYYMMDDTHHmmSSZ") of a Date. */
+const compact = (date: Date) =>
+  date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+
 describe('calendar free/busy utils', () => {
   describe('parseCompactUtc', () => {
     it('parses compact UTC strings into the correct instant', () => {
@@ -38,20 +46,14 @@ describe('calendar free/busy utils', () => {
   describe('isQuarterBusy', () => {
     it('returns true when the quarter overlaps a busy period', () => {
       const busy = [
-        {
-          from: '2026-05-18T15:00:00.000Z',
-          to: '2026-05-18T17:30:00.000Z',
-        },
+        { from: localIso(15), to: localIso(17, 30) },
       ]
       expect(isQuarterBusy('2026-05-18', 16, 0, busy)).toBe(true)
     })
 
     it('returns false when the quarter is outside busy periods', () => {
       const busy = [
-        {
-          from: '2026-05-18T15:00:00.000Z',
-          to: '2026-05-18T17:30:00.000Z',
-        },
+        { from: localIso(15), to: localIso(17, 30) },
       ]
       expect(isQuarterBusy('2026-05-18', 17, 2, busy)).toBe(false)
     })
@@ -60,7 +62,7 @@ describe('calendar free/busy utils', () => {
   describe('mapBackendFreeBusyToAvailability', () => {
     const team: TeamMember[] = [{ name: 'User', email: 'user@example.com' }]
 
-    it('maps busy periods to ISO from/to per UTC calendar day', () => {
+    it('maps busy periods to ISO from/to per local calendar day', () => {
       const out = mapBackendFreeBusyToAvailability(
         {
           'user@example.com': {
@@ -97,6 +99,28 @@ describe('calendar free/busy utils', () => {
         team
       )
       expect(out['user@example.com']?.['2026-05-18'] ?? []).toHaveLength(0)
+    })
+
+    it('files a period crossing midnight under both local days', () => {
+      const out = mapBackendFreeBusyToAvailability(
+        {
+          'user@example.com': {
+            periods: [
+              {
+                start: compact(new Date(2026, 4, 18, 22)),
+                end: compact(new Date(2026, 4, 19, 2)),
+                type: 'busy',
+              },
+            ],
+          },
+        },
+        team
+      )
+      expect(out['user@example.com']?.['2026-05-18']).toHaveLength(1)
+      expect(out['user@example.com']?.['2026-05-19']).toHaveLength(1)
+      expect(
+        isQuarterBusy('2026-05-19', 1, 0, out['user@example.com']['2026-05-19'])
+      ).toBe(true)
     })
 
     it('resolves attendee keys case-insensitively', () => {
@@ -140,19 +164,14 @@ describe('calendar free/busy utils', () => {
         { start: 0, end: 23 },
         {
           'bob@x.com': {
-            '2026-05-18': [
-              {
-                from: '2026-05-18T15:00:00.000Z',
-                to: '2026-05-18T17:30:00.000Z',
-              },
-            ],
+            '2026-05-18': [{ from: localIso(15), to: localIso(17, 30) }],
           },
         },
         [gridDay]
       )
 
       const slots = getAllAvailableSlots([gridDay], persons, 60)
-      const start17_30 = Date.UTC(2026, 4, 18, 17, 30, 0, 0)
+      const start17_30 = new Date(2026, 4, 18, 17, 30).getTime()
       expect(slots.some((s) => s.startMs === start17_30)).toBe(true)
 
       expect(isPartOfOptimalSlot(slots, '2026-05-18', 17, 0)).toBe(false)

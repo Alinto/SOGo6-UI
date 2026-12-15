@@ -109,7 +109,8 @@ button.rbc-input::-moz-focus-inner {
   z-index: 4;
 }
 .rbc-today {
-  background-color: hsl(var(--muted));
+  /* A light tint: a full muted fill hid the grid lines of the column. */
+  background-color: hsl(var(--primary) / 0.06);
 }
 .rbc-toolbar {
   display: -webkit-flex;
@@ -185,7 +186,7 @@ button.rbc-input::-moz-focus-inner {
   pointer-events: none;
 }
 .rbc-event.rbc-selected {
-  background-color: hsla(var(--primary), 0.9);
+  background-color: hsl(var(--primary) / 0.9);
 }
 .rbc-event-label {
   display: none;
@@ -226,10 +227,11 @@ button.rbc-input::-moz-focus-inner {
   flex-direction: row;
 }
 .rbc-row-segment {
-  padding: 0 1px 1px 1px;
+  /* Keep event bars off the day separators. */
+  padding: 0 4px 2px;
 }
 .rbc-selected-cell {
-  background-color: hsla(var(--primary), 0.1);
+  background-color: hsl(var(--primary) / 0.1);
 }
 .rbc-show-more {
   background-color: hsl(var(--muted));
@@ -458,7 +460,7 @@ button.rbc-input::-moz-focus-inner {
   right: 0;
 }
 .rbc-day-slot .rbc-event {
-  border: 1px solid hsla(var(--primary), 0.9);
+  border: 1px solid hsl(var(--primary) / 0.9);
   display: -webkit-flex;
   display: -ms-flexbox;
   display: flex;
@@ -474,6 +476,10 @@ button.rbc-input::-moz-focus-inner {
   position: absolute;
 }
 .rbc-day-slot .rbc-event-label {
+  /* Time range above the title in the time grid (hidden in month rows). */
+  display: block;
+  font-size: 0.75rem;
+  opacity: 0.85;
   -webkit-flex: none;
   -ms-flex: none;
   flex: none;
@@ -491,7 +497,7 @@ button.rbc-input::-moz-focus-inner {
   min-height: 1em;
 }
 .rbc-day-slot .rbc-time-slot {
-  border-top: 1px solid hsla(var(--border), 0.5);
+  border-top: 1px solid hsl(var(--border) / 0.5);
 }
 .rbc-time-slot {
   -webkit-flex: 1 0 0;
@@ -664,7 +670,8 @@ button.rbc-input::-moz-focus-inner {
   border: none;
 }
 .rbc-event:hover {
-  background-color: hsl(var(--ring));
+  /* The calendar color is an inline style: lighten it instead of replacing. */
+  filter: brightness(1.08);
 }
 .event-component {
   background-color: hsl(var(--primary));
@@ -780,4 +787,39 @@ button.rbc-input::-moz-focus-inner {
     hsl(var(--muted-foreground) / 0.08) 0 6px,
     transparent 6px 12px
   );
+}
+
+/* react-big-calendar draws column separators as left borders in #ddd, bright
+   lines in dark mode and doubled with the right borders above: drop them. */
+.rbc-header + .rbc-header,
+.rbc-day-bg + .rbc-day-bg {
+  border-left: none;
+}
+.rbc-time-header-content,
+.rbc-time-content > * + * > *,
+.rbc-timeslot-group,
+.rbc-month-row + .rbc-month-row,
+.rbc-time-content,
+.rbc-time-header.rbc-overflowing {
+  border-color: hsl(var(--border));
+}
+
+/* .rbc-day-bg sets the background after .rbc-today: tint today's month cell. */
+.rbc-day-bg.rbc-today {
+  background-color: hsl(var(--primary) / 0.06);
+}
+.rbc-date-cell.rbc-now > * {
+  display: inline-flex;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+/* A single-day view is always "today" or not: no tint over the whole grid. */
+.rbc-time-content > .rbc-time-gutter + .rbc-day-slot.rbc-today:last-child {
+  background-color: transparent;
 }

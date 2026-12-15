@@ -38,6 +38,14 @@
                 "string": "An event cannot be moved to another calendar. Drag it within its own column to change its time."
             }
         },
+        "calendar_event_occurrence_not_deleted": {
+            "title": {
+                "string": "Occurrence not deleted"
+            },
+            "message": {
+                "string": "The event series could not be read. Reload the page and try again."
+            }
+        },
         "calendar_event_read_only_calendar": {
             "title": {
                 "string": "Read-only calendar"

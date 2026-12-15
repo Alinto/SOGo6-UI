@@ -3,10 +3,11 @@
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { type CalendarEvent } from '@/features/calendars'
+import { eventOverlapsDay } from '@/features/calendars/utils/all-day-range'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { useDrag } from '@use-gesture/react'
-import { addDays, format, startOfDay, subDays } from 'date-fns'
+import { addDays, format, subDays } from 'date-fns'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Calendar, Clock } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
@@ -45,11 +46,7 @@ export function MobileDayView({
 
   // Filter events for current day (memoized for performance)
   const dayEvents = useMemo(() => {
-    return events.filter((event) => {
-      const eventDate = startOfDay(new Date(event.start))
-      const currentDate = startOfDay(date)
-      return eventDate.getTime() === currentDate.getTime()
-    })
+    return events.filter((event) => eventOverlapsDay(event, date))
   }, [events, date])
 
   // Swipe gesture handler
@@ -113,8 +110,7 @@ export function MobileDayView({
               </div>
               <Badge variant="outline" className="gap-1">
                 <Calendar className="h-3 w-3" />
-                {dayEvents.length}{' '}
-                {dayEvents.length === 1 ? t('event.string') : t('event.plural')}
+                {t('weekView.eventsCount.string', { count: dayEvents.length })}
               </Badge>
             </div>
 
@@ -127,7 +123,7 @@ export function MobileDayView({
               </div>
             ) : (
               <div className="space-y-3">
-                {dayEvents
+                {[...dayEvents]
                   .sort(
                     (a, b) =>
                       new Date(a.start).getTime() - new Date(b.start).getTime()

@@ -4,9 +4,13 @@ import {
   DEFAULT_CALENDAR_COLOR,
   type CalendarEvent,
 } from '@/features/calendars'
+import {
+  formatEventDateLabel,
+  formatEventTimeLabel,
+} from '@/features/calendars/utils/format-event-range'
 import { cn } from '@/lib/utils'
-import { format } from 'date-fns'
-import { useTranslations } from 'next-intl'
+import { startOfDay } from 'date-fns'
+import { useLocale, useTranslations } from 'next-intl'
 
 type CalendarEventWithDate = CalendarEvent & {
   start: Date
@@ -27,10 +31,15 @@ export function AgendaView({
   onEventClick,
 }: AgendaViewProps) {
   const t = useTranslations('CALENDARS')
+  const locale = useLocale()
+  const dayNumberFormat = new Intl.DateTimeFormat(locale, { day: 'numeric' })
+  const monthFormat = new Intl.DateTimeFormat(locale, { month: 'short' })
+  const fromDay = startOfDay(date)
 
-  // Filter events from current date onwards
+  // Events not over before the selected day: today's all-day and ongoing
+  // events stay listed.
   const upcomingEvents = events
-    .filter((event) => new Date(event.start) >= date)
+    .filter((event) => new Date(event.end) > fromDay)
     .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
     .slice(0, 100) // Limit to 100 events for performance
 
@@ -51,7 +60,17 @@ export function AgendaView({
         {upcomingEvents.map((event) => {
           const eventDate = new Date(event.start)
           const eventEndDate = new Date(event.end)
-          const timeRangeLabel = `${format(eventDate, 'h:mm a')}\u2009\u2013\u2009${format(eventEndDate, 'h:mm a')}`
+          const allDay = event.all_day ?? false
+          // Grid events are wall-clock Dates: format them without a timezone.
+          const dateLabel = formatEventDateLabel(
+            eventDate,
+            eventEndDate,
+            allDay,
+            locale
+          )
+          const timeRangeLabel =
+            formatEventTimeLabel(eventDate, eventEndDate, allDay, locale) ??
+            t('eventForm.allDay.label.string')
           const color =
             calendarColorMap[event.calendar_id ?? ''] || DEFAULT_CALENDAR_COLOR
 
@@ -82,10 +101,10 @@ export function AgendaView({
                   className="flex h-12 w-12 items-center justify-center rounded-lg font-semibold text-white"
                   style={{ backgroundColor: color }}
                 >
-                  {format(eventDate, 'd')}
+                  {dayNumberFormat.format(eventDate)}
                 </div>
                 <p className="text-muted-foreground mt-1 text-xs">
-                  {format(eventDate, 'MMM')}
+                  {monthFormat.format(eventDate)}
                 </p>
               </div>
 
@@ -95,7 +114,7 @@ export function AgendaView({
                   {event.title}
                 </h3>
                 <p className="text-muted-foreground mt-1 text-xs">
-                  {format(eventDate, 'EEEE, MMMM d, yyyy')}
+                  {dateLabel}
                 </p>
                 <p className="text-muted-foreground text-xs">
                   {timeRangeLabel}
@@ -104,15 +123,6 @@ export function AgendaView({
                   <p className="text-muted-foreground mt-2 line-clamp-2 text-xs">
                     {event.description}
                   </p>
-                )}
-              </div>
-
-              {/* Status Indicator */}
-              <div className="flex items-center justify-end">
-                {event.all_day && (
-                  <span className="bg-info/15 text-info inline-flex items-center rounded-full px-2 py-1 text-xs font-medium">
-                    {t('forms.createCalendar.durationOptions.allDay.string')}
-                  </span>
                 )}
               </div>
             </div>

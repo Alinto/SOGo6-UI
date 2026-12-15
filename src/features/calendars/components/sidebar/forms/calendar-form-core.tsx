@@ -321,6 +321,7 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                         size="sm"
                         className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive h-9 w-9 p-0"
                         type="button"
+                        aria-label={t('eventForm.reminders.remove.string')}
                         onClick={() => {
                           const updated = eventNotifications.filter(
                             (_, i) => i !== index
@@ -438,6 +439,7 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                         size="sm"
                         className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive h-9 w-9 p-0"
                         type="button"
+                        aria-label={t('eventForm.reminders.remove.string')}
                         onClick={() => {
                           const updated = allDayNotifications.filter(
                             (_, i) => i !== index

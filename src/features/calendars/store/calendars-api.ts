@@ -1006,6 +1006,10 @@ const injectedEndpoints = apiSlice.injectEndpoints({
               arg.eventKey,
               updatedEvent
             )
+            // The patch only reaches ranges that already held the event: an
+            // event moved into another cached range (or out of one) needs a
+            // refetch there. The shown range keeps its data while refetching.
+            dispatch(apiSlice.util.invalidateTags([CALENDAR_EVENTS_SLICE]))
           } catch {
             await notifyUpdateCalendarEvent(dispatch, queryFulfilled)
           }
