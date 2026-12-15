@@ -51,6 +51,7 @@ interface SidebarItemProps {
   name: string
   id: string
   color?: string
+  description?: string | null
   isDefault?: boolean
   disableActions?: boolean
   icon?: 'calendar'
@@ -163,6 +164,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
   name,
   id,
   color,
+  description,
   isDefault,
   disableActions,
   sourceType,
@@ -279,7 +281,10 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuAction className="h-7">
+              <SidebarMenuAction
+                className="h-7"
+                aria-label={t('sidebar.moreActions.string', { name })}
+              >
                 <MoreVertical />
               </SidebarMenuAction>
             </DropdownMenuTrigger>
@@ -382,6 +387,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 id={id}
                 name={name}
                 color={color}
+                description={description ?? undefined}
                 onClose={() => setDialogOpen(false)}
               />
             )}

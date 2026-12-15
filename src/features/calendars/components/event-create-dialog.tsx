@@ -1,8 +1,14 @@
 'use client'
 
-import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { type Calendar } from '@/features/calendars'
 import { LazyEventForm } from '@/features/calendars/components/event-form-lazy'
+import { isWholeDaySelection } from '@/features/calendars/utils/all-day-range'
 import {
   formDialogContentClassName,
   formDialogHeaderClassName,
@@ -36,9 +42,9 @@ function EventCreateDialog({
     >
       <DialogContent className={formDialogContentClassName('2xl')}>
         <DialogHeader className={formDialogHeaderClassName}>
-          <h2 className={formDialogTitleClassName}>
+          <DialogTitle className={formDialogTitleClassName}>
             {t('events.create.string')}
-          </h2>
+          </DialogTitle>
         </DialogHeader>
         {selectedSlot ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -47,6 +53,7 @@ function EventCreateDialog({
               calendars={calendars}
               start={selectedSlot.start}
               end={selectedSlot.end}
+              allDay={isWholeDaySelection(selectedSlot.start, selectedSlot.end)}
               onCancel={onClose}
             />
           </div>

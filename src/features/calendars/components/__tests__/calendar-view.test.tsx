@@ -61,6 +61,7 @@ jest.mock('@/components/ui/dialog', () => ({
   DialogHeader: ({ children }: any) => (
     <div data-testid="dialog-header">{children}</div>
   ),
+  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
 }))
 
 jest.mock('@/features/calendars/components/agenda-view', () => ({

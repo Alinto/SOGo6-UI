@@ -19,6 +19,7 @@ import {
   getAllAvailableSlots,
   getVisibleHours,
   isPartOfOptimalSlot,
+  localDayKey,
   type PersonAvailability,
   type TeamMember,
 } from './utils'
@@ -180,7 +181,7 @@ function GridHeader({
         zIndex: Z_GRID_HEADER,
         display: 'flex',
         background: 'hsl(var(--card))',
-        borderBottom: '1px solid var(--border)',
+        borderBottom: '1px solid hsl(var(--border))',
         height: HEAD_H + LABEL_H,
       }}
     >
@@ -193,7 +194,7 @@ function GridHeader({
           width: NAME_W,
           minWidth: NAME_W,
           flexShrink: 0,
-          borderRight: '1px solid var(--border)',
+          borderRight: '1px solid hsl(var(--border))',
           background: 'hsl(var(--card))',
           boxShadow: NAME_COL_EDGE_SHADOW,
         }}
@@ -206,10 +207,8 @@ function GridHeader({
             width: hours.length * HOUR_W,
             display: 'flex',
             flexDirection: 'column',
-            borderRight: '1px solid var(--border)',
-            background: day.isCenter
-              ? 'rgba(var(--primary-rgb, 16 185 129) / 0.05)'
-              : undefined,
+            borderRight: '1px solid hsl(var(--border))',
+            background: day.isCenter ? 'hsl(var(--primary) / 0.05)' : undefined,
           }}
         >
           <div
@@ -219,12 +218,12 @@ function GridHeader({
               alignItems: 'center',
               justifyContent: 'center',
               gap: 0,
-              borderBottom: '1px solid var(--border)',
+              borderBottom: '1px solid hsl(var(--border))',
               fontSize: day.isCenter ? 13 : 11,
               fontWeight: day.isCenter ? 600 : 400,
               color: day.isCenter
-                ? 'var(--primary)'
-                : 'var(--muted-foreground)',
+                ? 'hsl(var(--primary))'
+                : 'hsl(var(--muted-foreground))',
               textTransform: 'capitalize',
             }}
           >
@@ -305,7 +304,7 @@ const PersonRow = React.memo(function PersonRow({
           justifyContent: 'center',
           gap: 2,
           padding: '0 12px',
-          borderRight: '1px solid var(--border)',
+          borderRight: '1px solid hsl(var(--border))',
           background:
             index % 2 === 0 ? 'hsl(var(--card))' : 'hsl(var(--muted))',
           boxShadow: NAME_COL_EDGE_SHADOW,
@@ -325,7 +324,7 @@ const PersonRow = React.memo(function PersonRow({
         <span
           style={{
             fontSize: 10,
-            color: 'var(--muted-foreground)',
+            color: 'hsl(var(--muted-foreground))',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
@@ -503,7 +502,7 @@ function Legend({ t }: LegendProps) {
         justifyContent: 'center',
         gap: '6px 20px',
         padding: '8px 16px',
-        borderTop: '1px solid var(--border)',
+        borderTop: '1px solid hsl(var(--border))',
         background: 'rgba(148,163,184,0.05)',
       }}
     >
@@ -522,7 +521,7 @@ function Legend({ t }: LegendProps) {
               opacity: 1,
             }}
           />
-          <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>
+          <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
             {t(i18nKey)}
           </span>
         </div>
@@ -538,7 +537,7 @@ function Legend({ t }: LegendProps) {
             opacity: 1,
           }}
         />
-        <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>
+        <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
           {t('eventForm.attendees.optimal_slot.string')}
         </span>
       </div>
@@ -564,40 +563,34 @@ const TimelineFreeBusy = React.memo(function TimelineFreeBusy({
 
   const days = useMemo((): DayMeta[] => {
     const center = centerDate ?? new Date()
-    const centerUtcMidnight = Date.UTC(
-      center.getUTCFullYear(),
-      center.getUTCMonth(),
-      center.getUTCDate(),
-      0,
-      0,
-      0,
-      0
-    )
+    const todayKey = localDayKey(new Date())
 
+    // Local days, like the slot hours and the event marker.
     return [-1, 0, 1].map((offset) => {
-      const d = new Date(centerUtcMidnight + offset * 24 * 60 * 60 * 1000)
-      const dateStr = d.toISOString().split('T')[0]
-      const displayDate = new Date(d.getTime())
+      const d = new Date(
+        center.getFullYear(),
+        center.getMonth(),
+        center.getDate() + offset
+      )
+      const dateStr = localDayKey(d)
+      const displayDate = d
 
       return {
         date: dateStr,
         dayName: displayDate.toLocaleDateString(locale, {
           weekday: 'short',
-          timeZone: 'UTC',
         }),
         dayMonth: displayDate.toLocaleDateString(locale, {
           month: 'short',
           day: 'numeric',
-          timeZone: 'UTC',
         }),
-        dayOfWeek: d.getUTCDay(),
+        dayOfWeek: d.getDay(),
         label: displayDate.toLocaleDateString(locale, {
           weekday: 'short',
           day: 'numeric',
           month: 'short',
-          timeZone: 'UTC',
         }),
-        isToday: dateStr === new Date().toISOString().split('T')[0],
+        isToday: dateStr === todayKey,
         isCenter: offset === 0,
       }
     })

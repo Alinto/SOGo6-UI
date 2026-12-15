@@ -60,6 +60,10 @@ import {
   type FreeBusyRequest,
 } from '../calendars-types'
 import { useGetFreeBusyQuery } from '../store/calendars-api'
+import {
+  exclusiveToInclusiveDay,
+  inclusiveToExclusiveDay,
+} from '../utils/all-day-range'
 import { isCalendarWritable } from '../utils/is-calendar-writable'
 import { recurrenceScopeToMutationFields } from '../utils/recurrence-scope-mutation'
 import {
@@ -153,17 +157,37 @@ function parseEventFormBound(value: string, allDay: boolean): Date | null {
 }
 
 export function createEventFormSchema(t: EventFormTranslator) {
-  return eventFormFieldsSchema.superRefine((values, ctx) => {
-    const start = parseEventFormBound(values.start, values.all_day)
-    const end = parseEventFormBound(values.end, values.all_day)
-    if (start && end && end < start) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: t('eventForm.errors.date_order.string'),
-        path: ['end'],
-      })
-    }
-  })
+  return eventFormFieldsSchema
+    .extend({
+      title: z
+        .string()
+        .trim()
+        .min(1, t('eventForm.errors.title_required.string'))
+        .max(CALENDAR_EVENT_TITLE_MAX_LENGTH),
+    })
+    .superRefine((values, ctx) => {
+      if (values.recurrence_rule?.until === '') {
+        ctx.addIssue({
+          code: 'custom',
+          message: t('eventForm.errors.recurrence_until_required.string'),
+          path: ['recurrence_rule'],
+        })
+      }
+      const start = parseEventFormBound(values.start, values.all_day)
+      const end = parseEventFormBound(values.end, values.all_day)
+      if (!start || !end) return
+      // All-day end is the inclusive last day: it may equal the start.
+      // A timed event must last: an end equal to the start is refused.
+      if (values.all_day ? end < start : end <= start) {
+        ctx.addIssue({
+          code: 'custom',
+          message: values.all_day
+            ? t('eventForm.errors.date_order.string')
+            : t('eventForm.errors.end_after_start.string'),
+          path: ['end'],
+        })
+      }
+    })
 }
 
 export type EventFormProps = {
@@ -172,6 +196,8 @@ export type EventFormProps = {
   start?: Date
   end?: Date
   event?: CalendarEvent | null
+  /** New event from a whole-day selection (month cell, all-day row). */
+  allDay?: boolean
   onCancel: () => void
 }
 
@@ -201,6 +227,30 @@ const toIsoDate = (value: string, allDay: boolean, timeZone: string) =>
   allDay
     ? `${value.slice(0, 10)}T00:00:00.000Z`
     : fromWallClock(new Date(value), timeZone).toISOString()
+
+const DEFAULT_START_TIME = '09:00'
+const DEFAULT_END_TIME = '10:00'
+
+/** Time part (`HH:mm`) of a datetime input value, if it has one. */
+const timePart = (value: string) =>
+  value.length > 10 ? value.slice(11, 16) : null
+
+/** Back from all-day: put the remembered (or default) times on the dates. */
+function restoreTimedBounds(
+  start: string,
+  end: string,
+  times: { start: string; end: string } | null
+): { start: string; end: string } {
+  const startValue = `${start.slice(0, 10)}T${times?.start ?? DEFAULT_START_TIME}`
+  let endValue = `${end.slice(0, 10)}T${times?.end ?? DEFAULT_END_TIME}`
+  if (new Date(endValue) <= new Date(startValue)) {
+    endValue = formatInputDate(
+      new Date(new Date(startValue).getTime() + 60 * 60 * 1000),
+      false
+    )
+  }
+  return { start: startValue, end: endValue }
+}
 
 /** Form input value for a stored bound, in the form timezone. */
 function formatEventBound(
@@ -281,6 +331,7 @@ export function EventForm({
   start,
   end,
   event,
+  allDay: allDayProp,
   onCancel,
 }: EventFormProps) {
   const t = useTranslations('CALENDARS')
@@ -289,13 +340,15 @@ export function EventForm({
   const eventKey = event?.key ?? event?.id ?? event?.uid
   const isEditing = Boolean(eventKey)
   const isSubmitting = createState.isLoading || updateState.isLoading
-  const isAllDay = event?.all_day ?? false
+  const isAllDay = event?.all_day ?? allDayProp ?? false
   const startDate = event
     ? new Date(event.date_start ?? start ?? new Date())
     : (start ?? new Date())
+  // A new event with no end lasts one hour: an end equal to the start is
+  // refused for timed events.
   const endDate = event
     ? new Date(event.date_end ?? end ?? startDate)
-    : (end ?? startDate)
+    : (end ?? new Date(startDate.getTime() + 60 * 60 * 1000))
   const [categoryInput, setCategoryInput] = useState('')
   const [scopeDialogOpen, setScopeDialogOpen] = useState(false)
   const [pendingFormValues, setPendingFormValues] =
@@ -333,17 +386,24 @@ export function EventForm({
     [event]
   )
 
+  const initialStart = event?.date_start
+    ? formatEventBound(event.date_start, isAllDay, initialTimezone)
+    : formatInputDate(startDate, isAllDay)
+  const storedEnd = event?.date_end
+    ? formatEventBound(event.date_end, isAllDay, initialTimezone)
+    : formatInputDate(endDate, isAllDay)
+  // Stored and selected all-day ends are exclusive; the form shows the last day.
+  const initialEnd = isAllDay
+    ? exclusiveToInclusiveDay(initialStart, storedEnd)
+    : storedEnd
+
   const form = useForm<EventFormValues>({
     resolver: zodResolver(schema) as Resolver<EventFormValues>,
     defaultValues: {
       calendar_key: resolvedCalendarKey,
       title: event?.title ?? '',
-      start: event?.date_start
-        ? formatEventBound(event.date_start, isAllDay, initialTimezone)
-        : formatInputDate(startDate, isAllDay),
-      end: event?.date_end
-        ? formatEventBound(event.date_end, isAllDay, initialTimezone)
-        : formatInputDate(endDate, isAllDay),
+      start: initialStart,
+      end: initialEnd,
       all_day: isAllDay,
       timezone: initialTimezone,
       description: event?.description ?? '',
@@ -361,7 +421,7 @@ export function EventForm({
       attendees:
         event?.attendees?.map((attendee) => ({
           email: attendee.email,
-          name: attendee.name ?? '',
+          name: attendee.name || undefined,
           status: attendee.status,
           role: attendee.role,
           rsvp: attendee.rsvp,
@@ -391,11 +451,12 @@ export function EventForm({
   // Do not pass defaultValue here. Before the form is mounted, useWatch
   // returns that fallback instead of the event's attendees, so the field
   // looks empty and a later add replaces the whole list.
-  const watchedAttendees =
-    (useWatch({
-      control: form.control,
-      name: 'attendees',
-    }) as AttendeeInputItem[] | undefined) ?? []
+  const rawAttendees = useWatch({
+    control: form.control,
+    name: 'attendees',
+  }) as AttendeeInputItem[] | undefined
+  // Stable empty list: a new [] each render would recompute the memos below.
+  const watchedAttendees = useMemo(() => rawAttendees ?? [], [rawAttendees])
 
   const watchedStart = useWatch({ control: form.control, name: 'start' })
   const watchedEnd = useWatch({ control: form.control, name: 'end' })
@@ -438,7 +499,7 @@ export function EventForm({
   const teamMembersForFreeBusy = useMemo(
     () =>
       (watchedAttendees ?? []).map((a) => ({
-        name: a.name ?? a.email,
+        name: a.name || a.email,
         email: a.email,
       })),
     [watchedAttendees]
@@ -454,9 +515,19 @@ export function EventForm({
   }, [freeBusyData, teamMembersForFreeBusy])
 
   const allDay = form.watch('all_day')
+  const hasErrors = Object.keys(form.formState.errors).length > 0
+  // Recurrence weekdays follow the start shown in the form, not the stored one.
+  const recurrenceStart = useMemo(() => {
+    const parsed = parseEventFormBound(watchedStart, allDay)
+    return parsed ?? startDate
+    // startDate is only the fallback for an empty field.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedStart, allDay])
   const watchedCalendarKey = form.watch('calendar_key')
 
   const prevStartRef = useRef<string>(watchedStart)
+  // Times typed before switching to all-day, put back when switching off.
+  const timedBoundsRef = useRef<{ start: string; end: string } | null>(null)
 
   useEffect(() => {
     if (!resolvedCalendarKey) return
@@ -476,9 +547,7 @@ export function EventForm({
       // toggle (date vs date-time): normalize before parsing.
       const parseLocalDateTime = (value: string) => {
         const normalized = normalizeInputValue(value, allDay)
-        return new Date(
-          allDay ? `${normalized}T00:00:00` : `${normalized}:00`
-        )
+        return new Date(allDay ? `${normalized}T00:00:00` : `${normalized}:00`)
       }
 
       const oldStartDate = parseLocalDateTime(prevStart)
@@ -511,7 +580,9 @@ export function EventForm({
   ): CalendarEventCreateBody => ({
     title: values.title,
     date_start: toIsoDate(values.start, values.all_day, values.timezone),
-    date_end: toIsoDate(values.end, values.all_day, values.timezone),
+    date_end: values.all_day
+      ? toIsoDate(inclusiveToExclusiveDay(values.end), true, values.timezone)
+      : toIsoDate(values.end, false, values.timezone),
     all_day: values.all_day,
     timezone: values.timezone,
     description: values.description || undefined,
@@ -749,6 +820,7 @@ export function EventForm({
                     {...field}
                   />
                 </FormControl>
+                <FormMessage />
               </FormItem>
             )}
           />
@@ -764,15 +836,31 @@ export function EventForm({
                   <Switch
                     checked={field.value}
                     onCheckedChange={(checked) => {
+                      const start = form.getValues('start')
+                      const end = form.getValues('end')
+                      // Set the dates first: the start effect reads the new
+                      // all-day value and must see values in its format.
+                      if (checked) {
+                        const startTime = timePart(start)
+                        const endTime = timePart(end)
+                        timedBoundsRef.current =
+                          startTime && endTime
+                            ? { start: startTime, end: endTime }
+                            : null
+                        prevStartRef.current = normalizeInputValue(start, true)
+                        form.setValue('start', normalizeInputValue(start, true))
+                        form.setValue('end', normalizeInputValue(end, true))
+                      } else {
+                        const restored = restoreTimedBounds(
+                          start,
+                          end,
+                          timedBoundsRef.current
+                        )
+                        prevStartRef.current = restored.start
+                        form.setValue('start', restored.start)
+                        form.setValue('end', restored.end)
+                      }
                       field.onChange(checked)
-                      form.setValue(
-                        'start',
-                        normalizeInputValue(form.getValues('start'), checked)
-                      )
-                      form.setValue(
-                        'end',
-                        normalizeInputValue(form.getValues('end'), checked)
-                      )
                     }}
                   />
                 </FormControl>
@@ -1018,9 +1106,10 @@ export function EventForm({
                   <RecurrenceSelector
                     value={field.value ?? null}
                     onChange={field.onChange}
-                    eventStart={startDate}
+                    eventStart={recurrenceStart}
                   />
                 </FormControl>
+                <FormMessage />
               </FormItem>
             )}
           />
@@ -1189,7 +1278,7 @@ export function EventForm({
             )}
           />
         </div>
-        {hasInvalidSubmit && (
+        {hasInvalidSubmit && hasErrors && (
           <p
             role="alert"
             className="text-destructive shrink-0 px-6 pt-3 text-sm"

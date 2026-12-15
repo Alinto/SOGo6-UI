@@ -10,8 +10,6 @@ import {
   useGetCalendarsQuery,
   useSearchEventsQuery,
 } from '@/features/calendars/store/calendars-api'
-import { getDateFnsLocale } from '@/lib/i18n/date-locales'
-import { format, parseISO } from 'date-fns'
 import { SearchIcon } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { memo, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
@@ -28,19 +26,18 @@ function eventResultKey(event: CalendarEvent): string {
   )
 }
 
-function formatEventSearchDate(
-  event: CalendarEvent,
-  dateFnsLocale: ReturnType<typeof getDateFnsLocale>
-): string {
+function formatEventSearchDate(event: CalendarEvent, locale: string): string {
   const raw = event.date_start
   if (!raw) return ''
-  try {
-    return format(parseISO(raw), 'EEE d MMM yyyy · HH:mm', {
-      locale: dateFnsLocale,
-    })
-  } catch {
-    return raw
-  }
+  const start = new Date(raw)
+  if (Number.isNaN(start.getTime())) return raw
+  // All-day bounds are UTC midnights and have no time to show.
+  return new Intl.DateTimeFormat(
+    locale,
+    event.all_day
+      ? { dateStyle: 'medium', timeZone: 'UTC' }
+      : { dateStyle: 'medium', timeStyle: 'short' }
+  ).format(start)
 }
 
 export function CalendarEventsSearch() {
@@ -91,8 +88,6 @@ export function CalendarEventsSearch() {
     return unique
   }, [searchResults])
 
-  const dateFnsLocale = useMemo(() => getDateFnsLocale(locale), [locale])
-
   const handleSelectSearchResult = (event: CalendarEvent) => {
     selectCalendarEventFromSearch(event)
     setSearchInput('')
@@ -133,7 +128,13 @@ export function CalendarEventsSearch() {
   }
 
   return (
-    <Popover open={isSearchOpen}>
+    <Popover
+      open={isSearchOpen}
+      // Outside click or Escape: hide the results until the input changes.
+      onOpenChange={(open) => {
+        if (!open) setDismissed(true)
+      }}
+    >
       <PopoverAnchor asChild>
         <div className="relative w-full">
           <Input
@@ -206,7 +207,7 @@ export function CalendarEventsSearch() {
                 >
                   <p className="truncate font-medium">{event.title}</p>
                   <p className="text-muted-foreground truncate text-xs">
-                    {formatEventSearchDate(event, dateFnsLocale)}
+                    {formatEventSearchDate(event, locale)}
                   </p>
                 </button>
               </li>

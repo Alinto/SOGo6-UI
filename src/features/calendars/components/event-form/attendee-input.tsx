@@ -248,7 +248,7 @@ export default function AttendeeInput({
                 <AttendeeStatusDot status={attendee.status} />
               )}
               <span className="max-w-[140px] truncate text-xs">
-                {attendee.name ?? attendee.email}
+                {attendee.name || attendee.email}
               </span>
               {!disabled && (
                 <button
@@ -392,7 +392,7 @@ export default function AttendeeInput({
                   )}
                 >
                   <UserPlus className="h-4 w-4 shrink-0" />
-                  {t('eventForm.attendees.add_email_direct', {
+                  {t('eventForm.attendees.add_email_direct.string', {
                     email: trimmedDebounced,
                   })}
                 </button>

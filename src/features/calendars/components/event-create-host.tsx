@@ -9,6 +9,16 @@ import { memo, useEffect, useState } from 'react'
 import type { SlotInfo } from 'react-big-calendar'
 import EventCreateDialog from './event-create-dialog'
 
+const DEFAULT_EVENT_MINUTES = 60
+
+/** Next :00 or :30 after `date`, so a new event does not start mid-slot. */
+function nextHalfHour(date: Date): Date {
+  const next = new Date(date)
+  next.setSeconds(0, 0)
+  next.setMinutes(next.getMinutes() < 30 ? 30 : 60)
+  return next
+}
+
 interface EventDraft {
   slot: SlotInfo
   calendarKey: string
@@ -29,11 +39,11 @@ function EventCreateHost() {
     const preferred = pickPreferredCalendar(calendars)
     const calendarKey = preferred?.key ?? preferred?.id
     if (calendarKey && isCalendarWritable(preferred)) {
-      const now = new Date()
+      const start = nextHalfHour(new Date())
       setDraft({
         slot: {
-          start: now,
-          end: now,
+          start,
+          end: new Date(start.getTime() + DEFAULT_EVENT_MINUTES * 60_000),
           slots: [],
           action: 'click',
         },

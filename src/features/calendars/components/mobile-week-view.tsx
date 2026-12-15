@@ -1,6 +1,7 @@
 'use client'
 
 import { type CalendarEvent } from '@/features/calendars'
+import { eventOverlapsDay } from '@/features/calendars/utils/all-day-range'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { addDays, format, isSameDay, startOfWeek } from 'date-fns'
 import { useLocale, useTranslations } from 'next-intl'
@@ -42,10 +43,7 @@ export function MobileWeekView({
       const dayKey = day.toISOString().split('T')[0]
       eventsByDay.set(
         dayKey,
-        events.filter((event) => {
-          const eventDate = new Date(event.start)
-          return isSameDay(eventDate, day)
-        })
+        events.filter((event) => eventOverlapsDay(event, day))
       )
     })
 

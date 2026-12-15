@@ -23,6 +23,7 @@ export function TimezoneSelect({
   placeholder = 'Select timezone...',
   className,
   disabled = false,
+  'aria-label': ariaLabel,
 }: TimezoneSelectProps) {
   const locale = useLocale()
   const [open, setOpen] = useState(false)
@@ -105,7 +106,7 @@ export function TimezoneSelect({
       open={open}
       onOpenChange={handleOpenChange}
     >
-      <SelectTrigger className={className}>
+      <SelectTrigger className={className} aria-label={ariaLabel}>
         <SelectValue placeholder={placeholder}>
           {selectedTimezoneLabel}
         </SelectValue>

@@ -65,8 +65,8 @@ const EditForm: React.FC<EditFormProps> = ({
         key: values.id,
         name: values.name,
         color: values.color,
-        description: values.description || undefined,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        // null clears it: PATCH keeps a key it does not receive.
+        description: values.description || null,
       }).unwrap()
       onClose?.()
       form.reset(values)

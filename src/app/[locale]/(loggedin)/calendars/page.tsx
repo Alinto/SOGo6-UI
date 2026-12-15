@@ -11,7 +11,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -252,7 +252,14 @@ const CalendarPage = () => {
     try {
       if (scope && displayEvent && eventNeedsRecurrenceScope(displayEvent)) {
         const plan = planRecurringDelete(displayEvent, scope)
-        if (!plan) return
+        if (!plan) {
+          // NOTIFICATIONS keys, translated by the notification toaster.
+          notification.error(
+            'calendar_event_occurrence_not_deleted.title.string',
+            'calendar_event_occurrence_not_deleted.message.string'
+          )
+          return
+        }
         if (plan.kind === 'patch') {
           await updateCalendarEvent({
             eventKey: plan.eventKey,
@@ -297,6 +304,7 @@ const CalendarPage = () => {
           onNavigateDate={calendarState.handleNavigate}
           timezone={calendarState.timezone}
           onTimezoneChange={calendarState.setTimezone}
+          isLoading={calendarState.isEventsFetching}
         />
       </div>
       {calendarState.loadError && (
@@ -348,13 +356,14 @@ const CalendarPage = () => {
         >
           {selectedEvent && displayEvent && dialogMode === 'view' && (
             <>
-              <DialogTitle className={cn('sr-only')}>
-                {eventPermissions?.canViewDetails === false
-                  ? t('visualization.restricted.title.string')
-                  : selectedEvent.title}
-              </DialogTitle>
               {isDetailFetching && eventKeyForQuery !== null ? (
                 <div className={cn('flex flex-col gap-3 p-4')}>
+                  {/* Visualization shows the visible title once loaded. */}
+                  <DialogTitle className={cn('sr-only')}>
+                    {eventPermissions?.canViewDetails === false
+                      ? t('visualization.restricted.title.string')
+                      : selectedEvent.title}
+                  </DialogTitle>
                   <Skeleton className={cn('h-4 w-full')} />
                   <Skeleton className={cn('h-4 w-3/4')} />
                   <Skeleton className={cn('h-4 w-1/2')} />
@@ -366,6 +375,7 @@ const CalendarPage = () => {
                     selectedEventCalendar?.color ?? DEFAULT_CALENDAR_COLOR
                   }
                   permissions={eventPermissions ?? undefined}
+                  timeZone={calendarState.timezone}
                 />
               )}
               <div
@@ -395,20 +405,30 @@ const CalendarPage = () => {
                         {t('forms.deleteEvent.confirm.button.string')}
                       </Button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent>
+                    {/* The detail dialog already dims the page: a full
+                        second backdrop would turn it almost black. */}
+                    <AlertDialogContent overlayClassName={cn('bg-black/20')}>
                       <AlertDialogHeader>
                         <AlertDialogTitle>
                           {t('forms.deleteEvent.confirm.title.string')}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                          {t('forms.deleteEvent.confirm.description.string')}
+                          {selectedEvent.title
+                            ? t(
+                                'forms.deleteEvent.confirm.descriptionNamed.string',
+                                { title: selectedEvent.title }
+                              )
+                            : t('forms.deleteEvent.confirm.description.string')}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>
                           {t('common.cancel.string')}
                         </AlertDialogCancel>
-                        <AlertDialogAction onClick={handleConfirmDeleteClick}>
+                        <AlertDialogAction
+                          className={buttonVariants({ variant: 'destructive' })}
+                          onClick={handleConfirmDeleteClick}
+                        >
                           {t('forms.deleteEvent.confirm.button.string')}
                         </AlertDialogAction>
                       </AlertDialogFooter>

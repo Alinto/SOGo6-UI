@@ -83,7 +83,14 @@ const AddExternalCalendar: React.FC = () => {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // Escape or overlay click: start empty next time, like Cancel.
+        if (!next) form.reset()
+        setOpen(next)
+      }}
+    >
       <DialogTrigger asChild>
         <SidebarGroupAction title={t('external.add_title.string')}>
           <Plus />

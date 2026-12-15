@@ -12,7 +12,6 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
 
 export type RecurrenceRuleValue = {
   frequency: 'daily' | 'weekly' | 'monthly' | 'yearly'
@@ -30,6 +29,27 @@ type RecurrenceSelectorProps = {
   value: RecurrenceRuleValue | null
   onChange: (_value: RecurrenceRuleValue | null) => void
   eventStart?: Date
+}
+
+/**
+ * UNTIL is inclusive: end of the picked local day, so an occurrence later
+ * that day is kept. '' keeps "On" selected while no day is picked yet.
+ */
+function inputDayToUntil(day: string): string {
+  if (!day) return ''
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(year, month - 1, date, 23, 59, 59).toISOString()
+}
+
+function untilToInputDay(until: string | undefined): string {
+  if (!until) return ''
+  const parsed = new Date(until)
+  if (Number.isNaN(parsed.getTime())) return until.slice(0, 10)
+  return [
+    parsed.getFullYear(),
+    String(parsed.getMonth() + 1).padStart(2, '0'),
+    String(parsed.getDate()).padStart(2, '0'),
+  ].join('-')
 }
 
 export function RecurrenceSelector({
@@ -52,9 +72,13 @@ export function RecurrenceSelector({
     { key: 'SU', label: t('days.su.string') },
   ]
 
-  const [endType, setEndType] = useState<EndType>(
-    value?.until ? 'until' : value?.count ? 'count' : 'never'
-  )
+  // Derived from the value, so turning "Repeat" off and on resets it too.
+  const endType: EndType =
+    value?.until !== undefined
+      ? 'until'
+      : value?.count !== undefined
+        ? 'count'
+        : 'never'
 
   const enabled = value !== null
 
@@ -95,7 +119,6 @@ export function RecurrenceSelector({
   }
 
   const handleEndTypeChange = (type: EndType) => {
-    setEndType(type)
     if (type === 'never') {
       update({ until: undefined, count: undefined })
     } else if (type === 'until') {
@@ -183,6 +206,7 @@ export function RecurrenceSelector({
                   <button
                     key={day.key}
                     type="button"
+                    aria-pressed={rule.by_day?.includes(day.key) ?? false}
                     onClick={() => toggleDay(day.key)}
                     className={cn(
                       'h-8 w-8 rounded-full text-xs font-medium transition-colors',
@@ -254,13 +278,9 @@ export function RecurrenceSelector({
                   <Input
                     type="date"
                     className={cn('w-auto')}
-                    value={rule.until ? rule.until.split('T')[0] : ''}
+                    value={untilToInputDay(rule.until)}
                     onChange={(e) =>
-                      update({
-                        until: e.target.value
-                          ? `${e.target.value}T00:00:00.000Z`
-                          : undefined,
-                      })
+                      update({ until: inputDayToUntil(e.target.value) })
                     }
                   />
                 )}
