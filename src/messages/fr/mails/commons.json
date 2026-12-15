@@ -1049,13 +1049,9 @@
                 "string": "{name} a répondu : {status}",
                 "description": "Message when an attendee sends an iMIP REPLY"
             },
-            "sync_pending": {
-                "string": "Synchronisation avec votre calendrier…",
-                "description": "Event not found yet after opening invitation mail"
-            },
-            "retry": {
-                "string": "Réessayer",
-                "description": "Retry loading calendar event for invitation"
+            "not_in_calendar": {
+                "string": "Cette invitation n'est pas dans votre calendrier.",
+                "description": "Invitation shown without its event in the user's calendar, e.g. opened in a folder shared by a colleague"
             },
             "view_in_calendar": {
                 "string": "Voir dans le calendrier",

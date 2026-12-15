@@ -7,6 +7,7 @@ import { TimezoneSelect } from '@/components/ui/dates/timezones'
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -38,7 +39,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { Link, Lock, MapPin, Plus, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   useFieldArray,
   useForm,
@@ -59,11 +60,14 @@ import {
   type EventReminder,
   type FreeBusyRequest,
 } from '../calendars-types'
+import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
+import { useAppSelector } from '@/lib/redux/hooks'
 import { useGetFreeBusyQuery } from '../store/calendars-api'
 import {
   exclusiveToInclusiveDay,
   inclusiveToExclusiveDay,
 } from '../utils/all-day-range'
+import { getEventPermissions } from '../utils/event-permissions'
 import { isCalendarWritable } from '../utils/is-calendar-writable'
 import { recurrenceScopeToMutationFields } from '../utils/recurrence-scope-mutation'
 import {
@@ -199,6 +203,8 @@ export type EventFormProps = {
   /** New event from a whole-day selection (month cell, all-day row). */
   allDay?: boolean
   onCancel: () => void
+  /** Called with the saved event after an update (its key changes when it moved calendar). */
+  onUpdated?: (event: CalendarEvent) => void
 }
 
 type EventFormValues = z.infer<typeof eventFormFieldsSchema>
@@ -333,8 +339,11 @@ export function EventForm({
   event,
   allDay: allDayProp,
   onCancel,
+  onUpdated,
 }: EventFormProps) {
   const t = useTranslations('CALENDARS')
+  const isOtherOwner = useIsOtherOwner()
+  const currentUserEmail = useAppSelector((state) => state.auth.user?.email)
   const [createCalendarEvent, createState] = useCreateCalendarEventMutation()
   const [updateCalendarEvent, updateState] = useUpdateCalendarEventMutation()
   const eventKey = event?.key ?? event?.id ?? event?.uid
@@ -373,10 +382,27 @@ export function EventForm({
     return [active, ...next]
   }, [calendars, resolvedCalendarKey])
 
-  const selectableCalendars = useMemo(() => {
-    const ordered = calendarsForSelect ?? calendars
-    return isEditing ? ordered : ordered?.filter(isCalendarWritable)
-  }, [calendarsForSelect, calendars, isEditing])
+  const currentCalendar = useMemo(
+    () => calendars?.find((cal) => calendarRowKey(cal) === resolvedCalendarKey),
+    [calendars, resolvedCalendarKey]
+  )
+
+  // Moving needs the delete right on the event's current calendar, and to
+  // see the whole event (the backend refuses to copy hidden details).
+  const currentPermissions =
+    isEditing && event && currentCalendar
+      ? getEventPermissions(event, currentCalendar)
+      : null
+  const canMoveEvent =
+    !!currentPermissions?.canDelete && currentPermissions.canViewDetails
+
+  // Only the organizer's event may change owner: a received invitation stays
+  // with the person invited (the backend refuses that move).
+  const organizerEmail = event?.organizer?.email?.trim().toLowerCase()
+  const organizesEvent =
+    !organizerEmail ||
+    organizerEmail === currentUserEmail?.trim().toLowerCase() ||
+    organizerEmail === currentCalendar?.owner?.trim().toLowerCase()
 
   const initialTimezone =
     event?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -458,6 +484,38 @@ export function EventForm({
   // Stable empty list: a new [] each render would recompute the memos below.
   const watchedAttendees = useMemo(() => rawAttendees ?? [], [rawAttendees])
 
+  const ownerOf = useCallback(
+    (cal: Calendar | undefined) =>
+      cal?.owner && isOtherOwner(cal.owner) ? cal.owner : '',
+    [isOtherOwner]
+  )
+
+  /**
+   * Creating: the calendars the user can create in. Editing: the current
+   * calendar, plus the move targets when the event can move. A received
+   * invitation only moves between calendars of the same owner.
+   */
+  const selectableCalendars = useMemo(() => {
+    const ordered = calendarsForSelect ?? calendars
+    if (!isEditing) return ordered?.filter(isCalendarWritable)
+    return ordered?.filter(
+      (cal) =>
+        calendarRowKey(cal) === resolvedCalendarKey ||
+        (canMoveEvent &&
+          isCalendarWritable(cal) &&
+          (organizesEvent || ownerOf(cal) === ownerOf(currentCalendar)))
+    )
+  }, [
+    calendarsForSelect,
+    calendars,
+    isEditing,
+    ownerOf,
+    resolvedCalendarKey,
+    canMoveEvent,
+    organizesEvent,
+    currentCalendar,
+  ])
+
   const watchedStart = useWatch({ control: form.control, name: 'start' })
   const watchedEnd = useWatch({ control: form.control, name: 'end' })
 
@@ -524,6 +582,18 @@ export function EventForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watchedStart, allDay])
   const watchedCalendarKey = form.watch('calendar_key')
+
+  // What moving to the chosen calendar does, told under the field.
+  const moveTarget =
+    isEditing && watchedCalendarKey !== resolvedCalendarKey
+      ? selectableCalendars?.find(
+          (cal) => calendarRowKey(cal) === watchedCalendarKey
+        )
+      : undefined
+  const moveNewOwner =
+    moveTarget && ownerOf(moveTarget) !== ownerOf(currentCalendar)
+      ? ownerOf(moveTarget) || currentUserEmail || ''
+      : null
 
   const prevStartRef = useRef<string>(watchedStart)
   // Times typed before switching to all-day, put back when switching off.
@@ -641,6 +711,10 @@ export function EventForm({
     if (recurrenceScope === 'ALL' && event?.recurrence_id) {
       Object.assign(updateBody, seriesBoundsUpdate(body))
     }
+    // Sent only on change: it moves the whole series (see handleSubmit).
+    if (values.calendar_key !== resolvedCalendarKey) {
+      updateBody.calendar_key = values.calendar_key
+    }
     return updateBody
   }
 
@@ -671,6 +745,24 @@ export function EventForm({
     }
   }
 
+  /**
+   * Only the calendar changed: send it alone. The backend then moves the
+   * event without touching its content, so attendees get no new invitation.
+   */
+  const performMove = async (targetCalendarKey: string) => {
+    if (!eventKey) return
+    try {
+      const updated = await updateCalendarEvent({
+        eventKey,
+        body: { calendar_key: targetCalendarKey },
+      }).unwrap()
+      if (updated) onUpdated?.(updated)
+      onCancel()
+    } catch {
+      // Notifications are handled by RTK Query onQueryStarted.
+    }
+  }
+
   const performSubmit = async (
     values: EventFormValues,
     recurrenceScope?: RecurrenceScope
@@ -692,10 +784,11 @@ export function EventForm({
             )
           )
         }
-        await updateCalendarEvent({
+        const updated = await updateCalendarEvent({
           eventKey,
           body: updateBody,
         }).unwrap()
+        if (updated) onUpdated?.(updated)
       } else {
         await createCalendarEvent({
           calendarKey: targetCalendarKey,
@@ -710,7 +803,18 @@ export function EventForm({
 
   const handleSubmit = async (values: EventFormValues) => {
     setHasInvalidSubmit(false)
+    const calendarChanged =
+      isEditing && values.calendar_key !== resolvedCalendarKey
+    const contentChanged = Object.keys(form.formState.dirtyFields).some(
+      (name) => name !== 'calendar_key'
+    )
+    if (calendarChanged && !contentChanged) {
+      await performMove(values.calendar_key)
+      return
+    }
     if (isEditing && eventNeedsRecurrenceScope(event)) {
+      // The scope applies to the content; a new calendar moves the whole
+      // series, which the dialog says.
       setPendingFormValues(values)
       setScopeDialogOpen(true)
       return
@@ -750,8 +854,8 @@ export function EventForm({
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
-                    // PATCH cannot move an event to another calendar.
-                    disabled={isEditing}
+                    // Editing: locked when there is nowhere to move the event.
+                    disabled={isEditing && selectableCalendars.length <= 1}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -803,6 +907,25 @@ export function EventForm({
                       })}
                     </SelectContent>
                   </Select>
+                  {moveTarget ? (
+                    <FormDescription>
+                      {[
+                        eventNeedsRecurrenceScope(event)
+                          ? t('eventForm.calendar.moveSeries.string')
+                          : null,
+                        moveNewOwner !== null
+                          ? t('eventForm.calendar.newOwner.string', {
+                              owner: moveNewOwner,
+                            })
+                          : null,
+                        moveNewOwner !== null && watchedAttendees.length > 0
+                          ? t('eventForm.calendar.attendeesNotified.string')
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                    </FormDescription>
+                  ) : null}
                 </FormItem>
               )}
             />
@@ -1300,6 +1423,12 @@ export function EventForm({
       <RecurrenceScopeDialog
         open={scopeDialogOpen}
         mode="edit"
+        notice={
+          pendingFormValues &&
+          pendingFormValues.calendar_key !== resolvedCalendarKey
+            ? t('eventForm.calendar.moveSeries.string')
+            : undefined
+        }
         onSelect={handleScopeSelect}
         onCancel={handleScopeCancel}
       />

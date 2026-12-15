@@ -1262,13 +1262,9 @@
                 "string": "{name} responded: {status}",
                 "description": "Message when an attendee sends an iMIP REPLY"
             },
-            "sync_pending": {
-                "string": "Syncing with your calendar…",
-                "description": "Event not found yet after opening invitation mail"
-            },
-            "retry": {
-                "string": "Retry",
-                "description": "Retry loading calendar event for invitation"
+            "not_in_calendar": {
+                "string": "This invitation is not in your calendar.",
+                "description": "Invitation shown without its event in the user's calendar, e.g. opened in a folder shared by a colleague"
             },
             "view_in_calendar": {
                 "string": "View in calendar",

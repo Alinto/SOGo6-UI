@@ -13,7 +13,7 @@ import {
   parseMailIcs,
   type ParsedMailInvitation,
 } from '@/features/mails/utils/parse-mail-ics'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 export type MailInvitationState =
   | { kind: 'none' }
@@ -32,11 +32,7 @@ export type MailInvitationState =
       attendeeLabel: string
       status: string
     }
-  | {
-      kind: 'event-not-found'
-      parsed: ParsedMailInvitation
-      retry: () => void
-    }
+  | { kind: 'not-in-calendar'; parsed: ParsedMailInvitation }
 
 function buildDateRange(dtStart: string): {
   startDate: string
@@ -78,6 +74,9 @@ function canUserRsvp(
  *
  * The backend processes inbound iMIP when GET mail detail runs (side-effect).
  * Event lookup may lag briefly — a single retry refetches events after 500ms.
+ * The invitation may also never reach the user's calendar: a mail opened in a
+ * folder shared by a colleague changes no calendar. Past the retry, the
+ * details are shown alone, without pretending a sync is under way.
  */
 export function useMailInvitation(
   mail: ImapMessages | undefined,
@@ -133,11 +132,6 @@ export function useMailInvitation(
     )
   }, [backendEventKey, eventByKey, eventsInRange, parsed])
 
-  const retry = useCallback(() => {
-    setRetryCount((c) => c + 1)
-    if (shouldScanByUid) void refetchEvents()
-  }, [refetchEvents, shouldScanByUid])
-
   useEffect(() => {
     if (
       parsed?.method !== 'REQUEST' ||
@@ -185,14 +179,20 @@ export function useMailInvitation(
     (backendEventKey && (isLoadingByKey || isFetchingByKey)) ||
     (shouldScanByUid && (isLoadingEvents || isFetchingEvents))
 
-  if (parsed.method === 'REQUEST' && isResolving && !matchedEvent) {
+  // Still waiting for the automatic retry of the lookup.
+  const isRetryPending = shouldScanByUid && retryCount === 0
+  if (
+    parsed.method === 'REQUEST' &&
+    (isResolving || isRetryPending) &&
+    !matchedEvent
+  ) {
     return { kind: 'loading', parsed }
   }
 
   if (parsed.method === 'REQUEST' && matchedEvent) {
     const eventKey = resolveEventKey(matchedEvent)
     if (!eventKey) {
-      return { kind: 'event-not-found', parsed, retry }
+      return { kind: 'not-in-calendar', parsed }
     }
     return {
       kind: 'invitation',
@@ -204,7 +204,7 @@ export function useMailInvitation(
   }
 
   if (parsed.method === 'REQUEST') {
-    return { kind: 'event-not-found', parsed, retry }
+    return { kind: 'not-in-calendar', parsed }
   }
 
   return { kind: 'none' }

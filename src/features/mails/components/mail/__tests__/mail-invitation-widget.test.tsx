@@ -59,6 +59,20 @@ describe('MailInvitationWidget', () => {
     expect(screen.getByText('Team sync')).toBeInTheDocument()
   })
 
+  it('renders an invitation missing from the calendar without a sync in progress', () => {
+    // E.g. opened in a folder shared by a colleague: the server adds nothing.
+    const state: MailInvitationState = {
+      kind: 'not-in-calendar',
+      parsed: { ...baseParsed, location: 'Room 4' },
+    }
+    render(<MailInvitationWidget state={state} />)
+    expect(screen.getByText('Team sync')).toBeInTheDocument()
+    expect(screen.getByText('Room 4')).toBeInTheDocument()
+    expect(screen.getByText('not_in_calendar')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
   it('renders invitation with RSVP buttons', () => {
     const state: MailInvitationState = {
       kind: 'invitation',

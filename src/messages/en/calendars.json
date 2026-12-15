@@ -655,6 +655,15 @@
         },
         "placeholder": {
           "string": "Select calendar"
+        },
+        "moveSeries": {
+          "string": "A new calendar applies to every occurrence of the event."
+        },
+        "newOwner": {
+          "string": "The event will belong to {owner}, who becomes its organizer."
+        },
+        "attendeesNotified": {
+          "string": "Attendees will receive an update."
         }
       },
       "title": {

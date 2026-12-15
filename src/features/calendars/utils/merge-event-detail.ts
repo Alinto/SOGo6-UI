@@ -12,6 +12,26 @@ export function pickNonEmptyCalendarRef(
   return ''
 }
 
+/**
+ * The event to select after a save returned `updated` under a new key (it
+ * moved to another calendar). Moving from an expanded occurrence returns the
+ * master: keep the clicked occurrence and only give it the new key and
+ * calendar, or a later edit or delete scoped to it would hit the whole series.
+ */
+export function followMovedEvent(
+  selected: CalendarEvent | null,
+  updated: CalendarEvent
+): CalendarEvent {
+  if (!selected?.recurrence_id || updated.recurrence_id) return updated
+  return {
+    ...selected,
+    id: updated.id ?? updated.key ?? selected.id,
+    key: updated.key,
+    calendar_id: updated.calendar_id,
+    calendar_key: updated.calendar_key,
+  }
+}
+
 /** Merge API detail onto grid event so calendar_id from the list is kept when detail has null/empty. */
 export function mergeEventDetailWithListSelection(
   listEvent: CalendarEvent,
