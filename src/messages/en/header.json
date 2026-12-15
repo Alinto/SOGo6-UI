@@ -36,6 +36,10 @@
             "accessibility": {
                 "string": "Accessibility themes",
                 "context": "Menu entry opening the accessibility themes (dyslexia, colour blindness) in the header dropdown"
+            },
+            "display": {
+                "string": "Display and accessibility",
+                "context": "Accessible label of the button opening the theme and accessibility themes menu (login page)"
             }
         },
         "admin": {

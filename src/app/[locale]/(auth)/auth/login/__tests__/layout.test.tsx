@@ -3,17 +3,10 @@ import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
 import Layout from '../layout'
 
-// Mock next/image
-jest.mock('next/image', () => ({
-  __esModule: true,
-  default: ({ alt, src, ...props }: any) => (
-    <img alt={alt} src={src} {...props} data-testid="sogo-image" />
-  ),
-}))
-
 const mockPush = jest.fn()
 jest.mock('@/lib/i18n/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: jest.fn() }),
+  usePathname: () => '/auth/login',
 }))
 
 // Not authenticated by default; individual tests can override.
@@ -49,17 +42,15 @@ describe('Auth Login Layout', () => {
     expect(container).toBeTruthy()
   })
 
-  it('renders SOGo logo image', () => {
+  it('renders the SOGo wordmark in the theme color', () => {
     render(
       <Layout>
         <div>Test</div>
       </Layout>
     )
 
-    const image = screen.getByTestId('sogo-image')
-    expect(image).toBeInTheDocument()
-    expect(image).toHaveAttribute('alt', 'SOGo')
-    expect(image).toHaveAttribute('src', '/images/sogo-full.svg')
+    const logo = screen.getByRole('img', { name: 'SOGo' })
+    expect(logo).toHaveClass('text-ring')
   })
 
   it('renders multiple children', () => {
@@ -74,16 +65,20 @@ describe('Auth Login Layout', () => {
     expect(screen.getByTestId('child-2')).toBeInTheDocument()
   })
 
-  it('has correct grid layout classes', () => {
-    const { container } = render(
+  it('renders the step in a centered card under the header menus', () => {
+    render(
       <Layout>
-        <div>Test</div>
+        <div data-testid="test-content">Test</div>
       </Layout>
     )
 
-    const gridContainer = container.querySelector('.grid')
-    expect(gridContainer).toBeInTheDocument()
-    expect(gridContainer).toHaveClass('min-h-svh', 'lg:grid-cols-2')
+    expect(screen.getByTestId('login-card')).toContainElement(
+      screen.getByTestId('test-content')
+    )
+    expect(screen.getByRole('main')).toContainElement(
+      screen.getByTestId('login-card')
+    )
+    expect(screen.getByRole('banner')).toBeInTheDocument()
   })
 
   it('redirects to /u/0/INBOX and does not render children when already authenticated', () => {

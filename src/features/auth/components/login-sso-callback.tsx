@@ -93,13 +93,13 @@ export function LoginSsoCallback() {
   if (error === null) {
     return (
       <div className="flex items-center justify-center py-8">
-        <Loader2 className="text-primary-foreground h-6 w-6 animate-spin" />
+        <Loader2 className="text-primary h-6 w-6 animate-spin" />
       </div>
     )
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-xs flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <LoginErrorNotice>{ssoErrorMessage(error)}</LoginErrorNotice>
       <Button
         type="button"

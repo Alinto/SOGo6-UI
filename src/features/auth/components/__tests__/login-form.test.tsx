@@ -60,7 +60,7 @@ jest.mock('@/features/auth/components/store/auth.api', () => ({
   useLazyGetAuthModeQuery: () => [mockGetAuthMode],
 }))
 
-describe('LoginForm - Step 1 (Email + Language)', () => {
+describe('LoginForm - Step 1 (Email)', () => {
   const originalOnLine = navigator.onLine
 
   beforeEach(() => {
@@ -86,10 +86,12 @@ describe('LoginForm - Step 1 (Email + Language)', () => {
     expect(emailInput).toHaveAttribute('autoComplete', 'username')
   })
 
-  it('renders language selector', () => {
+  it('renders the step title and description', () => {
     render(<LoginForm />)
-    const languageLabel = screen.getByText(/language.label.string/i)
-    expect(languageLabel).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'sign_in.title.string' })
+    ).toBeInTheDocument()
+    expect(screen.getByText('sign_in.description.string')).toBeInTheDocument()
   })
 
   it('renders submit button with correct text', () => {
@@ -122,28 +124,11 @@ describe('LoginForm - Step 1 (Email + Language)', () => {
     expect(emailInput).toBeInTheDocument()
   })
 
-  it('renders language selector with all locales', () => {
-    render(<LoginForm />)
-    const languageLabel = screen.getByText(/language.label.string/i)
-    expect(languageLabel).toBeInTheDocument()
-  })
-
-  it('reloads the login page in the selected language', async () => {
-    // Radix Select needs these, jsdom has none of them.
-    Element.prototype.hasPointerCapture = () => false
-    Element.prototype.scrollIntoView = () => {}
-    const user = userEvent.setup()
-    render(<LoginForm />)
-    await user.click(screen.getByRole('combobox'))
-    await user.click(screen.getByRole('option', { name: 'Français' }))
-    expect(mockReplace).toHaveBeenCalledWith('/auth/login', { locale: 'fr' })
-  })
-
-  it('shows the email error on a light background', async () => {
+  it('shows the email error in the destructive color', async () => {
     render(<LoginForm />)
     fireEvent.click(screen.getByRole('button', { name: /next.string/i }))
     const error = await screen.findByText('email.error.required.string')
-    expect(error).toHaveClass('bg-white', 'text-red-900')
+    expect(error).toHaveClass('text-destructive')
   })
 
   it('shows an offline banner and disables submit while offline', () => {

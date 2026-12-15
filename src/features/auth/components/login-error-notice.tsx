@@ -4,12 +4,11 @@ import { cn } from '@/lib/utils'
 import { AlertCircle } from 'lucide-react'
 import { memo, type ReactNode } from 'react'
 
-/** Dark red on white: the login panel is `bg-primary` (dark teal) in both themes, so `text-destructive` disappears on it. */
-export const loginFieldErrorClassName =
-  'w-fit max-w-full rounded-md bg-white px-2 py-1 text-sm font-medium text-red-900'
+/** Field error of a login step, under the control it describes. */
+export const loginFieldErrorClassName = 'text-destructive text-sm font-medium'
 
 export const loginInvalidControlClassName =
-  'border-red-100 focus-visible:ring-red-100'
+  'border-destructive focus-visible:ring-destructive'
 
 function LoginErrorNotice({
   children,

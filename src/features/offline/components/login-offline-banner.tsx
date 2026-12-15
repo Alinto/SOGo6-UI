@@ -10,7 +10,7 @@ function LoginOfflineBanner() {
     <div
       role="status"
       data-testid="login-offline-banner"
-      className="border-primary-foreground/30 bg-primary-foreground/10 text-primary-foreground mb-4 flex items-start gap-2 rounded-lg border p-3 text-sm"
+      className="bg-muted text-foreground mb-4 flex items-start gap-2 rounded-lg border p-3 text-sm"
     >
       <WifiOff className="mt-0.5 size-4 shrink-0" aria-hidden />
       <p>{t('login_offline_banner.string')}</p>
