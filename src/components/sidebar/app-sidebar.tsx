@@ -10,22 +10,10 @@ import { useExpandSidebarOnMailDrag } from '@/features/mails/hooks/use-expand-si
 import { Link } from '@/lib/i18n/navigation'
 import { useTranslations } from 'next-intl'
 
+import { LOGO_MASK_STYLE } from '@/components/sogo-wordmark'
 import React from 'react'
 import SidebarsContent from './app-sidebar-content'
 import { AppSidebarMobileEffects } from './app-sidebar-mobile-effects'
-
-/** The SOGo wordmark, tinted with the sidebar text color through a CSS mask
- *  so that it stays readable in every theme (light and dark sidebars). */
-const LOGO_MASK_STYLE: React.CSSProperties = {
-  maskImage: 'url(/images/sogo-full.svg)',
-  WebkitMaskImage: 'url(/images/sogo-full.svg)',
-  maskSize: 'contain',
-  WebkitMaskSize: 'contain',
-  maskRepeat: 'no-repeat',
-  WebkitMaskRepeat: 'no-repeat',
-  maskPosition: 'left center',
-  WebkitMaskPosition: 'left center',
-}
 
 function DesktopSidebarLogo() {
   const t = useTranslations('COMMONS')

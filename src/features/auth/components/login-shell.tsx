@@ -1,33 +1,36 @@
 'use client'
 
+import DisplayMenu from '@/components/display-menu'
 import { SkipLink } from '@/components/skip-link'
-import { ThemeSwitcher } from '@/components/theme-switcher'
-import Image from 'next/image'
+import { SogoWordmark } from '@/components/sogo-wordmark'
 import { memo, type ReactNode } from 'react'
+import LoginLanguageSelect from './login-language-select'
 
+/**
+ * Login page frame: language and display menus in the header, the current
+ * step in a centered card (full width without card on small screens).
+ */
 function LoginShell({ children }: { children: ReactNode }) {
   return (
     <>
       <SkipLink />
-      <div className="bg-background relative grid min-h-svh lg:grid-cols-2 lg:items-center">
-        <div className="bg-background z-50 flex flex-1 justify-center rounded-lg p-6 shadow-2xl sm:justify-center md:p-10 lg:min-h-[400px] lg:items-center lg:justify-end">
-          <Image
-            alt="SOGo"
-            src="/images/sogo-full.svg"
-            width={300}
-            height={235}
-            priority
-          />
-        </div>
+      <div className="bg-card sm:bg-page-sunken flex min-h-svh flex-col">
+        <header className="flex items-center justify-end gap-2 px-4 py-3 sm:px-8 sm:py-5">
+          <LoginLanguageSelect />
+          <DisplayMenu />
+        </header>
         <main
           id="main-content"
-          className="bg-primary flex flex-1 justify-center p-6 sm:justify-center sm:p-10 lg:min-h-[400px] lg:items-center lg:justify-start"
+          className="flex flex-1 justify-center px-6 pt-6 pb-12 sm:items-center sm:pt-0"
         >
-          <div className="w-full max-w-xs">{children}</div>
+          <div
+            data-testid="login-card"
+            className="bg-card text-card-foreground w-full max-w-[400px] sm:rounded-2xl sm:border sm:p-10 sm:shadow-[0_1px_2px_rgb(16_24_40/0.04),0_12px_32px_rgb(16_24_40/0.06)]"
+          >
+            <SogoWordmark className="text-ring mb-7 h-[61px] w-28" />
+            {children}
+          </div>
         </main>
-        <div className="absolute top-4 right-4">
-          <ThemeSwitcher />
-        </div>
       </div>
     </>
   )

@@ -60,21 +60,20 @@ export function LoginMfaVerifyForm() {
   if (!hasSession && !sessionLost) return null
 
   return (
-    <div className="text-primary-foreground mx-auto flex w-full max-w-xs flex-col gap-4">
-      <h1 className="text-lg font-medium">{t('verify.title.string')}</h1>
+    <div className="flex w-full flex-col gap-4">
+      <h1 className="text-2xl leading-8 font-semibold tracking-tight">
+        {t('verify.title.string')}
+      </h1>
       {error && <LoginErrorNotice>{error}</LoginErrorNotice>}
       {sessionLost ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="text-foreground"
-          onClick={backToLogin}
-        >
+        <Button type="button" variant="outline" onClick={backToLogin}>
           {t('back_to_login.string')}
         </Button>
       ) : (
         <>
-          <p className="text-sm">{t('verify.description.string')}</p>
+          <p className="text-muted-foreground text-sm">
+            {t('verify.description.string')}
+          </p>
           <MfaCodeForm
             id="mfa-verify-code"
             onSubmit={onSubmit}
@@ -82,12 +81,7 @@ export function LoginMfaVerifyForm() {
             submitLabel={t('verify.submit.string')}
             submitClassName={LOGIN_CTA_CLASS}
           />
-          <Button
-            type="button"
-            variant="link"
-            className="text-primary-foreground"
-            onClick={backToLogin}
-          >
+          <Button type="button" variant="link" onClick={backToLogin}>
             {t('back_to_login.string')}
           </Button>
         </>
