@@ -14,6 +14,25 @@ jest.mock('@/features/jobs', () => ({
     fallback,
 }))
 
+const mockDispatch = jest.fn()
+const mockInvalidateTags = jest.fn((tags: unknown) => ({
+  type: 'invalidateTags',
+  tags,
+}))
+
+jest.mock('@/lib/redux/hooks', () => ({
+  useAppDispatch: () => mockDispatch,
+}))
+
+jest.mock('@/lib/redux/api/api-slice', () => ({
+  ADDRESS_BOOKS_SLICE: 'address_books',
+  VCARD_SLICE: 'vcard',
+  CONTACTS_AUTOCOMPLETE_SLICE: 'contacts_autocomplete',
+  apiSlice: {
+    util: { invalidateTags: (tags: unknown) => mockInvalidateTags(tags) },
+  },
+}))
+
 import { useContactJobRunner } from '../use-contact-job-runner'
 
 describe('useContactJobRunner', () => {
@@ -91,5 +110,27 @@ describe('useContactJobRunner', () => {
 
     expect(mockCancelJobMutation).toHaveBeenCalledWith('job-2')
     expect(result.current.jobId).toBeNull()
+  })
+
+  it('refreshes the address book caches once an import succeeds', () => {
+    mockUseJobPolling.mockReturnValue({
+      status: 'success',
+      isPolling: false,
+      isSuccess: true,
+      isFailure: false,
+      jobState: { result: { created: 2 } },
+    })
+    const { result } = renderHook(() => useContactJobRunner())
+
+    act(() => {
+      result.current.startJob({ job_id: 'job-1' }, { operation: 'import' })
+    })
+
+    expect(mockInvalidateTags).toHaveBeenCalledWith([
+      'address_books',
+      'vcard',
+      'contacts_autocomplete',
+    ])
+    expect(mockDispatch).toHaveBeenCalledTimes(1)
   })
 })

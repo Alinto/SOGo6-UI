@@ -11,6 +11,338 @@
                     "description": "Message of the error toast shown when an attachment fails to download"
                 }
             }
+        },
+        "address_book_entry_create": {
+            "success": {
+                "title": {
+                    "string": "Contact créé"
+                },
+                "message": {
+                    "string": "Le contact a été ajouté à votre carnet d'adresses."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec de la création"
+                },
+                "message": {
+                    "string": "Impossible de créer le contact. Veuillez réessayer."
+                }
+            }
+        },
+        "address_book_entry_update": {
+            "success": {
+                "title": {
+                    "string": "Contact modifié"
+                },
+                "message": {
+                    "string": "Le contact a été mis à jour."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec de la modification"
+                },
+                "message": {
+                    "string": "Impossible de modifier le contact. Veuillez réessayer."
+                }
+            }
+        },
+        "address_book_entry_delete": {
+            "success": {
+                "title": {
+                    "string": "Contact supprimé"
+                },
+                "message": {
+                    "string": "Le contact a été supprimé."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec de la suppression"
+                },
+                "message": {
+                    "string": "Impossible de supprimer le contact. Veuillez réessayer."
+                }
+            }
+        },
+        "address_book_entry_move": {
+            "success": {
+                "title": {
+                    "string": "Contact déplacé"
+                },
+                "message": {
+                    "string": "Le contact a été déplacé vers un autre carnet d'adresses."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec du déplacement"
+                },
+                "message": {
+                    "string": "Impossible de déplacer le contact. Veuillez réessayer."
+                }
+            }
+        },
+        "address_book_list_create": {
+            "success": {
+                "title": {
+                    "string": "Liste créée"
+                },
+                "message": {
+                    "string": "La liste de diffusion a été ajoutée à votre carnet d'adresses."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec de la création"
+                },
+                "message": {
+                    "string": "Impossible de créer la liste de diffusion. Veuillez réessayer."
+                }
+            }
+        },
+        "address_book_list_update": {
+            "success": {
+                "title": {
+                    "string": "Liste modifiée"
+                },
+                "message": {
+                    "string": "La liste de diffusion a été mise à jour."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec de la modification"
+                },
+                "message": {
+                    "string": "Impossible de modifier la liste de diffusion. Veuillez réessayer."
+                }
+            }
+        },
+        "address_book_list_delete": {
+            "success": {
+                "title": {
+                    "string": "Liste supprimée"
+                },
+                "message": {
+                    "string": "La liste de diffusion a été supprimée."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec de la suppression"
+                },
+                "message": {
+                    "string": "Impossible de supprimer la liste de diffusion. Veuillez réessayer."
+                }
+            }
+        },
+        "address_book_create": {
+            "success": {
+                "title": {
+                    "string": "Carnet d'adresses créé"
+                },
+                "message": {
+                    "string": "Le carnet d'adresses a été créé."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec de la création"
+                },
+                "message": {
+                    "string": "Impossible de créer le carnet d'adresses. Veuillez réessayer."
+                }
+            }
+        },
+        "address_book_update": {
+            "success": {
+                "title": {
+                    "string": "Carnet d'adresses modifié"
+                },
+                "message": {
+                    "string": "Le carnet d'adresses a été mis à jour."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec de la modification"
+                },
+                "message": {
+                    "string": "Impossible de modifier le carnet d'adresses. Veuillez réessayer."
+                }
+            }
+        },
+        "address_book_delete": {
+            "success": {
+                "title": {
+                    "string": "Carnet d'adresses supprimé"
+                },
+                "message": {
+                    "string": "Le carnet d'adresses a été supprimé."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec de la suppression"
+                },
+                "message": {
+                    "string": "Impossible de supprimer le carnet d'adresses. Veuillez réessayer."
+                }
+            }
+        },
+        "address_book_share": {
+            "success": {
+                "title": {
+                    "string": "Partage mis à jour"
+                },
+                "message": {
+                    "string": "Les paramètres de partage du carnet d'adresses ont été enregistrés."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec de la mise à jour du partage"
+                },
+                "message": {
+                    "string": "Impossible de modifier les paramètres de partage. Veuillez réessayer."
+                }
+            }
+        },
+        "address_book_subscribe_user": {
+            "success": {
+                "title": {
+                    "string": "Utilisateur abonné"
+                },
+                "message": {
+                    "string": "Ce carnet d'adresses a été ajouté directement à la liste de cet utilisateur."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Impossible d'abonner l'utilisateur"
+                },
+                "message": {
+                    "string": "Veuillez réessayer."
+                }
+            }
+        },
+        "shared_address_book_subscribe": {
+            "success": {
+                "title": {
+                    "string": "Abonnement effectué"
+                },
+                "message": {
+                    "string": "Le carnet d'adresses partagé a été ajouté à vos carnets d'adresses."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec de l'abonnement"
+                },
+                "message": {
+                    "string": "Impossible de s'abonner à ce carnet d'adresses."
+                }
+            }
+        },
+        "shared_address_book_unsubscribe": {
+            "success": {
+                "title": {
+                    "string": "Désabonnement effectué"
+                },
+                "message": {
+                    "string": "Le carnet d'adresses partagé a été retiré de vos carnets d'adresses."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Échec du désabonnement"
+                },
+                "message": {
+                    "string": "Impossible de se désabonner de ce carnet d'adresses."
+                }
+            }
+        },
+        "contact_api_errors": {
+            "addressbook_not_found": {
+                "string": "Le carnet d'adresses est introuvable."
+            },
+            "addressbook_duplicate": {
+                "string": "Un carnet d'adresses portant ce nom existe déjà."
+            },
+            "contact_not_found": {
+                "string": "Le contact est introuvable."
+            },
+            "contact_duplicate": {
+                "string": "Un contact avec cet identifiant existe déjà."
+            },
+            "contact_persist_failed": {
+                "string": "Le contact n'a pas pu être enregistré."
+            },
+            "contact_update_failed": {
+                "string": "Le contact n'a pas pu être modifié."
+            },
+            "operation_not_supported": {
+                "string": "Cette opération n'est pas prise en charge pour ce carnet d'adresses."
+            },
+            "list_not_found": {
+                "string": "La liste de diffusion est introuvable."
+            },
+            "list_duplicate": {
+                "string": "Une liste de diffusion portant ce nom existe déjà."
+            },
+            "list_persist_failed": {
+                "string": "La liste de diffusion n'a pas pu être enregistrée."
+            },
+            "list_update_failed": {
+                "string": "La liste de diffusion n'a pas pu être modifiée."
+            },
+            "list_member_invalid": {
+                "string": "Un ou plusieurs membres sélectionnés ne sont pas des contacts de ce carnet d'adresses."
+            },
+            "access_denied": {
+                "string": "Vous n'avez pas l'autorisation de modifier ce carnet d'adresses."
+            },
+            "read_only": {
+                "string": "Ce carnet d'adresses est en lecture seule."
+            },
+            "export_format_unsupported": {
+                "string": "Le format d'export choisi n'est pas pris en charge."
+            },
+            "import_no_file": {
+                "string": "Aucun fichier n'a été fourni pour l'import."
+            },
+            "import_too_large": {
+                "string": "Le fichier d'import dépasse la taille maximale autorisée (10 Mo)."
+            },
+            "import_parse_failed": {
+                "string": "Le fichier d'import n'a pas pu être lu."
+            },
+            "job_not_found": {
+                "string": "La tâche en arrière-plan est introuvable."
+            },
+            "job_forbidden": {
+                "string": "Vous n'avez pas accès à cette tâche en arrière-plan."
+            },
+            "job_not_ready": {
+                "string": "L'export n'est pas encore prêt. Patientez puis réessayez."
+            },
+            "job_no_result": {
+                "string": "Cette tâche n'a aucun résultat à télécharger."
+            },
+            "job_concurrent_limit": {
+                "string": "Trop de tâches en arrière-plan sont en cours. Réessayez plus tard."
+            },
+            "file_too_large": {
+                "string": "La photo dépasse la taille maximale autorisée (2 Mo)."
+            },
+            "file_type_not_allowed": {
+                "string": "Ce type de fichier n'est pas autorisé pour les photos de contact."
+            },
+            "generic": {
+                "string": "L'opération n'a pas pu aboutir. Veuillez réessayer."
+            }
         }
     }
 }

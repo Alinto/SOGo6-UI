@@ -66,6 +66,18 @@
       },
       "sort_order_desc": {
         "string": "Sort descending"
+      },
+      "display": {
+        "string": "Display"
+      },
+      "order": {
+        "string": "Order"
+      },
+      "ascending": {
+        "string": "Ascending"
+      },
+      "descending": {
+        "string": "Descending"
       }
     },
     "no_items": {
@@ -88,7 +100,7 @@
       "context": "Title when search returns no contacts"
     },
     "search_empty_description": {
-      "string": "Try a different search term or clear the filter.",
+      "string": "Try a different search term or clear the search.",
       "context": "Description when search has no matches"
     },
     "clear_search": {

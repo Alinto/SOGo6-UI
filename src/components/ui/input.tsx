@@ -8,7 +8,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
       <input
         type={type}
         className={cn(
-          'border-input file:text-foreground placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-1 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
+          'border-input file:text-foreground placeholder:text-muted-foreground focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive flex h-9 w-full rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-1 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
           className
         )}
         ref={ref}
@@ -29,10 +29,12 @@ const InputWithLabel: React.FC<InputWithLabelProps> = ({
   label,
   ...inputProps
 }) => {
+  const generatedId = React.useId()
+  const id = inputProps.id ?? generatedId
   return (
-    <div className="grid w-full max-w-sm items-center gap-1.5">
-      <Label htmlFor={inputProps.id}>{label}</Label>
-      <Input {...inputProps} />
+    <div className="grid w-full items-center gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input {...inputProps} id={id} />
     </div>
   )
 }

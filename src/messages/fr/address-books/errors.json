@@ -1,0 +1,108 @@
+{
+  "ADDRESS_BOOKS_ERRORS": {
+    "list_member_invalid": {
+      "string": "Un ou plusieurs membres sélectionnés ne sont pas des contacts de ce carnet d'adresses.",
+      "context": "Inline error when a distribution list member is invalid."
+    },
+    "addressbook_not_found": {
+      "string": "Le carnet d'adresses est introuvable.",
+      "context": "Error when an address book is missing."
+    },
+    "addressbook_duplicate": {
+      "string": "Un carnet d'adresses portant ce nom existe déjà.",
+      "context": "Toast when address book creation conflicts."
+    },
+    "contact_not_found": {
+      "string": "Le contact est introuvable.",
+      "context": "Error when a contact is missing."
+    },
+    "contact_duplicate": {
+      "string": "Un contact avec cet identifiant existe déjà.",
+      "context": "Toast when contact creation conflicts."
+    },
+    "contact_persist_failed": {
+      "string": "Le contact n'a pas pu être enregistré.",
+      "context": "Error when contact creation fails on the server."
+    },
+    "contact_update_failed": {
+      "string": "Le contact n'a pas pu être mis à jour.",
+      "context": "Error when contact update fails on the server."
+    },
+    "operation_not_supported": {
+      "string": "Cette opération n'est pas prise en charge pour ce carnet d'adresses.",
+      "context": "Error when mutating a non-local address book source."
+    },
+    "list_not_found": {
+      "string": "La liste de diffusion est introuvable.",
+      "context": "Error when a distribution list is missing."
+    },
+    "list_duplicate": {
+      "string": "Une liste de diffusion portant ce nom existe déjà.",
+      "context": "Toast when list creation conflicts."
+    },
+    "list_persist_failed": {
+      "string": "La liste de diffusion n'a pas pu être enregistrée.",
+      "context": "Error when list creation fails on the server."
+    },
+    "list_update_failed": {
+      "string": "La liste de diffusion n'a pas pu être mise à jour.",
+      "context": "Error when list update fails on the server."
+    },
+    "access_denied": {
+      "string": "Vous n'avez pas l'autorisation de modifier ce carnet d'adresses.",
+      "context": "Toast when write access is denied."
+    },
+    "read_only": {
+      "string": "Ce carnet d'adresses est en lecture seule.",
+      "context": "Toast when mutating a read-only address book."
+    },
+    "export_format_unsupported": {
+      "string": "Le format d'export sélectionné n'est pas pris en charge.",
+      "context": "Error when export format negotiation fails."
+    },
+    "import_no_file": {
+      "string": "Aucun fichier n'a été fourni pour l'import.",
+      "context": "Error when import request has no file."
+    },
+    "import_too_large": {
+      "string": "Le fichier d'import dépasse la taille maximale autorisée (10 Mo).",
+      "context": "Error when import payload is too large."
+    },
+    "import_parse_failed": {
+      "string": "Le fichier d'import n'a pas pu être analysé.",
+      "context": "Error when import document parsing fails."
+    },
+    "job_not_found": {
+      "string": "La tâche en arrière-plan est introuvable.",
+      "context": "Error when polling an unknown job."
+    },
+    "job_forbidden": {
+      "string": "Vous n'avez pas accès à cette tâche en arrière-plan.",
+      "context": "Error when job belongs to another user."
+    },
+    "job_not_ready": {
+      "string": "L'export n'est pas encore prêt. Veuillez patienter et réessayer.",
+      "context": "Error when downloading a job result too early."
+    },
+    "job_no_result": {
+      "string": "Cette tâche n'a aucun résultat à télécharger.",
+      "context": "Error when job result is unavailable."
+    },
+    "job_concurrent_limit": {
+      "string": "Trop de tâches en arrière-plan sont en cours. Veuillez réessayer plus tard.",
+      "context": "Error when concurrent job limit is reached."
+    },
+    "file_too_large": {
+      "string": "La photo dépasse la taille maximale autorisée (2 Mo).",
+      "context": "Inline error when contact photo upload is too large."
+    },
+    "file_type_not_allowed": {
+      "string": "Ce type de fichier n'est pas autorisé pour les photos de contact.",
+      "context": "Inline error when contact photo type is not allowed."
+    },
+    "generic": {
+      "string": "L'opération n'a pas pu être effectuée. Veuillez réessayer.",
+      "context": "Fallback error message for contact API errors."
+    }
+  }
+}

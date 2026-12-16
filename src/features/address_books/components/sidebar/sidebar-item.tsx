@@ -17,7 +17,18 @@ import { useProfile } from '@/features/user-profile'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useRouter } from '@/lib/i18n/navigation'
 import { cn } from '@/lib/utils'
-import { MoreVertical } from 'lucide-react'
+import {
+  Download,
+  Link2,
+  LogOut,
+  MoreVertical,
+  Pencil,
+  Share2,
+  Smartphone,
+  Trash2,
+  Upload,
+  type LucideIcon,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import React from 'react'
@@ -79,6 +90,7 @@ const UnsubscribeItem = ({
           .catch(() => undefined)
       }}
     >
+      <LogOut className="mr-2 h-4 w-4" aria-hidden />
       <span>{t('options.unsubscribe.string')}</span>
     </DropdownMenuItem>
   )
@@ -115,6 +127,53 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
     sharingAction && writable && !folderSharingDisabled.includes('contact')
   const displayName = owner ? `${name} - ${owner}` : name
 
+  const menuItem = (
+    action: string,
+    Icon: LucideIcon,
+    label: string,
+    destructive = false
+  ) => (
+    <DialogTrigger asChild key={action}>
+      <DropdownMenuItem
+        onClick={() => setType(action)}
+        className={cn(destructive && 'text-destructive focus:text-destructive')}
+      >
+        <Icon className="mr-2 h-4 w-4" aria-hidden />
+        <span>{label}</span>
+      </DropdownMenuItem>
+    </DialogTrigger>
+  )
+
+  // Empty groups are dropped, so separators never pile up.
+  const menuGroups = [
+    [
+      editAction && menuItem('edit', Pencil, formT('edit.default.string')),
+      canShareAddressBook &&
+        menuItem('sharing', Share2, t('options.sharing.string')),
+      linkAction && menuItem('link', Link2, t('options.link.title.string')),
+    ],
+    [
+      importAction &&
+        canImport &&
+        menuItem('import', Upload, t('options.import.string')),
+      exportAction &&
+        canExport &&
+        menuItem('export', Download, t('options.export.string')),
+      downloadAction &&
+        menuItem('download', Smartphone, t('options.ios_download.string')),
+    ],
+    [
+      isShared && (
+        <UnsubscribeItem key="unsubscribe" bookKey={id} isActive={isActive} />
+      ),
+      !isDefault &&
+        !isShared &&
+        menuItem('delete', Trash2, formT('delete.default.string'), true),
+    ],
+  ]
+    .map((group) => group.filter(Boolean))
+    .filter((group) => group.length > 0)
+
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -148,69 +207,24 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
         >
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuAction className="h-7 cursor-pointer">
-                <MoreVertical />
+              <SidebarMenuAction
+                className="h-7 cursor-pointer"
+                aria-label={t('options.menu.string', { name: displayName })}
+              >
+                <MoreVertical aria-hidden />
               </SidebarMenuAction>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               side={isMobile ? 'bottom' : 'right'}
               align={isMobile ? 'center' : 'start'}
+              className="min-w-[12rem]"
             >
-              {editAction && (
-                <DialogTrigger asChild>
-                  <DropdownMenuItem onClick={() => setType('edit')}>
-                    <span>{formT('edit.default.string')}</span>
-                  </DropdownMenuItem>
-                </DialogTrigger>
-              )}
-
-              {isShared && <UnsubscribeItem bookKey={id} isActive={isActive} />}
-
-              {!isDefault && !isShared && (
-                <DialogTrigger asChild>
-                  <DropdownMenuItem onClick={() => setType('delete')}>
-                    <span>{formT('delete.default.string')}</span>
-                  </DropdownMenuItem>
-                </DialogTrigger>
-              )}
-              <DropdownMenuSeparator />
-              {linkAction && (
-                <DialogTrigger asChild>
-                  <DropdownMenuItem onClick={() => setType('link')}>
-                    <span>{t('options.link.title.string')}</span>
-                  </DropdownMenuItem>
-                </DialogTrigger>
-              )}
-              <DropdownMenuSeparator />
-              {canShareAddressBook && (
-                <DialogTrigger asChild>
-                  <DropdownMenuItem onClick={() => setType('sharing')}>
-                    <span>{t('options.sharing.string')}</span>
-                  </DropdownMenuItem>
-                </DialogTrigger>
-              )}
-              <DropdownMenuSeparator />
-              {importAction && canImport && (
-                <DialogTrigger asChild>
-                  <DropdownMenuItem onClick={() => setType('import')}>
-                    <span>{t('options.import.string')}</span>
-                  </DropdownMenuItem>
-                </DialogTrigger>
-              )}
-              {exportAction && canExport && (
-                <DialogTrigger asChild>
-                  <DropdownMenuItem onClick={() => setType('export')}>
-                    <span>{t('options.export.string')}</span>
-                  </DropdownMenuItem>
-                </DialogTrigger>
-              )}
-              {downloadAction && (
-                <DialogTrigger asChild>
-                  <DropdownMenuItem onClick={() => setType('download')}>
-                    <span>{t('options.ios_download.string')}</span>
-                  </DropdownMenuItem>
-                </DialogTrigger>
-              )}
+              {menuGroups.map((group, groupIndex) => (
+                <React.Fragment key={groupIndex}>
+                  {groupIndex > 0 && <DropdownMenuSeparator />}
+                  {group}
+                </React.Fragment>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
           <DialogContent>

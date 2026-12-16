@@ -182,6 +182,27 @@ const notifyEntryDelete = notifyMutation({
   errorMessage: 'address_book_entry_delete.error.message.string',
 })
 
+const notifyListCreate = notifyMutation({
+  successTitle: 'address_book_list_create.success.title.string',
+  successMessage: 'address_book_list_create.success.message.string',
+  errorTitle: 'address_book_list_create.error.title.string',
+  errorMessage: 'address_book_list_create.error.message.string',
+})
+
+const notifyListUpdate = notifyMutation({
+  successTitle: 'address_book_list_update.success.title.string',
+  successMessage: 'address_book_list_update.success.message.string',
+  errorTitle: 'address_book_list_update.error.title.string',
+  errorMessage: 'address_book_list_update.error.message.string',
+})
+
+const notifyListDelete = notifyMutation({
+  successTitle: 'address_book_list_delete.success.title.string',
+  successMessage: 'address_book_list_delete.success.message.string',
+  errorTitle: 'address_book_list_delete.error.title.string',
+  errorMessage: 'address_book_list_delete.error.message.string',
+})
+
 const notifyBookCreate = notifyMutation({
   successTitle: 'address_book_create.success.title.string',
   successMessage: 'address_book_create.success.message.string',
@@ -661,47 +682,66 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         if (result.error) return { error: result.error }
         return { data: normalizeContact(unwrapApiData(result.data)) }
       },
-      invalidatesTags: (result, error, { id, kind }) => [
-        {
-          type: VCARD_SLICE,
-          id: isListKind(kind ?? result?.kind) ? listTagId(id) : id,
-        },
-        { type: VCARD_SLICE, id },
-      ],
+      invalidatesTags: (result, error, { id, kind, book_id }) => {
+        if (error) return []
+        return [
+          {
+            type: VCARD_SLICE,
+            id: isListKind(kind ?? result?.kind) ? listTagId(id) : id,
+          },
+          { type: VCARD_SLICE, id },
+          // Names and emails shown elsewhere: list members, pickers, "All
+          // contacts"; the book's entries for the sort order.
+          vcardBookTag(book_id),
+          { type: ADDRESS_BOOKS_SLICE, id: 'ALL_CONTACTS' },
+          { type: ADDRESS_BOOKS_SLICE, id: book_id },
+          CONTACTS_AUTOCOMPLETE_SLICE,
+        ]
+      },
       async onQueryStarted(arg, { dispatch, getState, queryFulfilled }) {
+        // Only the entry's own fields: not the request plumbing.
+        const { book_id: bookId, ...withBody } = arg
+        const entryPatch: Partial<VCard> = Object.fromEntries(
+          Object.entries(withBody).filter(([key]) => key !== 'patchBody')
+        )
         const patches = patchAllBookEntryCaches(
           dispatch,
           getState,
-          arg.book_id,
+          bookId,
           (draft) => {
             const item = draft.items.find((entry) => entry.id === arg.id)
             if (item) {
-              Object.assign(item, arg)
+              Object.assign(item, entryPatch)
             }
           }
         )
-        const detailPatch = patchVCardDetailCache(
+        const detailPatches = patchVCardDetailCache(
           dispatch,
-          { book_id: arg.book_id, id: arg.id, kind: arg.kind },
+          getState,
+          { book_id: bookId, id: arg.id },
           (draft) => {
-            Object.assign(draft, arg)
+            Object.assign(draft, entryPatch)
           }
         )
         try {
           const { data } = await queryFulfilled
-          upsertEntryInBookCaches(dispatch, getState, arg.book_id, data)
+          upsertEntryInBookCaches(dispatch, getState, bookId, data)
           patchVCardDetailCache(
             dispatch,
-            { book_id: arg.book_id, id: arg.id, kind: data.kind },
+            getState,
+            { book_id: bookId, id: arg.id },
             (draft) => {
               Object.assign(draft, data)
             }
           )
         } catch {
           undoEntryCachePatches(patches)
-          detailPatch?.undo()
+          undoEntryCachePatches(detailPatches)
         }
-        await notifyEntryUpdate(dispatch, { queryFulfilled })
+        await (isListKind(arg.kind) ? notifyListUpdate : notifyEntryUpdate)(
+          dispatch,
+          { queryFulfilled }
+        )
       },
     }),
 
@@ -766,18 +806,21 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         if (result.error) return { error: result.error }
         return { data: normalizeContact(unwrapApiData(result.data)) }
       },
-      invalidatesTags: [CONTACTS_AUTOCOMPLETE_SLICE],
-      async onQueryStarted(
-        { id: bookId },
-        { dispatch, getState, queryFulfilled }
-      ) {
-        try {
-          const { data } = await queryFulfilled
-          upsertEntryInBookCaches(dispatch, getState, bookId, data)
-        } catch {
-          // notification handler surfaces the error
-        }
-        await notifyEntryCreate(dispatch, { queryFulfilled })
+      // The new entry's place depends on the sort and the page: refetch.
+      invalidatesTags: (result, error, { id: bookId }) =>
+        error
+          ? []
+          : [
+              CONTACTS_AUTOCOMPLETE_SLICE,
+              vcardBookTag(bookId),
+              { type: ADDRESS_BOOKS_SLICE, id: 'ALL_CONTACTS' },
+              { type: ADDRESS_BOOKS_SLICE, id: bookId },
+            ],
+      async onQueryStarted({ vCard }, { dispatch, queryFulfilled }) {
+        await (isListKind(vCard.kind) ? notifyListCreate : notifyEntryCreate)(
+          dispatch,
+          { queryFulfilled }
+        )
       },
     }),
 
@@ -807,13 +850,22 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         if (result.error) return { error: result.error }
         return { data: undefined }
       },
-      invalidatesTags: (result, error, { vCardId, kind }) => [
-        {
-          type: VCARD_SLICE,
-          id: isListKind(kind) ? listTagId(vCardId) : vCardId,
-        },
-        { type: VCARD_SLICE, id: vCardId },
-      ],
+      invalidatesTags: (result, error, { id: bookId, vCardId, kind }) =>
+        error
+          ? []
+          : [
+              {
+                type: VCARD_SLICE,
+                id: isListKind(kind) ? listTagId(vCardId) : vCardId,
+              },
+              { type: VCARD_SLICE, id: vCardId },
+              // Lists of the book lose the member; pickers, "All contacts"
+              // and the pages after this one shift.
+              vcardBookTag(bookId),
+              { type: ADDRESS_BOOKS_SLICE, id: 'ALL_CONTACTS' },
+              { type: ADDRESS_BOOKS_SLICE, id: bookId },
+              CONTACTS_AUTOCOMPLETE_SLICE,
+            ],
       async onQueryStarted(
         { id: bookId, vCardId, kind },
         { dispatch, getState, queryFulfilled }
@@ -830,7 +882,10 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         } catch {
           undoEntryCachePatches(patches)
         }
-        await notifyEntryDelete(dispatch, { queryFulfilled })
+        await (isListKind(kind) ? notifyListDelete : notifyEntryDelete)(
+          dispatch,
+          { queryFulfilled }
+        )
       },
     }),
 
@@ -1097,8 +1152,8 @@ const injectedEndpoints = apiSlice.injectEndpoints({
             contactTotal: pagination?.total ?? contacts.length,
             listTotal: 0,
             page: pagination?.page ?? params?.page ?? 1,
-            pageSize: pagination?.page_size ?? params?.page_size ?? 20,
-            totalPages: pagination?.total_pages ?? 1,
+            pageSize: params?.page_size ?? 20,
+            totalPages: pagination?.totalPages ?? 1,
           },
         }
       },

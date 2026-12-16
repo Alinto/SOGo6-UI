@@ -12,21 +12,32 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { cn } from '@/lib/utils'
-import { ArrowDownAZ, ArrowUpAZ, Loader2, Trash2, Users, X } from 'lucide-react'
+import {
+  ArrowDownAZ,
+  ArrowUpAZ,
+  Loader2,
+  SlidersHorizontal,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import React, { memo, useMemo, useState } from 'react'
 import type { ContactSortField } from '../address-books-api-types'
 import { VCard } from '../address-books-types'
 import { useActiveAddressBookWritable } from '../hooks/use-active-address-book'
+import { useAddressBookName } from '../hooks/use-address-book-name'
 import {
   useDeleteVCardFromAddressBookMutation,
   useGetAddressBooksQuery,
@@ -45,7 +56,7 @@ import {
 } from '../utils/distribution-list'
 import { routeParam } from '../utils/route-param'
 import AddressBookEmptyState from './address-book-empty-state'
-import AddressBookListPagination from './list-pagination'
+import AddressBookListPagination, { MIN_PAGE_SIZE } from './list-pagination'
 import ListSection from './list-section'
 
 interface AddressBookListProps {
@@ -102,7 +113,7 @@ function AddressBookList({
 }: AddressBookListProps) {
   const t = useTranslations('ADDRESS_BOOKS_LIST')
   const tForm = useTranslations('CONTACT_FORM')
-  const { permissions } = useActiveAddressBookWritable()
+  const { permissions, book: activeBook } = useActiveAddressBookWritable()
   const params = useParams()
   const dispatch = useAppDispatch()
   const contact_id = routeParam(params?.contact_id)
@@ -116,9 +127,35 @@ function AddressBookList({
     skip: !allContactsView,
   })
 
-  const [selectedItems, setSelectedItems] = React.useState<VCard[]>([])
+  const [rawSelectedItems, setSelectedItems] = React.useState<VCard[]>([])
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
 
+  // A selection only covers what is shown: another book, page, search or
+  // sort starts a new one, so a bulk action never hits hidden entries.
+  const selectionScope = [book_id, currentPage, searchQuery, sortBy, sortOrder]
+    .map(String)
+    .join('|')
+  const [selectedScope, setSelectedScope] = useState(selectionScope)
+  if (selectedScope !== selectionScope) {
+    setSelectedScope(selectionScope)
+    setSelectedItems([])
+  }
+  // Entries deleted or moved meanwhile drop out of the selection.
+  const selectedItems = useMemo(
+    () =>
+      rawSelectedItems.filter((selected) =>
+        items.some((item) => item.id === selected.id)
+      ),
+    [rawSelectedItems, items]
+  )
+
+  const tSidebar = useTranslations('ADDRESS_BOOKS_SIDEBAR')
+  const bookName = useAddressBookName()
+  const title = allContactsView
+    ? tSidebar('all_contacts.string')
+    : activeBook
+      ? bookName(activeBook)
+      : ''
   const sourceBookNamesById = useMemo(() => {
     if (!addressBooks) return {} as Record<string, string>
     const map: Record<string, string> = {}
@@ -127,10 +164,10 @@ function AddressBookList({
       ...addressBooks.subscriptions,
       ...addressBooks.globals,
     ]) {
-      map[book.id] = book.name
+      map[book.id] = bookName(book)
     }
     return map
-  }, [addressBooks])
+  }, [addressBooks, bookName])
 
   const { distributionLists, contacts } = useMemo(
     () =>
@@ -170,30 +207,34 @@ function AddressBookList({
     setSelectedItems([])
   }
 
-  const handleToggleSort = () => {
-    dispatch(toggleSortOrder())
+  const handleSortOrderChange = (value: string) => {
+    if (value !== sortOrder) dispatch(toggleSortOrder())
   }
 
   const handleSortByChange = (value: string) => {
     dispatch(setSortBy(value as ContactSortField))
   }
 
-  const handleConfirmBulkDelete = async () => {
-    try {
-      await Promise.all(
-        selectedItems.map((item) =>
-          deleteContact({
-            id: book_id,
-            vCardId: item.id,
-            kind: item.kind,
-          }).unwrap()
-        )
+  const handleConfirmBulkDelete = async (event: React.MouseEvent) => {
+    // Closed by hand below: it stays open to retry what failed.
+    event.preventDefault()
+    const results = await Promise.allSettled(
+      selectedItems.map((item) =>
+        deleteContact({
+          id: book_id,
+          vCardId: item.id,
+          kind: item.kind,
+        }).unwrap()
       )
-      setSelectedItems([])
-      setBulkDeleteOpen(false)
-    } catch {
-      // RTK mutation handler shows toast; keep dialog open for retry
-    }
+    )
+    const failedIds = new Set(
+      selectedItems
+        .filter((_, index) => results[index].status === 'rejected')
+        .map((item) => item.id)
+    )
+    // The mutation handler shows a toast for each failure.
+    setSelectedItems((prev) => prev.filter((item) => failedIds.has(item.id)))
+    if (failedIds.size === 0) setBulkDeleteOpen(false)
   }
 
   const selectedIndividuals = selectedItems.filter(isIndividualContact)
@@ -228,127 +269,162 @@ function AddressBookList({
   return (
     <>
       <div className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded p-4">
-        {(hasSummaryCounts || hasSelections || isFetching) && (
-          <div className="text-muted-foreground flex min-w-0 shrink-0 flex-row flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              {isFetching && (
-                <Loader2
-                  className="text-muted-foreground h-4 w-4 shrink-0 animate-spin"
-                  aria-hidden
-                />
-              )}
-              {hasSelections ? (
-                <>
-                  <span className="text-sm font-medium">
-                    {t('selected_count.string', {
-                      number: selectedItems.length,
-                    })}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
-                    onClick={handleDeselectAll}
-                    aria-label={t('deselect_all.string')}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                  {canOfferList && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-7 gap-1.5 px-2 text-xs"
-                      onClick={handleCreateListFromSelection}
-                      disabled={!canCreateList}
-                      aria-label={t('create_list.string')}
-                      aria-describedby={
-                        canCreateList
-                          ? undefined
-                          : 'address-book-create-list-hint'
-                      }
-                    >
-                      <Users className="h-3.5 w-3.5" aria-hidden />
-                      {t('create_list.string')}
-                    </Button>
-                  )}
-                  {canOfferList && !canCreateList && (
-                    <span
-                      id="address-book-create-list-hint"
-                      className="text-xs"
-                    >
-                      {t('create_list_hint.string')}
-                    </span>
-                  )}
-                  {permissions.canErase && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-destructive hover:text-destructive h-7 w-7"
-                      onClick={() => setBulkDeleteOpen(true)}
-                      disabled={isDeleting}
-                      aria-label={t('delete_selected.string')}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  )}
-                </>
-              ) : hasSummaryCounts ? (
+        <header className="flex min-w-0 shrink-0 items-start justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <h1
+              className="truncate text-xl font-semibold tracking-tight"
+              data-testid="address-book-title"
+            >
+              {title}
+            </h1>
+            <p
+              className="text-muted-foreground flex min-h-5 items-center gap-1.5 text-sm"
+              data-testid="address-book-count"
+            >
+              {hasSummaryCounts && (
                 <EntriesSummary
                   listCount={summaryListCount}
                   contactCount={summaryContactCount}
                 />
-              ) : null}
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {canOfferList && !hasSelections && !showEmptyLists && (
+              )}
+              {isFetching && (
+                <Loader2
+                  className="h-3.5 w-3.5 shrink-0 animate-spin"
+                  aria-hidden
+                />
+              )}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {canOfferList && !showEmptyLists && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={handleCreateEmptyList}
+                aria-label={t('new_list.string')}
+                title={t('new_list.string')}
+              >
+                <Users className="h-4 w-4" aria-hidden />
+                <span className="hidden 2xl:inline">{t('new_list.string')}</span>
+              </Button>
+            )}
+            {totalDisplayed > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    aria-label={t('filters.display.string')}
+                    data-testid="address-book-display-menu"
+                  >
+                    <SlidersHorizontal className="h-4 w-4" aria-hidden />
+                    <span className="hidden 2xl:inline">
+                      {t('filters.display.string')}
+                    </span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  {serverSide && (
+                    <>
+                      <DropdownMenuLabel>
+                        {t('filters.sort_by.string')}
+                      </DropdownMenuLabel>
+                      <DropdownMenuRadioGroup
+                        value={sortBy}
+                        onValueChange={handleSortByChange}
+                      >
+                        {SORT_FIELDS.map((field) => (
+                          <DropdownMenuRadioItem key={field} value={field}>
+                            {t(`filters.sort_options.${field}.string`)}
+                          </DropdownMenuRadioItem>
+                        ))}
+                      </DropdownMenuRadioGroup>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
+                  <DropdownMenuLabel>
+                    {t('filters.order.string')}
+                  </DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={sortOrder}
+                    onValueChange={handleSortOrderChange}
+                  >
+                    <DropdownMenuRadioItem value="asc">
+                      <ArrowDownAZ className="mr-2 h-4 w-4" aria-hidden />
+                      {t('filters.ascending.string')}
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="desc">
+                      <ArrowUpAZ className="mr-2 h-4 w-4" aria-hidden />
+                      {t('filters.descending.string')}
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        </header>
+
+        {hasSelections && (
+          <div
+            className="bg-muted/60 text-muted-foreground mt-3 flex min-w-0 shrink-0 flex-wrap items-center gap-2 rounded-md px-2 py-1"
+            role="toolbar"
+            aria-label={t('selected_count.string', {
+              number: selectedItems.length,
+            })}
+          >
+            <>
+              <span className="text-sm font-medium">
+                {t('selected_count.string', {
+                  number: selectedItems.length,
+                })}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={handleDeselectAll}
+                aria-label={t('deselect_all.string')}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+              {canOfferList && (
                 <Button
-                  type="button"
                   variant="outline"
                   size="sm"
                   className="h-7 gap-1.5 px-2 text-xs"
-                  onClick={handleCreateEmptyList}
-                >
-                  <Users className="h-3.5 w-3.5" aria-hidden />
-                  {t('new_list.string')}
-                </Button>
-              )}
-              <div className="bg-muted/50 flex shrink-0 items-center rounded-md border border-transparent">
-                {serverSide && (
-                  <Select value={sortBy} onValueChange={handleSortByChange}>
-                    <SelectTrigger
-                      className="text-muted-foreground h-7 w-auto max-w-[9rem] gap-1 border-0 bg-transparent px-2 text-xs shadow-none"
-                      aria-label={t('filters.sort_by.string')}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent align="end">
-                      {SORT_FIELDS.map((field) => (
-                        <SelectItem key={field} value={field}>
-                          {t(`filters.sort_options.${field}.string`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground h-7 gap-1 rounded-l-none px-2 text-xs"
-                  onClick={handleToggleSort}
-                  aria-label={
-                    sortOrder === 'asc'
-                      ? t('filters.sort_order_asc.string')
-                      : t('filters.sort_order_desc.string')
+                  onClick={handleCreateListFromSelection}
+                  disabled={!canCreateList}
+                  aria-label={t('create_list.string')}
+                  aria-describedby={
+                    canCreateList ? undefined : 'address-book-create-list-hint'
                   }
                 >
-                  {sortOrder === 'asc' ? (
-                    <ArrowDownAZ className="h-3.5 w-3.5" />
-                  ) : (
-                    <ArrowUpAZ className="h-3.5 w-3.5" />
-                  )}
+                  <Users className="h-3.5 w-3.5" aria-hidden />
+                  {t('create_list.string')}
                 </Button>
-              </div>
-            </div>
+              )}
+              {canOfferList && !canCreateList && (
+                <span id="address-book-create-list-hint" className="text-xs">
+                  {t('create_list_hint.string')}
+                </span>
+              )}
+              {permissions.canErase && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-destructive hover:text-destructive h-7 w-7"
+                  onClick={() => setBulkDeleteOpen(true)}
+                  disabled={isDeleting}
+                  aria-label={t('delete_selected.string')}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
+            </>
           </div>
         )}
 
@@ -356,7 +432,7 @@ function AddressBookList({
           data-testid="address-book-list-scroll"
           className={cn(
             'scrollbar-thin-gray flex min-h-0 flex-1 flex-col space-y-5 overflow-y-auto',
-            (hasSummaryCounts || hasSelections || isFetching) && 'mt-4'
+            'mt-4'
           )}
         >
           {searchTooShort && (
@@ -394,6 +470,7 @@ function AddressBookList({
             contactId={contact_id}
             selectedItems={selectedItems}
             showCheckboxes={showCheckboxes}
+            canSelect={canSelect}
             onHandleCheckboxClick={handleCheckboxClick}
             sourceBookNamesById={sourceBookNamesById}
             emptyHint={showEmptyLists ? t('lists_empty.string') : undefined}
@@ -409,6 +486,7 @@ function AddressBookList({
             contactId={contact_id}
             selectedItems={selectedItems}
             showCheckboxes={showCheckboxes}
+            canSelect={canSelect}
             onHandleCheckboxClick={handleCheckboxClick}
             allContactsView={allContactsView}
             sourceBookNamesById={sourceBookNamesById}
@@ -425,7 +503,11 @@ function AddressBookList({
             <AddressBookListPagination
               totalPages={totalPages}
               currentPage={currentPage}
-              showPageSize={serverSide}
+              // Only worth showing once a book has more than one small page.
+              showPageSize={
+                serverSide &&
+                (totalPages > 1 || summaryContactCount > MIN_PAGE_SIZE)
+              }
             />
           </div>
         )}

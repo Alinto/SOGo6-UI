@@ -98,7 +98,9 @@ function DistributionListActions({
       deleteOpen={deleteOpen}
       onDeleteOpenChange={setDeleteOpen}
       deleteDialogTitle={t('delete_dialog.title.string')}
-      deleteDialogDescription={t('delete_dialog.description.string')}
+      deleteDialogDescription={t('delete_dialog.description.string', {
+        name: listName,
+      })}
       cancelLabel={tContact('cancel.string')}
       deleteConfirmLabel={t('delete_dialog.confirm.string')}
       onConfirmDelete={handleConfirmDelete}

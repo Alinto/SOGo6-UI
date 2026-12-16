@@ -7,6 +7,7 @@ import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { useTranslations } from 'next-intl'
 import { memo, useCallback, useMemo, useState } from 'react'
 import type { VCard } from '../address-books-types'
+import { useAddressBookName } from '../hooks/use-address-book-name'
 import {
   useAddressBookEditState,
   useAddressBookState,
@@ -25,6 +26,7 @@ import {
   getRecipientCardChanges,
 } from '../utils/recipient-card-changes'
 import {
+  formatBirthdayValue,
   serializeContactEditFromForm,
   serializeContactFromForm,
 } from '../utils/serialize-contact'
@@ -39,9 +41,14 @@ function ContactFormHost() {
   const tErrors = useTranslations('ADDRESS_BOOKS_ERRORS')
   const { activeBookId, ui, addressBooks } = useAddressBookState()
   const rightsByBook = useAppSelector(selectRightsByBook)
+  const bookName = useAddressBookName()
   const creatableBooks = useMemo(
-    () => listCreatableAddressBooks(addressBooks, rightsByBook),
-    [addressBooks, rightsByBook]
+    () =>
+      listCreatableAddressBooks(addressBooks, rightsByBook).map((book) => ({
+        ...book,
+        name: bookName(book),
+      })),
+    [addressBooks, rightsByBook, bookName]
   )
   const defaultBookId = creatableBooks.some((book) => book.id === activeBookId)
     ? activeBookId
@@ -77,7 +84,10 @@ function ContactFormHost() {
       phoneNumbers: fromFieldArray(values.phoneNumbers),
       urls: fromFieldArray(values.urls),
       categories: values.categories.length ? values.categories : undefined,
-      birthday: values.birthday?.trim() || undefined,
+      birthday: formatBirthdayValue(
+        values.birthday,
+        values.birthdayUnknownYear
+      ),
       photos: values.clearPhoto
         ? []
         : values.photoDataUri
@@ -93,7 +103,7 @@ function ContactFormHost() {
       const bookId = contactId
         ? activeBookId
         : values.bookId || defaultBookId || activeBookId
-      if (!bookId) return
+      if (!bookId) return false
 
       setSubmitError(null)
       const payload = buildVCardPayload(values)
@@ -132,7 +142,7 @@ function ContactFormHost() {
             contactId,
             getRecipientCardChanges(editingContact, payload)
           )
-          return
+          return true
         }
 
         const created = await addContact({
@@ -146,10 +156,12 @@ function ContactFormHost() {
         if (created?.id && openContactAfterCreate) {
           push(`/address_books/${bookId}/${created.id}`)
         }
+        return true
       } catch (error) {
         setSubmitError(
           tErrors(getContactApiErrorMessageKey(error, 'contact_form'))
         )
+        return false
       }
     },
     [

@@ -7,6 +7,13 @@ import {
   useJobPolling,
   useLazyGetJobResultQuery,
 } from '@/features/jobs'
+import {
+  ADDRESS_BOOKS_SLICE,
+  apiSlice,
+  CONTACTS_AUTOCOMPLETE_SLICE,
+  VCARD_SLICE,
+} from '@/lib/redux/api/api-slice'
+import { useAppDispatch } from '@/lib/redux/hooks'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 type JobMeta = {
@@ -19,8 +26,10 @@ export function useContactJobRunner() {
   const [jobId, setJobId] = useState<string | null>(null)
   const [jobMeta, setJobMeta] = useState<JobMeta | null>(null)
   const [fetchJobResult] = useLazyGetJobResultQuery()
-  const [cancelJobMutation, { isLoading: isCancelling }] = useCancelJobMutation()
+  const [cancelJobMutation, { isLoading: isCancelling }] =
+    useCancelJobMutation()
   const exportHandledRef = useRef(false)
+  const dispatch = useAppDispatch()
 
   const reset = useCallback(() => {
     setJobId(null)
@@ -59,7 +68,8 @@ export function useContactJobRunner() {
     reset()
   }, [cancelJobMutation, jobId, reset])
 
-  const { status, isPolling, isSuccess, isFailure, jobState } = useJobPolling(jobId)
+  const { status, isPolling, isSuccess, isFailure, jobState } =
+    useJobPolling(jobId)
 
   const importSummary = useMemo(() => {
     if (!isSuccess || jobMeta?.operation !== 'import' || !jobState?.result) {
@@ -76,13 +86,32 @@ export function useContactJobRunner() {
   useEffect(() => {
     if (!isSuccess || !jobId || !jobMeta || exportHandledRef.current) return
 
+    if (jobMeta.operation === 'import') {
+      exportHandledRef.current = true
+      // The import ran in the background: the lists cached when it was
+      // queued are stale only now.
+      dispatch(
+        apiSlice.util.invalidateTags([
+          ADDRESS_BOOKS_SLICE,
+          VCARD_SLICE,
+          CONTACTS_AUTOCOMPLETE_SLICE,
+        ])
+      )
+      return
+    }
+
     if (jobMeta.operation === 'export' && jobMeta.label && jobMeta.format) {
       exportHandledRef.current = true
-      const extension = jobMeta.format === 'json' ? 'json' : jobMeta.format === 'ldif' ? 'ldif' : 'vcf'
+      const extension =
+        jobMeta.format === 'json'
+          ? 'json'
+          : jobMeta.format === 'ldif'
+            ? 'ldif'
+            : 'vcf'
       const fallback = `${jobMeta.label.replace(/[^\w.-]+/g, '_')}.${extension}`
       void downloadExport(jobId, fallback)
     }
-  }, [downloadExport, isSuccess, jobId, jobMeta])
+  }, [dispatch, downloadExport, isSuccess, jobId, jobMeta])
 
   return {
     jobId,

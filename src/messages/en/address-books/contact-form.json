@@ -29,7 +29,7 @@
       "context": "Label for the contact information section in the contact form."
     },
     "contact_details": {
-      "string": "Contact Details",
+      "string": "Contact details",
       "context": "Title for the contact details view header."
     },
     "back_to_list": {
@@ -291,7 +291,7 @@
         "string": "Delete contact?"
       },
       "description": {
-        "string": "This contact will be permanently removed from your address book."
+        "string": "“{name}” will be permanently removed from your address book."
       },
       "confirm": {
         "string": "Delete"
@@ -332,6 +332,86 @@
         "string": "Please try again later.",
         "context": "Error description when contact data fails to load."
       }
+    },
+    "validation": {
+      "invalid_email": {
+        "string": "Enter a valid email address.",
+        "context": "Validation error shown under a contact form field."
+      },
+      "invalid_phone": {
+        "string": "Enter a valid phone number (digits, spaces, +, -, parentheses).",
+        "context": "Validation error shown under a contact form field."
+      },
+      "invalid_url": {
+        "string": "Enter a valid web address.",
+        "context": "Validation error shown under a contact form field."
+      },
+      "future_date": {
+        "string": "This date cannot be in the future.",
+        "context": "Validation error shown under a contact form field."
+      },
+      "invalid_value": {
+        "string": "This value is not valid.",
+        "context": "Validation error shown under a contact form field."
+      }
+    },
+    "list_details": {
+      "string": "List details",
+      "context": "Mobile header title when a distribution list is open."
+    },
+    "copy_value": {
+      "string": "Copy {value}",
+      "context": "Accessible name of a copy button; value is the copied field."
+    },
+    "compose_to": {
+      "string": "Write to {value}",
+      "context": "Accessible name of the button that writes a message to an email address."
+    },
+    "this_contact": {
+      "string": "This contact",
+      "context": "Fallback name in the delete dialog when the contact has no name."
+    },
+    "remove_email": {
+      "string": "Remove email",
+      "context": "Accessible name of the button removing one row of the contact form."
+    },
+    "remove_phone": {
+      "string": "Remove phone number",
+      "context": "Accessible name of the button removing one row of the contact form."
+    },
+    "remove_address": {
+      "string": "Remove address",
+      "context": "Accessible name of the button removing one row of the contact form."
+    },
+    "remove_url": {
+      "string": "Remove URL",
+      "context": "Accessible name of the button removing one row of the contact form."
+    },
+    "remove_impp": {
+      "string": "Remove instant messaging address",
+      "context": "Accessible name of the button removing one row of the contact form."
+    },
+    "discard_dialog": {
+      "title": {
+        "string": "Discard changes?",
+        "context": "Confirmation shown when closing the contact form with unsaved changes."
+      },
+      "description": {
+        "string": "The changes you made to this contact will be lost.",
+        "context": "Confirmation shown when closing the contact form with unsaved changes."
+      },
+      "keep_editing": {
+        "string": "Keep editing",
+        "context": "Confirmation shown when closing the contact form with unsaved changes."
+      },
+      "discard": {
+        "string": "Discard",
+        "context": "Confirmation shown when closing the contact form with unsaved changes."
+      }
+    },
+    "note_placeholder": {
+      "string": "Add a note…",
+      "context": "Placeholder of the note field of the contact view, saved when it loses focus"
     }
   }
 }

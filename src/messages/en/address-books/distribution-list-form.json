@@ -101,11 +101,15 @@
         "string": "Delete distribution list?"
       },
       "description": {
-        "string": "This distribution list will be permanently removed from your address book."
+        "string": "“{name}” will be permanently removed from your address book."
       },
       "confirm": {
         "string": "Delete"
       }
+    },
+    "name_required": {
+      "string": "Enter a name for the list.",
+      "context": "Error shown when the distribution list name is empty."
     }
   }
 }

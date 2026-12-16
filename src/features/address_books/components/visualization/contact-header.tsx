@@ -1,6 +1,8 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getContactInitials } from '@/features/address_books/utils/contact-list'
 
+const EMAIL_LIKE = /^[^\s@]+@[^\s@]+$/
+
 interface ContactHeaderProps {
   firstName: string
   lastName: string
@@ -20,28 +22,42 @@ export function ContactHeader({
   photo,
 }: ContactHeaderProps) {
   const fullName = `${firstName} ${lastName}`.trim() || displayName?.trim()
-  const subtitle = [organization, jobTitle].filter(Boolean).join(' • ')
+  // A contact saved with an address only gets it as its name: show the part
+  // before the @ as the title and the full address below, never cut mid-word.
+  const nameIsEmail = !!fullName && EMAIL_LIKE.test(fullName)
+  const title = nameIsEmail
+    ? fullName.slice(0, fullName.indexOf('@'))
+    : fullName
+  const subtitle = [nameIsEmail ? fullName : null, organization, jobTitle]
+    .filter(Boolean)
+    .join(' • ')
 
   return (
-    <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-      <Avatar className="h-14 w-14 shrink-0 sm:h-16 sm:w-16 xl:h-20 xl:w-20">
+    <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+      <Avatar className="h-14 w-14 shrink-0 sm:h-16 sm:w-16">
         {photo ? (
           <AvatarImage src={photo} alt={fullName} className="object-cover" />
         ) : (
-          <AvatarFallback className="text-lg font-semibold sm:text-xl xl:text-2xl">
+          <AvatarFallback className="text-lg font-semibold sm:text-xl">
             {getContactInitials({ firstName, lastName, displayName })}
           </AvatarFallback>
         )}
       </Avatar>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h1
-          className="text-foreground truncate text-xl font-semibold sm:text-2xl xl:text-3xl"
+          className="text-foreground line-clamp-2 text-xl font-semibold tracking-tight break-words"
+          title={fullName}
           id="contact-name"
         >
-          {fullName}
+          {title}
         </h1>
         {subtitle && (
-          <p className="text-muted-foreground truncate text-sm">{subtitle}</p>
+          <p
+            className="text-muted-foreground truncate text-sm"
+            title={subtitle}
+          >
+            {subtitle}
+          </p>
         )}
       </div>
     </div>

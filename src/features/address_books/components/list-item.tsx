@@ -29,6 +29,8 @@ interface ListItemProps {
   isSelected: boolean
   isActive?: boolean
   showCheckbox?: boolean
+  /** False: never swap the avatar for a checkbox (selection not allowed). */
+  selectable?: boolean
   allContactsView?: boolean
   sourceBookName?: string | null
   onHandleCheckboxClick: (_e: React.MouseEvent, _item: VCard) => void
@@ -39,6 +41,7 @@ function ListItem({
   isSelected,
   isActive = false,
   showCheckbox = false,
+  selectable = true,
   allContactsView = false,
   sourceBookName = null,
   onHandleCheckboxClick,
@@ -54,7 +57,8 @@ function ListItem({
   const photoSrc = getContactPhotoSrc(data)
 
   const shouldShowCheckbox =
-    showCheckbox || isHovered || isSelected || isFocused
+    selectable && (showCheckbox || isHovered || isSelected || isFocused)
+  const email = isList ? undefined : data.emails?.find((value) => value.trim())
 
   const getItemStyles = () => {
     const baseStyles =
@@ -105,6 +109,11 @@ function ListItem({
         className="flex min-w-0 flex-1 flex-col truncate"
       >
         <span className="truncate text-sm">{displayName}</span>
+        {!allContactsView && email && email !== displayName && (
+          <span className="text-muted-foreground truncate text-xs">
+            {email}
+          </span>
+        )}
         {allContactsView && sourceBookName && (
           <span className="text-muted-foreground truncate text-xs">
             {t('source_address_book.string', { name: sourceBookName })}

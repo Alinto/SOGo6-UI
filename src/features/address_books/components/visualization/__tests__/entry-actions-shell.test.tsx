@@ -103,7 +103,7 @@ describe('EntryActionsShell', () => {
     expect(screen.getByTestId('delete-entry-button')).toBeInTheDocument()
   })
 
-  it('calls edit and delete handlers from the actions menu', async () => {
+  it('calls edit from the visible button and delete from the actions menu', async () => {
     const user = userEvent.setup()
     const onEdit = jest.fn()
     const onDeleteOpen = jest.fn()
@@ -116,7 +116,6 @@ describe('EntryActionsShell', () => {
       />
     )
 
-    await user.click(screen.getByTestId('entry-actions-menu'))
     await user.click(screen.getByTestId('edit-entry-button'))
     expect(onEdit).toHaveBeenCalledTimes(1)
 

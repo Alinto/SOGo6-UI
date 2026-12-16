@@ -1,0 +1,416 @@
+{
+  "CONTACT_FORM": {
+    "emails": {
+      "string": "Adresses e-mail",
+      "context": "Label for the email addresses section in the contact form."
+    },
+    "addresses": {
+      "string": "Adresses",
+      "context": "Label for the addresses section in the contact form."
+    },
+    "phone_numbers": {
+      "string": "Numéros de téléphone",
+      "context": "Label for the phone numbers section in the contact form."
+    },
+    "urls": {
+      "string": "URL",
+      "context": "Label for the URLs section in the contact form."
+    },
+    "birthday": {
+      "string": "Anniversaire",
+      "context": "Label for the birthday field in the contact visualization."
+    },
+    "notes": {
+      "string": "Notes",
+      "context": "Label for the notes section in the contact form."
+    },
+    "contact_information": {
+      "string": "Informations du contact",
+      "context": "Label for the contact information section in the contact form."
+    },
+    "contact_details": {
+      "string": "Détails du contact",
+      "context": "Title for the contact details view header."
+    },
+    "back_to_list": {
+      "string": "Retour à la liste",
+      "context": "Button label to return to the contact list."
+    },
+    "copied_to_clipboard": {
+      "string": "Copié dans le presse-papiers",
+      "context": "Toast message when content is copied successfully."
+    },
+    "copied_value": {
+      "string": "Copié : {value}",
+      "context": "Toast description showing what was copied."
+    },
+    "copy_failed": {
+      "string": "Échec de la copie",
+      "context": "Toast error message when copy operation fails."
+    },
+    "copy_failed_description": {
+      "string": "Impossible de copier dans le presse-papiers. Veuillez réessayer.",
+      "context": "Toast error description when copy fails."
+    },
+    "copy_email": {
+      "string": "Copier l'adresse e-mail",
+      "context": "Tooltip for copy email button."
+    },
+    "copy": {
+      "string": "Copier",
+      "context": "Generic copy button label."
+    },
+    "edit": {
+      "string": "Modifier",
+      "context": "Button label to edit a field."
+    },
+    "export": {
+      "string": "Exporter",
+      "context": "Button label to export a contact."
+    },
+    "save": {
+      "string": "Enregistrer",
+      "context": "Button label to save changes."
+    },
+    "cancel": {
+      "string": "Annuler",
+      "context": "Button label to cancel editing."
+    },
+    "edit_note": {
+      "string": "Modifier la note",
+      "context": "Button label to edit the contact note."
+    },
+    "add_note": {
+      "string": "Ajouter une note",
+      "context": "Button label to add a note to the contact."
+    },
+    "no_notes": {
+      "string": "Aucune note",
+      "context": "Placeholder text when there are no notes."
+    },
+    "new_contact": {
+      "string": "Nouveau contact",
+      "context": "Title for the new contact dialog"
+    },
+    "edit_contact": {
+      "string": "Modifier le contact",
+      "context": "Title for the edit contact dialog"
+    },
+    "create": {
+      "string": "Créer",
+      "context": "Button to create a new contact"
+    },
+    "delete": {
+      "string": "Supprimer",
+      "context": "Button to delete a contact"
+    },
+    "add_email": {
+      "string": "Ajouter une adresse e-mail",
+      "context": "Button to add another email field"
+    },
+    "add_phone": {
+      "string": "Ajouter un téléphone",
+      "context": "Button to add another phone field"
+    },
+    "remove_field": {
+      "string": "Supprimer le champ",
+      "context": "Aria label for removing a dynamic form field"
+    },
+    "add_address": {
+      "string": "Ajouter une adresse",
+      "context": "Button to add another address field"
+    },
+    "add_url": {
+      "string": "Ajouter une URL",
+      "context": "Button to add another URL field"
+    },
+    "add_impp": {
+      "string": "Ajouter une messagerie instantanée",
+      "context": "Button to add another instant messaging field"
+    },
+    "labels": {
+      "string": "Libellés",
+      "context": "Label for contact labels field"
+    },
+    "more_details": {
+      "string": "Plus de détails",
+      "context": "Expands the optional contact fields."
+    },
+    "identity_required": {
+      "string": "Saisissez un nom, une adresse e-mail, un numéro de téléphone ou une société.",
+      "context": "Shown when every identity field is empty."
+    },
+    "photo": {
+      "string": "Photo",
+      "context": "Label for contact photo upload"
+    },
+    "photo_upload": {
+      "string": "Téléverser une photo",
+      "context": "Button to select a contact photo file"
+    },
+    "photo_change": {
+      "string": "Changer la photo",
+      "context": "Button to change contact photo"
+    },
+    "photo_remove": {
+      "string": "Supprimer la photo",
+      "context": "Button to remove contact photo"
+    },
+    "anniversary": {
+      "string": "Date anniversaire",
+      "context": "Label for anniversary field in contact visualization"
+    },
+    "impp": {
+      "string": "Messagerie instantanée",
+      "context": "Label for instant messaging addresses"
+    },
+    "geo": {
+      "string": "Localisation",
+      "context": "Label for geographic location"
+    },
+    "submit_error": {
+      "string": "Enregistrement impossible. Vérifiez le formulaire et réessayez.",
+      "context": "Generic submit error shown in contact form"
+    },
+    "fields": {
+      "address_book": {
+        "string": "Carnet d'adresses"
+      },
+      "name": {
+        "string": "Nom",
+        "context": "Single name field. A first and last name are not both required."
+      },
+      "first_name": {
+        "string": "Prénom"
+      },
+      "last_name": {
+        "string": "Nom de famille"
+      },
+      "middle_name": {
+        "string": "Deuxième prénom"
+      },
+      "prefix": {
+        "string": "Civilité"
+      },
+      "suffix": {
+        "string": "Suffixe"
+      },
+      "nickname": {
+        "string": "Surnom"
+      },
+      "organization": {
+        "string": "Société"
+      },
+      "department": {
+        "string": "Service"
+      },
+      "job_title": {
+        "string": "Fonction"
+      },
+      "role": {
+        "string": "Rôle"
+      },
+      "impp": {
+        "string": "Messagerie instantanée"
+      },
+      "anniversary": {
+        "string": "Date anniversaire"
+      },
+      "birthday_unknown_year": {
+        "string": "Année inconnue (mois et jour uniquement)"
+      },
+      "street": {
+        "string": "Rue"
+      },
+      "city": {
+        "string": "Ville"
+      },
+      "postal_code": {
+        "string": "Code postal"
+      },
+      "country": {
+        "string": "Pays"
+      },
+      "region": {
+        "string": "Région / État"
+      },
+      "po_box": {
+        "string": "Boîte postale"
+      },
+      "extended": {
+        "string": "Complément d'adresse"
+      },
+      "contact_kind": {
+        "string": "Type de contact"
+      },
+      "contact_kind_individual": {
+        "string": "Personne"
+      },
+      "contact_kind_org": {
+        "string": "Société"
+      },
+      "organization_required": {
+        "string": "Nom de la société"
+      },
+      "type": {
+        "string": "Type"
+      },
+      "type_default": {
+        "string": "Par défaut"
+      },
+      "pref": {
+        "string": "Préféré"
+      },
+      "email_type_work": {
+        "string": "Professionnel"
+      },
+      "email_type_home": {
+        "string": "Personnel"
+      },
+      "email_type_other": {
+        "string": "Autre"
+      },
+      "phone_type_work": {
+        "string": "Professionnel"
+      },
+      "phone_type_home": {
+        "string": "Domicile"
+      },
+      "phone_type_mobile": {
+        "string": "Mobile"
+      },
+      "phone_type_other": {
+        "string": "Autre"
+      },
+      "url": {
+        "string": "URL"
+      }
+    },
+    "delete_dialog": {
+      "title": {
+        "string": "Supprimer le contact ?"
+      },
+      "description": {
+        "string": "« {name} » sera définitivement supprimé de votre carnet d'adresses."
+      },
+      "confirm": {
+        "string": "Supprimer"
+      }
+    },
+    "write_message": {
+      "string": "Écrire un message",
+      "context": "Button to compose an email to this contact."
+    },
+    "actions_menu": {
+      "string": "Plus d'actions",
+      "context": "Aria label for the contact actions dropdown menu."
+    },
+    "compose_email": {
+      "string": "Écrire",
+      "context": "Button to compose an email to a specific address on the contact card."
+    },
+    "selection_placeholder": {
+      "title": {
+        "string": "Sélectionnez un contact",
+        "context": "Title shown when no contact is selected in the detail panel."
+      },
+      "description": {
+        "string": "Choisissez un contact ou une liste de diffusion dans la liste pour afficher ses détails.",
+        "context": "Description shown when no contact is selected."
+      }
+    },
+    "load_error": {
+      "title": {
+        "string": "Impossible de charger le contact",
+        "context": "Error title when contact details fail to load."
+      },
+      "list": {
+        "string": "Impossible de charger les contacts",
+        "context": "Error message when the contact list fails to load."
+      },
+      "description": {
+        "string": "Veuillez réessayer plus tard.",
+        "context": "Error description when contact data fails to load."
+      }
+    },
+    "validation": {
+      "invalid_email": {
+        "string": "Saisissez une adresse e-mail valide.",
+        "context": "Validation error shown under a contact form field."
+      },
+      "invalid_phone": {
+        "string": "Saisissez un numéro de téléphone valide (chiffres, espaces, +, -, parenthèses).",
+        "context": "Validation error shown under a contact form field."
+      },
+      "invalid_url": {
+        "string": "Saisissez une adresse web valide.",
+        "context": "Validation error shown under a contact form field."
+      },
+      "future_date": {
+        "string": "Cette date ne peut pas être dans le futur.",
+        "context": "Validation error shown under a contact form field."
+      },
+      "invalid_value": {
+        "string": "Cette valeur n'est pas valide.",
+        "context": "Validation error shown under a contact form field."
+      }
+    },
+    "list_details": {
+      "string": "Détails de la liste",
+      "context": "Mobile header title when a distribution list is open."
+    },
+    "copy_value": {
+      "string": "Copier {value}",
+      "context": "Accessible name of a copy button; value is the copied field."
+    },
+    "compose_to": {
+      "string": "Écrire à {value}",
+      "context": "Accessible name of the button that writes a message to an email address."
+    },
+    "this_contact": {
+      "string": "Ce contact",
+      "context": "Fallback name in the delete dialog when the contact has no name."
+    },
+    "remove_email": {
+      "string": "Supprimer l'e-mail",
+      "context": "Accessible name of the button removing one row of the contact form."
+    },
+    "remove_phone": {
+      "string": "Supprimer le numéro",
+      "context": "Accessible name of the button removing one row of the contact form."
+    },
+    "remove_address": {
+      "string": "Supprimer l'adresse",
+      "context": "Accessible name of the button removing one row of the contact form."
+    },
+    "remove_url": {
+      "string": "Supprimer l'URL",
+      "context": "Accessible name of the button removing one row of the contact form."
+    },
+    "remove_impp": {
+      "string": "Supprimer l'adresse de messagerie",
+      "context": "Accessible name of the button removing one row of the contact form."
+    },
+    "discard_dialog": {
+      "title": {
+        "string": "Abandonner les modifications ?",
+        "context": "Confirmation shown when closing the contact form with unsaved changes."
+      },
+      "description": {
+        "string": "Les modifications apportées à ce contact seront perdues.",
+        "context": "Confirmation shown when closing the contact form with unsaved changes."
+      },
+      "keep_editing": {
+        "string": "Continuer la saisie",
+        "context": "Confirmation shown when closing the contact form with unsaved changes."
+      },
+      "discard": {
+        "string": "Abandonner",
+        "context": "Confirmation shown when closing the contact form with unsaved changes."
+      }
+    },
+    "note_placeholder": {
+      "string": "Ajouter une note…"
+    }
+  }
+}

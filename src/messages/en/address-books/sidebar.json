@@ -33,7 +33,7 @@
         "options": {
             "edit": {
                 "title": {
-                    "string": "Edit address book {name}"
+                    "string": "Rename “{name}”"
                 },
                 "labels": {
                     "name": {
@@ -57,7 +57,11 @@
             },
             "delete": {
                 "title": {
-                    "string": "Are you sure you want to delete address book {name}?"
+                    "string": "Delete the address book “{name}”?"
+                },
+                "description": {
+                    "string": "All its contacts and lists will be permanently deleted.",
+                    "context": "Warning in the address book delete dialog."
                 }
             },
             "sharing": {
@@ -70,10 +74,14 @@
                 "string": "Export"
             },
             "ios_download": {
-                "string": "Download iOS - MacOS configuration profile"
+                "string": "Download iOS/macOS configuration profile"
             },
             "unsubscribe": {
                 "string": "Unsubscribe"
+            },
+            "menu": {
+                "string": "Options for {name}",
+                "context": "Accessible name of the options button of an address book in the sidebar."
             }
         },
         "all_contacts": {
@@ -164,6 +172,10 @@
             },
             "cancel": {
                 "string": "Cancel"
+            },
+            "remove_user": {
+                "string": "Remove {name}",
+                "context": "Accessible name of the button removing a user from the address book sharing."
             }
         },
         "import": {
@@ -298,6 +310,10 @@
                     "string": "Page {page}"
                 }
             }
+        },
+        "default_book_name": {
+            "string": "Personal contacts",
+            "context": "Translated name of the default address book, while the user has not renamed it"
         }
     }
 }

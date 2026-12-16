@@ -38,8 +38,13 @@ function Calendar({
       )}
       captionLayout={captionLayout}
       formatters={{
-        formatMonthDropdown: (date) =>
-          date.toLocaleString('default', { month: 'short' }),
+        // Follow the DayPicker locale, not the browser one.
+        formatMonthDropdown: (date, dateLib) =>
+          dateLib
+            ? dateLib.format(date, 'LLL')
+            : date.toLocaleString(props.locale?.code ?? 'default', {
+                month: 'short',
+              }),
         ...formatters,
       }}
       classNames={{

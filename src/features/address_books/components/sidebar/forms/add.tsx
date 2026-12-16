@@ -63,8 +63,8 @@ const AddAddressBook: React.FC<AddAddressBookProps> = ({ type }) => {
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
+            <DialogDescription className="sr-only">{title}</DialogDescription>
           </DialogHeader>
-          <DialogDescription />
           <div className="py-4">
             <InputWithLabel
               type="text"
@@ -72,12 +72,14 @@ const AddAddressBook: React.FC<AddAddressBookProps> = ({ type }) => {
               className="w-full"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              autoComplete="off"
+              autoFocus
               required
             />
           </div>
-          <DialogFooter className="sm:justify-space-between gap-2">
+          <DialogFooter className="gap-2">
             <DialogClose asChild>
-              <Button type="button" variant="secondary" disabled={isLoading}>
+              <Button type="button" variant="outline" disabled={isLoading}>
                 {formT('cancel.default.string')}
               </Button>
             </DialogClose>

@@ -11,10 +11,14 @@ const defaultEntries = {
 }
 
 // Mock Next.js navigation hooks
+const mockSearchParams = {
+  get: jest.fn((_key: string) => null as string | null),
+}
 jest.mock('next/navigation', () => ({
   useParams: jest.fn(() => ({
     book_id: 'test-book-id',
   })),
+  useSearchParams: () => mockSearchParams,
 }))
 
 // Mock i18n navigation hooks
@@ -165,5 +169,38 @@ describe('AddressBook Layout', () => {
 
     const childrenPanel = container.querySelector('.w-full')
     expect(childrenPanel).toHaveClass('md:w-full', 'lg:w-full')
+  })
+
+  describe('when a contact is selected', () => {
+    beforeEach(() => {
+      const { usePathname } = require('@/lib/i18n/navigation')
+      ;(usePathname as jest.Mock).mockReturnValue(
+        '/address_books/test-book-id/contact-1'
+      )
+    })
+
+    it('mounts the visualization once (no duplicate ids between desktop and mobile)', () => {
+      render(<Layout visualization={mockVisualization}>{mockChildren}</Layout>)
+      expect(screen.getAllByTestId('visualization-content')).toHaveLength(1)
+    })
+
+    it('shows it full screen on mobile and as a side panel on desktop', () => {
+      const { container } = render(
+        <Layout visualization={mockVisualization}>{mockChildren}</Layout>
+      )
+      const panel = container.querySelector('.fixed.inset-0')
+      expect(panel).toBeInTheDocument()
+      expect(panel).toHaveClass('md:static', 'md:flex', 'md:w-1/2')
+      expect(screen.getByText('contact_details.string')).toBeInTheDocument()
+    })
+
+    it('titles the mobile header for a distribution list', () => {
+      mockSearchParams.get.mockImplementation((key: string) =>
+        key === 'kind' ? 'group' : null
+      )
+      render(<Layout visualization={mockVisualization}>{mockChildren}</Layout>)
+      expect(screen.getByText('list_details.string')).toBeInTheDocument()
+      mockSearchParams.get.mockImplementation(() => null)
+    })
   })
 })

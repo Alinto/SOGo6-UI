@@ -91,4 +91,30 @@ describe('ContactHeader', () => {
       expect(screen.getByTestId('avatar-fallback')).toHaveTextContent('SA')
     })
   })
+
+  describe('contact named after its email address', () => {
+    it('titles it with the part before the @ and shows the address below', () => {
+      render(
+        <ContactHeader
+          firstName="zoe.minimal@example.org"
+          lastName=""
+          organization="ACME"
+        />
+      )
+
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'zoe.minimal' })
+      ).toHaveAttribute('title', 'zoe.minimal@example.org')
+      expect(
+        screen.getByText('zoe.minimal@example.org • ACME')
+      ).toBeInTheDocument()
+    })
+
+    it('keeps a real name containing an @ elsewhere as is', () => {
+      render(<ContactHeader firstName="Team" lastName="@ Paris" />)
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Team @ Paris' })
+      ).toBeInTheDocument()
+    })
+  })
 })

@@ -98,9 +98,24 @@ jest.mock('@/components/ui/sidebar', () => ({
   ),
 }))
 
-jest.mock('lucide-react', () => ({
-  MoreVertical: () => <span data-testid="more-vertical" />,
-}))
+jest.mock('lucide-react', () => {
+  const icon = (name: string) => {
+    const Icon = () => <span data-testid={`icon-${name}`} />
+    Icon.displayName = name
+    return Icon
+  }
+  return {
+    MoreVertical: () => <span data-testid="more-vertical" />,
+    Download: icon('download'),
+    Link2: icon('link'),
+    LogOut: icon('log-out'),
+    Pencil: icon('pencil'),
+    Share2: icon('share'),
+    Smartphone: icon('smartphone'),
+    Trash2: icon('trash'),
+    Upload: icon('upload'),
+  }
+})
 
 const mockUpdateSubscription = jest.fn(() => ({
   unwrap: () => Promise.resolve(),

@@ -92,7 +92,9 @@ function ContactActions({
       deleteOpen={deleteOpen}
       onDeleteOpenChange={setDeleteOpen}
       deleteDialogTitle={t('delete_dialog.title.string')}
-      deleteDialogDescription={t('delete_dialog.description.string')}
+      deleteDialogDescription={t('delete_dialog.description.string', {
+        name: displayName || t('this_contact.string'),
+      })}
       cancelLabel={t('cancel.string')}
       deleteConfirmLabel={t('delete_dialog.confirm.string')}
       onConfirmDelete={handleConfirmDelete}

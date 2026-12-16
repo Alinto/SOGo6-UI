@@ -1,0 +1,318 @@
+{
+  "ADDRESS_BOOKS_SIDEBAR": {
+    "new_contact": {
+      "string": "Nouveau contact",
+      "context": "Button for creating a new contact in the sidebar"
+    },
+    "new_distribution_list": {
+      "string": "Nouvelle liste de diffusion",
+      "context": "Button for creating a new distribution list in the sidebar"
+    },
+    "globals": {
+      "string": "Carnets d'adresses globaux"
+    },
+    "personals": {
+      "string": "Carnets d'adresses"
+    },
+    "add_personal": {
+      "string": "Ajouter un carnet d'adresses"
+    },
+    "shared": {
+      "string": "Carnets d'adresses partagés"
+    },
+    "subscriptions": {
+      "string": "Abonnements"
+    },
+    "add_subscriptions": {
+      "string": "Ajouter des abonnements"
+    },
+    "name": {
+      "string": "Nom",
+      "context": "Label for the name field in the address book sidebar."
+    },
+    "options": {
+      "edit": {
+        "title": {
+          "string": "Renommer « {name} »"
+        },
+        "labels": {
+          "name": {
+            "string": "Nom"
+          }
+        }
+      },
+      "link": {
+        "title": {
+          "string": "Liens"
+        },
+        "labels": {
+          "name": {
+            "string": "URL CardDAV"
+          }
+        },
+        "copy": {
+          "string": "Copier l'URL",
+          "context": "Aria label for copying the address book CardDAV URL."
+        }
+      },
+      "delete": {
+        "title": {
+          "string": "Supprimer le carnet d'adresses « {name} » ?"
+        },
+        "description": {
+          "string": "Tous ses contacts et listes seront définitivement supprimés.",
+          "context": "Warning in the address book delete dialog."
+        }
+      },
+      "sharing": {
+        "string": "Partage"
+      },
+      "import": {
+        "string": "Importer"
+      },
+      "export": {
+        "string": "Exporter"
+      },
+      "ios_download": {
+        "string": "Télécharger le profil de configuration iOS/macOS"
+      },
+      "unsubscribe": {
+        "string": "Se désabonner"
+      },
+      "menu": {
+        "string": "Options de {name}",
+        "context": "Accessible name of the options button of an address book in the sidebar."
+      }
+    },
+    "all_contacts": {
+      "string": "Tous les contacts",
+      "context": "Sidebar entry for cross-address-book contact listing"
+    },
+    "railMore": {
+      "string": "{count, plural, one {# autre carnet d'adresses} other {# autres carnets d'adresses}}",
+      "context": "Tooltip of the collapsed sidebar entry standing for the address books that do not fit; clicking it expands the sidebar"
+    },
+    "sharing": {
+      "title": {
+        "string": "Partager le carnet d'adresses"
+      },
+      "description": {
+        "string": "Gérez qui a accès à « {addressBook} » et ses permissions."
+      },
+      "noUsers": {
+        "string": "Aucun utilisateur n'a encore accès."
+      },
+      "loadError": {
+        "string": "Impossible de charger la liste des personnes avec qui ce carnet d'adresses est partagé."
+      },
+      "retry": {
+        "string": "Réessayer"
+      },
+      "addUser": {
+        "label": {
+          "string": "Ajouter un utilisateur"
+        },
+        "placeholder": {
+          "string": "Rechercher par nom ou e-mail…"
+        },
+        "loading": {
+          "string": "Recherche d'utilisateurs…"
+        },
+        "error": {
+          "duplicate": {
+            "string": "Cet utilisateur a déjà accès."
+          }
+        }
+      },
+      "permissions": {
+        "canView": {
+          "label": {
+            "string": "Cette personne peut lire les fiches de ce carnet d'adresses"
+          }
+        },
+        "canCreateObjects": {
+          "label": {
+            "string": "Cette personne peut ajouter des fiches à ce carnet d'adresses"
+          }
+        },
+        "canEditObjects": {
+          "label": {
+            "string": "Cette personne peut modifier les fiches de ce carnet d'adresses"
+          }
+        },
+        "canEraseObjects": {
+          "label": {
+            "string": "Cette personne peut supprimer des fiches de ce carnet d'adresses"
+          }
+        }
+      },
+      "anyAuthenticatedUser": {
+        "label": {
+          "string": "Tout utilisateur authentifié"
+        }
+      },
+      "badge": {
+        "you": {
+          "string": "Vous"
+        }
+      },
+      "subscribeUser": {
+        "button": {
+          "string": "Abonner cet utilisateur"
+        },
+        "tooltip": {
+          "string": "Ajoute directement ce carnet d'adresses à la liste de cet utilisateur, sans attendre qu'il s'y abonne lui-même."
+        },
+        "subscribed": {
+          "string": "Abonné"
+        }
+      },
+      "save": {
+        "string": "Enregistrer"
+      },
+      "cancel": {
+        "string": "Annuler"
+      },
+      "remove_user": {
+        "string": "Retirer {name}",
+        "context": "Accessible name of the button removing a user from the address book sharing."
+      }
+    },
+    "import": {
+      "description": {
+        "string": "Téléversez un fichier de contacts ou de listes de diffusion à importer."
+      },
+      "title_book": {
+        "string": "Importer dans {name}"
+      },
+      "scope": {
+        "string": "Destination de l'import"
+      },
+      "scope_contacts": {
+        "string": "Contacts dans ce carnet d'adresses"
+      },
+      "scope_lists": {
+        "string": "Listes de diffusion dans ce carnet d'adresses"
+      },
+      "scope_new_book": {
+        "string": "Créer un nouveau carnet d'adresses"
+      },
+      "format": {
+        "string": "Format du fichier"
+      },
+      "format_json": {
+        "string": "JSON"
+      },
+      "format_vcard3": {
+        "string": "vCard 3.0"
+      },
+      "format_vcard4": {
+        "string": "vCard 4.0"
+      },
+      "format_ldif": {
+        "string": "LDIF"
+      },
+      "file": {
+        "string": "Fichier"
+      },
+      "submit": {
+        "string": "Lancer l'import"
+      },
+      "processing": {
+        "string": "Import en cours..."
+      },
+      "cancel": {
+        "string": "Annuler l'import"
+      },
+      "success": {
+        "string": "Import terminé avec succès."
+      },
+      "success_with_counts": {
+        "string": "Import terminé. Éléments créés : {counts}."
+      },
+      "close": {
+        "string": "Fermer"
+      }
+    },
+    "export": {
+      "description": {
+        "string": "Exportez ce carnet d'adresses vers un fichier."
+      },
+      "title_book": {
+        "string": "Exporter {name}"
+      },
+      "format": {
+        "string": "Format d'export"
+      },
+      "submit": {
+        "string": "Lancer l'export"
+      },
+      "processing": {
+        "string": "Export en cours..."
+      },
+      "success": {
+        "string": "Export terminé. Le téléchargement devrait démarrer sous peu."
+      },
+      "close": {
+        "string": "Fermer"
+      }
+    },
+    "shared_subscribe": {
+      "add_title": {
+        "string": "S'abonner à un carnet d'adresses partagé"
+      },
+      "description": {
+        "string": "Carnets d'adresses que d'autres utilisateurs ont partagés avec vous."
+      },
+      "search_label": {
+        "string": "Rechercher par propriétaire"
+      },
+      "search_placeholder": {
+        "string": "Nom ou e-mail du propriétaire…"
+      },
+      "subscribe": {
+        "string": "S'abonner"
+      },
+      "subscribed": {
+        "string": "Abonné"
+      },
+      "empty": {
+        "string": "Aucun utilisateur ne partage de carnet d'adresses avec vous."
+      },
+      "error": {
+        "string": "Impossible de charger les carnets d'adresses partagés."
+      },
+      "loading": {
+        "string": "Chargement des carnets d'adresses partagés…"
+      },
+      "owner_items": {
+        "loading": {
+          "string": "Chargement des carnets d'adresses de cet utilisateur…"
+        },
+        "error": {
+          "string": "Impossible de charger les carnets d'adresses de cet utilisateur."
+        },
+        "empty": {
+          "string": "Cet utilisateur ne partage aucun carnet d'adresses."
+        }
+      },
+      "pagination": {
+        "previous": {
+          "string": "Page précédente"
+        },
+        "next": {
+          "string": "Page suivante"
+        },
+        "page": {
+          "string": "Page {page} sur {total}"
+        },
+        "current": {
+          "string": "Page {page}"
+        }
+      }
+    },
+    "default_book_name": {
+      "string": "Contacts personnels"
+    }
+  }
+}
