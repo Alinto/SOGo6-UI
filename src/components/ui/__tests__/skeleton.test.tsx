@@ -2,18 +2,17 @@ import { Skeleton } from '@/components/ui/skeleton'
 import '@testing-library/jest-dom'
 import { render } from '@testing-library/react'
 
-// filepath: /SOGo/src/components/ui/skeleton.test.tsx
-
 describe('Skeleton component', () => {
-  it('renders without crashing', () => {
+  it('renders a decorative block', () => {
     const { container } = render(<Skeleton />)
-    expect(container.firstChild).toBeInTheDocument()
+    expect(container.firstChild).toHaveAttribute('aria-hidden', 'true')
+    expect(container.firstChild).toHaveAttribute('data-slot', 'skeleton')
   })
 
-  it('applies default classes', () => {
+  it('takes its fill from the text color and shimmers unless motion is reduced', () => {
     const { container } = render(<Skeleton />)
     expect(container.firstChild).toHaveClass(
-      'animate-pulse rounded-md bg-primary/10'
+      'rounded-md bg-current/10 after:animate-shimmer motion-reduce:after:hidden'
     )
   })
 
