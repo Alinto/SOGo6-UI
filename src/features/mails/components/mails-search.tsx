@@ -135,7 +135,7 @@ export function MailsSearch() {
   }
 
   // Sets the quick filters of the mail list (same URL handling as ListFilter
-  // and ListLabelFilter: other params kept, back to the first page).
+  // and useMailListLabelFilter: other params kept, back to the first page).
   const applyQuickFilter = ({ filter, labels }: MailListQuickFilter) => {
     const newParams = new URLSearchParams(searchParams.toString())
     newParams.delete('filter')

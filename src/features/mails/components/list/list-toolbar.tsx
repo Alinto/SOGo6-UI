@@ -9,7 +9,6 @@ import ListBreadcrumb from '@/features/mails/components/list/list-breadcrumb'
 import ListDisplayMenu from '@/features/mails/components/list/list-display-menu'
 import ListFilter from '@/features/mails/components/list/list-filter'
 import ListFilterDropdown from '@/features/mails/components/list/list-filter-dropdown'
-import ListLabelFilter from '@/features/mails/components/list/list-label-filter'
 import ListPagination from '@/features/mails/components/list/list-pagination'
 import ListRefresh from '@/features/mails/components/list/list-refresh'
 import MailActionsBar from '@/features/mails/components/mail/mail-action-bar'
@@ -52,11 +51,12 @@ import React, { useCallback, useMemo, useState } from 'react'
 /** Toolbar content width from which everything fits on one line: a 1600px
  *  window with the full left menu (1600 - 272 menu - 40 rail - 24 padding). */
 // Toolbar content widths (px) at which the layout steps down, measured on the
-// real content (breadcrumb ~260, checkbox group ~70, filter buttons + labels +
-// layout + display ~550, pagination ~150):
+// real content (breadcrumb ~260, checkbox group ~70, filter buttons +
+// layout + display ~550, pagination ~150). Labels are filtered from the
+// sidebar (every folder) or the search, not from this toolbar.
 // - >= ONE_LINE: one line, the breadcrumb truncating first;
 // - >= FILTER_BUTTONS: filter toggle buttons, else the "All" dropdown;
-// - the "Labels" / "Display" texts and the message count go icon-only or
+// - the "Display" text and the message count go icon-only or
 //   hidden through container queries (see the classes below).
 const FILTER_BUTTONS_MIN_WIDTH = 900
 const ONE_LINE_MIN_WIDTH = 560
@@ -533,13 +533,11 @@ const ListToolbar: React.FC = () => {
         >
           {/* Compact filters (dropdown) on two lines, toggle buttons on one. */}
           {!isWide && <ListFilterDropdown />}
-          {!isWide && <ListLabelFilter compact />}
           {/* Filter buttons when wide; the full / split toggle always,
               a main feature that stays one click away. */}
           {!isMobile && (
             <ListFilter
               showFilters={isWide}
-              labelFilterLabelClassName="@max-[1039px]/list-toolbar:hidden"
               layoutToggleClassName={
                 isSidePanelOpen ? '@max-[460px]/list-toolbar:hidden' : undefined
               }

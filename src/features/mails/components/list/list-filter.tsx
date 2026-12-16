@@ -1,7 +1,6 @@
 'use client'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { TooltipWrapper } from '@/components/ui/tooltip'
-import ListLabelFilter from '@/features/mails/components/list/list-label-filter'
 import { useMailListStatusFilter } from '@/features/mails/hooks/use-mail-list-status-filter'
 import type { MailLayoutMode } from '@/features/mails/store/mail-layout-slice'
 import { setMailLayout } from '@/features/mails/store/mail-layout-slice'
@@ -19,14 +18,11 @@ interface ListFilterProps {
   showFilters?: boolean
   /** Classes of the full / split layout toggle (e.g. to hide it when narrow). */
   layoutToggleClassName?: string
-  /** Classes of the "Labels" text of the label filter. */
-  labelFilterLabelClassName?: string
 }
 
 const ListFilter: React.FC<ListFilterProps> = ({
   showFilters = true,
   layoutToggleClassName,
-  labelFilterLabelClassName,
 }) => {
   const t = useTranslations('MAILS_LIST')
   const { value: filter, setValue: setFilter } = useMailListStatusFilter()
@@ -74,9 +70,6 @@ const ListFilter: React.FC<ListFilterProps> = ({
               </ToggleGroupItem>
             </ToggleGroup>
           </div>
-        )}
-        {showFilters && (
-          <ListLabelFilter labelClassName={labelFilterLabelClassName} />
         )}
 
         {!isMobile && (
