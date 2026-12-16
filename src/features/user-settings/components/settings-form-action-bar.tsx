@@ -1,8 +1,8 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import Spinner from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
-import { Loader2 } from 'lucide-react'
 import { memo, useEffect, useId, useRef } from 'react'
 import {
   useSettingsBlock,
@@ -142,7 +142,7 @@ const SettingsFormActionBar = memo(function SettingsFormActionBar({
             disabled={disableSubmit || isLoading}
             aria-busy={isLoading}
           >
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {isLoading ? <Spinner /> : null}
             {submitLabel}
           </Button>
         </div>

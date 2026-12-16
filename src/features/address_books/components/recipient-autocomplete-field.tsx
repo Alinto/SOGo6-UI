@@ -1,6 +1,7 @@
 'use client'
 
 import InputWithTags from '@/components/ui/inputs/input-with-tags'
+import Spinner from '@/components/ui/spinner'
 import { useRecipientPhotos } from '@/features/address_books/hooks/use-recipient-photos'
 import {
   type RecipientSuggestionItem,
@@ -8,7 +9,7 @@ import {
 } from '@/features/address_books/hooks/use-recipient-suggestions'
 import { useShareUserSuggestions } from '@/features/address_books/hooks/use-share-user-suggestions'
 import { cn } from '@/lib/utils'
-import { Loader2, UserPlus } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import RecipientAvatar from './recipient-avatar'
 import RecipientContactCard from './recipient-contact-card'
@@ -321,7 +322,7 @@ const RecipientAutocompleteField: React.FC<RecipientAutocompleteFieldProps> = ({
         >
           {isFetching && (
             <div className="text-muted-foreground flex items-center gap-2 px-3 py-2 text-sm">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Spinner />
               {loadingLabel}
             </div>
           )}

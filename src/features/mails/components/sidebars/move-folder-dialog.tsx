@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Loader2 } from 'lucide-react'
+import Spinner from '@/components/ui/spinner'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import type { ImapFolder } from '../../mails-types'
@@ -144,7 +144,7 @@ export function MoveFolderDialog({
           </AlertDialogCancel>
           <Button disabled={isLoading} onClick={() => void handleSubmit()}>
             {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Spinner />
             ) : (
               t('folders.actions.move_to_dialog.confirm.string')
             )}

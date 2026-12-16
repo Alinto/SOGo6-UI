@@ -2,9 +2,10 @@
 
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import Spinner from '@/components/ui/spinner'
 import { useRecipientSuggestions } from '@/features/address_books/hooks/use-recipient-suggestions'
 import { cn, tagDismissButtonClassName } from '@/lib/utils'
-import { Loader2, Search, UserPlus, X } from 'lucide-react'
+import { Search, UserPlus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   useCallback,
@@ -273,10 +274,7 @@ export default function AttendeeInput({
         <div className="relative">
           <div className="relative flex items-center">
             {isFetching ? (
-              <Loader2
-                className="text-muted-foreground absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 animate-spin"
-                aria-hidden
-              />
+              <Spinner className="text-muted-foreground absolute top-1/2 left-2.5 -translate-y-1/2" />
             ) : (
               <Search
                 className="text-muted-foreground absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2"

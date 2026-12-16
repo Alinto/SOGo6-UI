@@ -16,11 +16,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import Spinner from '@/components/ui/spinner'
 import {
   useCreateFolderMutation,
   useGetFoldersQuery,
 } from '@/features/mails/store/mails-api'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { flattenSelectableFolders } from './mail-move-copy-destinations'
@@ -134,11 +134,7 @@ export default function MailMoveDialog({
             disabled={busy || !newFolderName.trim()}
             onClick={() => void handleCreateAndConfirm()}
           >
-            {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              t(createLabelKey)
-            )}
+            {busy ? <Spinner /> : t(createLabelKey)}
           </Button>
         </DialogFooter>
       </DialogContent>

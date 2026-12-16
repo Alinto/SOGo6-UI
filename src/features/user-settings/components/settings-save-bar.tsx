@@ -1,8 +1,8 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import Spinner from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo } from 'react'
 import {
@@ -100,7 +100,7 @@ function SettingsSaveBar({ onShowSection }: SettingsSaveBarProps) {
             aria-busy={saving}
             onClick={save}
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Spinner /> : null}
             {t('actions.save.string')}
           </Button>
         </div>

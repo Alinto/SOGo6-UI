@@ -2,13 +2,14 @@
 
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
+import Spinner from '@/components/ui/spinner'
 import { MailboxSettings } from '@/features/user-settings/mail/external-accounts/store/mailboxes-form-types'
 import {
   mapMailboxSettingsToApi,
   mapMailboxSettingsToApiCreate,
 } from '@/features/user-settings/mail/external-accounts/store/mailboxes-utils'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useEffect, useRef } from 'react'
 import { useForm, type Resolver } from 'react-hook-form'
@@ -180,7 +181,7 @@ function ExternalAccountForm({
             {t('new.back_button.string')}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {isSubmitting ? <Spinner /> : null}
             {mode === MODE_CREATE
               ? t('new.create_button.string')
               : settingsT('actions.save.string')}

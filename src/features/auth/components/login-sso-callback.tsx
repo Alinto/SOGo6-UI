@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import Spinner from '@/components/ui/spinner'
 import {
   logout,
   selectIsAuthenticated,
@@ -20,7 +21,6 @@ import { waitForLogoutWipe } from '@/features/offline/auth/logout-wipe'
 import { useRouter } from '@/lib/i18n/navigation'
 import { useAppDispatch, useAppStore } from '@/lib/redux/hooks'
 import { clearAuthenticatedApiCache } from '@/lib/redux/listeners/reset-cache-on-logout'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React from 'react'
 import LoginErrorNotice from './login-error-notice'
@@ -93,7 +93,7 @@ export function LoginSsoCallback() {
   if (error === null) {
     return (
       <div className="flex items-center justify-center py-8">
-        <Loader2 className="text-primary-foreground h-6 w-6 animate-spin" />
+        <Spinner className="text-primary-foreground h-6 w-6" />
       </div>
     )
   }

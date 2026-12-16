@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import Spinner from '@/components/ui/spinner'
 import { useExportCalendarMutation } from '@/features/calendars/store/calendars-api'
 import {
   downloadBlobAsFile,
@@ -14,7 +15,6 @@ import {
   useJobPolling,
   useLazyGetJobResultQuery,
 } from '@/features/jobs'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React, { memo, useCallback, useRef, useState } from 'react'
 
@@ -120,7 +120,7 @@ const ExportAction: React.FC<ExportActionProps> = ({
         )}
         {isRunning && (
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Spinner />
             {t('sidebar.export.processing.string')}
           </div>
         )}
@@ -139,9 +139,7 @@ const ExportAction: React.FC<ExportActionProps> = ({
           onClick={() => void handleSubmit()}
           disabled={isRunning}
         >
-          {isRunning && (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-          )}
+          {isRunning && <Spinner className="mr-2" />}
           {t('sidebar.export.submit.string')}
         </Button>
       </DialogFooter>

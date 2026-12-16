@@ -13,6 +13,7 @@ import {
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
+import Spinner from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import ShareUserPicker, {
   type SharePickedUser,
@@ -31,14 +32,7 @@ import {
   isAddressBookViewForced,
 } from '@/features/address_books/utils/address-book-permission-mapping'
 import { useProfile } from '@/features/user-profile'
-import {
-  AlertCircle,
-  ChevronDown,
-  Contact2,
-  Loader2,
-  Trash2,
-  Users,
-} from 'lucide-react'
+import { AlertCircle, ChevronDown, Contact2, Trash2, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React, { memo } from 'react'
 import type {
@@ -210,7 +204,7 @@ const ShareAddressBookAction: React.FC<ShareAddressBookActionProps> = ({
         <ScrollArea className="max-h-[420px] flex-1 pr-1">
           {isLoading ? (
             <div className="py-6 text-center">
-              <Loader2 className="text-muted-foreground mx-auto h-5 w-5 animate-spin" />
+              <Spinner size="md" className="text-muted-foreground mx-auto" />
             </div>
           ) : isError ? (
             <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
@@ -365,7 +359,7 @@ const ShareAddressBookAction: React.FC<ShareAddressBookActionProps> = ({
                                 </span>
                               </div>
                               {isSubscribing ? (
-                                <Loader2 className="text-muted-foreground h-4 w-4 shrink-0 animate-spin" />
+                                <Spinner className="text-muted-foreground" />
                               ) : (
                                 <Switch
                                   id={`subscribe-user-${user.uid}`}
@@ -419,11 +413,7 @@ const ShareAddressBookAction: React.FC<ShareAddressBookActionProps> = ({
           onClick={handleSave}
           disabled={isSaving || isLoading || isError}
         >
-          {isSaving ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            t('sharing.save.string')
-          )}
+          {isSaving ? <Spinner /> : t('sharing.save.string')}
         </Button>
       </DialogFooter>
     </>

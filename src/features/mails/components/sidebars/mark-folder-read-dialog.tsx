@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Loader2 } from 'lucide-react'
+import Spinner from '@/components/ui/spinner'
 import { useTranslations } from 'next-intl'
 import { useMarkFolderAsReadMutation } from '../../store/mails-api'
 
@@ -66,7 +66,7 @@ export function MarkFolderReadDialog({
             }}
           >
             {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Spinner />
             ) : (
               t('folders.actions.mark_as_read_dialog.confirm.string')
             )}

@@ -1,11 +1,12 @@
 'use client'
 
 import { Input } from '@/components/ui/input'
+import Spinner from '@/components/ui/spinner'
 import { CALENDAR_EVENT_TITLE_MAX_LENGTH } from '@/features/calendars/calendar-constants'
 import type { Calendar } from '@/features/calendars/calendars-types'
 import { cn } from '@/lib/utils'
 import { addDays, startOfDay } from 'date-fns'
-import { CornerDownLeft, Loader2, Plus } from 'lucide-react'
+import { CornerDownLeft, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useState, type FormEvent } from 'react'
 import type { TaskCreateBody, TaskListFilter } from '../tasks-types'
@@ -91,10 +92,7 @@ function TaskQuickAdd({
       data-testid="tasks-quick-add"
     >
       {pending ? (
-        <Loader2
-          className="text-muted-foreground h-4 w-4 shrink-0 animate-spin"
-          aria-hidden
-        />
+        <Spinner className="text-muted-foreground" />
       ) : (
         <Plus className="text-primary h-4 w-4 shrink-0" aria-hidden />
       )}

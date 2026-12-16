@@ -40,6 +40,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import Spinner from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import type {
   AddressBook,
@@ -57,7 +58,7 @@ import {
   formDialogTitleClassName,
 } from '@/lib/utils/form-dialog-layout'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronDown, Loader2, Plus, Trash2, UserRound } from 'lucide-react'
+import { ChevronDown, Plus, Trash2, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   memo,
@@ -735,7 +736,7 @@ function ContactForm({
               className="flex flex-1 items-center justify-center py-12"
               data-testid="contact-form-loading"
             >
-              <Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
+              <Spinner size="lg" className="text-muted-foreground" />
             </div>
           )}
 
@@ -1601,9 +1602,7 @@ function ContactForm({
                     {t('cancel.string')}
                   </Button>
                   <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting && (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    )}
+                    {isSubmitting && <Spinner className="mr-2" />}
                     {isEdit ? t('save.string') : t('create.string')}
                   </Button>
                 </div>

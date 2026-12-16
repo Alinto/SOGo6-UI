@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import Spinner from '@/components/ui/spinner'
 import {
   DAY_BY_CALENDAR_VIEW,
   isSingleDayView,
@@ -18,7 +19,7 @@ import { useIsMobile } from '@/hooks/useMediaQuery'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { addDays, format, isSameMonth, startOfWeek } from 'date-fns'
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo } from 'react'
 import { Views } from 'react-big-calendar'
@@ -135,10 +136,7 @@ export function CalendarToolbar({
         <span role="status" className="flex items-center">
           {isLoading && (
             <>
-              <Loader2
-                className="text-muted-foreground h-4 w-4 animate-spin"
-                aria-hidden="true"
-              />
+              <Spinner className="text-muted-foreground" />
               <span className="sr-only">{t('loadingEvents.string')}</span>
             </>
           )}

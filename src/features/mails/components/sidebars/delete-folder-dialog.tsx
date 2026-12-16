@@ -10,10 +10,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import Spinner from '@/components/ui/spinner'
 import { setSkipFolderFetch } from '@/features/mails/store/mail-navigation-slice'
 import { useRouter } from '@/lib/i18n/navigation'
 import { useAppDispatch } from '@/lib/redux/hooks'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import { useDeleteFolderMutation } from '../../store/mails-api'
@@ -96,7 +96,7 @@ export function DeleteFolderDialog({
             }}
           >
             {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Spinner />
             ) : (
               t('folders.actions.delete.confirm.string')
             )}

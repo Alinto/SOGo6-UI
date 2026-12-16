@@ -11,9 +11,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import Spinner from '@/components/ui/spinner'
 import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
 import { MailboxSettings } from '@/features/user-settings/mail/external-accounts/store/mailboxes-form-types'
-import { Loader2, Mail, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Mail, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useEffect, useRef, useState } from 'react'
 
@@ -200,9 +201,7 @@ function ExternalAccountsListView({
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 disabled={isDeleting}
               >
-                {isDeleting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : null}
+                {isDeleting ? <Spinner /> : null}
                 {t('list.confirm_delete_button.string')}
               </AlertDialogAction>
             </AlertDialogFooter>

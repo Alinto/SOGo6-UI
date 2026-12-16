@@ -10,11 +10,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { useTranslations } from 'next-intl'
 import type { ImapFolderType } from '../../mails-types'
 import { useSetFolderTypeMutation } from '../../store/mails-api'
 import { SET_AS_FOLDER_TYPES } from '../../utils/folder-actions'
-import { Loader2 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 export interface SetFolderTypeDialogProps {
   open: boolean
