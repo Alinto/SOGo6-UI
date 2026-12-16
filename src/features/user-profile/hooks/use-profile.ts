@@ -75,6 +75,7 @@ export function useProfile() {
     mailMaxRecipient: profile?.ui?.SOGO_D_MAIL_MAX_RECIPIENT ?? 0,
     jitsiLinkEnabled: profile?.ui?.SOGO_D_JITSI_LINK_ENABLED ?? false,
     jitsiBaseUrl: profile?.ui?.SOGO_D_JITSI_BASE_URL ?? null,
+    hasResources: profile?.ui?.HAS_RESOURCES ?? false,
     folderExportDisabled: moduleDisabled(
       profile?.ui?.SOGO_D_FOLDER_DISABLE_EXPORT,
       'mail'

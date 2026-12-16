@@ -153,6 +153,8 @@ export interface DomainUISettings {
   SOGO_D_JITSI_LINK_ENABLED?: boolean
   SOGO_D_JITSI_BASE_URL?: string | null
   SOGO_D_REMINDER_ALLOW_MAIL?: boolean
+  /** A user source of the domain holds resources (rooms, equipment...) to book. */
+  HAS_RESOURCES?: boolean
 
   // Password policy
   US_PWD_POLICY?: boolean
