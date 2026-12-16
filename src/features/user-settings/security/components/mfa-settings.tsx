@@ -1,7 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import LabelsFormSkeleton from '@/components/ui/skeletons/inputs'
+import InputSkeleton from '@/components/ui/skeletons/inputs'
 import type { MfaEnrollBeginData } from '@/features/auth/components/store/auth.api'
 import MfaCodeForm from '@/features/auth/mfa/mfa-code-form'
 import { MFA_ERROR, mfaErrorKey } from '@/features/auth/mfa/mfa-errors'
@@ -129,7 +129,7 @@ export function MfaSettings() {
 
   let body: React.ReactNode
   if (isLoading) {
-    body = <LabelsFormSkeleton />
+    body = <InputSkeleton />
   } else if (loadError || !status) {
     body = (
       <p className="text-destructive text-sm">{t(mfaErrorKey(loadError))}</p>

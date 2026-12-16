@@ -47,33 +47,10 @@ describe('CustomEditor Component (compose.tsx)', () => {
       expect(fileContent).toContain('const EditorLoader')
     })
 
-    it('should render EditorLoader with proper structure', () => {
-      expect(fileContent).toContain('flex')
-      expect(fileContent).toContain('h-full')
-      expect(fileContent).toContain('items-center')
-      expect(fileContent).toContain('justify-center')
-    })
-
-    it('should have loading spinner with CSS classes', () => {
-      expect(fileContent).toContain('animate-spin')
-      expect(fileContent).toContain('rounded-full')
-      expect(fileContent).toContain('border-b-2')
-    })
-
-    it('should use proper Tailwind sizing for spinner', () => {
-      expect(fileContent).toMatch(/h-8.*w-8|w-8.*h-8/)
-    })
-
-    it('should apply primary border color to spinner', () => {
-      expect(fileContent).toContain('border-primary')
-    })
-
-    it('should have rounded border on loader container', () => {
-      expect(fileContent).toContain('rounded-lg')
-    })
-
-    it('should have padding on loader', () => {
-      expect(fileContent).toContain('p-8')
+    it('should render a skeleton of the editor, not a spinner', () => {
+      expect(fileContent).toContain('LoadingRegion')
+      expect(fileContent).toContain('<Skeleton')
+      expect(fileContent).not.toContain('animate-spin')
     })
   })
 
@@ -170,7 +147,10 @@ describe('CustomEditor Component (compose.tsx)', () => {
       // Basic check for paired tags
       const openTags = (fileContent.match(/<\w+/g) || []).length
       const closeTags = (fileContent.match(/<\/\w+/g) || []).length
-      expect(Math.abs(openTags - closeTags)).toBeLessThanOrEqual(3) // Allow for self-closing tags
+      const selfClosing = (fileContent.match(/<\w+[^<>]*\/>/g) || []).length
+      expect(Math.abs(openTags - selfClosing - closeTags)).toBeLessThanOrEqual(
+        3
+      )
     })
 
     it('should return JSX from components', () => {
@@ -203,7 +183,6 @@ describe('CustomEditor Component (compose.tsx)', () => {
       expect(fileContent).toContain('CustomEditor')
     })
 
-
     it('should have clean code structure', () => {
       const lines = fileContent.split('\n')
       expect(lines.length).toBeGreaterThan(10)
@@ -222,37 +201,6 @@ describe('CustomEditor Component (compose.tsx)', () => {
 
     it('should load compose-editor-core as default export', () => {
       expect(fileContent).toContain('default')
-    })
-  })
-
-  describe('Styling and CSS Classes', () => {
-    it('should use Tailwind CSS classes', () => {
-      const tailwindClasses = [
-        'flex',
-        'h-full',
-        'items-center',
-        'justify-center',
-        'rounded-lg',
-        'border',
-        'p-8',
-        'text-center',
-        'animate-spin',
-        'rounded-full',
-        'border-b-2',
-        'border-primary',
-        'mx-auto',
-        'mb-4',
-      ]
-
-      tailwindClasses.forEach((className) => {
-        expect(fileContent).toContain(className)
-      })
-    })
-
-    it('should have cohesive loading state styling', () => {
-      expect(fileContent).toContain('animate-spin')
-      expect(fileContent).toContain('rounded-full')
-      expect(fileContent).toContain('border')
     })
   })
 

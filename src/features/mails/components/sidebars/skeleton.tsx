@@ -1,35 +1,16 @@
-import { SidebarGroup, SidebarGroupContent } from '@/components/ui/sidebar'
-import { Skeleton } from '@/components/ui/skeleton'
-import React from 'react'
+import LoadingRegion from '@/components/ui/skeletons/loading-region'
+import SkeletonSidebarGroup from '@/components/ui/skeletons/skeleton-sidebar'
+import { memo } from 'react'
 
-const SidebarSkeleton: React.FC = () => {
+/** Mail sidebar while the folder tree loads: compose button, folders. */
+function SidebarSkeleton() {
   return (
-    <>
-      <SidebarGroup className="py-0 pr-0 group-data-[collapsible=icon]:p-0">
-        <Skeleton className="bg-secondary/10 h-10 w-full rounded-md" />
-      </SidebarGroup>
-      <SidebarGroup className="py-0 pr-0 group-data-[collapsible=icon]:p-0">
-        <Skeleton className="bg-secondary/10 h-10 w-full rounded-md" />
-      </SidebarGroup>
-      <SidebarGroup>
-        <SidebarGroupContent>
-          <Skeleton className="bg-secondary/10 h-10 w-auto" />
-          <Skeleton className="bg-secondary/10 mt-2 h-10 w-auto" />
-          <Skeleton className="bg-secondary/10 mt-2 h-10 w-auto" />
-          <Skeleton className="bg-secondary/10 mt-2 h-10 w-auto" />
-          <Skeleton className="bg-secondary/10 mt-2 h-10 w-auto" />
-          <Skeleton className="bg-secondary/10 mt-2 h-10 w-auto" />
-        </SidebarGroupContent>
-      </SidebarGroup>
-      <SidebarGroup>
-        <SidebarGroupContent>
-          <Skeleton className="bg-secondary/10 h-10 w-auto" />
-          <Skeleton className="bg-secondary/10 mt-2 h-10 w-auto" />
-          <Skeleton className="bg-secondary/10 mt-2 h-10 w-auto" />
-        </SidebarGroupContent>
-      </SidebarGroup>
-    </>
+    <LoadingRegion>
+      <SkeletonSidebarGroup action rows={0} className="pb-0" />
+      <SkeletonSidebarGroup rows={6} />
+      <SkeletonSidebarGroup rows={3} />
+    </LoadingRegion>
   )
 }
 
-export default SidebarSkeleton
+export default memo(SidebarSkeleton)

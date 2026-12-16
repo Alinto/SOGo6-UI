@@ -12,7 +12,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
-import { Skeleton } from '@/components/ui/skeleton'
+import LoadingRegion from '@/components/ui/skeletons/loading-region'
+import SkeletonList from '@/components/ui/skeletons/skeleton-list'
+import Spinner from '@/components/ui/spinner'
 import {
   Tooltip,
   TooltipContent,
@@ -23,7 +25,7 @@ import ShareUserPicker, {
   type SharePickedUser,
 } from '@/features/address_books/components/share-user-picker'
 import { useProfile } from '@/features/user-profile'
-import { ChevronDown, Loader2, Mail, Trash2, Users } from 'lucide-react'
+import { ChevronDown, Mail, Trash2, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React from 'react'
 import type { FolderShareUser } from '../../mails-types'
@@ -192,18 +194,9 @@ export function ShareFolderDialog({
           {/* User list */}
           <div className="min-h-50 flex-1 overflow-y-auto pr-1">
             {isLoading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <Skeleton className="h-9 w-9 rounded-full" />
-                    <div className="flex-1 space-y-1.5">
-                      <Skeleton className="h-3.5 w-32" />
-                      <Skeleton className="h-3 w-48" />
-                    </div>
-                    <Skeleton className="h-8 w-8" />
-                  </div>
-                ))}
-              </div>
+              <LoadingRegion immediate>
+                <SkeletonList rows={3} meta rowClassName="px-0 py-2" />
+              </LoadingRegion>
             ) : localUsers.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
                 <Users className="text-muted-foreground h-10 w-10" />
@@ -381,11 +374,7 @@ export function ShareFolderDialog({
             onClick={handleSave}
             disabled={isSaving || isLoading}
           >
-            {isSaving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              t('folders.actions.sharing.save.string')
-            )}
+            {isSaving ? <Spinner /> : t('folders.actions.sharing.save.string')}
           </Button>
         </DialogFooter>
       </DialogContent>

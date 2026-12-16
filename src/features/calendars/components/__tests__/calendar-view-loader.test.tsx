@@ -28,19 +28,14 @@ describe('CalendarViewLoader', () => {
   })
 
   describe('custom styling', () => {
-    it('should apply layout and spinner classes', () => {
+    it('should apply layout classes and render the shared spinner', () => {
       render(<CalendarViewLoader />)
 
       const container = screen.getByTestId('calendar-view-loader')
       expect(container).toHaveClass('flex', 'h-full', 'min-h-[200px]', 'flex-1')
 
-      const spinner = container.querySelector('div[class*="animate-spin"]')
-      expect(spinner).toHaveClass(
-        'border-primary',
-        'h-10',
-        'w-10',
-        'rounded-full'
-      )
+      const spinner = container.querySelector('[data-slot="spinner"]')
+      expect(spinner).toHaveClass('animate-spin', 'h-10', 'w-10')
     })
   })
 

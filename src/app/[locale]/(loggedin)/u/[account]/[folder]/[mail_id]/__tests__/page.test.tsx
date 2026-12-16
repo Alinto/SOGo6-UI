@@ -114,7 +114,7 @@ jest.mock('@/features/mails/components/mail/mail-subject', () =>
   jest.fn(() => <div data-testid="mail-subject">Mail Subject</div>)
 )
 
-jest.mock('@/features/mails/components/skeletons/skeleton', () =>
+jest.mock('@/features/mails/components/skeletons/mail-detail-skeleton', () =>
   jest.fn(() => <div data-testid="mail-skeleton">Loading...</div>)
 )
 

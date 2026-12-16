@@ -32,12 +32,12 @@ import { ComponentLoader } from './lazy-components'
  *
  * 1. Route-level splitting:
  * export default dynamic(() => import('./HeavyPage'), {
- *   loading: () => <PageLoader />,
+ *   loading: () => <ComponentLoader />,
  * })
  *
  * 2. Feature-based splitting:
  * const MailFeature = dynamic(() => import('@/features/mails'), {
- *   loading: () => <PageLoader />,
+ *   loading: () => <ComponentLoader />,
  * })
  *
  * 3. Component-level splitting:

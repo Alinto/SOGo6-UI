@@ -1,7 +1,8 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import LoadingRegion from '@/components/ui/skeletons/loading-region'
+import SkeletonList from '@/components/ui/skeletons/skeleton-list'
 import type { Calendar } from '@/features/calendars/calendars-types'
 import type { Task } from '@/features/tasks/tasks-types'
 import type { TaskGroup } from '@/features/tasks/utils/task-grouping'
@@ -38,17 +39,13 @@ type TaskListProps = {
 
 function TaskListSkeleton() {
   return (
-    <ul className="space-y-1" data-testid="tasks-list-skeleton">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <li key={i} className="flex items-start gap-3 px-3 py-2.5">
-          <Skeleton className="h-5 w-5 rounded-full" />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-3 w-1/3" />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <LoadingRegion data-testid="tasks-list-skeleton">
+      <SkeletonList
+        rows={6}
+        avatar="check"
+        rowClassName="items-start px-3 py-2.5"
+      />
+    </LoadingRegion>
   )
 }
 
@@ -152,7 +149,7 @@ function TaskList({
   }
 
   return (
-    <div className="space-y-5" data-testid="tasks-list">
+    <div className="animate-content-in space-y-5" data-testid="tasks-list">
       {groups.map((group) => {
         const title = groupTitle(group)
         return (

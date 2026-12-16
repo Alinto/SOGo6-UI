@@ -3,6 +3,8 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SidebarGroupContent } from '@/components/ui/sidebar'
+import LoadingRegion from '@/components/ui/skeletons/loading-region'
+import SkeletonList from '@/components/ui/skeletons/skeleton-list'
 import { CALENDAR_TEXT_SEARCH_MAX_LENGTH } from '@/features/calendars/calendar-constants'
 import { useGetCalendarsQuery } from '@/features/calendars/store/calendars-api'
 import { useOfflineNav } from '@/features/offline/offline-nav-context'
@@ -365,9 +367,9 @@ const TasksContent: FC = () => {
 
       <div className="scrollbar-thin-gray flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2">
         {isLoading && (
-          <p className="text-muted-foreground px-2 py-3 text-xs">
-            {t('loading')}
-          </p>
+          <LoadingRegion label={t('loading')}>
+            <SkeletonList rows={4} avatar="check" rowClassName="px-2 py-2" />
+          </LoadingRegion>
         )}
 
         {!isLoading && isError && (

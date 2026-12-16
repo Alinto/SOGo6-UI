@@ -58,7 +58,7 @@ jest.mock('@/features/mails/components/list-item', () => ({
   ),
 }))
 
-jest.mock('@/features/mails/components/skeletons/skeleton', () => ({
+jest.mock('@/features/mails/components/skeletons/list-skeleton', () => ({
   __esModule: true,
   default: () => <div data-testid="list-skeleton" />,
 }))

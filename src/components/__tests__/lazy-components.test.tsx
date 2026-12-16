@@ -6,13 +6,17 @@ import {
   createLazyImport,
 } from '../lazy-components'
 
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}))
+
 describe('Lazy Components', () => {
   describe('ComponentLoader', () => {
     it('should render the component loader', () => {
       render(<ComponentLoader />)
 
       expect(screen.getByTestId('component-loader')).toBeInTheDocument()
-      expect(screen.getByText('Loading component...')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('loading.string')
     })
   })
 
@@ -21,7 +25,7 @@ describe('Lazy Components', () => {
       render(<FormLoader />)
 
       expect(screen.getByTestId('form-loader')).toBeInTheDocument()
-      expect(screen.getByText('Loading form...')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('loading.string')
     })
   })
 

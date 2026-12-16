@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { DomainConfigFormPageProps } from '../../types/form'
-import DomainsPageSkeleton from '../skeletons/admin-form-page-skeleton'
+import AdminFormPageSkeleton from '../skeletons/admin-form-page-skeleton'
 import AdminDomainFormFrame from './admin-panel-form'
 import AdminPanelHeader from './admin-panel-header'
 import AdminPanelTabs from './admin-panel-tabs'
@@ -31,7 +31,7 @@ export default function DomainConfigFormPage({
   const rawTabData = tabDataByTab
 
   if (isLoading) {
-    return <DomainsPageSkeleton />
+    return <AdminFormPageSkeleton />
   }
 
   // If description prop is provided and an onUpdateDescription callback is given,

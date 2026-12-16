@@ -3,6 +3,8 @@
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar-lazy'
 import { SidebarGroupContent } from '@/components/ui/sidebar'
+import LoadingRegion from '@/components/ui/skeletons/loading-region'
+import SkeletonList from '@/components/ui/skeletons/skeleton-list'
 import type { CalendarEvent } from '@/features/calendars/calendars-types'
 import { useCalendarVisibility } from '@/features/calendars/hooks/useCalendarVisibility'
 import {
@@ -109,7 +111,9 @@ function EventList({
 
   if (isLoading) {
     return (
-      <p className="text-muted-foreground px-2 py-3 text-xs">{t('loading')}</p>
+      <LoadingRegion label={t('loading')}>
+        <SkeletonList rows={3} avatar={false} rowClassName="px-2 py-2" />
+      </LoadingRegion>
     )
   }
 

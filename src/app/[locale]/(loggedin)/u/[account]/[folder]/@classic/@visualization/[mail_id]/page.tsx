@@ -15,7 +15,7 @@ import {
   buildAttachmentsUrl,
   parseEmailContact,
 } from '@/features/mails/components/mail/utils'
-import MailDetailSkeleton from '@/features/mails/components/skeletons/skeleton'
+import MailDetailSkeleton from '@/features/mails/components/skeletons/mail-detail-skeleton'
 import { useCurrentFolder } from '@/features/mails/hooks/use-current-folder'
 import { useMailDetailFolderActions } from '@/features/mails/hooks/use-mail-detail-folder-actions'
 import { useMailDetailNavigation } from '@/features/mails/hooks/use-mail-detail-navigation'
