@@ -2,13 +2,6 @@
 
 import { Button } from '@/components/ui/button'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -16,20 +9,27 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Loader2 } from 'lucide-react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import Spinner from '@/components/ui/spinner'
 import { useTranslations } from 'next-intl'
 import { memo, useState } from 'react'
+import { useContactJobRunner } from '../../../hooks/use-contact-job-runner'
 import {
   useImportAddressBookDocumentMutation,
   useImportContactsDocumentMutation,
   useImportListsDocumentMutation,
 } from '../../../store/address-books-api'
-import { useContactJobRunner } from '../../../hooks/use-contact-job-runner'
-import { getContactApiErrorMessageKey } from '../../../utils/map-contact-api-error'
 import type {
   ContactImportScope,
   ContactTransferFormat,
 } from '../../../utils/contact-transfer-formats'
+import { getContactApiErrorMessageKey } from '../../../utils/map-contact-api-error'
 
 const FORMATS: ContactTransferFormat[] = ['json', 'vcard3', 'vcard4', 'ldif']
 
@@ -54,8 +54,14 @@ function ImportDialog({ bookId, bookName, onSuccess }: ImportDialogProps) {
     useImportContactsDocumentMutation()
   const [importLists, { isLoading: isImportingLists }] =
     useImportListsDocumentMutation()
-  const { startJob, isPolling, isSuccess, statusMessage, cancelJob, isCancelling } =
-    useContactJobRunner()
+  const {
+    startJob,
+    isPolling,
+    isSuccess,
+    statusMessage,
+    cancelJob,
+    isCancelling,
+  } = useContactJobRunner()
 
   const isSubmitting =
     isImportingBook || isImportingContacts || isImportingLists || isPolling
@@ -121,7 +127,9 @@ function ImportDialog({ bookId, bookName, onSuccess }: ImportDialogProps) {
       </DialogHeader>
 
       <div className="space-y-4 py-2">
-        {submitError && <p className="text-destructive text-sm">{submitError}</p>}
+        {submitError && (
+          <p className="text-destructive text-sm">{submitError}</p>
+        )}
 
         {!bookId ? (
           <input type="hidden" value="new_book" readOnly />
@@ -181,7 +189,7 @@ function ImportDialog({ bookId, bookName, onSuccess }: ImportDialogProps) {
 
         {isPolling && (
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Spinner />
             {t('import.processing.string')}
           </div>
         )}
@@ -200,7 +208,7 @@ function ImportDialog({ bookId, bookName, onSuccess }: ImportDialogProps) {
           </Button>
         )}
         <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isSubmitting && <Spinner className="mr-2" />}
           {t('import.submit.string')}
         </Button>
       </DialogFooter>

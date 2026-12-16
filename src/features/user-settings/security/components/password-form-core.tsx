@@ -3,10 +3,10 @@
 import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField } from '@/components/ui/form'
 import { PasswordInput } from '@/components/ui/inputs/input-password'
+import Spinner from '@/components/ui/spinner'
 import { SettingsFieldRow } from '@/features/user-settings/components/settings-field-row'
 import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo } from 'react'
 import { useForm } from 'react-hook-form'
@@ -74,9 +74,7 @@ function PasswordForm() {
               disabled={!isDirty || isSubmitting}
               aria-busy={isSubmitting}
             >
-              {isSubmitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : null}
+              {isSubmitting ? <Spinner /> : null}
               {t('submit.string')}
             </Button>
           </div>

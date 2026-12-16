@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import Spinner from '@/components/ui/spinner'
 import {
   useGetSystemQuery,
   useLazyGetAuthModeQuery,
@@ -32,7 +33,7 @@ import { useSwitchLocale } from '@/lib/i18n/use-switch-locale'
 import { getErrorCode, getErrorMessage } from '@/lib/redux/api/error-handlers'
 import { cn } from '@/lib/utils'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Languages, Loader2 } from 'lucide-react'
+import { Languages } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import React from 'react'
@@ -212,7 +213,7 @@ export function LoginForm({
   if (isSystemBlocked) {
     return (
       <div className="flex items-center justify-center py-8">
-        <Loader2 className="text-primary-foreground h-6 w-6 animate-spin" />
+        <Spinner className="text-primary-foreground h-6 w-6" />
       </div>
     )
   }

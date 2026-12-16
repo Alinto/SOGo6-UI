@@ -1,6 +1,7 @@
+import Spinner from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { AccessibleIcon } from '@radix-ui/react-accessible-icon'
-import { AlertTriangle, Loader2, Save, Undo } from 'lucide-react'
+import { AlertTriangle, Save, Undo } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React from 'react'
 import { FieldErrors, FieldValues } from 'react-hook-form'
@@ -101,7 +102,7 @@ const FixedFormButtonGroup: React.FC<FixedFormButtonGroupProps> = ({
           aria-busy={isLoading}
         >
           {isLoading ? (
-            <Loader2 size={isIconOnly ? 24 : 18} className="animate-spin" />
+            <Spinner className={isIconOnly ? 'h-6 w-6' : 'h-[18px] w-[18px]'} />
           ) : (
             !isLabelledFloating && <Save size={isInline ? 18 : 24} />
           )}

@@ -8,11 +8,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import Spinner from '@/components/ui/spinner'
 import {
   useEnableCalendarSubscriptionMutation,
   useRevokeCalendarSubscriptionMutation,
 } from '@/features/calendars/store/calendars-api'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React, { memo, useState } from 'react'
 
@@ -103,9 +103,7 @@ const LinkAction: React.FC<LinkActionProps> = ({ calendarKey, publicUrl }) => {
               onClick={() => void handleRevoke()}
               disabled={busy}
             >
-              {busy && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              )}
+              {busy && <Spinner className="mr-2" />}
               {t('sidebar.link.revoke.string')}
             </Button>
           </>
@@ -115,9 +113,7 @@ const LinkAction: React.FC<LinkActionProps> = ({ calendarKey, publicUrl }) => {
             onClick={() => void handleEnable()}
             disabled={busy}
           >
-            {busy && (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            )}
+            {busy && <Spinner className="mr-2" />}
             {t('sidebar.link.enable.string')}
           </Button>
         )}

@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Loader2 } from 'lucide-react'
+import Spinner from '@/components/ui/spinner'
 import { useTranslations } from 'next-intl'
 
 export type MailActionConfirmVariant = 'delete' | 'spam' | 'ham'
@@ -67,11 +67,7 @@ export function MailActionConfirmDialog({
               onConfirm()
             }}
           >
-            {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              t(`${key}.confirm.string`)
-            )}
+            {isLoading ? <Spinner /> : t(`${key}.confirm.string`)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

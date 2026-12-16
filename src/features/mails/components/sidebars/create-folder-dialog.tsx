@@ -19,8 +19,8 @@ import {
   useFormField,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import Spinner from '@/components/ui/spinner'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -162,7 +162,7 @@ export function CreateFolderDialog({
                 disabled={isLoading || !form.formState.isValid}
               >
                 {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Spinner />
                 ) : (
                   t('folders.actions.new_subfolder_dialog.submit.string')
                 )}

@@ -1,8 +1,8 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import Spinner from '@/components/ui/spinner'
 import { useEnvVars } from '@/lib/env-service'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React from 'react'
 
@@ -22,7 +22,7 @@ export function EnvGate({ children }: EnvGateProps) {
         role="status"
         aria-live="polite"
       >
-        <Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
+        <Spinner size="lg" className="text-muted-foreground" />
       </div>
     )
   }
@@ -53,9 +53,7 @@ export function EnvGate({ children }: EnvGateProps) {
           onClick={() => void handleRetry()}
           disabled={isRetrying}
         >
-          {isRetrying ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : null}
+          {isRetrying ? <Spinner className="mr-2" /> : null}
           {t('serviceUnavailable.retry.string')}
         </Button>
       </div>

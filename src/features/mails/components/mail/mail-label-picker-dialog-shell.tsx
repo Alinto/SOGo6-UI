@@ -8,10 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import Spinner from '@/components/ui/spinner'
 import type { MailCategoryOption } from '@/features/mails/hooks/use-mail-category-picker'
 import { settingsSectionHref } from '@/features/user-settings/settings-groups'
 import { Link } from '@/lib/i18n/navigation'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   MailCategoryList,
@@ -107,11 +107,7 @@ export default function MailLabelPickerDialogShell({
               {t('ham_confirm.cancel.string')}
             </Button>
             <Button disabled={busy || !canApply} onClick={onApply}>
-              {isApplying ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                t('label_dialog.apply.string')
-              )}
+              {isApplying ? <Spinner /> : t('label_dialog.apply.string')}
             </Button>
           </div>
         </DialogFooter>

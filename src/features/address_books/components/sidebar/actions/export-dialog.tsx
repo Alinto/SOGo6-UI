@@ -2,26 +2,26 @@
 
 import { Button } from '@/components/ui/button'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { Loader2 } from 'lucide-react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import Spinner from '@/components/ui/spinner'
 import { useTranslations } from 'next-intl'
 import { memo, useState } from 'react'
-import { useExportAddressBookDocumentMutation } from '../../../store/address-books-api'
 import { useContactJobRunner } from '../../../hooks/use-contact-job-runner'
-import { getContactApiErrorMessageKey } from '../../../utils/map-contact-api-error'
+import { useExportAddressBookDocumentMutation } from '../../../store/address-books-api'
 import type { ContactTransferFormat } from '../../../utils/contact-transfer-formats'
+import { getContactApiErrorMessageKey } from '../../../utils/map-contact-api-error'
 
 const FORMATS: ContactTransferFormat[] = ['json', 'vcard3', 'vcard4', 'ldif']
 
@@ -36,7 +36,8 @@ function ExportDialog({ bookId, bookName, onSuccess }: ExportDialogProps) {
   const tErrors = useTranslations('ADDRESS_BOOKS_ERRORS')
   const [format, setFormat] = useState<ContactTransferFormat>('vcard3')
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const [exportAddressBook, { isLoading }] = useExportAddressBookDocumentMutation()
+  const [exportAddressBook, { isLoading }] =
+    useExportAddressBookDocumentMutation()
   const { startJob, isPolling, isSuccess } = useContactJobRunner()
 
   const isSubmitting = isLoading || isPolling
@@ -81,7 +82,9 @@ function ExportDialog({ bookId, bookName, onSuccess }: ExportDialogProps) {
       </DialogHeader>
 
       <div className="space-y-4 py-2">
-        {submitError && <p className="text-destructive text-sm">{submitError}</p>}
+        {submitError && (
+          <p className="text-destructive text-sm">{submitError}</p>
+        )}
 
         <div className="space-y-2">
           <Label>{t('export.format.string')}</Label>
@@ -104,7 +107,7 @@ function ExportDialog({ bookId, bookName, onSuccess }: ExportDialogProps) {
 
         {isPolling && (
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Spinner />
             {t('export.processing.string')}
           </div>
         )}
@@ -112,7 +115,7 @@ function ExportDialog({ bookId, bookName, onSuccess }: ExportDialogProps) {
 
       <DialogFooter>
         <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isSubmitting && <Spinner className="mr-2" />}
           {t('export.submit.string')}
         </Button>
       </DialogFooter>

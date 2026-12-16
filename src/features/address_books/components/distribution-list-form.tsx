@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import Spinner from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import type {
   ContactMember,
@@ -29,7 +30,7 @@ import {
   isIndividualContact,
 } from '@/features/address_books/utils/distribution-list'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -186,7 +187,7 @@ function DistributionListForm({
             className="flex justify-center py-12"
             data-testid="list-form-loading"
           >
-            <Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
+            <Spinner size="lg" className="text-muted-foreground" />
           </div>
         )}
 
@@ -347,9 +348,7 @@ function DistributionListForm({
                   {t('cancel.string')}
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
+                  {isSubmitting && <Spinner className="mr-2" />}
                   {isEdit ? t('save.string') : t('create.string')}
                 </Button>
               </DialogFooter>

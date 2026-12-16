@@ -8,11 +8,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import Spinner from '@/components/ui/spinner'
 import { useImportCalendarMutation } from '@/features/calendars/store/calendars-api'
 import { useJobPolling } from '@/features/jobs'
 import { CALENDAR_EVENTS_SLICE, apiSlice } from '@/lib/redux/api/api-slice'
 import { useAppDispatch } from '@/lib/redux/hooks'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React, { memo, useState } from 'react'
 
@@ -104,7 +104,7 @@ const ImportAction: React.FC<ImportActionProps> = ({
         )}
         {isRunning && (
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Spinner />
             {t('sidebar.import.processing.string')}
           </div>
         )}
@@ -123,9 +123,7 @@ const ImportAction: React.FC<ImportActionProps> = ({
           onClick={() => void handleSubmit()}
           disabled={isRunning || !file}
         >
-          {isRunning && (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-          )}
+          {isRunning && <Spinner className="mr-2" />}
           {t('sidebar.import.submit.string')}
         </Button>
       </DialogFooter>

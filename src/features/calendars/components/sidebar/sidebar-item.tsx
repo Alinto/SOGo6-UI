@@ -12,6 +12,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import Spinner from '@/components/ui/spinner'
 import {
   Tooltip,
   TooltipContent,
@@ -28,7 +29,6 @@ import { cn } from '@/lib/utils'
 import {
   AlertTriangle,
   CheckCircle2,
-  Loader2,
   Lock,
   MoreVertical,
   RefreshCw,
@@ -81,7 +81,7 @@ function useExternalSyncVisuals(
 
   const statusIcon = () => {
     if (isRunning) {
-      return <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
+      return <Spinner size="xs" />
     }
     if (syncStatus?.sync_status === 'failed') {
       return <AlertTriangle className="text-destructive h-3 w-3 shrink-0" />

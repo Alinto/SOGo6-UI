@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import Spinner from '@/components/ui/spinner'
 import ShareUserPicker, {
   type SharePickedUser,
 } from '@/features/address_books/components/share-user-picker'
@@ -34,7 +35,7 @@ import {
   hasAnyCalendarRight,
 } from '@/features/calendars/utils/calendar-permission-mapping'
 import { useProfile } from '@/features/user-profile'
-import { Calendar, ChevronDown, Loader2, Trash2, Users } from 'lucide-react'
+import { Calendar, ChevronDown, Trash2, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React, { memo } from 'react'
 import type {
@@ -175,7 +176,7 @@ const ShareCalendarAction: React.FC<ShareCalendarActionProps> = ({
         <ScrollArea className="max-h-[420px] flex-1 pr-1">
           {isLoading ? (
             <div className="py-6 text-center">
-              <Loader2 className="text-muted-foreground mx-auto h-5 w-5 animate-spin" />
+              <Spinner size="md" className="text-muted-foreground mx-auto" />
             </div>
           ) : sortedUsers.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
@@ -365,11 +366,7 @@ const ShareCalendarAction: React.FC<ShareCalendarActionProps> = ({
           onClick={handleSave}
           disabled={isSaving || isLoading}
         >
-          {isSaving ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            t('sidebar.sharing.save.string')
-          )}
+          {isSaving ? <Spinner /> : t('sidebar.sharing.save.string')}
         </Button>
       </DialogFooter>
     </>

@@ -1,12 +1,13 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { useMailTagDisplayName } from '@/features/mails/hooks/use-mail-tag-display-name'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ColorPicker } from '@/components/ui/color-picker'
 import { Input } from '@/components/ui/input'
+import Spinner from '@/components/ui/spinner'
 import type { MailCategoryOption } from '@/features/mails/hooks/use-mail-category-picker'
-import { Loader2, Plus } from 'lucide-react'
+import { useMailTagDisplayName } from '@/features/mails/hooks/use-mail-tag-display-name'
+import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 type MailCategoryListProps = {
@@ -31,7 +32,7 @@ export function MailCategoryList({
     <div className="flex max-h-64 flex-col gap-2 overflow-y-auto py-2">
       {busy && !allCategories.length ? (
         <div className="flex justify-center py-4">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Spinner size="md" />
         </div>
       ) : null}
       {allCategories.map((category) => {
