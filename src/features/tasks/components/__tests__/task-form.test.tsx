@@ -70,7 +70,7 @@ jest.mock('@/components/ui/dialog', () => ({
     <div>{children}</div>
   ),
   DialogHeader: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
+    <div data-testid="task-form-header">{children}</div>
   ),
   DialogTitle: ({ children }: { children: React.ReactNode }) => (
     <h2>{children}</h2>
@@ -103,7 +103,9 @@ const calendars = [
   { key: 'cal-1', id: 'cal-1', name: 'Personal', description: null },
 ]
 
-function renderForm(props: Partial<React.ComponentProps<typeof TaskForm>> = {}) {
+function renderForm(
+  props: Partial<React.ComponentProps<typeof TaskForm>> = {}
+) {
   const onSubmit = jest.fn().mockResolvedValue(undefined)
   const onClose = jest.fn()
   render(
@@ -154,8 +156,41 @@ describe('TaskForm', () => {
     expect(screen.getByRole('slider')).toHaveValue('40')
   })
 
+  it('puts the title field in the header, named by its placeholder', () => {
+    renderForm()
+    const title = screen.getByLabelText('form.title.string')
+    expect(title).toHaveAttribute(
+      'placeholder',
+      'form_title_placeholder.string'
+    )
+    // The header holds the field, outside the form body.
+    expect(screen.getByTestId('task-form-header')).toContainElement(title)
+    expect(screen.getByTestId('task-form')).not.toContainElement(title)
+  })
+
+  it('completes an in progress task saved at 100%', async () => {
+    const user = userEvent.setup()
+    const { onSubmit } = renderForm({
+      task: {
+        id: 't1',
+        key: 't1',
+        title: 'Almost done',
+        calendar_key: 'cal-1',
+        status: 'in_process',
+        percent_complete: 100,
+      },
+    })
+    await user.click(screen.getByRole('button', { name: 'form.save.string' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(onSubmit.mock.calls[0][0].body).toEqual(
+      expect.objectContaining({ status: 'completed', percent_complete: 100 })
+    )
+  })
+
   it('prefills a new task from a draft', () => {
-    renderForm({ draft: { title: 'Reply to Alice', description: 'From email' } })
+    renderForm({
+      draft: { title: 'Reply to Alice', description: 'From email' },
+    })
     expect(screen.getByDisplayValue('Reply to Alice')).toBeInTheDocument()
     expect(screen.getByDisplayValue('From email')).toBeInTheDocument()
   })
@@ -174,7 +209,10 @@ describe('TaskForm', () => {
     await user.type(screen.getByLabelText('form.title.string'), 'New task')
     await user.type(screen.getByTestId('task-form-due'), '2030-07-15T10:00')
     await user.selectOptions(screen.getByTestId('task-form-reminder'), '15')
-    await user.type(screen.getByTestId('task-labels-input-field'), 'Work{Enter}')
+    await user.type(
+      screen.getByTestId('task-labels-input-field'),
+      'Work{Enter}'
+    )
     await user.click(screen.getByRole('button', { name: 'form.save.string' }))
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())

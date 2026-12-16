@@ -170,13 +170,39 @@ describe('TasksSidebar', () => {
       ).not.toBeInTheDocument()
     })
 
+    it('splits the open-task views from the status views', () => {
+      mockUseTasksSource.mockReturnValue({
+        tasks: [
+          ...sampleTasks,
+          { id: 't3', key: 't3', title: 'Started', status: 'in_process' },
+        ],
+        isLoading: false,
+      })
+      render(<TasksSidebar />)
+      expect(
+        screen.getByText('sidebar.smart_views.title.string')
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText('sidebar.status_views.title.string')
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText('sidebar.smart_views.cancelled.string')
+      ).toBeInTheDocument()
+      // In progress shows its count.
+      expect(
+        screen.getByText('sidebar.smart_views.in_process.string').parentElement
+      ).toHaveTextContent('1')
+    })
+
     it('lists the labels used by tasks', () => {
       mockUseTasksSource.mockReturnValue({
         tasks: [{ ...sampleTasks[0], categories: ['Work'] }],
         isLoading: false,
       })
       render(<TasksSidebar />)
-      expect(screen.getByText('sidebar.labels.title.string')).toBeInTheDocument()
+      expect(
+        screen.getByText('sidebar.labels.title.string')
+      ).toBeInTheDocument()
       expect(screen.getByText('Work')).toBeInTheDocument()
     })
 
@@ -208,11 +234,28 @@ describe('TasksSidebar', () => {
       expect(mockDispatch).toHaveBeenCalledWith(setStatusFilter('today'))
     })
 
+    it('dispatches setStatusFilter for a status view', async () => {
+      const user = userEvent.setup()
+      render(<TasksSidebar />)
+      await user.click(screen.getByText('sidebar.smart_views.cancelled.string'))
+      expect(mockDispatch).toHaveBeenCalledWith(setStatusFilter('cancelled'))
+    })
+
     it('dispatches setCalendarFilter(key) when a calendar is clicked', async () => {
       const user = userEvent.setup()
       render(<TasksSidebar />)
       await user.click(screen.getByText('Personal'))
       expect(mockDispatch).toHaveBeenCalledWith(setCalendarFilter('cal-1'))
+    })
+
+    it('folds the calendars section from its title', async () => {
+      const user = userEvent.setup()
+      render(<TasksSidebar />)
+      expect(screen.getByText('Personal')).toBeInTheDocument()
+      await user.click(screen.getByText('sidebar.calendars.title.string'))
+      expect(screen.queryByText('Personal')).not.toBeInTheDocument()
+      await user.click(screen.getByText('sidebar.calendars.title.string'))
+      expect(screen.getByText('Personal')).toBeInTheDocument()
     })
 
     it('toggles calendar filter off when the same calendar is clicked again', async () => {
@@ -246,7 +289,7 @@ describe('TasksSidebar', () => {
       })
     })
 
-    it('shows everything, with a line between views and calendars, when it fits', () => {
+    it('shows everything, with a line between each section, when it fits', () => {
       mockRailHeight = 2000
 
       render(<TasksSidebar />)
@@ -255,7 +298,8 @@ describe('TasksSidebar', () => {
         screen.getByText('sidebar.smart_views.all.string')
       ).toBeInTheDocument()
       expect(screen.getByText('Family')).toBeInTheDocument()
-      expect(screen.getAllByTestId('separator')).toHaveLength(1)
+      // Open tasks | by status | calendars.
+      expect(screen.getAllByTestId('separator')).toHaveLength(2)
       expect(screen.queryByTestId('rail-more')).not.toBeInTheDocument()
       expect(
         screen.queryByText('sidebar.smart_views.title.string')
@@ -263,8 +307,9 @@ describe('TasksSidebar', () => {
     })
 
     it('limits the entries to the room above the footer, then shows "+N"', () => {
-      // 5 views + 1 calendar + the "+N" row.
-      mockRailHeight = roomFor(7)
+      // 4 open-task views + 3 status views + 1 calendar + the "+N" row,
+      // with a second line between the two kinds of views.
+      mockRailHeight = roomFor(9) + RAIL_SEPARATOR_HEIGHT + RAIL_GAP
 
       render(<TasksSidebar />)
 

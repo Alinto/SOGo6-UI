@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { memo, useCallback, useMemo, useState } from 'react'
 import { useTaskSelection } from '../hooks/use-task-selection'
@@ -24,6 +23,7 @@ import type {
   TaskStatus,
   TaskUpdateBody,
 } from '../tasks-types'
+import { isMixedStatusView } from '../utils/task-list-filter'
 import { statusChangeBody } from '../utils/task-status'
 import TaskBoard from './task-board'
 import TaskDetailPanel from './task-detail-panel'
@@ -76,7 +76,8 @@ function TasksPage() {
   const [deleteKey, setDeleteKey] = useState<string | null>(null)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   const openTaskKey = ui.selectedTaskKey
-  const isBoard = ui.viewMode === 'board'
+  // Board columns are statuses: only offered in views mixing several.
+  const isBoard = ui.viewMode === 'board' && isMixedStatusView(ui.statusFilter)
 
   const viewTitle = useMemo(() => {
     const labels: Record<TaskListFilter, string> = {
@@ -84,17 +85,21 @@ function TasksPage() {
       today: t('sidebar.smart_views.today.string'),
       upcoming: t('sidebar.smart_views.upcoming.string'),
       overdue: t('sidebar.smart_views.overdue.string'),
+      in_process: t('sidebar.smart_views.in_process.string'),
       completed: t('sidebar.smart_views.completed.string'),
+      cancelled: t('sidebar.smart_views.cancelled.string'),
     }
     return labels[ui.statusFilter]
   }, [t, ui.statusFilter])
 
   const subtitle = useMemo(() => {
-    const parts = [
-      ui.statusFilter === 'completed'
-        ? t('toolbar.completed_count.string', { count: tasks.length })
-        : t('toolbar.count.string', { count: openCount }),
-    ]
+    let count = t('toolbar.count.string', { count: openCount })
+    if (ui.statusFilter === 'completed') {
+      count = t('toolbar.completed_count.string', { count: tasks.length })
+    } else if (ui.statusFilter === 'cancelled') {
+      count = t('toolbar.cancelled_count.string', { count: tasks.length })
+    }
+    const parts = [count]
     const calendar = calendars.find(
       (c) => (c.key ?? c.id) === ui.selectedCalendarKey
     )
@@ -198,12 +203,8 @@ function TasksPage() {
   return (
     <div className="flex h-full min-h-0" data-testid="tasks-page">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div
-          className={cn(
-            'mx-auto flex h-full min-h-0 w-full flex-col gap-4 p-4 md:p-6',
-            isBoard ? 'max-w-6xl' : 'max-w-4xl'
-          )}
-        >
+        {/* Same width in list and board views, so the view switch stays put. */}
+        <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col gap-4 p-4 md:p-6">
           {selectionMode ? (
             <TaskSelectionToolbar
               selectionMode

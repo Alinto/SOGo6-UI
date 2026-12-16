@@ -2,9 +2,11 @@
 
 import { Button } from '@/components/ui/button'
 import {
+  Ban,
   CalendarCheck,
   CalendarDays,
   CheckCheck,
+  CircleDot,
   ClipboardList,
   Filter,
   PartyPopper,
@@ -22,7 +24,9 @@ export type TaskEmptyVariant =
   | 'today'
   | 'upcoming'
   | 'overdue'
+  | 'in_process'
   | 'completed'
+  | 'cancelled'
   | 'search'
   | 'filtered'
 
@@ -37,7 +41,9 @@ const ICONS: Record<TaskEmptyVariant, LucideIcon> = {
   today: Sun,
   upcoming: CalendarDays,
   overdue: CalendarCheck,
+  in_process: CircleDot,
   completed: CheckCheck,
+  cancelled: Ban,
   search: SearchX,
   filtered: Filter,
 }
@@ -45,7 +51,10 @@ const ICONS: Record<TaskEmptyVariant, LucideIcon> = {
 /** Views where an empty list is good news: no call to create a task first. */
 const POSITIVE: TaskEmptyVariant[] = ['all_done', 'overdue', 'today']
 
-function TaskEmptyState({ variant = 'all', onCreateClick }: TaskEmptyStateProps) {
+function TaskEmptyState({
+  variant = 'all',
+  onCreateClick,
+}: TaskEmptyStateProps) {
   const t = useTranslations('TASKS')
   const Icon = ICONS[variant]
 
@@ -55,7 +64,9 @@ function TaskEmptyState({ variant = 'all', onCreateClick }: TaskEmptyStateProps)
     today: t('empty.today.title.string'),
     upcoming: t('empty.upcoming.title.string'),
     overdue: t('empty.overdue.title.string'),
+    in_process: t('empty.in_process.title.string'),
     completed: t('empty.completed.title.string'),
+    cancelled: t('empty.cancelled.title.string'),
     search: t('empty.search.title.string'),
     filtered: t('empty.filtered.title.string'),
   }
@@ -65,12 +76,15 @@ function TaskEmptyState({ variant = 'all', onCreateClick }: TaskEmptyStateProps)
     today: t('empty.today.description.string'),
     upcoming: t('empty.upcoming.description.string'),
     overdue: t('empty.overdue.description.string'),
+    in_process: t('empty.in_process.description.string'),
     completed: t('empty.completed.description.string'),
+    cancelled: t('empty.cancelled.description.string'),
     search: t('empty.search.description.string'),
     filtered: t('empty.filtered.description.string'),
   }
 
-  const showCreate = variant !== 'completed' && variant !== 'search'
+  const showCreate =
+    variant !== 'completed' && variant !== 'cancelled' && variant !== 'search'
   const positive = POSITIVE.includes(variant)
 
   return (

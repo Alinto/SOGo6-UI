@@ -24,6 +24,7 @@ import {
   setViewMode,
 } from '../store/tasks-ui-slice'
 import type { TaskGroupBy, TaskSortBy, TaskViewMode } from '../tasks-types'
+import { isMixedStatusView } from '../utils/task-list-filter'
 
 type TasksToolbarProps = {
   title: string
@@ -42,7 +43,9 @@ function TasksToolbar({
   const dispatch = useAppDispatch()
   const { sortBy, groupBy, viewMode, showCompleted, statusFilter } =
     useAppSelector(selectTasksUi)
-  const isBoard = viewMode === 'board'
+  // Board columns are statuses: only offered in views mixing several.
+  const canShowBoard = isMixedStatusView(statusFilter)
+  const isBoard = viewMode === 'board' && canShowBoard
 
   return (
     <header className="flex flex-wrap items-end justify-between gap-3">
@@ -56,34 +59,6 @@ function TasksToolbar({
       </div>
 
       <div className="flex items-center gap-1.5">
-        <ToggleGroup
-          type="single"
-          value={viewMode}
-          onValueChange={(value) =>
-            value && dispatch(setViewMode(value as TaskViewMode))
-          }
-          variant="outline"
-          size="sm"
-          aria-label={t('toolbar.view.title.string')}
-        >
-          <ToggleGroupItem
-            value="list"
-            aria-label={t('toolbar.view.list.string')}
-            title={t('toolbar.view.list.string')}
-            data-testid="tasks-view-list"
-          >
-            <List className="h-4 w-4" aria-hidden />
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="board"
-            aria-label={t('toolbar.view.board.string')}
-            title={t('toolbar.view.board.string')}
-            data-testid="tasks-view-board"
-          >
-            <Columns3 className="h-4 w-4" aria-hidden />
-          </ToggleGroupItem>
-        </ToggleGroup>
-
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -100,10 +75,14 @@ function TasksToolbar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>{t('toolbar.sort.title.string')}</DropdownMenuLabel>
+            <DropdownMenuLabel>
+              {t('toolbar.sort.title.string')}
+            </DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={sortBy}
-              onValueChange={(value) => dispatch(setSortBy(value as TaskSortBy))}
+              onValueChange={(value) =>
+                dispatch(setSortBy(value as TaskSortBy))
+              }
             >
               <DropdownMenuRadioItem value="due">
                 {t('toolbar.sort.due.string')}
@@ -147,7 +126,7 @@ function TasksToolbar({
               </>
             )}
 
-            {statusFilter !== 'completed' && statusFilter !== 'overdue' && (
+            {canShowBoard && !isBoard && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuCheckboxItem
@@ -177,6 +156,37 @@ function TasksToolbar({
           >
             <CheckSquare className="h-4 w-4" aria-hidden />
           </Button>
+        )}
+
+        {/* Last, so the buttons that come and go never move it. */}
+        {canShowBoard && (
+          <ToggleGroup
+            type="single"
+            value={viewMode}
+            onValueChange={(value) =>
+              value && dispatch(setViewMode(value as TaskViewMode))
+            }
+            variant="outline"
+            size="sm"
+            aria-label={t('toolbar.view.title.string')}
+          >
+            <ToggleGroupItem
+              value="list"
+              aria-label={t('toolbar.view.list.string')}
+              title={t('toolbar.view.list.string')}
+              data-testid="tasks-view-list"
+            >
+              <List className="h-4 w-4" aria-hidden />
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="board"
+              aria-label={t('toolbar.view.board.string')}
+              title={t('toolbar.view.board.string')}
+              data-testid="tasks-view-board"
+            >
+              <Columns3 className="h-4 w-4" aria-hidden />
+            </ToggleGroupItem>
+          </ToggleGroup>
         )}
       </div>
     </header>

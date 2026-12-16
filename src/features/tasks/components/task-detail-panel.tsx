@@ -44,20 +44,19 @@ import type {
   TaskStatus,
   TaskUpdateBody,
 } from '../tasks-types'
-import { clampTaskProgress } from '../utils/task-progress'
+import { getPriorityLevel, type PriorityLevel } from '../utils/task-priority'
 import {
   buildParentRelation,
   getParentUid,
   getSubtasks,
   getTaskUid,
 } from '../utils/task-relations'
+import { progressChangeBody, statusChangeBody } from '../utils/task-status'
 import TaskCompleteCheckbox from './task-complete-checkbox'
 import TaskLabelsInput from './task-labels-input'
 import { getPriorityFlagClassName } from './task-priority-flag'
 import TaskProgressField from './task-progress-field'
 import TaskSubtasks from './task-subtasks'
-import { getPriorityLevel, type PriorityLevel } from '../utils/task-priority'
-import { statusChangeBody } from '../utils/task-status'
 
 const STATUSES: TaskStatus[] = [
   'needs_action',
@@ -107,7 +106,10 @@ type TaskDetailPanelProps = {
   onDelete: (taskKey: string) => void
   onToggleComplete: (task: Task) => Promise<void>
   onUpdate: (taskKey: string, body: TaskUpdateBody) => Promise<unknown>
-  onCreate: (values: { calendarKey: string; body: TaskCreateBody }) => Promise<unknown>
+  onCreate: (values: {
+    calendarKey: string
+    body: TaskCreateBody
+  }) => Promise<unknown>
   className?: string
 }
 
@@ -203,7 +205,7 @@ function TaskDetailPanel({
   useEffect(() => {
     if (progress === serverProgress) return
     const timer = window.setTimeout(() => {
-      void save({ percent_complete: clampTaskProgress(progress) })
+      void save(progressChangeBody(progress))
     }, PROGRESS_SAVE_DELAY_MS)
     return () => window.clearTimeout(timer)
   }, [progress, save, serverProgress])
@@ -360,7 +362,8 @@ function TaskDetailPanel({
         )}
 
         <div className="flex items-start gap-3">
-          <div className="pt-2">
+          {/* As tall as the title's first line (py-1 + 28px), checkbox centred on it. */}
+          <div className="flex h-9 shrink-0 items-center">
             <TaskCompleteCheckbox
               completed={status === 'completed'}
               label={task.title}
@@ -370,7 +373,9 @@ function TaskDetailPanel({
           </div>
           <Textarea
             value={title}
-            onChange={(event) => setTitle(event.target.value.replace(/\n/g, ''))}
+            onChange={(event) =>
+              setTitle(event.target.value.replace(/\n/g, ''))
+            }
             onBlur={commitTitle}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
@@ -384,7 +389,7 @@ function TaskDetailPanel({
             aria-label={t('detail.title_label.string')}
             placeholder={t('detail.title_placeholder.string')}
             className={cn(
-              'field-sizing-content min-h-0 resize-none border-0 bg-transparent px-0 py-1 text-xl font-semibold shadow-none focus-visible:ring-0 dark:bg-transparent',
+              'field-sizing-content min-h-0 resize-none rounded-none border-0 bg-transparent px-0 py-1 text-xl leading-7 font-semibold shadow-none focus-visible:ring-0 md:text-xl md:leading-7 dark:bg-transparent',
               status === 'completed' && 'text-muted-foreground line-through'
             )}
             data-testid="task-detail-title"
@@ -497,14 +502,21 @@ function TaskDetailPanel({
                   disabled={readOnly}
                   aria-label={t('detail.properties.reminder.string')}
                   value={
-                    reminderMinutes === undefined ? '-1' : String(reminderMinutes)
+                    reminderMinutes === undefined
+                      ? '-1'
+                      : String(reminderMinutes)
                   }
                   onChange={(value) =>
                     void save({
                       reminders:
                         value === '-1'
                           ? []
-                          : [{ method: 'popup', minutes_before: Number(value) }],
+                          : [
+                              {
+                                method: 'popup',
+                                minutes_before: Number(value),
+                              },
+                            ],
                     })
                   }
                 />
@@ -554,7 +566,7 @@ function TaskDetailPanel({
           maxLength={CALENDAR_EVENT_DESCRIPTION_MAX_LENGTH}
           placeholder={t('detail.description_placeholder.string')}
           aria-label={t('form.description.string')}
-          className="field-sizing-content bg-muted/40 min-h-24 resize-none border-0 shadow-none focus-visible:ring-1"
+          className="bg-muted/40 field-sizing-content min-h-24 resize-none border-0 shadow-none focus-visible:ring-1"
           data-testid="task-detail-description"
         />
 

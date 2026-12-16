@@ -20,3 +20,10 @@ export function statusChangeBody(
     completed_at: status === 'completed' ? new Date().toISOString() : null,
   }
 }
+
+/** Fields of a progress change: reaching 100% completes the task. */
+export function progressChangeBody(progress: number): TaskUpdateBody {
+  const percent = clampTaskProgress(progress)
+  if (percent >= 100) return statusChangeBody('completed', percent)
+  return { percent_complete: percent }
+}

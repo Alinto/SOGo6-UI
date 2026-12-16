@@ -199,7 +199,7 @@
     "sidebar": {
       "smart_views": {
         "title": {
-          "string": "Smart views"
+          "string": "Open tasks"
         },
         "all": {
           "string": "All tasks"
@@ -213,8 +213,19 @@
         "overdue": {
           "string": "Overdue"
         },
+        "in_process": {
+          "string": "In progress"
+        },
         "completed": {
           "string": "Completed"
+        },
+        "cancelled": {
+          "string": "Cancelled"
+        }
+      },
+      "status_views": {
+        "title": {
+          "string": "By status"
         }
       },
       "calendars": {
@@ -290,12 +301,28 @@
           "string": "You are on top of things."
         }
       },
+      "in_process": {
+        "title": {
+          "string": "Nothing in progress"
+        },
+        "description": {
+          "string": "Tasks you start will show up here."
+        }
+      },
       "completed": {
         "title": {
           "string": "No completed tasks"
         },
         "description": {
           "string": "Tasks you complete will show up here."
+        }
+      },
+      "cancelled": {
+        "title": {
+          "string": "No cancelled tasks"
+        },
+        "description": {
+          "string": "Tasks you cancel will show up here."
         }
       },
       "search": {
@@ -355,6 +382,9 @@
       },
       "completed_count": {
         "string": "{count, plural, =0 {No completed task} one {# completed task} other {# completed tasks}}"
+      },
+      "cancelled_count": {
+        "string": "{count, plural, =0 {No cancelled task} one {# cancelled task} other {# cancelled tasks}}"
       },
       "display": {
         "string": "Display"
@@ -537,7 +567,7 @@
       "string": "More options"
     },
     "form_title_placeholder": {
-      "string": "What needs to be done?"
+      "string": "Task name"
     },
     "form_description_placeholder": {
       "string": "Notes"

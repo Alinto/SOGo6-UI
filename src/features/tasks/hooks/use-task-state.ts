@@ -29,7 +29,13 @@ import type {
   TaskUpdateBody,
 } from '../tasks-types'
 import { groupTasks, sortTasks } from '../utils/task-grouping'
-import { isActiveTask, taskMatchesListFilter } from '../utils/task-list-filter'
+import {
+  isActiveTask,
+  isClosedStatusView,
+  isMixedStatusView,
+  isRecentlyCompleted,
+  taskMatchesListFilter,
+} from '../utils/task-list-filter'
 import {
   getSubtaskProgressMap,
   hideNestedSubtasks,
@@ -87,16 +93,15 @@ export function useTaskState() {
     const matching = byCategory.filter((task) =>
       taskMatchesListFilter(task, ui.statusFilter)
     )
-    // The board always has a Completed column.
-    const showClosed =
-      (ui.showCompleted || ui.viewMode === 'board') &&
-      ui.statusFilter !== 'completed' &&
-      ui.statusFilter !== 'overdue'
-    if (!showClosed) return matching
+    if (!isMixedStatusView(ui.statusFilter)) return matching
+    // The board always has a Completed column, limited to recent tasks.
+    const isBoard = ui.viewMode === 'board'
+    if (!isBoard && !ui.showCompleted) return matching
     const closed = byCategory.filter(
       (task) =>
         task.status === 'completed' &&
-        matchesViewIgnoringStatus(task, ui.statusFilter)
+        matchesViewIgnoringStatus(task, ui.statusFilter) &&
+        (!isBoard || isRecentlyCompleted(task))
     )
     return [...matching, ...closed]
   }, [byCategory, ui.showCompleted, ui.statusFilter, ui.viewMode])
@@ -108,9 +113,9 @@ export function useTaskState() {
   )
 
   const groups = useMemo(() => {
-    // Everything in the Completed view would land in one "Completed" date group.
+    // Closed tasks would all land in one "Completed" date group.
     const groupBy =
-      ui.statusFilter === 'completed' && ui.groupBy === 'date'
+      isClosedStatusView(ui.statusFilter) && ui.groupBy === 'date'
         ? 'none'
         : ui.groupBy
     return groupTasks(tasks, groupBy, { calendars })
@@ -121,10 +126,7 @@ export function useTaskState() {
     [allTasks]
   )
 
-  const openCount = useMemo(
-    () => tasks.filter(isActiveTask).length,
-    [tasks]
-  )
+  const openCount = useMemo(() => tasks.filter(isActiveTask).length, [tasks])
 
   const emptyVariant: TaskEmptyVariant = useMemo(() => {
     if (ui.searchQuery.trim().length >= 2) return 'search'
@@ -155,7 +157,9 @@ export function useTaskState() {
       }).unwrap()
 
       toast(
-        isNowComplete ? t('toast.completed.string') : t('toast.reopened.string'),
+        isNowComplete
+          ? t('toast.completed.string')
+          : t('toast.reopened.string'),
         {
           description: task.title,
           action: {

@@ -9,6 +9,8 @@ import { CornerDownLeft, Loader2, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useState, type FormEvent } from 'react'
 import type { TaskCreateBody, TaskListFilter } from '../tasks-types'
+import { isClosedStatusView } from '../utils/task-list-filter'
+import { statusChangeBody } from '../utils/task-status'
 
 export const TASK_QUICK_ADD_INPUT_ID = 'tasks-quick-add-input'
 
@@ -17,7 +19,10 @@ type TaskQuickAddProps = {
   statusFilter: TaskListFilter
   selectedCalendarKey: string | null
   selectedCategory: string | null
-  onCreate: (values: { calendarKey: string; body: TaskCreateBody }) => Promise<unknown>
+  onCreate: (values: {
+    calendarKey: string
+    body: TaskCreateBody
+  }) => Promise<unknown>
   className?: string
 }
 
@@ -49,7 +54,7 @@ function TaskQuickAdd({
     calendars[0]
   const calendarKey = target ? (target.key ?? target.id ?? null) : null
 
-  if (statusFilter === 'completed' || !calendarKey) return null
+  if (isClosedStatusView(statusFilter) || !calendarKey) return null
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -62,9 +67,11 @@ function TaskQuickAdd({
         body: {
           title: value,
           due: getQuickAddDue(statusFilter),
-          status: 'needs_action',
           priority: 0,
-          percent_complete: 0,
+          // Added from "In progress": starts in progress, so it stays visible.
+          ...(statusFilter === 'in_process'
+            ? statusChangeBody('in_process', 0)
+            : { status: 'needs_action' as const, percent_complete: 0 }),
           categories: selectedCategory ? [selectedCategory] : [],
         },
       })

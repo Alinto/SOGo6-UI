@@ -1,4 +1,4 @@
-import { statusChangeBody } from '../task-status'
+import { progressChangeBody, statusChangeBody } from '../task-status'
 
 describe('statusChangeBody', () => {
   it('completes at 100% with a completion date', () => {
@@ -19,5 +19,21 @@ describe('statusChangeBody', () => {
       completed_at: null,
     })
     expect(statusChangeBody('cancelled', 60).percent_complete).toBe(0)
+  })
+})
+
+describe('progressChangeBody', () => {
+  it('only saves the progress below 100%', () => {
+    expect(progressChangeBody(60)).toEqual({ percent_complete: 60 })
+  })
+
+  it('completes the task at 100%', () => {
+    expect(progressChangeBody(100)).toEqual(
+      expect.objectContaining({
+        status: 'completed',
+        percent_complete: 100,
+        completed_at: expect.any(String),
+      })
+    )
   })
 })

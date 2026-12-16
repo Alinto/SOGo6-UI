@@ -9,13 +9,18 @@ export type TaskStatus =
   | 'completed'
   | 'cancelled'
 
-/** Smart views in the tasks sidebar (navigation). */
+/**
+ * Views in the tasks sidebar (navigation). The first four show open tasks by
+ * due date; in_process, completed and cancelled show one status each.
+ */
 export type TaskListFilter =
   | 'all'
   | 'today'
   | 'upcoming'
   | 'overdue'
+  | 'in_process'
   | 'completed'
+  | 'cancelled'
 
 export type TaskVisibility = 'public' | 'private' | 'confidential'
 

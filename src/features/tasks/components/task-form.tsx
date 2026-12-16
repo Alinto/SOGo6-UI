@@ -47,14 +47,13 @@ import type {
 import { getPriorityLevel } from '@/features/tasks/utils/task-priority'
 import { clampTaskProgress } from '@/features/tasks/utils/task-progress'
 import { buildParentRelation } from '@/features/tasks/utils/task-relations'
+import { cn } from '@/lib/utils'
 import {
   formDialogBodyClassName,
   formDialogContentClassName,
   formDialogFooterClassName,
   formDialogHeaderClassName,
-  formDialogTitleClassName,
 } from '@/lib/utils/form-dialog-layout'
-import { cn } from '@/lib/utils'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ChevronDown, Flag } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -258,7 +257,12 @@ function TaskForm({
 
   const handleSubmit = form.handleSubmit(async (values) => {
     const reminderMinutes = Number(values.reminder ?? NO_REMINDER)
-    const formStatus = values.status ?? 'needs_action'
+    // Reaching 100% completes the task.
+    const formStatus =
+      values.status === 'in_process' &&
+      clampTaskProgress(values.percent_complete) >= 100
+        ? 'completed'
+        : (values.status ?? 'needs_action')
     const body: TaskCreateBody = {
       title: values.title,
       description: values.description || null,
@@ -303,53 +307,53 @@ function TaskForm({
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className={formDialogContentClassName('lg')}>
-        <DialogHeader className={formDialogHeaderClassName}>
-          <DialogTitle className={formDialogTitleClassName}>
-            {isEdit
-              ? t('form.edit_title.string')
-              : t('form.create_title.string')}
-          </DialogTitle>
-        </DialogHeader>
-
         <Form {...form}>
+          {/* The title field is the header: what you type names the task. */}
+          <DialogHeader className={formDialogHeaderClassName}>
+            <DialogTitle className="sr-only">
+              {isEdit
+                ? t('form.edit_title.string')
+                : t('form.create_title.string')}
+            </DialogTitle>
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="sr-only">
+                    {t('form.title.string')}
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      rows={1}
+                      autoFocus
+                      maxLength={CALENDAR_EVENT_TITLE_MAX_LENGTH}
+                      placeholder={t('form_title_placeholder.string')}
+                      onChange={(event) =>
+                        field.onChange(event.target.value.replace(/\n/g, ''))
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          void handleSubmit()
+                        }
+                      }}
+                      className="field-sizing-content min-h-0 resize-none rounded-none border-0 bg-transparent p-0 pr-8 text-xl font-semibold tracking-tight shadow-none focus-visible:ring-0 md:text-xl dark:bg-transparent"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </DialogHeader>
+
           <form
             onSubmit={handleSubmit}
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
             data-testid="task-form"
           >
             <div className={formDialogBodyClassName}>
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="sr-only">
-                      {t('form.title.string')}
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        rows={1}
-                        autoFocus
-                        maxLength={CALENDAR_EVENT_TITLE_MAX_LENGTH}
-                        placeholder={t('form_title_placeholder.string')}
-                        onChange={(event) =>
-                          field.onChange(event.target.value.replace(/\n/g, ''))
-                        }
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter') {
-                            event.preventDefault()
-                            void handleSubmit()
-                          }
-                        }}
-                        className="field-sizing-content min-h-0 resize-none border-0 bg-transparent px-0 text-lg font-semibold shadow-none focus-visible:ring-0 dark:bg-transparent"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
               <FormField
                 control={form.control}
                 name="description"
@@ -478,7 +482,9 @@ function TaskForm({
                   name="reminder"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t('detail.properties.reminder.string')}</FormLabel>
+                      <FormLabel>
+                        {t('detail.properties.reminder.string')}
+                      </FormLabel>
                       {due ? (
                         <ReminderPicker
                           value={field.value ?? NO_REMINDER}

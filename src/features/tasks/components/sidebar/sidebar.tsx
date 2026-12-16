@@ -11,12 +11,16 @@ import {
 } from '@/components/ui/sidebar'
 import { useGetCalendarsQuery } from '@/features/calendars'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
+import { isPersonalCalendar } from '@/features/calendars/utils/calendar-source-type'
 import { useIsIconRail } from '@/hooks/use-is-icon-rail'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
+import { cn } from '@/lib/utils'
 import {
+  Ban,
   CalendarClock,
   CalendarDays,
   Check,
+  CircleDot,
   Clock,
   ListTodo,
   Tag,
@@ -25,7 +29,6 @@ import {
 import { useTranslations } from 'next-intl'
 import { memo, useMemo } from 'react'
 import { useTasksSource } from '../../hooks/use-tasks-source'
-import { isPersonalCalendar } from '@/features/calendars/utils/calendar-source-type'
 import {
   selectTasksUi,
   setCalendarFilter,
@@ -35,6 +38,7 @@ import {
 import type { TaskListFilter } from '../../tasks-types'
 import { taskMatchesListFilter } from '../../utils/task-list-filter'
 import TaskOverdueCountBadge from '../task-overdue-count-badge'
+import CollapsibleSection from './collapsible-section'
 import CreateTaskOpener from './create-task-opener'
 import {
   tasksSidebarMenuButtonClassName,
@@ -50,6 +54,8 @@ type SmartView = {
   icon: LucideIcon
   showCount: boolean
   destructiveBadge?: boolean
+  /** Archive views, looked at less often: drawn lighter. */
+  muted?: boolean
 }
 
 function ViewCount({
@@ -112,9 +118,11 @@ function TasksSidebar() {
       today: countFor('today'),
       upcoming: countFor('upcoming'),
       overdue: countFor('overdue'),
+      in_process: countFor('in_process'),
     }
   }, [tasks])
 
+  /** Open tasks, by due date. */
   const smartViews: SmartView[] = useMemo(
     () => [
       {
@@ -122,6 +130,13 @@ function TasksSidebar() {
         label: t('sidebar.smart_views.all.string'),
         icon: ListTodo,
         showCount: true,
+      },
+      {
+        id: 'overdue',
+        label: t('sidebar.smart_views.overdue.string'),
+        icon: Clock,
+        showCount: true,
+        destructiveBadge: true,
       },
       {
         id: 'today',
@@ -135,18 +150,32 @@ function TasksSidebar() {
         icon: CalendarDays,
         showCount: true,
       },
+    ],
+    [t]
+  )
+
+  /** One status each. */
+  const statusViews: SmartView[] = useMemo(
+    () => [
       {
-        id: 'overdue',
-        label: t('sidebar.smart_views.overdue.string'),
-        icon: Clock,
+        id: 'in_process',
+        label: t('sidebar.smart_views.in_process.string'),
+        icon: CircleDot,
         showCount: true,
-        destructiveBadge: true,
       },
       {
         id: 'completed',
         label: t('sidebar.smart_views.completed.string'),
         icon: Check,
         showCount: false,
+        muted: true,
+      },
+      {
+        id: 'cancelled',
+        label: t('sidebar.smart_views.cancelled.string'),
+        icon: Ban,
+        showCount: false,
+        muted: true,
       },
     ],
     [t]
@@ -156,16 +185,17 @@ function TasksSidebar() {
     return <TasksSidebarSkeleton />
   }
 
-  const smartViewItems = smartViews.map((view) => {
+  const renderView = (view: SmartView) => {
     const Icon = view.icon
-    const count =
-      view.id === 'completed'
-        ? 0
-        : counts[view.id as 'all' | 'today' | 'upcoming' | 'overdue']
+    const count = view.showCount ? counts[view.id as keyof typeof counts] : 0
     return (
       <SidebarMenuItem key={view.id}>
         <SidebarMenuButton
-          className={tasksSidebarMenuButtonClassName}
+          className={cn(
+            tasksSidebarMenuButtonClassName,
+            view.muted &&
+              'opacity-70 hover:opacity-100 data-[active=true]:opacity-100'
+          )}
           isActive={statusFilter === view.id}
           onClick={() => dispatch(setStatusFilter(view.id))}
           tooltip={view.label}
@@ -183,7 +213,9 @@ function TasksSidebar() {
         </SidebarMenuButton>
       </SidebarMenuItem>
     )
-  })
+  }
+  const smartViewItems = smartViews.map(renderView)
+  const statusViewItems = statusViews.map(renderView)
 
   const calendarItems = calendars.map((calendar) => {
     const key = calendar.key ?? calendar.id ?? ''
@@ -254,9 +286,12 @@ function TasksSidebar() {
       <>
         {createTaskGroup}
         <IconRail
-          sections={[smartViewItems, calendarItems, labelItems].filter(
-            (section) => section.length > 0
-          )}
+          sections={[
+            smartViewItems,
+            statusViewItems,
+            calendarItems,
+            labelItems,
+          ].filter((section) => section.length > 0)}
           moreLabel={(count) => t('sidebar.railMore.string', { count })}
         />
       </>
@@ -275,26 +310,29 @@ function TasksSidebar() {
           <SidebarMenu>{smartViewItems}</SidebarMenu>
         </SidebarGroupContent>
 
+        <SidebarGroupLabel className="mt-2">
+          {t('sidebar.status_views.title.string')}
+        </SidebarGroupLabel>
+        <SidebarGroupContent>
+          <SidebarMenu>{statusViewItems}</SidebarMenu>
+        </SidebarGroupContent>
+
         {calendarItems.length > 0 && (
-          <>
-            <SidebarGroupLabel className="mt-2">
-              {t('sidebar.calendars.title.string')}
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>{calendarItems}</SidebarMenu>
-            </SidebarGroupContent>
-          </>
+          <CollapsibleSection
+            title={t('sidebar.calendars.title.string')}
+            className="mt-2"
+          >
+            <SidebarMenu>{calendarItems}</SidebarMenu>
+          </CollapsibleSection>
         )}
 
         {labelItems.length > 0 && (
-          <>
-            <SidebarGroupLabel className="mt-2">
-              {t('sidebar.labels.title.string')}
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>{labelItems}</SidebarMenu>
-            </SidebarGroupContent>
-          </>
+          <CollapsibleSection
+            title={t('sidebar.labels.title.string')}
+            className="mt-2"
+          >
+            <SidebarMenu>{labelItems}</SidebarMenu>
+          </CollapsibleSection>
         )}
       </SidebarGroup>
     </>
