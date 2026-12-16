@@ -926,6 +926,60 @@
                 }
             }
         },
+        "address_book_list_create": {
+            "success": {
+                "title": {
+                    "string": "List created"
+                },
+                "message": {
+                    "string": "The distribution list has been added to your address book."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Creation failed"
+                },
+                "message": {
+                    "string": "Could not create the distribution list. Please try again."
+                }
+            }
+        },
+        "address_book_list_update": {
+            "success": {
+                "title": {
+                    "string": "List updated"
+                },
+                "message": {
+                    "string": "The distribution list has been updated."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Update failed"
+                },
+                "message": {
+                    "string": "Could not update the distribution list. Please try again."
+                }
+            }
+        },
+        "address_book_list_delete": {
+            "success": {
+                "title": {
+                    "string": "List deleted"
+                },
+                "message": {
+                    "string": "The distribution list has been removed."
+                }
+            },
+            "error": {
+                "title": {
+                    "string": "Deletion failed"
+                },
+                "message": {
+                    "string": "Could not delete the distribution list. Please try again."
+                }
+            }
+        },
         "address_book_create": {
             "success": {
                 "title": {

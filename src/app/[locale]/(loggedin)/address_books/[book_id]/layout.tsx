@@ -15,7 +15,7 @@ import { useAppDispatch } from '@/lib/redux/hooks'
 import { cn } from '@/lib/utils'
 import { ArrowLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import React, { useEffect } from 'react'
 
 function AddressBookLayoutShell({
@@ -38,6 +38,8 @@ function AddressBookLayoutShell({
   const isContactSelected =
     decodedPathname !== basePath && decodedPathname.startsWith(`${basePath}/`)
 
+  const isListSelected = useSearchParams()?.get('kind') === 'group'
+
   const handleBack = () => {
     push(basePath)
   }
@@ -56,28 +58,39 @@ function AddressBookLayoutShell({
         {children}
       </div>
 
-      {showVisualizationPanel && (
-        <div className="hidden h-full min-h-0 min-w-0 overflow-hidden md:flex md:w-1/2 md:rounded lg:w-3/5">
-          {visualization}
-        </div>
-      )}
-
-      {isContactSelected && (
-        <div className="bg-background fixed inset-0 z-50 flex flex-col md:hidden">
-          <div className="flex items-center gap-2 border-b p-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleBack}
-              aria-label={t('back_to_list.string')}
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <h2 className="text-lg font-semibold">
-              {t('contact_details.string')}
-            </h2>
+      {/* Mounted once (side panel on desktop, full screen on mobile), so ids stay unique. */}
+      {(showVisualizationPanel || isContactSelected) && (
+        <div
+          className={cn(
+            'min-h-0 min-w-0 flex-col overflow-hidden',
+            isContactSelected
+              ? 'bg-background fixed inset-0 z-50 flex md:static md:z-auto md:bg-transparent'
+              : 'hidden',
+            showVisualizationPanel
+              ? 'md:flex md:h-full md:w-1/2 md:rounded lg:w-3/5'
+              : 'md:hidden'
+          )}
+        >
+          {isContactSelected && (
+            <div className="flex shrink-0 items-center gap-2 border-b p-4 md:hidden">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleBack}
+                aria-label={t('back_to_list.string')}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <h2 className="truncate text-lg font-semibold">
+                {isListSelected
+                  ? t('list_details.string')
+                  : t('contact_details.string')}
+              </h2>
+            </div>
+          )}
+          <div className="flex min-h-0 min-w-0 flex-1 overflow-y-auto md:overflow-hidden">
+            {visualization}
           </div>
-          <div className="flex-1 overflow-y-auto">{visualization}</div>
         </div>
       )}
     </div>

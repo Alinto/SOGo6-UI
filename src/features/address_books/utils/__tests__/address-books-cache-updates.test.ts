@@ -17,8 +17,6 @@ jest.mock('@/lib/redux/api/api-slice', () => ({
 import {
   patchAllBookEntryCaches,
   patchVCardDetailCache,
-  removeEntryFromBookCaches,
-  undoEntryCachePatches,
   upsertEntryInBookCaches,
 } from '../address-books-cache-updates'
 
@@ -104,15 +102,15 @@ describe('address-books-cache-updates', () => {
       })
     })
 
-    it('prepends a new contact and increments contact totals', () => {
+    it('does not insert a new entry nor change the totals (the list refetches)', () => {
       mockSelectCachedArgsForQuery.mockReturnValue(['work'])
       mockUpdateQueryData.mockImplementation((_endpoint, _arg, recipe) => {
         const draft = createDraft()
         recipe(draft)
-        expect(draft.items).toHaveLength(2)
-        expect(draft.items[0].id).toBe('c2')
-        expect(draft.total).toBe(2)
-        expect(draft.contactTotal).toBe(2)
+        expect(draft.items).toHaveLength(1)
+        expect(draft.items[0].id).toBe('c1')
+        expect(draft.total).toBe(1)
+        expect(draft.contactTotal).toBe(1)
         expect(draft.listTotal).toBe(0)
         return { undo: jest.fn() }
       })
@@ -124,73 +122,40 @@ describe('address-books-cache-updates', () => {
         lastName: 'Smith',
         kind: 'individual',
       })
-    })
-
-    it('increments list totals for new groups', () => {
-      mockSelectCachedArgsForQuery.mockReturnValue(['work'])
-      mockUpdateQueryData.mockImplementation((_endpoint, _arg, recipe) => {
-        const draft = createDraft()
-        recipe(draft)
-        expect(draft.listTotal).toBe(1)
-        expect(draft.contactTotal).toBe(1)
-        return { undo: jest.fn() }
-      })
-
-      upsertEntryInBookCaches(mockDispatch, mockGetState, 'work', {
-        id: 'g1',
-        version: '4.0',
-        firstName: 'Team',
-        lastName: 'A',
-        kind: 'group',
-      })
-    })
-  })
-
-  describe('removeEntryFromBookCaches', () => {
-    it('removes an entry and decrements contact totals', () => {
-      mockSelectCachedArgsForQuery.mockReturnValue(['work'])
-      mockUpdateQueryData.mockImplementation((_endpoint, _arg, recipe) => {
-        const draft = createDraft()
-        recipe(draft)
-        expect(draft.items).toHaveLength(0)
-        expect(draft.total).toBe(0)
-        expect(draft.contactTotal).toBe(0)
-        return { undo: jest.fn() }
-      })
-
-      removeEntryFromBookCaches(mockDispatch, mockGetState, 'work', 'c1')
-    })
-  })
-
-  describe('undoEntryCachePatches', () => {
-    it('calls undo on every patch', () => {
-      const undoA = jest.fn()
-      const undoB = jest.fn()
-
-      undoEntryCachePatches([{ undo: undoA }, { undo: undoB }])
-
-      expect(undoA).toHaveBeenCalledTimes(1)
-      expect(undoB).toHaveBeenCalledTimes(1)
+      expect(mockUpdateQueryData).toHaveBeenCalledTimes(1)
     })
   })
 
   describe('patchVCardDetailCache', () => {
-    it('dispatches a detail cache update and returns the patch', () => {
+    it('patches every cached detail of the entry, whatever its kind arg', () => {
       const patch = { undo: jest.fn() }
       const recipe = jest.fn()
+      mockSelectCachedArgsForQuery.mockReturnValue([
+        { book_id: 'work', id: 'c1' },
+        { book_id: 'work', id: 'c1', kind: 'individual' },
+        { book_id: 'work', id: 'c2' },
+        { book_id: 'home', id: 'c1' },
+      ])
       mockUpdateQueryData.mockReturnValue(patch)
 
       const result = patchVCardDetailCache(
         mockDispatch,
+        mockGetState,
         { book_id: 'work', id: 'c1' },
         recipe
       )
 
-      expect(mockUpdateQueryData).toHaveBeenCalledWith('getVCard', {
-        book_id: 'work',
-        id: 'c1',
-      }, recipe)
-      expect(result).toBe(patch)
+      expect(mockSelectCachedArgsForQuery).toHaveBeenCalledWith(
+        expect.anything(),
+        'getVCard'
+      )
+      expect(mockUpdateQueryData).toHaveBeenCalledTimes(2)
+      expect(mockUpdateQueryData).toHaveBeenCalledWith(
+        'getVCard',
+        { book_id: 'work', id: 'c1', kind: 'individual' },
+        recipe
+      )
+      expect(result).toEqual([patch, patch])
     })
   })
 })

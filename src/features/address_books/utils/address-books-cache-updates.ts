@@ -44,6 +44,11 @@ export function undoEntryCachePatches(patches: PatchUndo[]): void {
   }
 }
 
+/**
+ * Replaces an entry in the cached pages that already show it. A new entry is
+ * not inserted: its place depends on the sort, the search and the page, so
+ * the caller refetches the book's entries instead.
+ */
 export function upsertEntryInBookCaches(
   dispatch: AppDispatch,
   getState: () => RootState,
@@ -54,14 +59,6 @@ export function upsertEntryInBookCaches(
     const index = draft.items.findIndex((item) => item.id === entry.id)
     if (index >= 0) {
       draft.items[index] = { ...draft.items[index], ...entry }
-      return
-    }
-    draft.items.unshift(entry)
-    draft.total = (draft.total ?? 0) + 1
-    if (entry.kind === 'group') {
-      draft.listTotal = (draft.listTotal ?? 0) + 1
-    } else {
-      draft.contactTotal = (draft.contactTotal ?? 0) + 1
     }
   })
 }
@@ -132,13 +129,28 @@ export function patchSharedOwnerAddressBooks(
   )
 }
 
+/**
+ * Patches every cached detail of an entry, whatever `kind` the query was
+ * called with (the list item and the URL do not always pass it).
+ */
 export function patchVCardDetailCache(
   dispatch: AppDispatch,
-  args: { book_id: string; id: string; kind?: VCard['kind'] },
+  getState: () => RootState,
+  args: { book_id: string; id: string },
   recipe: (draft: VCard) => void
-): PatchUndo | undefined {
-  const patch = dispatch(
-    apiSlice.util.updateQueryData('getVCard', args, recipe)
-  ) as PatchUndo | undefined
-  return patch
+): PatchUndo[] {
+  const cachedArgs = selectCachedArgsByName(getState(), 'getVCard') as Array<{
+    book_id: string
+    id: string
+    kind?: VCard['kind']
+  }>
+
+  return cachedArgs
+    .filter((arg) => arg.book_id === args.book_id && arg.id === args.id)
+    .map(
+      (arg) =>
+        dispatch(
+          apiSlice.util.updateQueryData('getVCard', arg, recipe)
+        ) as PatchUndo
+    )
 }

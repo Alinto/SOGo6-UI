@@ -38,7 +38,7 @@ import * as z from 'zod'
 const EMPTY_MEMBER_IDS: string[] = []
 
 const distributionListFormSchema = z.object({
-  name: z.string().min(1).max(200),
+  name: z.string().trim().min(1).max(200),
   note: z.string().max(5000).optional(),
   memberContactIds: z.array(z.string()).min(1, { message: 'required' }),
 })
@@ -229,9 +229,13 @@ function DistributionListForm({
                   <FormItem>
                     <FormLabel>{t('fields.name.string')}</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} autoComplete="off" />
                     </FormControl>
-                    <FormMessage />
+                    {form.formState.errors.name ? (
+                      <p className="text-destructive text-[0.8rem] font-medium">
+                        {t('name_required.string')}
+                      </p>
+                    ) : null}
                   </FormItem>
                 )}
               />

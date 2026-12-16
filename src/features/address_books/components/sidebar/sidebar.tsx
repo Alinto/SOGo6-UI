@@ -23,6 +23,7 @@ import type {
   AddressBook,
   AddressBookShareRights,
 } from '../../address-books-types'
+import { useAddressBookName } from '../../hooks/use-address-book-name'
 import { useGetAddressBooksQuery } from '../../store/address-books-api'
 import { selectRightsByBook } from '../../store/address-books-ui-slice'
 import { getAddressBookPermissions } from '../../utils/address-book-permissions'
@@ -76,6 +77,7 @@ function Sidebar() {
   const { data, isFetching, isError } = useGetAddressBooksQuery()
   const t = useTranslations('ADDRESS_BOOKS_SIDEBAR')
   const tForm = useTranslations('CONTACT_FORM')
+  const bookName = useAddressBookName()
   const isOtherOwner = useIsOtherOwner()
   // Icon rail (desktop, collapsed): only "All contacts" and the global books.
   const isIconRail = useIsIconRail()
@@ -158,7 +160,7 @@ function Sidebar() {
                 icon="contact-2"
                 isDefault={book.default}
                 id={book.id}
-                name={book.name}
+                name={bookName(book)}
                 {...getBookActionProps(book, rightsByBook)}
                 onClick={() => {}}
               />
@@ -186,28 +188,33 @@ function Sidebar() {
           ))}
         </SidebarMenu>
       </SidebarGroup>
-      <SidebarGroup className="group-data-[collapsible=icon]:p-0">
-        <SidebarGroupLabel>{t('subscriptions.string')}</SidebarGroupLabel>
-        <SidebarMenu>
-          {subscriptions.map((book) => (
-            <SidebarItem
-              key={book.id}
-              icon="contact-2"
-              isDefault={book.default}
-              writable={false}
-              editAction={false}
-              id={book.id}
-              name={book.name}
-              {...getBookActionProps(book, rightsByBook)}
-              onClick={() => {}}
-            />
-          ))}
-        </SidebarMenu>
-      </SidebarGroup>
-      <SidebarGroup className="pb-4 group-data-[collapsible=icon]:p-0">
-        <SidebarGroupLabel>{t('globals.string')}</SidebarGroupLabel>
-        <SidebarMenu>{globalItems}</SidebarMenu>
-      </SidebarGroup>
+      {/* No action to add one here: the section only shows when it has books. */}
+      {subscriptions.length > 0 && (
+        <SidebarGroup className="group-data-[collapsible=icon]:p-0">
+          <SidebarGroupLabel>{t('subscriptions.string')}</SidebarGroupLabel>
+          <SidebarMenu>
+            {subscriptions.map((book) => (
+              <SidebarItem
+                key={book.id}
+                icon="contact-2"
+                isDefault={book.default}
+                writable={false}
+                editAction={false}
+                id={book.id}
+                name={book.name}
+                {...getBookActionProps(book, rightsByBook)}
+                onClick={() => {}}
+              />
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+      )}
+      {globalItems.length > 0 && (
+        <SidebarGroup className="pb-4 group-data-[collapsible=icon]:p-0">
+          <SidebarGroupLabel>{t('globals.string')}</SidebarGroupLabel>
+          <SidebarMenu>{globalItems}</SidebarMenu>
+        </SidebarGroup>
+      )}
     </>
   )
 }

@@ -248,56 +248,60 @@ const ShareAddressBookAction: React.FC<ShareAddressBookActionProps> = ({
 
                 return (
                   <div key={user.uid} className="border-b last:border-b-0">
-                    <button
-                      type="button"
-                      className="flex w-full items-center gap-3 py-2.5 text-left"
-                      onClick={() =>
-                        setExpandedUid((prev) =>
-                          prev === user.uid ? null : user.uid
-                        )
-                      }
-                    >
-                      <Avatar className="h-9 w-9 shrink-0">
-                        <AvatarFallback className="text-xs">
-                          {isAnyAuthenticated ? (
-                            <Users className="h-4 w-4" />
-                          ) : (
-                            getInitials(user.c_email ?? user.uid)
-                          )}
-                        </AvatarFallback>
-                      </Avatar>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left"
+                        aria-expanded={isExpanded}
+                        onClick={() =>
+                          setExpandedUid((prev) =>
+                            prev === user.uid ? null : user.uid
+                          )
+                        }
+                      >
+                        <Avatar className="h-9 w-9 shrink-0">
+                          <AvatarFallback className="text-xs">
+                            {isAnyAuthenticated ? (
+                              <Users className="h-4 w-4" />
+                            ) : (
+                              getInitials(user.c_email ?? user.uid)
+                            )}
+                          </AvatarFallback>
+                        </Avatar>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-sm leading-none font-medium">
-                            {isAnyAuthenticated
-                              ? t('sharing.anyAuthenticatedUser.label.string')
-                              : (user.c_email ?? user.uid)}
-                          </span>
-                          {isCurrentUser && (
-                            <Badge
-                              variant="secondary"
-                              className="shrink-0 text-xs"
-                            >
-                              {t('sharing.badge.you.string')}
-                            </Badge>
-                          )}
-                          {!isAnyAuthenticated && user.subscribed && (
-                            <Badge
-                              variant="outline"
-                              className="shrink-0 text-xs"
-                            >
-                              {t('sharing.subscribeUser.subscribed.string')}
-                            </Badge>
-                          )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-sm leading-none font-medium">
+                              {isAnyAuthenticated
+                                ? t('sharing.anyAuthenticatedUser.label.string')
+                                : (user.c_email ?? user.uid)}
+                            </span>
+                            {isCurrentUser && (
+                              <Badge
+                                variant="secondary"
+                                className="shrink-0 text-xs"
+                              >
+                                {t('sharing.badge.you.string')}
+                              </Badge>
+                            )}
+                            {!isAnyAuthenticated && user.subscribed && (
+                              <Badge
+                                variant="outline"
+                                className="shrink-0 text-xs"
+                              >
+                                {t('sharing.subscribeUser.subscribed.string')}
+                              </Badge>
+                            )}
+                          </div>
                         </div>
-                      </div>
 
-                      <ChevronDown
-                        className={`text-muted-foreground h-4 w-4 shrink-0 transition-transform ${
-                          isExpanded ? 'rotate-180' : ''
-                        }`}
-                      />
+                        <ChevronDown
+                          className={`text-muted-foreground h-4 w-4 shrink-0 transition-transform ${
+                            isExpanded ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden
+                        />
+                      </button>
 
                       {!isAnyAuthenticated && (
                         <Button
@@ -306,15 +310,15 @@ const ShareAddressBookAction: React.FC<ShareAddressBookActionProps> = ({
                           size="icon"
                           className="text-destructive hover:text-destructive h-8 w-8 shrink-0"
                           disabled={isCurrentUser}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleRemoveUser(user.uid)
-                          }}
+                          onClick={() => handleRemoveUser(user.uid)}
+                          aria-label={t('sharing.remove_user.string', {
+                            name: user.c_email ?? user.uid,
+                          })}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" aria-hidden />
                         </Button>
                       )}
-                    </button>
+                    </div>
 
                     {isExpanded && (
                       <div className="space-y-3 pt-1 pb-3 pl-1">

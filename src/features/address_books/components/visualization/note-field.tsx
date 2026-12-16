@@ -1,7 +1,7 @@
-import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useUpdateVCardMutation } from '../../store/address-books-api'
 import { getContactApiErrorMessageKey } from '../../utils/map-contact-api-error'
 
@@ -12,29 +12,56 @@ interface NoteFieldProps {
   readOnly?: boolean
 }
 
+/**
+ * Edited in place and saved on blur, like a task description: no edit mode,
+ * no buttons. Escape puts back the saved note.
+ */
 export function NoteField({
   note = '',
   contactId,
   bookId,
   readOnly = false,
 }: NoteFieldProps) {
-  const [isEditing, setIsEditing] = useState(!note && !readOnly)
-  const [editedNote, setEditedNote] = useState(note)
+  const [value, setValue] = useState(note)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  // Escape blurs the field right after reverting: that blur must not save.
+  const discardingRef = useRef(false)
   const [updateVCard, { isLoading }] = useUpdateVCardMutation()
   const t = useTranslations('CONTACT_FORM')
   const tErrors = useTranslations('ADDRESS_BOOKS_ERRORS')
 
-  const handleSave = async () => {
+  // Another contact, or the server copy changed: show it (state adjusted
+  // during render, not in an effect).
+  const serverValue = `${contactId}\u0000${note}`
+  const [syncedValue, setSyncedValue] = useState(serverValue)
+  if (serverValue !== syncedValue) {
+    setSyncedValue(serverValue)
+    setValue(note)
+    setSubmitError(null)
+  }
+
+  if (readOnly) {
+    return note ? (
+      <p className="text-foreground px-2 text-sm break-words whitespace-pre-wrap">
+        {note}
+      </p>
+    ) : (
+      <p className="text-muted-foreground px-2 text-sm">
+        {t('no_notes.string')}
+      </p>
+    )
+  }
+
+  const commit = async () => {
+    if (discardingRef.current) {
+      discardingRef.current = false
+      return
+    }
+    const next = value.trim()
+    if (next === note.trim()) return
     setSubmitError(null)
     try {
-      const result = await updateVCard({
-        id: contactId,
-        book_id: bookId,
-        note: editedNote,
-      }).unwrap()
-      setIsEditing(false)
-      setEditedNote(result.note || '')
+      await updateVCard({ id: contactId, book_id: bookId, note: next }).unwrap()
     } catch (error) {
       setSubmitError(
         tErrors(getContactApiErrorMessageKey(error, 'contact_form'))
@@ -42,72 +69,35 @@ export function NoteField({
     }
   }
 
-  const handleCancel = () => {
-    setEditedNote(note)
-    setIsEditing(false)
-  }
-
-  const handleEdit = () => {
-    setEditedNote(note)
-    setIsEditing(true)
-  }
-
-  if (isEditing && !readOnly) {
-    return (
-      <div className="bg-muted/50 space-y-3 rounded-md p-4">
-        {submitError && (
-          <p className="text-destructive text-sm">{submitError}</p>
-        )}
-        <Textarea
-          value={editedNote}
-          onChange={(e) => setEditedNote(e.target.value)}
-          className="min-h-[100px] resize-none"
-          placeholder={t('notes.string')}
-          disabled={isLoading}
-        />
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleCancel}
-            disabled={isLoading}
-          >
-            {t('cancel.string')}
-          </Button>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleSave}
-            disabled={isLoading}
-          >
-            {t('save.string')}
-          </Button>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className="group bg-muted/50 relative rounded-md p-4">
-      {note ? (
-        <p className="text-foreground text-sm whitespace-pre-wrap sm:text-base">
-          {note}
+    <div className="space-y-1.5">
+      <Textarea
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        onBlur={() => void commit()}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            discardingRef.current = true
+            setValue(note)
+            setSubmitError(null)
+            event.currentTarget.blur()
+          }
+        }}
+        placeholder={t('note_placeholder.string')}
+        aria-label={t('notes.string')}
+        aria-invalid={submitError ? true : undefined}
+        aria-busy={isLoading || undefined}
+        className={cn(
+          'bg-muted/40 field-sizing-content min-h-20 resize-none border-0 shadow-none focus-visible:ring-1',
+          isLoading && 'opacity-70'
+        )}
+        data-testid="contact-note"
+      />
+      {submitError && (
+        <p className="text-destructive text-sm" role="alert">
+          {submitError}
         </p>
-      ) : (
-        <p className="text-muted-foreground text-sm italic sm:text-base">
-          {t('no_notes.string')}
-        </p>
-      )}
-      {!readOnly && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="absolute top-2 right-2 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-          onClick={handleEdit}
-          aria-label={t('edit_note.string')}
-        >
-          {note ? t('edit.string') : t('add_note.string')}
-        </Button>
       )}
     </div>
   )

@@ -10,7 +10,10 @@ jest.mock('next-intl', () => ({
 
 // Mock RTK Query
 jest.mock('@/features/address_books/store/address-books-api', () => ({
-  useDeleteAddressBookMutation: jest.fn(() => [jest.fn(), { isLoading: false }]),
+  useDeleteAddressBookMutation: jest.fn(() => [
+    jest.fn(),
+    { isLoading: false },
+  ]),
 }))
 
 // Mock i18n navigation hooks
@@ -28,6 +31,9 @@ jest.mock('@/components/ui/dialog', () => ({
   ),
   DialogTitle: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="dialog-title">{children}</div>
+  ),
+  DialogDescription: ({ children }: { children: React.ReactNode }) => (
+    <p data-testid="dialog-description">{children}</p>
   ),
   DialogFooter: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="dialog-footer">{children}</div>

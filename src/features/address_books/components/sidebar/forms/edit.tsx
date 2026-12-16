@@ -52,25 +52,28 @@ const EditForm: React.FC<EditFormProps> = ({ name, id, onSuccess }) => {
             name,
           })}
         </DialogTitle>
+        <DialogDescription className="sr-only">
+          {t('options.edit.labels.name.string')}
+        </DialogDescription>
       </DialogHeader>
-      <DialogDescription>
-        <div className="space-y-4 py-4">
-          {submitError && (
-            <p className="text-destructive text-sm">{submitError}</p>
-          )}
-          <InputWithLabel
-            type="text"
-            label={t('options.edit.labels.name.string')}
-            className="w-full"
-            value={editedName}
-            onChange={(e) => setEditedName(e.target.value)}
-            required
-          />
-        </div>
-      </DialogDescription>
-      <DialogFooter className="gap-2 sm:justify-start">
+      <div className="space-y-4 py-4">
+        {submitError && (
+          <p className="text-destructive text-sm">{submitError}</p>
+        )}
+        <InputWithLabel
+          type="text"
+          label={t('options.edit.labels.name.string')}
+          className="w-full"
+          value={editedName}
+          onChange={(e) => setEditedName(e.target.value)}
+          autoComplete="off"
+          autoFocus
+          required
+        />
+      </div>
+      <DialogFooter className="gap-2">
         <DialogClose asChild>
-          <Button type="button" variant="secondary" disabled={isLoading}>
+          <Button type="button" variant="outline" disabled={isLoading}>
             {formT('cancel.default.string')}
           </Button>
         </DialogClose>

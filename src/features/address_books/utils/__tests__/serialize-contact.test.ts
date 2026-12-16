@@ -1,6 +1,8 @@
 import type { VCard } from '../../address-books-types'
 import {
+  birthdayToFormValue,
   CONTACT_PHONE_TYPES,
+  formatBirthdayValue,
   isValidContactUrl,
   serializeAddressBookCreate,
   serializeAddressBookPatch,
@@ -515,5 +517,24 @@ describe('contact form helpers', () => {
     expect(toFormFieldType(['WORK', 'voice'], CONTACT_PHONE_TYPES)).toBe('work')
     expect(toFormFieldType(['cell'], CONTACT_PHONE_TYPES)).toBe('_none')
     expect(toFormFieldType(undefined, CONTACT_PHONE_TYPES)).toBe('_none')
+  })
+})
+
+describe('year-less birthday round trip', () => {
+  it('shows --MM-DD with a placeholder year and saves it back unchanged', () => {
+    const formValue = birthdayToFormValue('--05-12')
+    expect(formValue).toBe('2000-05-12')
+    expect(formatBirthdayValue(formValue, true)).toBe('--05-12')
+  })
+
+  it('keeps February 29 valid', () => {
+    expect(formatBirthdayValue(birthdayToFormValue('--02-29'), true)).toBe(
+      '--02-29'
+    )
+  })
+
+  it('keeps a full date as is', () => {
+    expect(birthdayToFormValue('1990-05-12')).toBe('1990-05-12')
+    expect(formatBirthdayValue('1990-05-12', false)).toBe('1990-05-12')
   })
 })

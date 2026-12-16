@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -107,6 +107,19 @@ function EntryActionsShell({
           <span className="truncate">{writeMessageLabel}</span>
         </Button>
 
+        {canEdit && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={onEdit}
+            data-testid={editTestId}
+          >
+            <Pencil className="mr-1 h-4 w-4 shrink-0" aria-hidden />
+            {editLabel}
+          </Button>
+        )}
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -125,13 +138,7 @@ function EntryActionsShell({
               {exportLabel}
             </DropdownMenuItem>
             {extraMenuItems}
-            {(canEdit || canErase) && <DropdownMenuSeparator />}
-            {canEdit && (
-              <DropdownMenuItem onClick={onEdit} data-testid={editTestId}>
-                <Pencil className="mr-2 h-4 w-4" />
-                {editLabel}
-              </DropdownMenuItem>
-            )}
+            {canErase && <DropdownMenuSeparator />}
             {canErase && (
               <DropdownMenuItem
                 className="text-destructive focus:text-destructive"
@@ -167,7 +174,15 @@ function EntryActionsShell({
             <AlertDialogCancel disabled={isDeleting}>
               {cancelLabel}
             </AlertDialogCancel>
-            <AlertDialogAction onClick={onConfirmDelete} disabled={isDeleting}>
+            <AlertDialogAction
+              className={buttonVariants({ variant: 'destructive' })}
+              onClick={(event) => {
+                // The caller closes it on success: it stays open on failure.
+                event.preventDefault()
+                void onConfirmDelete()
+              }}
+              disabled={isDeleting}
+            >
               {deleteConfirmLabel}
             </AlertDialogAction>
           </AlertDialogFooter>

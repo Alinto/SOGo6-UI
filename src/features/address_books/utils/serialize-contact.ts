@@ -124,17 +124,30 @@ function toAddressObjects(
   return addresses.length ? addresses : undefined
 }
 
-function formatBirthdayValue(
+export function formatBirthdayValue(
   birthday?: string,
   birthdayUnknownYear?: boolean
 ): string | undefined {
   const value = birthday?.trim()
   if (!value) return undefined
   if (birthdayUnknownYear) {
-    const monthDay = value.length >= 5 ? value.slice(5) : value
-    return `--${monthDay}`
+    const monthDay =
+      /^\d{4}-(\d{2}-\d{2})/.exec(value)?.[1] ??
+      /^(?:--)?(\d{2}-\d{2})$/.exec(value)?.[1]
+    return monthDay ? `--${monthDay}` : undefined
   }
   return value
+}
+
+/** Year used to show a year-less birthday (`--MM-DD`) in the date picker; leap, so 02-29 stays valid. */
+export const BIRTHDAY_PLACEHOLDER_YEAR = '2000'
+
+/** API birthday → form value: `--MM-DD` gets a placeholder year so the date picker can show it. */
+export function birthdayToFormValue(birthday?: string | null): string {
+  if (!birthday) return ''
+  return birthday.startsWith('--')
+    ? `${BIRTHDAY_PLACEHOLDER_YEAR}-${birthday.slice(2)}`
+    : birthday
 }
 
 export function serializeContactFromForm(

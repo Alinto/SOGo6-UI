@@ -19,6 +19,7 @@ import {
 } from '../store/address-books-ui-slice'
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100] as const
+export const MIN_PAGE_SIZE = PAGE_SIZE_OPTIONS[0]
 
 type AddressBookListPaginationProps = {
   totalPages: number
@@ -46,7 +47,7 @@ function AddressBookListPagination({
   }
 
   return (
-    <div className="mt-4 flex flex-col items-center gap-2">
+    <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t pt-3">
       {showPageSize && (
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground text-xs">
@@ -56,7 +57,10 @@ function AddressBookListPagination({
             value={String(pageSize)}
             onValueChange={(value) => dispatch(setPageSize(Number(value)))}
           >
-            <SelectTrigger className="h-8 w-[4.5rem] text-xs">
+            <SelectTrigger
+              className="h-8 w-[4.5rem] text-xs"
+              aria-label={t('pagination.page_size.string')}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -97,12 +101,6 @@ function AddressBookListPagination({
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-      )}
-
-      {showPageSize && (
-        <p className="text-muted-foreground text-center text-xs">
-          {t('pagination.contacts_page_hint.string')}
-        </p>
       )}
     </div>
   )

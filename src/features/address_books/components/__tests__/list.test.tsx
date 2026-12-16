@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import AddressBookList from '../list'
 
 // filepath: src/features/address_books/components/list.test.tsx
@@ -85,6 +86,7 @@ jest.mock('../../hooks/use-active-address-book', () => ({
   useActiveAddressBookWritable: () => ({
     writable: true,
     permissions: mockPermissions.current,
+    book: { id: 'work', name: 'Personal contacts', default: true },
     bookId: 'work',
   }),
 }))
@@ -159,6 +161,32 @@ describe('AddressBookList Component', () => {
       key: '',
     },
   ]
+
+  it('titles the list with the translated default book name', () => {
+    render(<AddressBookList items={mockItems} />)
+    expect(screen.getByTestId('address-book-title')).toHaveTextContent(
+      'default_book_name.string'
+    )
+    expect(screen.getByTestId('address-book-count')).toHaveTextContent(
+      '2 contacts'
+    )
+  })
+
+  it('groups sort and order in the display menu', async () => {
+    const user = userEvent.setup()
+    render(<AddressBookList items={mockItems} serverSide />)
+
+    await user.click(screen.getByTestId('address-book-display-menu'))
+
+    expect(
+      screen.getByRole('menuitemradio', {
+        name: 'filters.sort_options.display_name.string',
+      })
+    ).toHaveAttribute('aria-checked', 'true')
+    expect(
+      screen.getByRole('menuitemradio', { name: 'filters.ascending.string' })
+    ).toHaveAttribute('aria-checked', 'true')
+  })
 
   it('renders empty state when items array is empty', () => {
     render(<AddressBookList items={[]} />)

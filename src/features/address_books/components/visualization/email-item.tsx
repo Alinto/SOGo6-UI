@@ -7,9 +7,14 @@ import {
 } from '@/components/ui/tooltip'
 import { createDraft } from '@/features/mails/store'
 import { useAppDispatch } from '@/lib/redux/hooks'
-import { Copy, Mail, Pencil } from 'lucide-react'
+import { Copy, Mail, Send } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React from 'react'
+import {
+  fieldRowActionsClassName,
+  fieldRowClassName,
+  fieldRowIconClassName,
+} from './contact-field-row'
 import { useCopyToClipboard } from './hooks/use-copy-to-clipboard'
 
 interface EmailItemProps {
@@ -42,16 +47,15 @@ export function EmailItem({ email, displayName }: EmailItemProps) {
   }
 
   return (
-    <div className="group hover:bg-accent/50 flex items-center justify-between gap-3 rounded-md p-2 transition-colors">
+    <div className={fieldRowClassName}>
+      <Mail className={fieldRowIconClassName} aria-hidden />
       <a
         href={`mailto:${email}`}
-        className="text-foreground hover:text-primary focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-2 text-sm focus-visible:rounded focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
-        tabIndex={0}
+        className="text-foreground hover:text-primary focus-visible:ring-ring min-w-0 flex-1 truncate text-sm focus-visible:rounded focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
       >
-        <Mail className="text-muted-foreground h-4 w-4 shrink-0" />
-        <span className="truncate">{email}</span>
+        {email}
       </a>
-      <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      <div className={fieldRowActionsClassName}>
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -60,11 +64,10 @@ export function EmailItem({ email, displayName }: EmailItemProps) {
                 size="icon"
                 className="h-8 w-8"
                 onClick={handleCompose}
-                aria-label={t('compose_email.string')}
+                aria-label={t('compose_to.string', { value: email })}
                 data-testid={`compose-email-${email}`}
-                tabIndex={0}
               >
-                <Pencil className="h-4 w-4" />
+                <Send className="h-4 w-4" aria-hidden />
               </Button>
             </TooltipTrigger>
             <TooltipContent>
@@ -80,10 +83,9 @@ export function EmailItem({ email, displayName }: EmailItemProps) {
                 size="icon"
                 className="h-8 w-8"
                 onClick={handleCopy}
-                aria-label={`${t('copy_email.string')} ${email}`}
-                tabIndex={0}
+                aria-label={t('copy_value.string', { value: email })}
               >
-                <Copy className="h-4 w-4" />
+                <Copy className="h-4 w-4" aria-hidden />
               </Button>
             </TooltipTrigger>
             <TooltipContent>

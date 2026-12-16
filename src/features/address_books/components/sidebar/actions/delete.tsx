@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button'
 import {
   DialogClose,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -35,10 +36,13 @@ const DeleteAction: React.FC<{ name: string; id: string }> = ({ name, id }) => {
             name,
           })}
         </DialogTitle>
+        <DialogDescription>
+          {t('options.delete.description.string')}
+        </DialogDescription>
       </DialogHeader>
-      <DialogFooter className="gap-2 sm:justify-space-between">
+      <DialogFooter className="gap-2">
         <DialogClose asChild>
-          <Button type="button" variant="secondary" disabled={isLoading}>
+          <Button type="button" variant="outline" disabled={isLoading}>
             {formT('cancel.default.string')}
           </Button>
         </DialogClose>

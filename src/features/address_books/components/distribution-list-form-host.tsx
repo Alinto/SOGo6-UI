@@ -6,14 +6,14 @@ import { useTranslations } from 'next-intl'
 import { memo, useCallback, useState } from 'react'
 import { useAddressBookContactPicker } from '../hooks/use-address-book-contact-picker'
 import {
+  useAddressBookEditState,
+  useAddressBookState,
+} from '../hooks/use-address-book-state'
+import {
   useAddVCardToAddressBookMutation,
   useUpdateVCardMutation,
 } from '../store/address-books-api'
 import { closeListForm } from '../store/address-books-ui-slice'
-import {
-  useAddressBookEditState,
-  useAddressBookState,
-} from '../hooks/use-address-book-state'
 import { getContactApiErrorMessageKey } from '../utils/map-contact-api-error'
 import DistributionListForm, {
   type DistributionListFormValues,
@@ -26,7 +26,8 @@ function DistributionListFormHost() {
   const { activeBookId, ui } = useAddressBookState()
   const [submitError, setSubmitError] = useState<string | null>(null)
 
-  const [addEntry, { isLoading: isCreating }] = useAddVCardToAddressBookMutation()
+  const [addEntry, { isLoading: isCreating }] =
+    useAddVCardToAddressBookMutation()
   const [updateEntry, { isLoading: isUpdating }] = useUpdateVCardMutation()
 
   const { contacts: bookContacts, isLoading: isPickerLoading } =
@@ -35,8 +36,16 @@ function DistributionListFormHost() {
     })
 
   const editingListId = ui.editingListId
-  const { editingEntity: editingList, isEditLoading, isEditLoadError } =
-    useAddressBookEditState(editingListId, activeBookId, ui.isListFormOpen, 'group')
+  const {
+    editingEntity: editingList,
+    isEditLoading,
+    isEditLoadError,
+  } = useAddressBookEditState(
+    editingListId,
+    activeBookId,
+    ui.isListFormOpen,
+    'group'
+  )
 
   const handleClose = useCallback(() => {
     setSubmitError(null)
@@ -56,7 +65,8 @@ function DistributionListFormHost() {
             id: listId,
             kind: 'group',
             firstName: values.name.trim(),
-            note: values.note?.trim() || undefined,
+            // '' is sent as null: it clears the stored description.
+            note: values.note?.trim() ?? '',
             members: values.memberContactIds.map((contactId) => ({
               contactId,
               email: '',

@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { Users } from 'lucide-react'
+import { UserRound, Users } from 'lucide-react'
 import { memo, type MouseEvent } from 'react'
 import type { VCard } from '../address-books-types'
 import ListItem from './list-item'
@@ -12,6 +12,8 @@ type ListSectionProps = {
   contactId?: string
   selectedItems: VCard[]
   showCheckboxes: boolean
+  /** False on read-only books and "All contacts": no checkbox at all. */
+  canSelect?: boolean
   onHandleCheckboxClick: (e: MouseEvent, item: VCard) => void
   className?: string
   variant?: 'lists' | 'contacts'
@@ -29,6 +31,7 @@ function ListSection({
   contactId,
   selectedItems,
   showCheckboxes,
+  canSelect = true,
   onHandleCheckboxClick,
   className,
   variant = 'contacts',
@@ -46,8 +49,13 @@ function ListSection({
       data-testid={`list-section-${variant}`}
     >
       <div className="flex items-center gap-2 px-1">
-        {variant === 'lists' && (
+        {variant === 'lists' ? (
           <Users
+            className="text-muted-foreground h-3.5 w-3.5 shrink-0"
+            aria-hidden
+          />
+        ) : (
+          <UserRound
             className="text-muted-foreground h-3.5 w-3.5 shrink-0"
             aria-hidden
           />
@@ -84,6 +92,7 @@ function ListSection({
                 )}
                 isActive={contactId === item.id}
                 showCheckbox={showCheckboxes}
+                selectable={canSelect}
                 allContactsView={allContactsView}
                 sourceBookName={
                   item.addressBookKey

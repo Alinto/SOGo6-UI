@@ -178,6 +178,64 @@ describe('ContactForm', () => {
     })
   })
 
+  describe('save result and validation', () => {
+    it('stays open when the save fails, closes when it succeeds', async () => {
+      const user = userEvent.setup()
+      const onClose = jest.fn()
+      const onSubmit = jest.fn().mockResolvedValueOnce(false)
+      render(<ContactForm open onClose={onClose} onSubmit={onSubmit} />)
+
+      await user.type(
+        screen.getByRole('textbox', { name: 'emails.string' }),
+        'jean@example.com'
+      )
+      await user.click(screen.getByRole('button', { name: 'create.string' }))
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+      expect(onClose).not.toHaveBeenCalled()
+
+      onSubmit.mockResolvedValueOnce(true)
+      await user.click(screen.getByRole('button', { name: 'create.string' }))
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    })
+
+    it('rejects a phone number made of letters with a translated message', async () => {
+      const user = userEvent.setup()
+      const onSubmit = jest.fn()
+      render(<ContactForm open onClose={jest.fn()} onSubmit={onSubmit} />)
+
+      await user.type(
+        screen.getByRole('textbox', { name: 'phone_numbers.string' }),
+        'abc'
+      )
+      await user.click(screen.getByRole('button', { name: 'create.string' }))
+
+      expect(
+        await screen.findByText('validation.invalid_phone.string')
+      ).toBeInTheDocument()
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('asks before discarding typed changes', async () => {
+      const user = userEvent.setup()
+      const onClose = jest.fn()
+      render(<ContactForm open onClose={onClose} onSubmit={jest.fn()} />)
+
+      await user.type(
+        screen.getByRole('textbox', { name: 'emails.string' }),
+        'jean@example.com'
+      )
+      await user.click(screen.getByRole('button', { name: 'cancel.string' }))
+      expect(onClose).not.toHaveBeenCalled()
+
+      await user.click(
+        await screen.findByRole('button', {
+          name: 'discard_dialog.discard.string',
+        })
+      )
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('contact with a display name (FN) only', () => {
     const fnOnly: VCard = {
       id: 'fn',

@@ -22,52 +22,19 @@ describe('NoteField', () => {
     })
   })
 
-  it('starts in edit mode when note is empty', () => {
+  it('shows an empty inline editor with a placeholder', () => {
     render(<NoteField contactId="c1" bookId="work" />)
-    expect(screen.getByPlaceholderText('notes.string')).toBeInTheDocument()
+    const textbox = screen.getByRole('textbox', { name: 'notes.string' })
+    expect(textbox).toHaveValue('')
+    expect(textbox).toHaveAttribute('placeholder', 'note_placeholder.string')
   })
 
-  describe('readOnly (no edit right)', () => {
-    it('does not offer editing an existing note', () => {
-      render(<NoteField contactId="c1" bookId="work" note="Hello" readOnly />)
-      expect(screen.getByText('Hello')).toBeInTheDocument()
-      expect(
-        screen.queryByRole('button', { name: 'edit_note.string' })
-      ).not.toBeInTheDocument()
-    })
-
-    it('shows no editor and no save button when the note is empty', () => {
-      render(<NoteField contactId="c1" bookId="work" readOnly />)
-      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-      expect(
-        screen.queryByRole('button', { name: 'save.string' })
-      ).not.toBeInTheDocument()
-      expect(screen.getByText('no_notes.string')).toBeInTheDocument()
-    })
-
-    it('closes the editor when the edit right is revoked after the first render', () => {
-      const { rerender } = render(<NoteField contactId="c1" bookId="work" />)
-      expect(
-        screen.getByRole('button', { name: 'save.string' })
-      ).toBeInTheDocument()
-
-      rerender(<NoteField contactId="c1" bookId="work" readOnly />)
-      expect(
-        screen.queryByRole('button', { name: 'save.string' })
-      ).not.toBeInTheDocument()
-      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-    })
-  })
-
-  it('saves edited note', async () => {
-    const user = userEvent.setup()
+  it('saves the note when the field loses focus', async () => {
     render(<NoteField contactId="c1" bookId="work" note="Hello" />)
+    const textbox = screen.getByRole('textbox', { name: 'notes.string' })
 
-    await user.click(screen.getByRole('button', { name: 'edit_note.string' }))
-    fireEvent.change(screen.getByRole('textbox'), {
-      target: { value: 'Updated note' },
-    })
-    await user.click(screen.getByRole('button', { name: 'save.string' }))
+    fireEvent.change(textbox, { target: { value: '  Updated note ' } })
+    fireEvent.blur(textbox)
 
     await waitFor(() => {
       expect(mockUpdateVCard).toHaveBeenCalledWith({
@@ -76,11 +43,70 @@ describe('NoteField', () => {
         note: 'Updated note',
       })
     })
-    expect(
-      screen.queryByRole('button', { name: 'save.string' })
-    ).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'edit_note.string' })
-    ).toBeInTheDocument()
+  })
+
+  it('does not save an unchanged note', () => {
+    render(<NoteField contactId="c1" bookId="work" note="Hello" />)
+    fireEvent.blur(screen.getByRole('textbox', { name: 'notes.string' }))
+    expect(mockUpdateVCard).not.toHaveBeenCalled()
+  })
+
+  it('puts back the saved note on Escape without saving', async () => {
+    const user = userEvent.setup()
+    render(<NoteField contactId="c1" bookId="work" note="Hello" />)
+    const textbox = screen.getByRole('textbox', { name: 'notes.string' })
+
+    await user.click(textbox)
+    await user.type(textbox, ' world')
+    await user.keyboard('{Escape}')
+
+    expect(textbox).toHaveValue('Hello')
+    expect(mockUpdateVCard).not.toHaveBeenCalled()
+  })
+
+  it('keeps the text and shows the error when saving fails', async () => {
+    mockUpdateVCard.mockReturnValue({
+      unwrap: () => Promise.reject({ status: 500 }),
+    })
+    render(<NoteField contactId="c1" bookId="work" note="Hello" />)
+    const textbox = screen.getByRole('textbox', { name: 'notes.string' })
+
+    fireEvent.change(textbox, { target: { value: 'Lost?' } })
+    fireEvent.blur(textbox)
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(textbox).toHaveValue('Lost?')
+    expect(textbox).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('shows the note of another contact when it changes', () => {
+    const { rerender } = render(
+      <NoteField contactId="c1" bookId="work" note="First" />
+    )
+    rerender(<NoteField contactId="c2" bookId="work" note="Second" />)
+    expect(screen.getByRole('textbox', { name: 'notes.string' })).toHaveValue(
+      'Second'
+    )
+  })
+
+  describe('readOnly (no edit right)', () => {
+    it('shows the note as text, without an editor', () => {
+      render(<NoteField contactId="c1" bookId="work" note="Hello" readOnly />)
+      expect(screen.getByText('Hello')).toBeInTheDocument()
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    })
+
+    it('says there is no note when it is empty', () => {
+      render(<NoteField contactId="c1" bookId="work" readOnly />)
+      expect(screen.getByText('no_notes.string')).toBeInTheDocument()
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    })
+
+    it('removes the editor when the edit right is revoked', () => {
+      const { rerender } = render(<NoteField contactId="c1" bookId="work" />)
+      expect(screen.getByRole('textbox')).toBeInTheDocument()
+      rerender(<NoteField contactId="c1" bookId="work" readOnly />)
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    })
   })
 })

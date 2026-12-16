@@ -1,0 +1,180 @@
+{
+  "ADDRESS_BOOKS_LIST": {
+    "contacts_number": {
+      "string": "{number, plural, one {# contact} other {# contacts}}",
+      "context": "Displays the number of contacts in an address book."
+    },
+    "lists_count": {
+      "string": "{number, plural, one {# liste} other {# listes}}",
+      "context": "Displays the number of distribution lists in an address book."
+    },
+    "sections": {
+      "distribution_lists": {
+        "string": "Listes de diffusion",
+        "context": "Section heading for distribution lists in the address book list."
+      },
+      "contacts": {
+        "string": "Contacts",
+        "context": "Section heading for individual contacts in the address book list."
+      }
+    },
+    "selected_count": {
+      "string": "{number, plural, one {# sélectionné} other {# sélectionnés}}",
+      "context": "Displays the number of selected contacts."
+    },
+    "deselect_all": {
+      "string": "Tout désélectionner",
+      "context": "Button to deselect all selected contacts."
+    },
+    "select": {
+      "string": "Sélectionner",
+      "context": "Tooltip for select checkbox."
+    },
+    "deselect": {
+      "string": "Désélectionner",
+      "context": "Tooltip for deselect checkbox."
+    },
+    "filters": {
+      "name": {
+        "string": "Nom"
+      },
+      "sort_by": {
+        "string": "Trier par"
+      },
+      "sort_options": {
+        "display_name": {
+          "string": "Nom affiché"
+        },
+        "last_name": {
+          "string": "Nom de famille"
+        },
+        "first_name": {
+          "string": "Prénom"
+        },
+        "organization": {
+          "string": "Société"
+        },
+        "created_at": {
+          "string": "Date de création"
+        },
+        "updated_at": {
+          "string": "Date de modification"
+        }
+      },
+      "sort_order_asc": {
+        "string": "Tri croissant"
+      },
+      "sort_order_desc": {
+        "string": "Tri décroissant"
+      },
+      "display": {
+        "string": "Affichage"
+      },
+      "order": {
+        "string": "Ordre"
+      },
+      "ascending": {
+        "string": "Croissant"
+      },
+      "descending": {
+        "string": "Décroissant"
+      }
+    },
+    "no_items": {
+      "string": "Aucun contact trouvé."
+    },
+    "empty_title": {
+      "string": "Aucun contact pour l'instant",
+      "context": "Title when an address book has no contacts"
+    },
+    "empty_description": {
+      "string": "Ajoutez votre premier contact pour commencer.",
+      "context": "Description when an address book is empty"
+    },
+    "empty_create_contact": {
+      "string": "Nouveau contact",
+      "context": "Button to create the first contact from empty state"
+    },
+    "search_empty_title": {
+      "string": "Aucun résultat",
+      "context": "Title when search returns no contacts"
+    },
+    "search_empty_description": {
+      "string": "Essayez un autre terme de recherche ou effacez la recherche.",
+      "context": "Description when search has no matches"
+    },
+    "clear_search": {
+      "string": "Effacer la recherche",
+      "context": "Button to reset the contacts search filter"
+    },
+    "search_placeholder": {
+      "string": "Rechercher des contacts…",
+      "context": "Placeholder for the contacts search input in the header"
+    },
+    "search_min_length": {
+      "string": "Saisissez au moins 2 caractères pour lancer la recherche.",
+      "context": "Hint when the search query is too short for server-side search"
+    },
+    "source_address_book": {
+      "string": "Dans {name}",
+      "context": "Shows which address book a contact belongs to in the all-contacts view."
+    },
+    "delete_selected": {
+      "string": "Supprimer les contacts sélectionnés",
+      "context": "Aria label for bulk delete button"
+    },
+    "bulk_delete_description": {
+      "string": "Voulez-vous vraiment supprimer {number, plural, one {# contact} other {# contacts}} ? Cette action est irréversible.",
+      "context": "Confirmation message for bulk delete"
+    },
+    "new_list": {
+      "string": "Nouvelle liste",
+      "context": "Button to create a distribution list without selecting contacts first."
+    },
+    "create_list": {
+      "string": "Créer une liste",
+      "context": "Labeled action in the selection bar. Enabled once at least two contacts are selected."
+    },
+    "create_list_hint": {
+      "string": "Sélectionnez au moins 2 contacts",
+      "context": "Hint shown beside Create list while fewer than two contacts are selected."
+    },
+    "create_list_from_selection": {
+      "string": "Créer une liste de diffusion à partir de la sélection",
+      "context": "Aria label for bulk create list action"
+    },
+    "lists_empty": {
+      "string": "Créez une liste pour écrire à plusieurs contacts à la fois.",
+      "context": "Shown under the distribution lists heading when the address book has contacts but no lists."
+    },
+    "list_member_count": {
+      "string": "{number, plural, one {# membre} other {# membres}}",
+      "context": "Member count shown under a distribution list in the contact list"
+    },
+    "read_only_banner": {
+      "string": "{name} est en lecture seule. Vous ne pouvez pas modifier les contacts ni les listes.",
+      "context": "Banner shown when viewing a non-writable address book."
+    },
+    "pagination": {
+      "previous": {
+        "string": "Page précédente",
+        "context": "Pagination previous page button"
+      },
+      "next": {
+        "string": "Page suivante",
+        "context": "Pagination next page button"
+      },
+      "page": {
+        "string": "Page {page} sur {total}",
+        "context": "Current pagination page indicator (contacts only)"
+      },
+      "page_size": {
+        "string": "Par page"
+      },
+      "contacts_page_hint": {
+        "string": "La pagination s'applique aux contacts ; toutes les listes sont affichées.",
+        "context": "Hint that list pagination is contact-scoped"
+      }
+    }
+  }
+}

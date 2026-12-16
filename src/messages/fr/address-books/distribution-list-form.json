@@ -1,0 +1,115 @@
+{
+  "DISTRIBUTION_LIST_FORM": {
+    "new_list": {
+      "string": "Nouvelle liste de diffusion",
+      "context": "Title for the new distribution list dialog"
+    },
+    "edit_list": {
+      "string": "Modifier la liste de diffusion",
+      "context": "Title for the edit distribution list dialog"
+    },
+    "list_badge": {
+      "string": "Liste de diffusion",
+      "context": "Badge shown on distribution list detail view"
+    },
+    "member_count": {
+      "string": "{number, plural, one {# membre} other {# membres}}",
+      "context": "Member count on distribution list detail"
+    },
+    "intro": {
+      "string": "Une liste permet d'écrire à plusieurs contacts à la fois.",
+      "context": "Helper shown when creating a distribution list."
+    },
+    "members": {
+      "string": "Membres",
+      "context": "Label for members section"
+    },
+    "search_members": {
+      "string": "Rechercher des contacts à ajouter",
+      "context": "Placeholder for filtering contacts in the distribution list form."
+    },
+    "no_contacts": {
+      "string": "Ce carnet d'adresses ne contient aucun contact à ajouter.",
+      "context": "Shown in the member picker when the address book has no individual contacts."
+    },
+    "no_matching_contacts": {
+      "string": "Aucun contact correspondant",
+      "context": "Shown when the member search has no results."
+    },
+    "all_contacts_added": {
+      "string": "Tous les contacts font déjà partie de cette liste.",
+      "context": "Shown when every contact of the address book is already a member."
+    },
+    "remove_member": {
+      "string": "Retirer {name}",
+      "context": "Aria label for removing a member chip."
+    },
+    "add_member": {
+      "string": "Ajouter {name}",
+      "context": "Aria label for adding a contact as a list member."
+    },
+    "members_selected": {
+      "string": "{number, plural, one {# membre sélectionné} other {# membres sélectionnés}}",
+      "context": "Selected member count in form"
+    },
+    "members_required": {
+      "string": "Sélectionnez au moins un membre ou ajoutez une adresse e-mail",
+      "context": "Validation when no members are provided"
+    },
+    "manual_emails": {
+      "string": "Adresses e-mail supplémentaires",
+      "context": "Label for manual email inputs"
+    },
+    "no_members": {
+      "string": "Aucun membre dans cette liste",
+      "context": "Empty state for members section"
+    },
+    "write_message": {
+      "string": "Écrire un message",
+      "context": "Button to compose mail to all list members"
+    },
+    "add_email": {
+      "string": "Ajouter une adresse e-mail",
+      "context": "Button to add manual email field"
+    },
+    "remove_email": {
+      "string": "Supprimer l'adresse e-mail",
+      "context": "Aria label for removing manual email field"
+    },
+    "create": {
+      "string": "Créer",
+      "context": "Submit button for new list"
+    },
+    "save": {
+      "string": "Enregistrer",
+      "context": "Submit button for edit list"
+    },
+    "cancel": {
+      "string": "Annuler",
+      "context": "Cancel button"
+    },
+    "fields": {
+      "name": {
+        "string": "Nom de la liste"
+      },
+      "note": {
+        "string": "Description"
+      }
+    },
+    "delete_dialog": {
+      "title": {
+        "string": "Supprimer la liste de diffusion ?"
+      },
+      "description": {
+        "string": "« {name} » sera définitivement supprimée de votre carnet d'adresses."
+      },
+      "confirm": {
+        "string": "Supprimer"
+      }
+    },
+    "name_required": {
+      "string": "Saisissez un nom pour la liste.",
+      "context": "Error shown when the distribution list name is empty."
+    }
+  }
+}
