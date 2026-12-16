@@ -31,7 +31,7 @@ export const SettingsPageShell = memo(function SettingsPageShell({
   return (
     <div
       className={cn(
-        'mx-auto w-full max-w-3xl space-y-8 px-4 py-6 sm:px-6 lg:py-8',
+        'w-full max-w-3xl space-y-8 px-4 py-6 sm:px-6 lg:py-8',
         className
       )}
     >
