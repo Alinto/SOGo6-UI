@@ -30,11 +30,24 @@ const config: Config = {
           from: { opacity: '0', transform: 'scale(0.9)' },
           to: { opacity: '1', transform: 'scale(1)' },
         },
+        // Loading states: skeletons appear after a short delay (no flash on
+        // fast loads), content fades in when it replaces them.
+        appear: {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
+        shimmer: {
+          from: { transform: 'translateX(-100%)' },
+          to: { transform: 'translateX(100%)' },
+        },
       },
       animation: {
         horizontalTranslate: 'horizontalTranslate 2s ease-in-out forwards',
         shake: 'shake 0.5s ease-in-out',
         'fade-in': 'fade-in 0.3s ease-out',
+        'skeleton-in': 'appear 0.3s ease-out 0.2s both',
+        'content-in': 'appear 0.2s ease-out',
+        shimmer: 'shimmer 1.6s ease-in-out infinite',
       },
       colors: {
         background: 'hsl(var(--background))',

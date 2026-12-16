@@ -3,6 +3,10 @@
     "close": {
       "string": "Close"
     },
+    "loading": {
+      "string": "Loading…",
+      "context": "Screen-reader text announced while a page, list or form is loading."
+    },
     "open_menu": {
       "string": "Open menu"
     },

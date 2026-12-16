@@ -205,6 +205,16 @@ Example: `src/features/calendars/store/calendars-api.ts`, `calendar-ui-slice.ts`
 - `src/app/fakeApi/` provides mock endpoints. In development the app falls back to it when the real API is unreachable; it answers 404 in production unless `FAKE_API_ENABLED=true` (see `src/proxy.ts`). When you change an API contract, update the mock too
 - Real-time updates use Server-Sent Events: see [`docs/SSE.md`](./docs/SSE.md)
 
+### Loading States
+
+Shared building blocks in `src/components/ui/skeletons/` and `src/components/ui/spinner.tsx`:
+
+- **First load of content** (page, list, pane, form): a skeleton shaped like the real content, wrapped in `LoadingRegion` (announces "Loading…" to screen readers, marks the region busy, fades in after ~200 ms so fast loads show nothing). Compose it from `SkeletonList`, `SkeletonTable`, `SkeletonForm`, `SkeletonDetail`, `SkeletonSidebarGroup`, or the base `Skeleton` for a custom shape
+- **Action in progress** (button, dialog, refresh): `<Spinner />` (`size` xs to xl). Never a bare `Loader2` or a CSS ring
+- Never a "Loading…" text alone; nothing clickable inside a skeleton (no add buttons in a sidebar skeleton)
+- Don't color skeletons: `Skeleton` takes its fill from the text color, so it works on the page, in cards and on the sidebar in every theme
+- Feature skeletons live in `features/<feature>/components/skeletons/` (or `sidebar/skeleton.tsx`) and only compose the shared blocks
+
 ### Route Groups
 
 Next.js route groups in `app/[locale]/`:

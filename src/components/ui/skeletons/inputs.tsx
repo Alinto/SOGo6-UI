@@ -1,10 +1,9 @@
-import React from 'react'
-import { Skeleton } from '../skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
+import { memo } from 'react'
 
-const InputSkeleton: React.FC = () => {
-  return (
-    <Skeleton className="border-input flex h-9 w-full rounded-md border px-3 py-1 shadow-xs" />
-  )
+/** Placeholder of a single text input. */
+function InputSkeleton() {
+  return <Skeleton className="h-9 w-full" />
 }
 
-export default InputSkeleton
+export default memo(InputSkeleton)
