@@ -26,6 +26,7 @@ import { BaseQueryFn, EndpointBuilder, skipToken } from '@reduxjs/toolkit/query'
 import type {
   ApiCalendarEventResponse,
   ApiCalendarEventsResponse,
+  ApiCalendarResourcesResponse,
   ApiCalendarResponse,
   ApiCalendarsResponse,
   ApiDataResponse,
@@ -39,6 +40,8 @@ import type {
   CalendarEventsResponse,
   CalendarFolderScope,
   CalendarReminder,
+  CalendarResource,
+  CalendarResourcesQueryArg,
   CalendarShareData,
   CalendarShareRights,
   CalendarShareUser,
@@ -62,6 +65,7 @@ import type {
   SharedCalendarsResponse,
 } from '../calendars-types'
 import { DEFAULT_CALENDAR_COLOR } from '../calendars-types'
+import { parseResourceBookingError } from '../utils/resource-booking'
 import { patchEventInCachedTimeRangeQueries } from './calendars-events-cache'
 
 /** Server error when the event was revised after the client read it (HTTP 409). */
@@ -391,6 +395,29 @@ const notifyUpdateCalendarEvent = createCalendarNotifyMutation({
   errorTitle: 'calendar_event_update.error.title.string',
   errorMessage: 'calendar_event_update.error.message.string',
 })
+
+/**
+ * A refused resource booking is shown by the event form (conflicts, force),
+ * not by an error toast.
+ */
+const unlessBookingRefused =
+  (notify: ReturnType<typeof createCalendarNotifyMutation>) =>
+  async (
+    dispatch: Parameters<typeof notify>[0],
+    queryFulfilled: Promise<unknown>
+  ) => {
+    try {
+      await queryFulfilled
+    } catch (rejection) {
+      if (parseResourceBookingError(rejection)) return
+    }
+    await notify(dispatch, queryFulfilled)
+  }
+
+const notifySaveNewCalendarEvent = unlessBookingRefused(
+  notifyCreateCalendarEvent
+)
+const notifySaveCalendarEvent = unlessBookingRefused(notifyUpdateCalendarEvent)
 
 const notifyDeleteCalendarEvent = createCalendarNotifyMutation({
   successTitle: 'calendar_event_delete.success.title.string',
@@ -1008,7 +1035,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         normalizeCalendarEvent('data' in response ? response.data : response),
       invalidatesTags: [CALENDAR_EVENTS_SLICE],
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
-        await notifyCreateCalendarEvent(dispatch, queryFulfilled)
+        await notifySaveNewCalendarEvent(dispatch, queryFulfilled)
       },
     }),
     updateCalendarEvent: builder.mutation<
@@ -1060,7 +1087,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
           await notifyMoveCalendarEvent(dispatch, queryFulfilled)
           return
         }
-        await notifyUpdateCalendarEvent(dispatch, queryFulfilled)
+        await notifySaveCalendarEvent(dispatch, queryFulfilled)
       },
     }),
     deleteCalendarEvent: builder.mutation<
@@ -1101,15 +1128,18 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         /** SEQUENCE of the revision shown to the user (required by the server). */
         sequence: number
         recurrence_id?: string
+        /** Book the invited resources even if already booked, when they allow it. */
+        force?: boolean
       }
     >({
-      query: ({ eventKey, status, sequence, recurrence_id }) => ({
+      query: ({ eventKey, status, sequence, recurrence_id, force }) => ({
         url: `${eventUrl(eventKey)}/attendance`,
         method: 'POST',
         body: {
           status,
           sequence,
           ...(recurrence_id ? { recurrence_id } : {}),
+          ...(force ? { force: true } : {}),
         },
       }),
       transformResponse: (response: ApiCalendarEventResponse | CalendarEvent) =>
@@ -1164,6 +1194,9 @@ const injectedEndpoints = apiSlice.injectEndpoints({
             )
             return
           }
+          // Accepting books the invited resources: the conflicts are shown
+          // by the answer's caller (useEventAttendance), not by a toast.
+          if (parseResourceBookingError(rejection)) return
           dispatch(
             addNotification({
               type: 'error',
@@ -1340,6 +1373,30 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         }
       },
     }),
+    searchCalendarResources: builder.query<
+      CalendarResource[],
+      CalendarResourcesQueryArg
+    >({
+      query: ({ search, page = 1, page_size = 20 }) => {
+        const trimmedSearch = search?.trim()
+        return {
+          url: 'shared-addressbooks/resources',
+          params: {
+            page,
+            page_size,
+            ...(trimmedSearch ? { search: trimmedSearch } : {}),
+          },
+        }
+      },
+      transformResponse: (
+        response:
+          | ApiDataResponse<ApiCalendarResourcesResponse>
+          | ApiCalendarResourcesResponse
+      ) =>
+        (unwrapApiData(response)?.resources ?? []).filter((resource) =>
+          Boolean(resource.email)
+        ),
+    }),
     getFolderPreferences: builder.query<FolderPreferences, void>({
       query: () => ({ url: FOLDER_PREFERENCES_URL }),
       transformResponse: (
@@ -1424,6 +1481,7 @@ export const {
   useGetFolderPreferencesQuery,
   useUpdateFolderPreferencesMutation,
   useGetFreeBusyQuery,
+  useSearchCalendarResourcesQuery,
   useCreateExternalCalendarMutation,
   useGetExternalCalendarQuery,
   useUpdateExternalCalendarMutation,

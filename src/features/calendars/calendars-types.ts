@@ -6,6 +6,14 @@ export type AttendeeParticipationStatus =
   | 'tentative'
   | 'delegated'
 
+/** RFC 5545 CUTYPE values the server sends (CalUserType). */
+export type AttendeeUserType =
+  | 'individual'
+  | 'group'
+  | 'resource'
+  | 'room'
+  | 'unknown'
+
 // Event attendee/participant
 export interface EventAttendee {
   email: string
@@ -13,6 +21,8 @@ export interface EventAttendee {
   role?: 'required' | 'optional' | 'chair' | 'non-participant'
   status?: AttendeeParticipationStatus
   rsvp?: boolean
+  /** 'resource' / 'room' for a booked resource (room, equipment...). */
+  cutype?: AttendeeUserType
 }
 
 // Recurrence rule (RRULE)
@@ -152,6 +162,8 @@ export type CalendarEventCreateBody = {
     by_month?: number[]
     week_start?: string
   } | null
+  /** Book the resources even if already booked, when they allow it. */
+  force?: boolean
 }
 
 export type CalendarEventUpdateBody = Omit<
@@ -361,6 +373,54 @@ export interface AttendeeInputItem {
   email: string
   name?: string
   status?: AttendeeParticipationStatus
+}
+
+// ─── Resources ───────────────────────────────────────────────────────────────
+
+/**
+ * Resource (room, equipment...) that can be invited to an event, from
+ * GET /shared-addressbooks/resources (shown when the profile `ui.HAS_RESOURCES`).
+ */
+export interface CalendarResource {
+  uid: string
+  name: string
+  /** Address to invite. */
+  email: string
+  /** Extra information (US_RESOURCE_EXTRA_INFO), empty if not set. */
+  description?: string
+  /** Kind of resource (US_FIELD_KIND), empty if not set. */
+  kind?: string
+  /** Simultaneous bookings: 0 no limit, N at most N, -1 one but it can be forced. */
+  max_bookings?: number
+}
+
+/** GET /shared-addressbooks/resources `data` payload as sent by the backend */
+export interface ApiCalendarResourcesResponse {
+  resources?: CalendarResource[]
+}
+
+export interface CalendarResourcesQueryArg {
+  search?: string
+  page?: number
+  page_size?: number
+}
+
+/** A booking preventing a resource from accepting the event (HTTP 409). */
+export interface ResourceConflict {
+  resource_email: string
+  resource_name: string
+  date_start: string
+  date_end: string
+  /** True when saving again with `force: true` books the resource anyway. */
+  forceable: boolean
+}
+
+/** Refused booking: the error and the bookings in the way. Nothing was saved. */
+export interface ResourceBookingError {
+  error_code: string
+  conflicts: ResourceConflict[]
+  /** Saving again with `force: true` would book every resource. */
+  forceable: boolean
 }
 
 export type AttendanceStatus =

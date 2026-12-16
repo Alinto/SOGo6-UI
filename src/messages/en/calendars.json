@@ -42,6 +42,26 @@
         "string": "Failed to update your attendance"
       }
     },
+    "resourceConflict": {
+      "title": {
+        "string": "Resource already booked"
+      },
+      "forceable": {
+        "string": "Nothing was saved: a resource is already booked at this time. You can book it anyway."
+      },
+      "not_forceable": {
+        "string": "Nothing was saved: a resource is already booked at this time. Choose another time or remove the resource."
+      },
+      "list": {
+        "string": "Bookings in the way"
+      },
+      "cancel": {
+        "string": "Back"
+      },
+      "force": {
+        "string": "Book anyway"
+      }
+    },
     "recurrenceScope": {
       "editTitle": {
         "string": "Edit recurring event"
@@ -533,6 +553,9 @@
       "attendees": {
         "string": "Attendees"
       },
+      "resources": {
+        "string": "Resources"
+      },
       "conference": {
         "string": "Video Conference"
       },
@@ -817,6 +840,29 @@
         },
         "remove": {
           "string": "Remove {label}"
+        }
+      },
+      "resources": {
+        "title": {
+          "string": "Resources"
+        },
+        "search_placeholder": {
+          "string": "Search a room or equipment"
+        },
+        "remove": {
+          "string": "Remove {name}"
+        },
+        "no_results": {
+          "string": "No resource found"
+        },
+        "unlimited": {
+          "string": "No booking limit"
+        },
+        "single_forceable": {
+          "string": "One booking"
+        },
+        "max_bookings": {
+          "string": "{count, plural, one {# booking} other {# bookings}} at a time"
         }
       },
       "attendees": {

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import LoadingRegion from '@/components/ui/skeletons/loading-region'
+import ResourceConflictDialog from '@/features/calendars/components/resource-conflict-dialog'
 import {
   RSVP_STATUSES,
   useEventAttendance,
@@ -186,8 +187,14 @@ const MailInvitationWidget: React.FC<MailInvitationWidgetProps> = ({
 
   const event = state.kind === 'invitation' ? state.event : undefined
 
-  const { currentAttendeeStatus, handleAttendance, isAttendanceLoading } =
-    useEventAttendance(event)
+  const {
+    currentAttendeeStatus,
+    handleAttendance,
+    isAttendanceLoading,
+    bookingRefusal,
+    forceAttendance,
+    dismissBookingRefusal,
+  } = useEventAttendance(event)
 
   if (state.kind === 'loading') {
     return (
@@ -263,27 +270,41 @@ const MailInvitationWidget: React.FC<MailInvitationWidgetProps> = ({
     const { parsed, eventKey, canRsvp } = state
 
     return (
-      <InvitationDetails
-        parsed={parsed}
-        showSyncedBanner
-        eventKey={eventKey}
-        actions={
-          canRsvp
-            ? RSVP_STATUSES.map((s) => (
-                <Button
-                  key={s}
-                  type="button"
-                  variant={currentAttendeeStatus === s ? 'default' : 'outline'}
-                  size="sm"
-                  disabled={isAttendanceLoading}
-                  onClick={() => void handleAttendance(s, parsed.recurrenceId)}
-                >
-                  {tCal(`attendance.${s}.string`)}
-                </Button>
-              ))
-            : undefined
-        }
-      />
+      <>
+        <InvitationDetails
+          parsed={parsed}
+          showSyncedBanner
+          eventKey={eventKey}
+          actions={
+            canRsvp
+              ? RSVP_STATUSES.map((s) => (
+                  <Button
+                    key={s}
+                    type="button"
+                    variant={
+                      currentAttendeeStatus === s ? 'default' : 'outline'
+                    }
+                    size="sm"
+                    disabled={isAttendanceLoading}
+                    onClick={() =>
+                      void handleAttendance(s, parsed.recurrenceId)
+                    }
+                  >
+                    {tCal(`attendance.${s}.string`)}
+                  </Button>
+                ))
+              : undefined
+          }
+        />
+        {bookingRefusal && (
+          <ResourceConflictDialog
+            error={bookingRefusal}
+            onForce={() => void forceAttendance()}
+            onCancel={() => dismissBookingRefusal()}
+            isSubmitting={isAttendanceLoading}
+          />
+        )}
+      </>
     )
   }
 
