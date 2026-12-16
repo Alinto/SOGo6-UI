@@ -1,4 +1,5 @@
-import { FormLoader, LazyWrapper } from '@/components/lazy-components'
+import { LazyWrapper } from '@/components/lazy-components'
+import SettingsSectionsSkeleton from '@/features/user-settings/components/settings-skeleton'
 import type React from 'react'
 import { lazy } from 'react'
 import type { MailLabel } from '../mail-labels-types'
@@ -13,7 +14,7 @@ interface Props {
 const LazyLabelsFormCore = lazy(() => import('./labels-form-core'))
 
 const LazyLabelsForm: React.FC<Props> = (props) => (
-  <LazyWrapper fallback={<FormLoader />}>
+  <LazyWrapper fallback={<SettingsSectionsSkeleton sections={[5]} />}>
     <LazyLabelsFormCore {...props} />
   </LazyWrapper>
 )

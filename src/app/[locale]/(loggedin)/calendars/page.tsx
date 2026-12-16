@@ -18,7 +18,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Skeleton } from '@/components/ui/skeleton'
+import LoadingRegion from '@/components/ui/skeletons/loading-region'
+import SkeletonDetail from '@/components/ui/skeletons/skeleton-detail'
 import {
   useDeleteCalendarEventMutation,
   useGetCalendarEventByIdQuery,
@@ -364,9 +365,9 @@ const CalendarPage = () => {
                       ? t('visualization.restricted.title.string')
                       : selectedEvent.title}
                   </DialogTitle>
-                  <Skeleton className={cn('h-4 w-full')} />
-                  <Skeleton className={cn('h-4 w-3/4')} />
-                  <Skeleton className={cn('h-4 w-1/2')} />
+                  <LoadingRegion>
+                    <SkeletonDetail sections={[1, 2]} className="p-0" />
+                  </LoadingRegion>
                 </div>
               ) : (
                 <Visualization

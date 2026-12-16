@@ -2,7 +2,7 @@
 
 import { TooltipProvider } from '@/components/ui/tooltip'
 import ListItem from '@/features/mails/components/list-item'
-import AddressBookListSkeleton from '@/features/mails/components/skeletons/skeleton'
+import MailListLoadingSkeleton from '@/features/mails/components/skeletons/list-loading-skeleton'
 import type { ImapMessagesList } from '@/features/mails/mails-types'
 import { setSelectedMails } from '@/features/mails/store/mail-layout-slice'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -69,7 +69,7 @@ function OutboxList({ onOpen, onRequestDelete }: OutboxListProps) {
     return (
       <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col">
         <OutboxToolbar itemIds={[]} onBulkDelete={onRequestDelete} />
-        <AddressBookListSkeleton />
+        <MailListLoadingSkeleton />
       </div>
     )
   }

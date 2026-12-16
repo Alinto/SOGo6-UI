@@ -1,47 +1,21 @@
-import {
-  SidebarGroup,
-  SidebarGroupAction,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-} from '@/components/ui/sidebar'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Plus } from 'lucide-react'
+import LoadingRegion from '@/components/ui/skeletons/loading-region'
+import SkeletonSidebarGroup from '@/components/ui/skeletons/skeleton-sidebar'
 import { useTranslations } from 'next-intl'
-import React from 'react'
+import { memo } from 'react'
 
-const SidebarSkeleton: React.FC = () => {
+/** Calendar sidebar while the calendars load: the known groups, no actions. */
+function SidebarSkeleton() {
   const t = useTranslations('CALENDARS')
   return (
-    <>
-      <SidebarGroup>
-        <SidebarGroupLabel>{t('sidebar.personals.string')}</SidebarGroupLabel>
-        <SidebarGroupAction title="Add Calendar">
-          <Plus />
-        </SidebarGroupAction>
-        <SidebarGroupContent>
-          <Skeleton className="bg-secondary/10 h-10 w-auto" />
-          <Skeleton className="bg-secondary/10 mt-2 h-10 w-auto" />
-        </SidebarGroupContent>
-      </SidebarGroup>
-      <SidebarGroup>
-        <SidebarGroupLabel>{t('sidebar.shared.string')}</SidebarGroupLabel>
-        <SidebarGroupContent>
-          <Skeleton className="bg-secondary/10 h-10 w-auto" />
-        </SidebarGroupContent>
-      </SidebarGroup>
-      <SidebarGroup>
-        <SidebarGroupLabel>
-          {t('sidebar.subscriptions.string')}
-        </SidebarGroupLabel>
-        <SidebarGroupAction title="Add Calendar">
-          <Plus />
-        </SidebarGroupAction>
-        <SidebarGroupContent>
-          <Skeleton className="bg-secondary/10 h-10 w-auto" />
-        </SidebarGroupContent>
-      </SidebarGroup>
-    </>
+    <LoadingRegion>
+      <SkeletonSidebarGroup label={t('sidebar.personals.string')} rows={2} />
+      <SkeletonSidebarGroup label={t('sidebar.shared.string')} rows={1} />
+      <SkeletonSidebarGroup
+        label={t('sidebar.subscriptions.string')}
+        rows={1}
+      />
+    </LoadingRegion>
   )
 }
 
-export default SidebarSkeleton
+export default memo(SidebarSkeleton)

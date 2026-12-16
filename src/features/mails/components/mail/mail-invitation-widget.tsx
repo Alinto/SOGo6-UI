@@ -2,6 +2,8 @@
 
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { Skeleton } from '@/components/ui/skeleton'
+import LoadingRegion from '@/components/ui/skeletons/loading-region'
 import {
   RSVP_STATUSES,
   useEventAttendance,
@@ -189,12 +191,19 @@ const MailInvitationWidget: React.FC<MailInvitationWidgetProps> = ({
 
   if (state.kind === 'loading') {
     return (
-      <div
-        className="border-border bg-muted/30 mb-4 h-28 animate-pulse overflow-hidden rounded-md border"
+      <LoadingRegion
         data-testid="mail-invitation-loading"
+        className="border-border bg-muted/30 mb-4 h-28 overflow-hidden rounded-md border"
       >
-        <div className="bg-muted h-0.5 w-full" aria-hidden="true" />
-      </div>
+        <div className="flex h-full items-center gap-4 p-4">
+          <Skeleton className="h-12 w-12 shrink-0" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+          <Skeleton className="h-8 w-24 shrink-0" />
+        </div>
+      </LoadingRegion>
     )
   }
 

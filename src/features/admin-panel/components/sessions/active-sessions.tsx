@@ -2,6 +2,8 @@
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import LoadingRegion from '@/components/ui/skeletons/loading-region'
+import SkeletonList from '@/components/ui/skeletons/skeleton-list'
 import {
   useGetActiveSessionsQuery,
   useRevokeInactiveSessionsMutation,
@@ -83,7 +85,15 @@ export function ActiveSessions() {
         <p className="text-destructive text-sm">{t('error.string')}</p>
       )}
       {isLoading ? (
-        <p className="text-muted-foreground text-sm">{t('loading.string')}</p>
+        <LoadingRegion label={t('loading.string')}>
+          <SkeletonList
+            rows={3}
+            avatar={false}
+            meta
+            divided
+            rowClassName="px-0"
+          />
+        </LoadingRegion>
       ) : sessions.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t('empty.string')}</p>
       ) : (

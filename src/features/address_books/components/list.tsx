@@ -20,12 +20,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import Spinner from '@/components/ui/spinner'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { cn } from '@/lib/utils'
 import {
   ArrowDownAZ,
   ArrowUpAZ,
-  Loader2,
   SlidersHorizontal,
   Trash2,
   Users,
@@ -268,7 +268,7 @@ function AddressBookList({
 
   return (
     <>
-      <div className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded p-4">
+      <div className="animate-content-in flex h-full min-h-0 w-full flex-col overflow-hidden rounded p-4">
         <header className="flex min-w-0 shrink-0 items-start justify-between gap-3">
           <div className="min-w-0 space-y-0.5">
             <h1
@@ -287,12 +287,7 @@ function AddressBookList({
                   contactCount={summaryContactCount}
                 />
               )}
-              {isFetching && (
-                <Loader2
-                  className="h-3.5 w-3.5 shrink-0 animate-spin"
-                  aria-hidden
-                />
-              )}
+              {isFetching && <Spinner className="h-3.5 w-3.5" />}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -307,7 +302,9 @@ function AddressBookList({
                 title={t('new_list.string')}
               >
                 <Users className="h-4 w-4" aria-hidden />
-                <span className="hidden 2xl:inline">{t('new_list.string')}</span>
+                <span className="hidden 2xl:inline">
+                  {t('new_list.string')}
+                </span>
               </Button>
             )}
             {totalDisplayed > 0 && (

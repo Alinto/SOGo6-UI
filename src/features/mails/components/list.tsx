@@ -26,7 +26,7 @@ import ListItem from './list-item'
 import ListItemClassic from './list-item-classic'
 import ListLoadingOverlay from './list-loading-overlay'
 import MailListDraggable from './mail-list-draggable'
-import AddressBookListSkeleton from './skeletons/skeleton'
+import MailListLoadingSkeleton from './skeletons/list-loading-skeleton'
 
 interface MessagesListProps {
   items: ImapMessagesList[]
@@ -179,21 +179,11 @@ const MessagesList: React.FC<MessagesListProps> = ({
     dispatch(setSelectedMails(next))
   }
 
-  if (isLoading) {
-    return (
-      <div className="relative flex min-h-0 w-full flex-1 flex-col">
-        {/* The status stays outside the busy region so it is announced. */}
-        <div aria-busy="true" className="flex min-h-0 flex-1 flex-col">
-          <AddressBookListSkeleton />
-        </div>
-        <ListLoadingOverlay />
-      </div>
-    )
-  }
+  if (isLoading) return <MailListLoadingSkeleton />
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden rounded">
+      <div className="animate-content-in flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden rounded">
         {!hideToolbar && (
           <div className="text-foreground flex min-w-0 shrink-0 flex-row flex-wrap items-center justify-between gap-y-1">
             <span className="text-muted-foreground hidden text-sm md:inline-block" />

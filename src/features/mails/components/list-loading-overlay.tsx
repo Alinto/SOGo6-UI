@@ -1,15 +1,12 @@
 'use client'
 
+import Spinner from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React, { memo } from 'react'
 
 interface ListLoadingOverlayProps {
   className?: string
-  /** Announce the loading to screen readers only, when a skeleton already
-   *  shows it on screen. */
-  hideSpinner?: boolean
 }
 
 /**
@@ -18,7 +15,6 @@ interface ListLoadingOverlayProps {
  */
 const ListLoadingOverlay: React.FC<ListLoadingOverlayProps> = ({
   className,
-  hideSpinner = false,
 }) => {
   const t = useTranslations('MAILS_LIST')
 
@@ -31,12 +27,7 @@ const ListLoadingOverlay: React.FC<ListLoadingOverlayProps> = ({
         className
       )}
     >
-      {!hideSpinner && (
-        <Loader2
-          aria-hidden="true"
-          className="text-primary h-8 w-8 animate-spin"
-        />
-      )}
+      <Spinner size="lg" className="text-primary" />
       <span className="sr-only">{t('loading.string')}</span>
     </div>
   )

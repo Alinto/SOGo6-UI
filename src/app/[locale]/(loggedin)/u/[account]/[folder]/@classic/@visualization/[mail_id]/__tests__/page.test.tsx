@@ -97,7 +97,7 @@ jest.mock('@/features/mails/components/mail/mail-content', () => ({
   default: () => <div data-testid="mail-content" />,
 }))
 
-jest.mock('@/features/mails/components/skeletons/skeleton', () => ({
+jest.mock('@/features/mails/components/skeletons/mail-detail-skeleton', () => ({
   __esModule: true,
   default: () => <div data-testid="mail-detail-skeleton">Loading...</div>,
 }))

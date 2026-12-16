@@ -1,45 +1,18 @@
-import {
-  SidebarGroup,
-  SidebarGroupAction,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-} from '@/components/ui/sidebar'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Plus } from 'lucide-react'
+import LoadingRegion from '@/components/ui/skeletons/loading-region'
+import SkeletonSidebarGroup from '@/components/ui/skeletons/skeleton-sidebar'
 import { useTranslations } from 'next-intl'
-import React from 'react'
+import { memo } from 'react'
 
-const SidebarSkeleton: React.FC = () => {
+/** Address book sidebar while the books load: the known groups, no actions. */
+function SidebarSkeleton() {
   const t = useTranslations('ADDRESS_BOOKS_SIDEBAR')
   return (
-    <>
-      <SidebarGroup>
-        <SidebarGroupLabel>{t('personals.string')}</SidebarGroupLabel>
-        <SidebarGroupAction title="Add Project">
-          <Plus />
-        </SidebarGroupAction>
-        <SidebarGroupContent>
-          <Skeleton className="bg-secondary/10 h-10 w-auto" />
-          <Skeleton className="bg-secondary/10 mt-2 h-10 w-auto" />
-        </SidebarGroupContent>
-      </SidebarGroup>
-      <SidebarGroup>
-        <SidebarGroupLabel>{t('subscriptions.string')}</SidebarGroupLabel>
-        <SidebarGroupAction title="Add Project">
-          <Plus />
-        </SidebarGroupAction>
-        <SidebarGroupContent>
-          <Skeleton className="bg-secondary/10 h-10 w-auto" />
-        </SidebarGroupContent>
-      </SidebarGroup>
-      <SidebarGroup>
-        <SidebarGroupLabel>{t('globals.string')}</SidebarGroupLabel>
-        <SidebarGroupContent>
-          <Skeleton className="bg-secondary/10 h-10 w-auto" />
-        </SidebarGroupContent>
-      </SidebarGroup>
-    </>
+    <LoadingRegion>
+      <SkeletonSidebarGroup label={t('personals.string')} rows={2} />
+      <SkeletonSidebarGroup label={t('subscriptions.string')} rows={1} />
+      <SkeletonSidebarGroup label={t('globals.string')} rows={1} />
+    </LoadingRegion>
   )
 }
 
-export default SidebarSkeleton
+export default memo(SidebarSkeleton)

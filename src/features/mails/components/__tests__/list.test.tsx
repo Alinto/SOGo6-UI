@@ -162,7 +162,7 @@ jest.mock('../list/list-display-menu', () => ({
   __esModule: true,
   default: () => <div data-testid="list-display-menu" />,
 }))
-jest.mock('../skeletons/skeleton', () => ({
+jest.mock('../skeletons/list-skeleton', () => ({
   __esModule: true,
   default: () => <div data-testid="skeleton" />,
 }))

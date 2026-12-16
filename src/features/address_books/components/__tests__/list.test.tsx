@@ -26,11 +26,6 @@ jest.mock('@/components/dnd/draggable', () => ({
   ),
 }))
 
-jest.mock('../skeletons/skeleton', () => ({
-  __esModule: true,
-  default: jest.fn(() => <div data-testid="skeleton">Loading...</div>),
-}))
-
 jest.mock('../address-book-empty-state', () => ({
   __esModule: true,
   default: ({ variant }: { variant: string }) => (

@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom'
 import { render } from '@testing-library/react'
-import MailDetailSkeleton from '../skeleton'
+import MailDetailSkeleton from '../mail-detail-skeleton'
 
 describe('MailDetailSkeleton Component', () => {
   it('renders the MailDetailSkeleton component', () => {
