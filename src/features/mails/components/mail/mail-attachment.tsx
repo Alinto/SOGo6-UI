@@ -1,5 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { TooltipWrapper } from '@/components/ui/tooltip'
+import AddAttachedKeyButton from '@/features/mails/crypto/components/mail-attached-key'
+import { isAttachedPgpKey } from '@/features/mails/crypto/crypto-types'
 import { useFormatSize } from '@/features/mails/hooks/use-format-size'
 import { useDownloadFile } from '@/hooks/use-download-file'
 import { cn } from '@/lib/utils'
@@ -74,28 +76,33 @@ export function MailAttachment({
 
       <div className="flex items-center justify-between gap-2">
         <span className="text-muted-foreground">{formatSize(part.size)}</span>
-        <TooltipWrapper
-          content={t('mail_display.content.download_attachment.string')}
-          side="top"
-        >
-          <a
-            href={attachmentUrl}
-            onClick={handleDownload}
-            aria-disabled={isDownloading}
-            className={cn(
-              'hover:bg-card hover:text-primary inline-flex shrink-0 items-center justify-center rounded p-1',
-              isDownloading && 'pointer-events-none opacity-50'
-            )}
-            aria-label={t(
-              'mail_display.content.download_attachment_named.string',
-              {
-                name: part.name,
-              }
-            )}
+        <span className="flex items-center gap-1">
+          {isAttachedPgpKey(part.name, part.contentType) && (
+            <AddAttachedKeyButton url={attachmentUrl} name={part.name} />
+          )}
+          <TooltipWrapper
+            content={t('mail_display.content.download_attachment.string')}
+            side="top"
           >
-            <ArrowDownToLine size={16} aria-hidden />
-          </a>
-        </TooltipWrapper>
+            <a
+              href={attachmentUrl}
+              onClick={handleDownload}
+              aria-disabled={isDownloading}
+              className={cn(
+                'hover:bg-card hover:text-primary inline-flex shrink-0 items-center justify-center rounded p-1',
+                isDownloading && 'pointer-events-none opacity-50'
+              )}
+              aria-label={t(
+                'mail_display.content.download_attachment_named.string',
+                {
+                  name: part.name,
+                }
+              )}
+            >
+              <ArrowDownToLine size={16} aria-hidden />
+            </a>
+          </TooltipWrapper>
+        </span>
       </div>
     </div>
   )

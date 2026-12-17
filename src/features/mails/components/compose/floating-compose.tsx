@@ -13,13 +13,13 @@ import { motion } from 'framer-motion'
 import { Paperclip } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React from 'react'
+import ComposeCryptoOptions from '../../crypto/components/compose-crypto-options'
 import { setActiveDraft } from '../../store'
 import { selectDraftData } from '../../store/mail-compose-selectors'
 import { setPendingInsert } from '../../store/mail-compose-slice'
 import { resolveComposeAccountId } from '../../utils/resolve-compose-account-id'
 import CustomEditor from './compose'
 import ComposeAttachmentList from './compose-attachment-list'
-import ComposeCryptoOptions from '../../crypto/components/compose-crypto-options'
 import ComposeHeader from './compose-header'
 import ComposeSendAlerts from './compose-send-alerts'
 import ComposeToolbar from './compose-toolbar'
@@ -54,6 +54,7 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
     selectedSignatureKey,
     sourceOutboxId,
     crypto,
+    cryptoEncryptSetByUser,
   } = useAppSelector(selectDraftData(draftId))
 
   const activeDraftId = useAppSelector(
@@ -252,9 +253,14 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
           <ComposeCryptoOptions
             draftId={draftId}
             accountId={accountId}
+            fromEmail={selectedIdentity?.mail}
             crypto={crypto}
-            recipients={[...toRecipients, ...ccRecipients].map((r) => r.email)}
-            hasBcc={bccRecipients.length > 0}
+            encryptSetByUser={cryptoEncryptSetByUser}
+            recipients={[
+              ...toRecipients,
+              ...ccRecipients,
+              ...bccRecipients,
+            ].map((r) => r.email)}
           />
 
           {/* ── Toolbar ─────────────────────────────────────────────────── */}

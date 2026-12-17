@@ -41,6 +41,25 @@ describe('setDraftCrypto', () => {
     })
   })
 
+  it('remembers that the user set Encrypt', () => {
+    let state = reducer(undefined, createDraft({ draftId: 'd1' }))
+    state = reducer(
+      state,
+      setDraftCrypto({ draftId: 'd1', crypto: { encrypt: true } })
+    )
+    expect(state.drafts.d1.cryptoEncryptSetByUser).toBeUndefined()
+    state = reducer(
+      state,
+      setDraftCrypto({
+        draftId: 'd1',
+        crypto: { encrypt: false },
+        encryptSetByUser: true,
+      })
+    )
+    expect(state.drafts.d1.cryptoEncryptSetByUser).toBe(true)
+    expect(state.drafts.d1.crypto?.encrypt).toBe(false)
+  })
+
   it('ignores an unknown draft', () => {
     const state = reducer(
       undefined,

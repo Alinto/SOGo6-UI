@@ -98,3 +98,27 @@ export interface MailCryptoInfo {
     reason: string | null
   } | null
 }
+
+/** POST keys/contacts with dry_run — a correspondent key read but not saved. */
+export interface MailKeyPreview {
+  protocol: MailCryptoProtocol
+  /** Address the key would be filed under */
+  email: string
+  emails: string[]
+  fingerprint: string
+  expires_at: number | null
+  can_encrypt: boolean
+  metadata: Record<string, unknown>
+  /** The user already has this key */
+  already_known: boolean
+}
+
+/** An attached OpenPGP public key (Content-Type application/pgp-keys, or a .asc file that is not a signature). */
+export function isAttachedPgpKey(name: string, contentType: string) {
+  const type = contentType.toLowerCase()
+  if (type === 'application/pgp-keys') return true
+  return (
+    /\.asc$/i.test(name) &&
+    (type === 'application/octet-stream' || type === 'text/plain')
+  )
+}

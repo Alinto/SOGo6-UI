@@ -57,7 +57,7 @@ function useDeleteWithToast() {
   }
 }
 
-function AccountKeysCard({
+export function AccountKeysCard({
   mailbox,
   smimeEnabled,
   pgpEnabled,

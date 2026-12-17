@@ -168,10 +168,6 @@
             "string": "only part of the message is signed",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         },
-        "compose_bcc_refused": {
-            "string": "Bcc is not allowed in an encrypted mail",
-            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
-        },
         "account_protocol_choose": {
             "string": "Choose the protocol of this account: OpenPGP or S/MIME. An account uses only one of them, set by its first key.",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
@@ -374,6 +370,30 @@
         },
         "key_imported": {
             "string": "Key imported.",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "attached_key_add": {
+            "string": "Add to my correspondents' keys",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "attached_key_title": {
+            "string": "Add this OpenPGP key?",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "attached_key_help": {
+            "string": "Anyone can attach a key with any address. Check the fingerprint with its owner (in person, by phone) before adding it: the signatures of this key will then show as valid, and you can encrypt mails to these addresses.",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "attached_key_addresses": {
+            "string": "Addresses",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "attached_key_known": {
+            "string": "This key is already in your correspondents' keys.",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "attached_key_confirm": {
+            "string": "Add the key",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         },
         "key_deleted": {

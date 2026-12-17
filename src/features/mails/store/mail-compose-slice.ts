@@ -61,6 +61,8 @@ export interface MailComposeDraft {
   sourceMail?: MailComposeSourceMail | null
   /** Signature / encryption asked for this mail (S/MIME or OpenPGP). Only sent, never saved in the draft. */
   crypto?: MailCryptoOptions
+  /** True once the user has ticked or unticked "Encrypt": it no longer follows the recipients' keys. */
+  cryptoEncryptSetByUser?: boolean
 }
 
 export interface MailComposeSourceMail {
@@ -354,9 +356,16 @@ const mailComposeSlice = createSlice({
         draftId: string
         crypto: Partial<MailCryptoOptions>
         defaultProtocol?: MailCryptoOptions['protocol']
+        /** The user changed "Encrypt" (the automatic choice stops) */
+        encryptSetByUser?: boolean
       }>
     ) => {
-      const { draftId, crypto, defaultProtocol = 'smime' } = action.payload
+      const {
+        draftId,
+        crypto,
+        defaultProtocol = 'smime',
+        encryptSetByUser,
+      } = action.payload
       const draft = state.drafts[draftId]
       if (draft) {
         draft.crypto = {
@@ -366,6 +375,7 @@ const mailComposeSlice = createSlice({
           ...draft.crypto,
           ...crypto,
         }
+        if (encryptSetByUser) draft.cryptoEncryptSetByUser = true
         draft.updatedAt = Date.now()
       }
     },

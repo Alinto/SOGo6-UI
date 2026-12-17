@@ -34,5 +34,6 @@ export const selectDraftData = (draftId: string) => (state: RootState) => {
     selectedSignatureKey: draft?.selectedSignatureKey ?? null,
     sourceOutboxId: draft?.sourceOutboxId ?? null,
     crypto: draft?.crypto ?? null,
+    cryptoEncryptSetByUser: draft?.cryptoEncryptSetByUser ?? false,
   }
 }

@@ -21,7 +21,8 @@
         "string": "Preferences"
       },
       "certificate": {
-        "string": "S/MIME certificate"
+        "string": "Signature and encryption",
+        "after_save": "Save the account first, then add its S/MIME certificate or OpenPGP key here."
       },
       "receipts": {
         "string": "Return receipts",

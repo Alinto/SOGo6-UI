@@ -169,8 +169,6 @@ function ExternalAccountForm({
           mode={mode}
           mailboxData={data}
         />
-        <ImapSecurityTab form={form} />
-
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button
             type="button"
@@ -188,6 +186,8 @@ function ExternalAccountForm({
           </Button>
         </div>
       </form>
+      {/* Outside the form: keys are saved on their own, and their buttons must not submit it */}
+      <ImapSecurityTab accountId={mode === MODE_EDIT ? data?.id : undefined} />
     </Form>
   )
 }
