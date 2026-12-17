@@ -32,13 +32,6 @@ function isBackendErrorResponse(data: unknown): data is BackendErrorResponse {
   )
 }
 
-export function getExistingErrorMessage(error: unknown): string | null {
-  if (error == null) {
-    return null
-  }
-  return getErrorMessage(error)
-}
-
 export function getErrorMessage(error: unknown): string {
   console.error('getErrorMessage error object:', error)
   if (isFetchBaseQueryError(error)) {

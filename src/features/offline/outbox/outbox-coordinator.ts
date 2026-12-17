@@ -7,7 +7,6 @@ import {
   StorageQuotaExceededError,
 } from '../storage/quota'
 import type {
-  LocalDraftRecord,
   OutboxAttachmentRecord,
   OutboxRecord,
 } from '../types'
@@ -155,27 +154,5 @@ export async function registerBackgroundSync(): Promise<boolean> {
     return true
   } catch {
     return false
-  }
-}
-
-export function draftToEnqueueInput(
-  draft: LocalDraftRecord,
-  identityMail: string
-): EnqueueOutboxInput {
-  return {
-    userId: draft.userId,
-    accountId: draft.accountId,
-    mailKey: draft.mailKey,
-    identityMail,
-    signatureKey: draft.signatureKey,
-    to: draft.to,
-    cc: draft.cc,
-    bcc: draft.bcc,
-    subject: draft.subject,
-    body: draft.body,
-    isPlainText: draft.isPlainText,
-    priority: draft.priority,
-    requestReadReceipt: draft.requestReadReceipt,
-    localDraftId: draft.id,
   }
 }

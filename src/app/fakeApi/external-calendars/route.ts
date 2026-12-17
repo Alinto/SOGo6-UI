@@ -4,7 +4,6 @@ import {
 } from '@/app/fakeApi/utils/demo-storage'
 import type {
   Calendar,
-  CalendarSyncResult,
   CalendarSyncStatus,
 } from '@/features/calendars/calendars-types'
 import { NextRequest, NextResponse } from 'next/server'
@@ -13,12 +12,6 @@ const STORAGE_KEY = 'demo_external_calendars'
 const SYNC_STORAGE_KEY = 'demo_external_calendar_sync'
 
 type ExternalSyncStore = Record<string, CalendarSyncStatus>
-
-const defaultSyncStatus = (): CalendarSyncStatus => ({
-  sync_status: 'undefined',
-  last_sync: null,
-  sync_error: null,
-})
 
 function getExternalCalendars(req: NextRequest): Calendar[] {
   return getDemoData(req, STORAGE_KEY, [] as Calendar[])
@@ -53,7 +46,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json()
-  const { name, url, color, sync_interval_minutes } = body as {
+  const { name, url, color } = body as {
     name: string
     url: string
     color?: string | null

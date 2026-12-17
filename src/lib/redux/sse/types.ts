@@ -27,14 +27,6 @@ export interface SSEConfig {
   headers?: Record<string, string>
 }
 
-export interface SSEState {
-  status: SSEConnectionState
-  error: string | null
-  lastMessageTime: number | null
-  reconnectAttempts: number
-  messageCount: number
-}
-
 export interface SSEEvent<T = unknown> {
   type: string
   payload: T

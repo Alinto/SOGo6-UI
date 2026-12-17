@@ -143,15 +143,6 @@ jest.mock('../../../store/mails-api', () => ({
 }))
 
 jest.mock('../../utils', () => ({
-  iconSelector: jest.fn((path) => {
-    if (path === 'INBOX') return 'inbox'
-    if (path === 'Sent') return 'send'
-    if (path === 'Drafts') return 'file-text'
-    if (path === 'Trash') return 'trash-2'
-    if (path === 'Junk') return 'alert-triangle'
-    if (path === 'Archive') return 'archive'
-    return 'folder'
-  }),
   iconSelectorByType: jest.fn((type) => {
     if (type === 'INBOX') return 'inbox'
     if (type === 'SENT') return 'send'

@@ -213,6 +213,6 @@ export async function OPTIONS() {
   return NextResponse.json({ allow: ['GET'] }, { status: 200 })
 }
 
-export async function PATCH(req: NextRequest) {
+export async function PATCH(_req: NextRequest) {
   return NextResponse.json(data, { status: 200 })
 }

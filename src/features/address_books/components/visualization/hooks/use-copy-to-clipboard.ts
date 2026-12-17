@@ -13,7 +13,7 @@ export function useCopyToClipboard() {
           : undefined,
         duration: 2000,
       })
-    } catch (error) {
+    } catch {
       toast.error(t('copy_failed.string'), {
         description: t('copy_failed_description.string'),
         duration: 3000,

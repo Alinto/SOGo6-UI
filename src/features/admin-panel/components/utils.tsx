@@ -48,7 +48,7 @@ export function normalizeDomainItem(item: any): NormalizedDomain {
     if (typeof extra === 'string') {
       try {
         extra = JSON.parse(extra)
-      } catch (e) {
+      } catch {
         // garder la chaîne brute sous une clé pour affichage minimal
         extra = { domain_info: item.domain_info }
       }
