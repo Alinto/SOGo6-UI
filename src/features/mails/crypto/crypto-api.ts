@@ -1,6 +1,11 @@
 import { apiSlice } from '@/lib/redux/api/api-slice'
 import type { BackendResponse } from '../store/mail-api-types'
-import type { MailCryptoProtocol, MailKey, MailSigner } from './crypto-types'
+import type {
+  MailCryptoProtocol,
+  MailKey,
+  MailKeyPreview,
+  MailSigner,
+} from './crypto-types'
 
 const MAIL_KEYS_TAG = 'mail_keys'
 
@@ -93,6 +98,20 @@ const injectedEndpoints = apiSlice
         invalidatesTags: [MAIL_KEYS_TAG],
       }),
 
+      // POST keys/contacts with dry_run — read a key to show it first, nothing saved
+      previewContactMailKey: builder.mutation<
+        BackendResponse<MailKeyPreview>,
+        { file: File; email?: string }
+      >({
+        query: ({ file, email }) => {
+          const formData = new FormData()
+          formData.append('file', file)
+          formData.append('dry_run', 'true')
+          if (email) formData.append('email', email)
+          return { url: 'keys/contacts', method: 'POST', body: formData }
+        },
+      }),
+
       // DELETE keys/contacts/:hash
       deleteContactMailKey: builder.mutation<BackendResponse<null>, string>({
         query: (hash) => ({ url: `keys/contacts/${hash}`, method: 'DELETE' }),
@@ -144,6 +163,7 @@ export const {
   useLazyDownloadPublicMailKeyQuery,
   useGetContactMailKeysQuery,
   useImportContactMailKeyMutation,
+  usePreviewContactMailKeyMutation,
   useDeleteContactMailKeyMutation,
   useLookupMailKeysQuery,
   useGetMailSignerQuery,

@@ -6,7 +6,7 @@ import { isDraftFolderType } from '@/features/mails/utils/folder-type-helpers'
 import { withKeptListParams } from '@/features/mails/utils/mail-detail-navigation'
 import { Link } from '@/lib/i18n/navigation'
 import { cn } from '@/lib/utils'
-import { Star } from 'lucide-react'
+import { Lock, LockOpen, Paperclip, Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import React, { useCallback } from 'react'
@@ -83,6 +83,8 @@ export function useMailRowLink({
 export function MailRowStatus({
   seen,
   hasAttachment,
+  isSigned = false,
+  isEncrypted = false,
   priority = null,
   hasEvent = false,
   hasContact = false,
@@ -91,6 +93,8 @@ export function MailRowStatus({
 }: {
   seen: boolean
   hasAttachment: boolean
+  isSigned?: boolean
+  isEncrypted?: boolean
   priority?: 'high' | 'highest' | null
   hasEvent?: boolean
   hasContact?: boolean
@@ -103,6 +107,12 @@ export function MailRowStatus({
       {!seen && <span className="sr-only">{t('row.unread.string')}</span>}
       {hasAttachment && (
         <span className="sr-only">{t('row.attachment.string')}</span>
+      )}
+      {isEncrypted && (
+        <span className="sr-only">{t('row.encrypted.string')}</span>
+      )}
+      {isSigned && !isEncrypted && (
+        <span className="sr-only">{t('row.signed.string')}</span>
       )}
       {priority === 'highest' && (
         <span className="sr-only">{t('priority.highest.string')}</span>
@@ -119,6 +129,32 @@ export function MailRowStatus({
         <span className="sr-only">{t('row.forwarded.string')}</span>
       )}
     </>
+  )
+}
+
+/**
+ * Row icons: paperclip for real attachments, lock for an encrypted mail,
+ * open lock for a signed one (signature parts are not attachments).
+ * Decorative: MailRowStatus gives the screen-reader text.
+ */
+export function MailRowIcons({
+  hasAttachment,
+  isSigned = false,
+  isEncrypted = false,
+  className,
+}: {
+  hasAttachment: boolean
+  isSigned?: boolean
+  isEncrypted?: boolean
+  className?: string
+}) {
+  const LockIcon = isEncrypted ? Lock : isSigned ? LockOpen : null
+  if (!hasAttachment && !LockIcon) return null
+  return (
+    <span className={cn('inline-flex shrink-0 items-center gap-1', className)}>
+      {hasAttachment && <Paperclip className="h-4 w-4" aria-hidden />}
+      {LockIcon && <LockIcon className="h-4 w-4" aria-hidden />}
+    </span>
   )
 }
 

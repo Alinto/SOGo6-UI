@@ -21,7 +21,6 @@ import {
   Inbox,
   Mail,
   MailOpen,
-  Paperclip,
   Reply,
   ShieldX,
   Trash2,
@@ -35,6 +34,7 @@ import { formatDate, formatFullDate } from './list-item-utils'
 import {
   MailFlagButton,
   MailRowAnchor,
+  MailRowIcons,
   MailRowStatus,
   useMailRowLink,
 } from './mail-row-link'
@@ -183,6 +183,8 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
               <MailRowStatus
                 seen={data.seen}
                 hasAttachment={hasAttachment}
+                isSigned={data.isSigned}
+                isEncrypted={data.isEncrypted}
                 priority={
                   showHighPriority
                     ? data.priority === MAIL_PRIORITY_HIGHEST
@@ -251,7 +253,11 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
             hasHoverActions && 'group-focus-within:hidden group-hover:hidden'
           )}
         >
-          {hasAttachment && <Paperclip className="h-4 w-4" aria-hidden />}
+          <MailRowIcons
+            hasAttachment={hasAttachment}
+            isSigned={data.isSigned}
+            isEncrypted={data.isEncrypted}
+          />
           {formatDate(data.date, locale, undefined, tYesterday)}
         </span>
 

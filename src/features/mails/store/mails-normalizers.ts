@@ -51,6 +51,8 @@ export interface RawMailListItem {
   seen?: boolean
   flagged?: boolean
   has_attachment?: boolean
+  is_signed?: boolean
+  is_encrypted?: boolean
   size?: number
   contents?: Array<{ content: string; contentType: string }>
   snippet?: string
@@ -154,6 +156,8 @@ export function mapMailToListItem(mail: RawMailListItem): ImapMessagesList {
     seen: mail.seen || false,
     flagged: mail.flagged || false,
     hasAttachment: mail.has_attachment || false,
+    isSigned: mail.is_signed ?? false,
+    isEncrypted: mail.is_encrypted ?? false,
     snippet,
     size: mail.size,
     answered: mail.answered ?? false,

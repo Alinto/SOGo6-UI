@@ -58,6 +58,10 @@ export interface ImapMessagesList {
   seen: boolean
   flagged: boolean
   hasAttachment: boolean
+  /** S/MIME or OpenPGP signature (API: `is_signed`); its parts are not counted in `hasAttachment`. */
+  isSigned?: boolean
+  /** S/MIME or OpenPGP encryption (API: `is_encrypted`). */
+  isEncrypted?: boolean
   snippet: string
   size?: number
   answered: boolean

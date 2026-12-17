@@ -11,14 +11,7 @@ import { folderPathFromParams } from '@/features/mails/utils/folder-path-from-pa
 import { getMailPermissions } from '@/features/mails/utils/folder-permissions'
 import { getListDisplayContact } from '@/features/mails/utils/folder-type-helpers'
 import { cn } from '@/lib/utils'
-import {
-  Calendar,
-  ChevronsUp,
-  Forward,
-  Paperclip,
-  Reply,
-  User,
-} from 'lucide-react'
+import { Calendar, ChevronsUp, Forward, Reply, User } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import React, { memo, useCallback, useRef } from 'react'
@@ -28,6 +21,7 @@ import { formatDate } from './list-item-utils'
 import {
   MailFlagButton,
   MailRowAnchor,
+  MailRowIcons,
   MailRowStatus,
   useMailRowLink,
 } from './mail-row-link'
@@ -237,9 +231,12 @@ const ListItemMobile: React.FC<ListItemMobileProps> = ({
                     )}
                   </div>
                   <span className="text-muted-foreground shrink-0 text-sm tabular-nums select-none">
-                    {hasAttachment && (
-                      <Paperclip className="mr-2 inline h-4 w-4" aria-hidden />
-                    )}
+                    <MailRowIcons
+                      hasAttachment={hasAttachment}
+                      isSigned={data.isSigned}
+                      isEncrypted={data.isEncrypted}
+                      className="mr-2 align-text-bottom"
+                    />
                     {formatDate(data.date, locale, undefined, tYesterday)}
                   </span>
                 </div>
@@ -291,6 +288,8 @@ const ListItemMobile: React.FC<ListItemMobileProps> = ({
                       <MailRowStatus
                         seen={data.seen}
                         hasAttachment={hasAttachment}
+                        isSigned={data.isSigned}
+                        isEncrypted={data.isEncrypted}
                         priority={
                           showHighPriority
                             ? data.priority === MAIL_PRIORITY_HIGHEST

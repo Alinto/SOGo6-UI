@@ -126,9 +126,6 @@
         "status_partial": {
             "string": "seule une partie du message est signée"
         },
-        "compose_bcc_refused": {
-            "string": "Le Cci est interdit dans un mail chiffré"
-        },
         "account_protocol_choose": {
             "string": "Choisissez le protocole de ce compte : OpenPGP ou S/MIME. Un compte n’utilise qu’un seul des deux, fixé par sa première clé."
         },
@@ -281,6 +278,24 @@
         },
         "key_imported": {
             "string": "Clé importée."
+        },
+        "attached_key_add": {
+            "string": "Ajouter aux clés de mes correspondants"
+        },
+        "attached_key_title": {
+            "string": "Ajouter cette clé OpenPGP ?"
+        },
+        "attached_key_help": {
+            "string": "N'importe qui peut joindre une clé avec n'importe quelle adresse. Vérifiez l'empreinte auprès de son propriétaire (en personne, par téléphone) avant de l'ajouter : les signatures de cette clé apparaîtront alors comme valides, et vous pourrez chiffrer des mails pour ces adresses."
+        },
+        "attached_key_addresses": {
+            "string": "Adresses"
+        },
+        "attached_key_known": {
+            "string": "Cette clé est déjà dans les clés de vos correspondants."
+        },
+        "attached_key_confirm": {
+            "string": "Ajouter la clé"
         },
         "key_deleted": {
             "string": "Clé supprimée."
