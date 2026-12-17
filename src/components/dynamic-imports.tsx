@@ -9,24 +9,6 @@ import { ComponentLoader } from './lazy-components'
  * for client-side code splitting and SSR compatibility.
  */
 
-// Working examples with existing components
-// export const DynamicButton = dynamic(
-//   () =>
-//     import('@/components/ui/button').then((mod) => ({ default: mod.Button })),
-//   {
-//     loading: () => <ComponentLoader />,
-//     ssr: true,
-//   }
-// )
-
-// export const DynamicCard = dynamic(
-//   () => import('@/components/ui/card').then((mod) => ({ default: mod.Card })),
-//   {
-//     loading: () => <ComponentLoader />,
-//     ssr: true,
-//   }
-// )
-
 /**
  * Development Build Optimization Strategies:
  *
@@ -68,9 +50,3 @@ export function createDynamicComponent<P extends object = object>(
 
   return dynamic(importFn, { loading, ssr }) as ComponentType<P>
 }
-
-// Example usage:
-// export const MyLazyComponent = createDynamicComponent(
-//   () => import('@/components/MyComponent'),
-//   { ssr: false, loading: () => <FormLoader /> }
-// )

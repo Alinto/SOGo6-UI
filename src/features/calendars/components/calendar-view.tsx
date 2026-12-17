@@ -35,7 +35,6 @@ import withDragAndDrop, {
   type EventInteractionArgs,
 } from 'react-big-calendar/lib/addons/dragAndDrop'
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css'
-import 'react-big-calendar/lib/css/react-big-calendar.css'
 import EventCreateDialog from './event-create-dialog'
 
 type CalendarEventWithDate = CalendarEvent & {

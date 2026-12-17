@@ -51,16 +51,6 @@ export const getAvailableDateLocales = (): string[] => {
 }
 
 /**
- * Check if a locale is supported by date-fns
- *
- * @param locale - Locale string to check
- * @returns true if locale is supported
- */
-export const isDateLocaleSupported = (locale: string): boolean => {
-  return locale in DATE_LOCALES
-}
-
-/**
  * Validate that all next-intl locales have corresponding date-fns locales
  * Logs warnings for missing locales
  * Should be called during app initialization (e.g., in middleware or layout)

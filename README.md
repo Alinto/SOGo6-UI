@@ -226,7 +226,7 @@ Reverse proxy (Nginx, Traefik, ingress, etc.) is configured by your platform tea
 
 | Command | Purpose |
 | ------- | ------- |
-| `npm run dev` | Dev server (Webpack, port 3000) |
+| `npm run dev` | Dev server (Turbopack, port 3000) |
 | `npm run build` | Production build via Turbopack (`output: 'standalone'`) |
 | `npm run build:webpack` | Production build via Webpack (fallback) |
 | `npm run start` | Next.js server after build |

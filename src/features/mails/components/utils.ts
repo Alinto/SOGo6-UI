@@ -6,17 +6,6 @@ import {
 } from '../utils/folder-type-helpers'
 import { FOLDERS_NAME } from './constants'
 
-/** @deprecated Prefer getFolderIcon(folder.type) */
-const iconSelector = (path: string, defaultIcon?: AppIconName): AppIconName => {
-  if (path === FOLDERS_NAME.INBOX) return 'inbox'
-  if (path === FOLDERS_NAME.SENT) return 'send'
-  if (path === FOLDERS_NAME.DRAFT) return 'file-text'
-  if (path === FOLDERS_NAME.TRASH) return 'trash-2'
-  if (path === FOLDERS_NAME.JUNK) return 'alert-triangle'
-  if (defaultIcon) return defaultIcon
-  return 'folder'
-}
-
 const iconSelectorByType = (
   type?: ImapFolderType,
   defaultIcon?: AppIconName
@@ -40,4 +29,4 @@ const nameSelector = (name: string): string | undefined => {
 const nameSelectorByType = (type?: ImapFolderType): string | undefined =>
   getFolderTranslationKey(type)
 
-export { iconSelector, iconSelectorByType, nameSelector, nameSelectorByType }
+export { iconSelectorByType, nameSelector, nameSelectorByType }

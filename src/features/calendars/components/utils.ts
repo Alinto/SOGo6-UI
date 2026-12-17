@@ -50,88 +50,6 @@ export const DEFAULT_WORKING_DAYS = [1, 2, 3, 4, 5] // Monday to Friday
 export const DEFAULT_WORKING_HOURS = { start: 0, end: 23 } // 0 AM to 23 PM
 export const DEFAULT_APPOINTMENT_DURATION = 90 // 90 minutes
 
-export const DEFAULT_TEAM_MEMBERS: TeamMember[] = [
-  { name: 'Alice', email: 'alice@company.com' },
-  { name: 'Bob', email: 'bob@company.com' },
-  { name: 'Charlie', email: 'charlie@company.com' },
-  { name: 'Diana', email: 'diana@company.com' },
-  { name: 'Eva', email: 'eva@company.com' },
-]
-
-export const SAMPLE_API_DATA: AvailabilityData = {
-  'alice@company.com': {
-    '2025-09-15': [
-      { from: '2025-09-15T09:15:00.000Z', to: '2025-09-15T10:15:00.000Z' },
-      { from: '2025-09-15T14:00:00.000Z', to: '2025-09-15T15:00:00.000Z' },
-      { from: '2025-09-15T16:00:00.000Z', to: '2025-09-15T16:30:00.000Z' },
-    ],
-    '2025-09-16': [
-      { from: '2025-09-16T10:30:00.000Z', to: '2025-09-16T11:30:00.000Z' },
-      { from: '2025-09-16T13:00:00.000Z', to: '2025-09-16T14:00:00.000Z' },
-    ],
-    '2025-09-17': [
-      { from: '2025-09-17T09:00:00.000Z', to: '2025-09-17T10:00:00.000Z' },
-      { from: '2025-09-17T12:00:00.000Z', to: '2025-09-17T13:00:00.000Z' },
-    ],
-  },
-  'bob@company.com': {
-    '2025-09-15': [
-      { from: '2025-09-15T10:00:00.000Z', to: '2025-09-15T11:00:00.000Z' },
-      { from: '2025-09-15T13:00:00.000Z', to: '2025-09-15T14:00:00.000Z' },
-      { from: '2025-09-15T16:00:00.000Z', to: '2025-09-15T17:00:00.000Z' },
-    ],
-    '2025-09-16': [
-      { from: '2025-09-16T09:45:00.000Z', to: '2025-09-16T10:45:00.000Z' },
-      { from: '2025-09-16T12:00:00.000Z', to: '2025-09-16T13:00:00.000Z' },
-    ],
-    '2025-09-17': [
-      { from: '2025-09-17T10:00:00.000Z', to: '2025-09-17T11:00:00.000Z' },
-      { from: '2025-09-17T14:00:00.000Z', to: '2025-09-17T15:00:00.000Z' },
-    ],
-  },
-  'charlie@company.com': {
-    '2025-09-15': [
-      { from: '2025-09-15T11:00:00.000Z', to: '2025-09-15T12:00:00.000Z' },
-      { from: '2025-09-15T15:00:00.000Z', to: '2025-09-15T16:00:00.000Z' },
-    ],
-    '2025-09-16': [
-      { from: '2025-09-16T09:00:00.000Z', to: '2025-09-16T10:00:00.000Z' },
-      { from: '2025-09-16T14:00:00.000Z', to: '2025-09-16T15:00:00.000Z' },
-      { from: '2025-09-16T16:00:00.000Z', to: '2025-09-16T16:30:00.000Z' },
-    ],
-  },
-  'diana@company.com': {
-    '2025-09-15': [
-      { from: '2025-09-15T08:45:00.000Z', to: '2025-09-15T09:45:00.000Z' },
-      { from: '2025-09-15T12:00:00.000Z', to: '2025-09-15T13:00:00.000Z' },
-      { from: '2025-09-15T17:00:00.000Z', to: '2025-09-15T17:28:00.000Z' },
-    ],
-    '2025-09-16': [
-      { from: '2025-09-16T11:30:00.000Z', to: '2025-09-16T12:30:00.000Z' },
-      { from: '2025-09-16T15:00:00.000Z', to: '2025-09-16T16:00:00.000Z' },
-    ],
-    '2025-09-17': [
-      { from: '2025-09-17T11:00:00.000Z', to: '2025-09-17T12:00:00.000Z' },
-      { from: '2025-09-17T13:00:00.000Z', to: '2025-09-17T14:00:00.000Z' },
-    ],
-  },
-  'eva@company.com': {
-    '2025-09-15': [
-      { from: '2025-09-15T08:15:00.000Z', to: '2025-09-15T09:15:00.000Z' },
-      { from: '2025-09-15T14:30:00.000Z', to: '2025-09-15T15:30:00.000Z' },
-    ],
-    '2025-09-16': [
-      { from: '2025-09-16T10:45:00.000Z', to: '2025-09-16T11:45:00.000Z' },
-      { from: '2025-09-16T13:30:00.000Z', to: '2025-09-16T14:30:00.000Z' },
-      { from: '2025-09-16T17:00:00.000Z', to: '2025-09-16T17:15:00.000Z' },
-    ],
-    '2025-09-17': [
-      { from: '2025-09-17T09:30:00.000Z', to: '2025-09-17T10:30:00.000Z' },
-      { from: '2025-09-17T15:00:00.000Z', to: '2025-09-17T16:00:00.000Z' },
-    ],
-  },
-}
-
 /**
  * `yyyy-mm-dd` of the browser-local day of `date`. The free/busy grid works
  * in local days and hours, like the form times and the event marker.
@@ -272,10 +190,6 @@ export const getVisibleHours = (workingHours: {
     return Array.from({ length: 13 }, (_, i) => 6 + i)
   }
   return Array.from({ length: end - start + 1 }, (_, i) => start + i)
-}
-
-export const calculateMinWidth = (visibleHours: number[]): number => {
-  return Math.max(800, 200 + visibleHours.length * 7 * 80)
 }
 
 export const getAllAvailableSlots = (

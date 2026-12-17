@@ -122,7 +122,6 @@ export const sseApi = createApi({
           return { data: { connected: false, disabled: true } }
         }
 
-        console.log('Connecting to SSE server with config:', newConfig)
         if (newConfig) {
           // Create or update service with new config
           if (sseServiceInstance) {

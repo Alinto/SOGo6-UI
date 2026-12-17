@@ -12,7 +12,7 @@ Setup, environment variables, Docker and the full list of npm scripts are in [`R
 
 | Category             | Technology                                                        |
 | -------------------- | ----------------------------------------------------------------- |
-| Framework            | Next.js 16 (App Router; Webpack in dev, Turbopack for `build`)    |
+| Framework            | Next.js 16 (App Router; Turbopack in dev and for `build`)          |
 | Language             | TypeScript (strict mode)                                          |
 | UI Library           | React 19                                                          |
 | Styling              | Tailwind CSS, tailwind-merge, class-variance-authority            |
@@ -167,7 +167,7 @@ The most used ones (full list in the README "Scripts" section):
 
 | Command                      | Description                                           |
 | ---------------------------- | ----------------------------------------------------- |
-| `npm run dev`                | Dev server on port 3000 (Webpack)                     |
+| `npm run dev`                | Dev server on port 3000 (Turbopack)                   |
 | `npm run build`              | Production build (Turbopack, `output: 'standalone'`)  |
 | `npm run lint`               | ESLint on `src/` (tests excluded)                     |
 | `npm run type-check`         | `tsc` (no emit)                                       |
@@ -249,7 +249,7 @@ Base components are in `src/components/ui/`. When creating new components:
 From `eslint.config.mjs` (applies to `src/`, tests excluded):
 
 - `react/jsx-no-literals` (warning) - No hardcoded strings in JSX
-- `@typescript-eslint/no-unused-vars` (warning, `_`-prefixed args allowed)
+- `@typescript-eslint/no-unused-vars` (warning; `_`-prefixed args and variables, and rest siblings, allowed)
 - `next/core-web-vitals` rules, including React Hooks rules
 - A custom `custom/next-intl-translation-key` rule exists in `config/eslint-rules/` but is **not enabled**; static keys are a convention checked by `check:translations`
 

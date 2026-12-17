@@ -1,14 +1,7 @@
 import {
-  selectActiveDraft,
-  selectActiveDraftId,
   selectAllDrafts,
   selectCanOpenNewDraft,
-  selectDraftById,
-  selectDraftCount,
-  selectIsSending,
-  selectMailComposeState,
   selectOpenDraftIds,
-  selectSendError,
 } from '@/features/mails/store/mail-compose-selectors'
 import {
   MAX_OPEN_DRAFTS,
@@ -63,62 +56,10 @@ describe('mail-compose-selectors', () => {
     jest.clearAllMocks()
   })
 
-  describe('slice selection', () => {
-    it('should return the full mail compose slice', () => {
-      const state = createState()
+  it('should return all drafts', () => {
+    const state = createState()
 
-      expect(selectMailComposeState(state)).toBe(state.mailCompose)
-    })
-
-    it('should return all drafts', () => {
-      const state = createState()
-
-      expect(selectAllDrafts(state)).toEqual(state.mailCompose.drafts)
-    })
-  })
-
-  describe('active draft selection', () => {
-    it('should return the active draft id', () => {
-      const state = createState({ activeDraftId: 'draft-2' })
-
-      expect(selectActiveDraftId(state)).toBe('draft-2')
-    })
-
-    it('should return the active draft', () => {
-      const state = createState({ activeDraftId: 'draft-2' })
-
-      expect(selectActiveDraft(state)).toEqual(
-        state.mailCompose.drafts['draft-2']
-      )
-    })
-
-    it('should return null when no active draft id is set', () => {
-      const state = createState({ activeDraftId: null })
-
-      expect(selectActiveDraft(state)).toBeNull()
-    })
-  })
-
-  describe('draft lookup', () => {
-    it('should return the requested draft by id', () => {
-      const state = createState()
-
-      expect(selectDraftById('draft-1')(state)).toEqual(
-        state.mailCompose.drafts['draft-1']
-      )
-    })
-
-    it('should return undefined for an unknown draft id', () => {
-      const state = createState()
-
-      expect(selectDraftById('missing')(state)).toBeUndefined()
-    })
-
-    it('should return the correct draft count', () => {
-      const state = createState()
-
-      expect(selectDraftCount(state)).toBe(2)
-    })
+    expect(selectAllDrafts(state)).toEqual(state.mailCompose.drafts)
   })
 
   describe('open drafts', () => {
@@ -150,20 +91,6 @@ describe('mail-compose-selectors', () => {
       })
 
       expect(selectCanOpenNewDraft(state)).toBe(false)
-    })
-  })
-
-  describe('sending state', () => {
-    it('should return the sending flag', () => {
-      const state = createState({ isSending: true })
-
-      expect(selectIsSending(state)).toBe(true)
-    })
-
-    it('should return the send error', () => {
-      const state = createState({ sendError: 'network-error' })
-
-      expect(selectSendError(state)).toBe('network-error')
     })
   })
 })

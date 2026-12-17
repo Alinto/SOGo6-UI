@@ -31,7 +31,6 @@ export function MobileCalendarView({
   calendarColorMap,
   defaultColor,
   onNavigate,
-  onViewChange,
   onEventClick,
 }: MobileCalendarViewProps) {
   const isMobile = useIsMobile()

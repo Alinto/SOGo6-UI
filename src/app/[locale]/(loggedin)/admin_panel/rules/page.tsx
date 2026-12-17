@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 export default function RulesPage() {
   const t = useTranslations('')
 
-  const { data: rules = [], isLoading, isError } = useGetRulesQuery()
+  const { data: rules = [], isLoading } = useGetRulesQuery()
 
   if (isLoading) {
     return <AdminDataTableSkeleton />

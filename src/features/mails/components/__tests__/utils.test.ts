@@ -1,34 +1,4 @@
-import { iconSelector, nameSelector } from '../utils'
-
-describe('iconSelector', () => {
-  it('returns "inbox" for INBOX path', () => {
-    expect(iconSelector('INBOX')).toBe('inbox')
-  })
-
-  it('returns "send" for Sent path', () => {
-    expect(iconSelector('Sent')).toBe('send')
-  })
-
-  it('returns "file-text" for Drafts path', () => {
-    expect(iconSelector('Drafts')).toBe('file-text')
-  })
-
-  it('returns "trash-2" for Trash path', () => {
-    expect(iconSelector('Trash')).toBe('trash-2')
-  })
-
-  it('returns "alert-triangle" for Junk path', () => {
-    expect(iconSelector('Junk')).toBe('alert-triangle')
-  })
-
-  it('returns defaultIcon if provided and path not matched', () => {
-    expect(iconSelector('Custom', 'layers')).toBe('layers')
-  })
-
-  it('returns "folder" if no defaultIcon and path not matched', () => {
-    expect(iconSelector('Custom')).toBe('folder')
-  })
-})
+import { nameSelector } from '../utils'
 
 describe('nameSelector', () => {
   it('returns "folders.inbox.string" for "inbox" (case insensitive)', () => {

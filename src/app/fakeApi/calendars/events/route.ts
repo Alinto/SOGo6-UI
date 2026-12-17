@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
 
     const calendarEvents = getAllEvents(request)
 
-    for (const [calendarId, events] of Object.entries(calendarEvents)) {
+    for (const events of Object.values(calendarEvents)) {
       for (const event of events) {
         if (searchParam && searchParam.trim().length >= 2) {
           const titleMatch = textMatchesSearch(event.title, searchParam)

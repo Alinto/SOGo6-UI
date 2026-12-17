@@ -92,7 +92,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         method: 'POST',
         body: config,
       }),
-      invalidatesTags: (result, error) => [
+      invalidatesTags: () => [
         { type: ADMIN_V1_CONFIG_DOMAINS_ALT_SLICE },
       ],
     }),
@@ -108,7 +108,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         body: { settings: config },
       }),
       // you can invalidate specific tags if needed — here we invalidate domain config tag
-      invalidatesTags: (result, error) => [
+      invalidatesTags: () => [
         { type: ADMIN_V1_CONFIG_DOMAINS_ALT_SLICE },
         ADMIN_CONFIG_SLICE,
         ADMIN_V1_CONFIG_DOMAIN_DEFAULT_SLICE,
@@ -167,7 +167,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         method: 'DELETE',
       }),
       // invalidate domains list so getDomains refetches
-      invalidatesTags: (result, error) => [
+      invalidatesTags: () => [
         { type: ADMIN_V1_CONFIG_DOMAINS_ALT_SLICE },
       ],
     }),

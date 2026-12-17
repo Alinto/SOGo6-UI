@@ -12,7 +12,6 @@ import {
   type AvailabilityData,
   type Day,
   DEFAULT_APPOINTMENT_DURATION,
-  DEFAULT_TEAM_MEMBERS,
   DEFAULT_WORKING_DAYS,
   DEFAULT_WORKING_HOURS,
   generateAvailabilityData,
@@ -50,7 +49,7 @@ type HourStatusFn = (
 type CalendarsT = ReturnType<typeof useTranslations>
 
 interface TimelineFreeBusyProps {
-  teamMembers?: TeamMember[]
+  teamMembers: TeamMember[]
   workingDays?: number[]
   workingHours?: { start: number; end: number }
   appointmentDuration?: number
@@ -550,12 +549,12 @@ function Legend({ t }: LegendProps) {
 const TimelineFreeBusy = React.memo(function TimelineFreeBusy({
   workingDays = DEFAULT_WORKING_DAYS,
   workingHours = DEFAULT_WORKING_HOURS,
-  teamMembers = DEFAULT_TEAM_MEMBERS,
+  teamMembers,
   appointmentDuration = DEFAULT_APPOINTMENT_DURATION,
   data,
   isLoading,
   centerDate,
-}: TimelineFreeBusyProps = {}) {
+}: TimelineFreeBusyProps) {
   const t = useTranslations('CALENDARS')
   const locale = useLocale()
 

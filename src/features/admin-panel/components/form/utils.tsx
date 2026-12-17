@@ -7,7 +7,6 @@ import MultiSelectInput from '@/components/ui/multi-select-input'
 import { BasicSelect } from '@/components/ui/select/basic-select'
 import { Switch } from '@/components/ui/switch'
 import {
-  getVisibleChildren,
   isDependencyMet,
   parseDependency,
 } from '@/features/admin-panel/utils/dependency-checker'
@@ -549,7 +548,7 @@ export function createVisibilityResolver(
       const cloned = JSON.parse(JSON.stringify(filtered))
       const pruned = pruneEmptyOptionalFields(cloned, meta)
       return await (base as any)(pruned, context, options)
-    } catch (e) {
+    } catch {
       return await (base as any)(values, context, options)
     }
   }
@@ -558,21 +557,6 @@ export function createVisibilityResolver(
 /* -----------------------
    Misc helpers used by form components
    ----------------------- */
-
-export function buildDescription(domain: string, tab: string) {
-  const tabLabel = tab
-    .replace(/[_-]/g, ' ')
-    .toLowerCase()
-    .replace(/^\w/, (c) => c.toUpperCase())
-  return `${domain} ${tabLabel} parameters`
-}
-
-export function getVisibleChildrenForField(
-  field: any,
-  currentValue: unknown
-): any[] {
-  return getVisibleChildren({ ...field, value: currentValue })
-}
 
 export function getEmptyValueForType(data_type: string) {
   if (!data_type) return ''
