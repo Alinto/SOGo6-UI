@@ -196,7 +196,7 @@ const VisualizationPage: React.FC = () => {
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
           <div className="shrink-0 px-2 sm:px-6">
             {data.crypto && (
-              <div className="mt-3">
+              <div className="mb-3">
                 <MailCryptoBanner
                   crypto={data.crypto}
                   accountId={account}
