@@ -537,6 +537,10 @@
                 "manage": {
                     "string": "Gérer les libellés",
                     "description": "Button next to the labels heading of the mail sidebar, opening the label settings"
+                },
+                "clear": {
+                    "string": "Effacer le filtre par libellé",
+                    "description": "Button next to the labels heading of the mail sidebar, shown while labels are checked: unchecks them and goes back to the inbox"
                 }
             },
             "rail_more": {
