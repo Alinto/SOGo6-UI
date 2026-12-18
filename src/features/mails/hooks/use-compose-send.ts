@@ -28,6 +28,7 @@ import {
   useSendMailMutation,
   useUploadAttachmentMutation,
 } from '../store/mail-api'
+import type { MailCryptoOptions } from '../crypto/crypto-types'
 import type { MailComposeAttachment } from '../store/mail-compose-slice'
 import {
   buildComposeMailPayload,
@@ -44,6 +45,8 @@ interface UseComposeSendOptions extends ComposeMailFields {
   attachments?: MailComposeAttachment[]
   selectedSignatureKey?: string | null
   sourceOutboxId?: string | null
+  /** Signature / encryption of the mail (kept in the outbox when offline) */
+  crypto?: MailCryptoOptions | null
 }
 
 export function useComposeSend({
@@ -56,6 +59,8 @@ export function useComposeSend({
   attachments = [],
   selectedSignatureKey = null,
   sourceOutboxId = null,
+  // Renamed: `crypto` would shadow the global Web Crypto API used below
+  crypto: cryptoOptions = null,
   ...mailFields
 }: UseComposeSendOptions) {
   const dispatch = useAppDispatch()
@@ -128,6 +133,9 @@ export function useComposeSend({
     const draftKey = savedKey ?? mailKey
 
     const online = !isPwaOutboxEnabled() || (await probeNetwork())
+    const cryptoRequested = Boolean(
+      cryptoOptions && (cryptoOptions.sign || cryptoOptions.encrypt)
+    )
 
     if (!online && isPwaOutboxEnabled()) {
       const userId = getAuthUserId()
@@ -163,6 +171,7 @@ export function useComposeSend({
           isPlainText: mailFields.isPlainText,
           priority: mailFields.selectedPriority,
           requestReadReceipt: mailFields.requestReadReceipt,
+          crypto: cryptoRequested ? cryptoOptions : null,
           attachments: fileAttachments.map((a) => ({
             id: crypto.randomUUID(),
             name: a.name,
@@ -230,12 +239,15 @@ export function useComposeSend({
     const result = await sendMail({
       accountId,
       mailKey: key,
-      mail: buildComposeMailPayload({
-        toRecipients,
-        subject,
-        body,
-        ...mailFields,
-      }),
+      mail: {
+        ...buildComposeMailPayload({
+          toRecipients,
+          subject,
+          body,
+          ...mailFields,
+        }),
+        ...(cryptoRequested ? { crypto: cryptoOptions } : {}),
+      },
     })
 
     if (!('error' in result)) {

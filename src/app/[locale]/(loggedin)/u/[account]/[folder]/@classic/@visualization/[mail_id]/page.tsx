@@ -2,6 +2,7 @@
 
 import MailActionsBar from '@/features/mails/components/mail/mail-action-bar'
 import MailContent from '@/features/mails/components/mail/mail-content'
+import MailCryptoBanner from '@/features/mails/crypto/components/mail-crypto-banner'
 import MailDetailActionBar from '@/features/mails/components/mail/mail-detail-action-bar'
 import { MailDetailError } from '@/features/mails/components/mail/mail-detail-error'
 import MailHeader from '@/features/mails/components/mail/mail-header'
@@ -194,6 +195,16 @@ const VisualizationPage: React.FC = () => {
         />
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
           <div className="shrink-0 px-2 sm:px-6">
+            {data.crypto && (
+              <div className="mb-3">
+                <MailCryptoBanner
+                  crypto={data.crypto}
+                  accountId={account}
+                  folder={folder}
+                  mailId={mail_id}
+                />
+              </div>
+            )}
             {isMobile ? (
               <MailHeaderMobile
                 from={from}

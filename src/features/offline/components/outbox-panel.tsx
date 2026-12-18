@@ -135,6 +135,10 @@ function OutboxPanel() {
             selectedIdentity: identityStubFromOutbox(fresh),
             attachments: restoredAttachments,
             sourceOutboxId: fresh.id,
+            // The queued choice comes back as the user's: no automatic "Encrypt"
+            ...(fresh.crypto
+              ? { crypto: fresh.crypto, cryptoEncryptSetByUser: true }
+              : {}),
           },
         })
       )

@@ -217,6 +217,10 @@ async function sendOutboxItem(
     priority: item.priority,
     is_html: !item.isPlainText,
     reply_to: item.replyTo ?? null,
+    // Same rule as the online send: signed / encrypted mails never go out in clear
+    ...(item.crypto && (item.crypto.sign || item.crypto.encrypt)
+      ? { crypto: item.crypto }
+      : {}),
   }
 
   // From here on a network failure leaves the outcome unknown.

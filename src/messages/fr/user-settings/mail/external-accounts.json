@@ -20,7 +20,8 @@
                 "string": "Préférences"
             },
             "certificate": {
-                "string": "Certificat S/MIME"
+                "string": "Signature et chiffrement",
+                "after_save": "Enregistrez d'abord le compte, puis ajoutez ici son certificat S/MIME ou sa clé OpenPGP."
             },
             "receipts": {
                 "string": "Accusés de réception",

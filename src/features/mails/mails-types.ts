@@ -1,3 +1,4 @@
+import type { MailCryptoInfo } from './crypto/crypto-types'
 export type ImapFolderType =
   | 'INBOX'
   | 'SENT'
@@ -57,6 +58,10 @@ export interface ImapMessagesList {
   seen: boolean
   flagged: boolean
   hasAttachment: boolean
+  /** S/MIME or OpenPGP signature (API: `is_signed`); its parts are not counted in `hasAttachment`. */
+  isSigned?: boolean
+  /** S/MIME or OpenPGP encryption (API: `is_encrypted`). */
+  isEncrypted?: boolean
   snippet: string
   size?: number
   answered: boolean
@@ -140,6 +145,9 @@ export interface ImapMessages {
   priority?: number
   should_ask_receipt?: boolean
   is_signed?: boolean
+  is_encrypted?: boolean
+  /** Signature / encryption state (S/MIME, OpenPGP), null for a plain mail */
+  crypto?: MailCryptoInfo | null
   valid?: boolean | null
   certificates?: unknown[]
   /** Ex. `"event"`, `"contact"` (API snake_case). */

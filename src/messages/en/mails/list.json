@@ -157,6 +157,12 @@
       "attachment": {
         "string": "Attachment"
       },
+      "signed": {
+        "string": "Signed"
+      },
+      "encrypted": {
+        "string": "Encrypted"
+      },
       "replied": {
         "string": "Replied"
       },

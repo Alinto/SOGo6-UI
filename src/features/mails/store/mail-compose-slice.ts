@@ -1,6 +1,7 @@
 // mail-compose-slice.ts
 import type { Identity } from '@/features/user-profile/profile-types'
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
+import type { MailCryptoOptions } from '../crypto/crypto-types'
 
 export const MAIL_PRIORITY_LOWEST = 5
 export const MAIL_PRIORITY_LOW = 4
@@ -58,6 +59,10 @@ export interface MailComposeDraft {
    * brings this window back instead of opening a second copy.
    */
   sourceMail?: MailComposeSourceMail | null
+  /** Signature / encryption asked for this mail (S/MIME or OpenPGP). Only sent, never saved in the draft. */
+  crypto?: MailCryptoOptions
+  /** True once the user has ticked or unticked "Encrypt": it no longer follows the recipients' keys. */
+  cryptoEncryptSetByUser?: boolean
 }
 
 export interface MailComposeSourceMail {
@@ -135,6 +140,8 @@ const mailComposeSlice = createSlice({
         selectedSignatureKey: initialData?.selectedSignatureKey ?? null,
         sourceOutboxId: initialData?.sourceOutboxId ?? null,
         sourceMail: initialData?.sourceMail ?? null,
+        crypto: initialData?.crypto,
+        cryptoEncryptSetByUser: initialData?.cryptoEncryptSetByUser,
       }
       state.openDraftIds.push(draftId)
       state.activeDraftId = draftId
@@ -344,6 +351,37 @@ const mailComposeSlice = createSlice({
       }
     },
 
+    /** Merge a change into the signature / encryption options of a draft. */
+    setDraftCrypto: (
+      state,
+      action: PayloadAction<{
+        draftId: string
+        crypto: Partial<MailCryptoOptions>
+        defaultProtocol?: MailCryptoOptions['protocol']
+        /** The user changed "Encrypt" (the automatic choice stops) */
+        encryptSetByUser?: boolean
+      }>
+    ) => {
+      const {
+        draftId,
+        crypto,
+        defaultProtocol = 'smime',
+        encryptSetByUser,
+      } = action.payload
+      const draft = state.drafts[draftId]
+      if (draft) {
+        draft.crypto = {
+          protocol: defaultProtocol,
+          sign: false,
+          encrypt: false,
+          ...draft.crypto,
+          ...crypto,
+        }
+        if (encryptSetByUser) draft.cryptoEncryptSetByUser = true
+        draft.updatedAt = Date.now()
+      }
+    },
+
     toggleReadReceipt: (state, action: PayloadAction<{ draftId: string }>) => {
       const { draftId } = action.payload
       const draft = state.drafts[draftId]
@@ -445,6 +483,7 @@ export const {
   renameAttachment,
   updatePriority,
   toggleReadReceipt,
+  setDraftCrypto,
   setPlainTextMode,
   markDraftSaved,
   deleteDraft,

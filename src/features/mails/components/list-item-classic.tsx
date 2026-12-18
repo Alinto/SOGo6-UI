@@ -24,7 +24,6 @@ import {
   Inbox,
   Mail,
   MailOpen,
-  Paperclip,
   Reply,
   ShieldX,
   Trash2,
@@ -38,6 +37,7 @@ import { formatDate, formatFullDate } from './list-item-utils'
 import {
   MailFlagButton,
   MailRowAnchor,
+  MailRowIcons,
   MailRowStatus,
   useMailRowLink,
 } from './mail-row-link'
@@ -202,6 +202,8 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
                 <MailRowStatus
                   seen={data.seen}
                   hasAttachment={hasAttachment}
+                  isSigned={data.isSigned}
+                  isEncrypted={data.isEncrypted}
                   priority={
                     showHighPriority
                       ? data.priority === MAIL_PRIORITY_HIGHEST
@@ -222,12 +224,12 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
                 </span>
               )}
             </div>
-            {hasAttachment && (
-              <Paperclip
-                className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0"
-                aria-hidden
-              />
-            )}
+            <MailRowIcons
+              hasAttachment={hasAttachment}
+              isSigned={data.isSigned}
+              isEncrypted={data.isEncrypted}
+              className="text-muted-foreground mt-0.5"
+            />
           </div>
         </MailRowAnchor>
 

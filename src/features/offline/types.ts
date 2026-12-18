@@ -1,3 +1,5 @@
+import type { MailCryptoOptions } from '@/features/mails/crypto/crypto-types'
+
 export type OutboxStatus = 'pending' | 'sending' | 'failed'
 
 export interface LocalDraftAttachmentMeta {
@@ -65,6 +67,8 @@ export interface OutboxRecord {
   isPlainText: boolean
   priority: number
   requestReadReceipt: boolean
+  /** Signature / encryption asked at send time (sent again by the flush) */
+  crypto?: MailCryptoOptions | null
   attachmentIds: string[]
   status: OutboxStatus
   retryCount: number

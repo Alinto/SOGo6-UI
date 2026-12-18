@@ -13,6 +13,7 @@ import { motion } from 'framer-motion'
 import { Paperclip } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React from 'react'
+import ComposeCryptoOptions from '../../crypto/components/compose-crypto-options'
 import { setActiveDraft } from '../../store'
 import { selectDraftData } from '../../store/mail-compose-selectors'
 import { setPendingInsert } from '../../store/mail-compose-slice'
@@ -52,6 +53,8 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
     attachments,
     selectedSignatureKey,
     sourceOutboxId,
+    crypto,
+    cryptoEncryptSetByUser,
   } = useAppSelector(selectDraftData(draftId))
 
   const activeDraftId = useAppSelector(
@@ -131,6 +134,7 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
     attachments,
     selectedSignatureKey,
     sourceOutboxId,
+    crypto,
     ...mailFields,
   })
 
@@ -243,6 +247,20 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
             accountId={accountId}
             mailKey={mailKey}
             attachments={attachments}
+          />
+
+          {/* ── Signature / encryption (S/MIME, OpenPGP) ───────────────── */}
+          <ComposeCryptoOptions
+            draftId={draftId}
+            accountId={accountId}
+            fromEmail={selectedIdentity?.mail}
+            crypto={crypto}
+            encryptSetByUser={cryptoEncryptSetByUser}
+            recipients={[
+              ...toRecipients,
+              ...ccRecipients,
+              ...bccRecipients,
+            ].map((r) => r.email)}
           />
 
           {/* ── Toolbar ─────────────────────────────────────────────────── */}
