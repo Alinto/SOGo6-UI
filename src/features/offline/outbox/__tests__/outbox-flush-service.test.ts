@@ -161,6 +161,32 @@ describe('flushOutbox', () => {
     expect(body.attachments).toBeUndefined()
   })
 
+  it('sends the signature / encryption options kept in the item', async () => {
+    const crypto = { protocol: 'pgp', sign: true, encrypt: false } as const
+    await putOutboxWithAttachments(makeItem({ crypto }), [])
+    await flushOutbox(userId)
+
+    const [, init] = (global.fetch as jest.Mock).mock.calls[0] as [
+      string,
+      RequestInit,
+    ]
+    expect(JSON.parse(init.body as string).crypto).toEqual(crypto)
+  })
+
+  it('sends no crypto block for a plain mail', async () => {
+    await putOutboxWithAttachments(
+      makeItem({ crypto: { protocol: 'smime', sign: false, encrypt: false } }),
+      []
+    )
+    await flushOutbox(userId)
+
+    const [, init] = (global.fetch as jest.Mock).mock.calls[0] as [
+      string,
+      RequestInit,
+    ]
+    expect(JSON.parse(init.body as string).crypto).toBeUndefined()
+  })
+
   it('uses the mailKey send URL when a server draft exists', async () => {
     await putOutboxWithAttachments(makeItem({ mailKey: 'draft-42' }), [])
     await flushOutbox(userId)

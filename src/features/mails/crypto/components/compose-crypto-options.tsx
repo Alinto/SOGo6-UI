@@ -62,7 +62,8 @@ function ComposeCryptoOptions({
   const { smimeEnabled, pgpEnabled } = useProfile()
   const anyEnabled = smimeEnabled || pgpEnabled
 
-  const { data: keys } = useGetOwnMailKeysQuery(accountId, {
+  // currentData: never the keys of the previous account while the new ones load
+  const { currentData: keys } = useGetOwnMailKeysQuery(accountId, {
     skip: !anyEnabled,
   })
   const senderKeys = keysForSender(keys?.data ?? [], fromEmail)
@@ -78,17 +79,25 @@ function ComposeCryptoOptions({
   const sign = Boolean(protocol && crypto?.sign)
   const encrypt = Boolean(protocol && canEncrypt && crypto?.encrypt)
 
-  // Keep the draft in line with the account (sender changed, keys changed)
+  // Keep the draft in line with what the sender can do (sender changed, keys
+  // changed, protocols disabled): the draft options are what the send uses, so
+  // they never ask more than the checkboxes show, even after a choice of the user
   useEffect(() => {
-    if (!crypto || !keys) return
-    if (!protocol && (crypto.sign || crypto.encrypt)) {
+    if (!crypto || (anyEnabled && !keys)) return
+    if ((!anyEnabled || !protocol) && (crypto.sign || crypto.encrypt)) {
       dispatch(
         setDraftCrypto({ draftId, crypto: { sign: false, encrypt: false } })
       )
-    } else if (protocol && crypto.protocol !== protocol) {
-      dispatch(setDraftCrypto({ draftId, crypto: { protocol } }))
+      return
     }
-  }, [crypto, keys, protocol, draftId, dispatch])
+    if (!protocol) return
+    const patch: Partial<MailCryptoOptions> = {}
+    if (crypto.protocol !== protocol) patch.protocol = protocol
+    if (!canEncrypt && crypto.encrypt) patch.encrypt = false
+    if (Object.keys(patch).length > 0) {
+      dispatch(setDraftCrypto({ draftId, crypto: patch }))
+    }
+  }, [crypto, keys, anyEnabled, protocol, canEncrypt, draftId, dispatch])
 
   // Asked as soon as encryption is possible: it decides the automatic "Encrypt"
   const lookupSkipped = !protocol || !canEncrypt || recipients.length === 0

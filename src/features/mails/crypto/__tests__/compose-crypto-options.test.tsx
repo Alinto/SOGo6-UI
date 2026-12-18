@@ -14,14 +14,16 @@ const lookupArgs: { skip?: boolean }[] = []
 jest.mock('next-intl', () => ({
   useTranslations: jest.fn(() => (key: string) => key),
 }))
+let profile = { smimeEnabled: true, pgpEnabled: true }
 jest.mock('@/features/user-profile', () => ({
-  useProfile: () => ({ smimeEnabled: true, pgpEnabled: true }),
+  useProfile: () => profile,
 }))
 jest.mock('@/lib/redux/hooks', () => ({
   useAppDispatch: () => dispatch,
 }))
 jest.mock('../crypto-api', () => ({
-  useGetOwnMailKeysQuery: () => ({ data: { data: ownKeys } }),
+  useGetOwnMailKeysQuery: (_accountId: string, options: { skip?: boolean }) =>
+    options.skip ? {} : { currentData: { data: ownKeys } },
   useLookupMailKeysQuery: (_args: unknown, options: { skip?: boolean }) => {
     lookupArgs.push(options)
     return { currentData: lookup ? { data: lookup } : undefined }
@@ -69,6 +71,7 @@ const encryptDispatched = (encrypt: boolean) =>
 beforeEach(() => {
   dispatch.mockClear()
   ownKeys = []
+  profile = { smimeEnabled: true, pgpEnabled: true }
   lookup = undefined
   lookupArgs.length = 0
 })
@@ -193,5 +196,31 @@ describe('ComposeCryptoOptions', () => {
       screen.queryByLabelText('compose_encrypt.string')
     ).not.toBeInTheDocument()
     expect(lookupArgs.every((options) => options.skip)).toBe(true)
+  })
+
+  it('drops an Encrypt set by the user once the sender key can not encrypt', () => {
+    ownKeys = [key('smime', ['alice@example.org'], false)]
+    renderWith(
+      { protocol: 'smime', sign: true, encrypt: true },
+      { encryptSetByUser: true }
+    )
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: { draftId: 'd1', crypto: { encrypt: false } },
+      })
+    )
+  })
+
+  it('drops Sign and Encrypt when both protocols are disabled', () => {
+    profile = { smimeEnabled: false, pgpEnabled: false }
+    renderWith(
+      { protocol: 'smime', sign: true, encrypt: true },
+      { encryptSetByUser: true }
+    )
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: { draftId: 'd1', crypto: { sign: false, encrypt: false } },
+      })
+    )
   })
 })

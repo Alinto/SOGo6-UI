@@ -156,4 +156,10 @@ describe('enqueueOutbox', () => {
     const record = await enqueueOutbox(input())
     expect((await getOutboxItem(userId, record.id))?.status).toBe('pending')
   })
+
+  it('keeps the signature / encryption options', async () => {
+    const crypto = { protocol: 'smime', sign: true, encrypt: true } as const
+    const record = await enqueueOutbox(input({ crypto }))
+    expect((await getOutboxItem(userId, record.id))?.crypto).toEqual(crypto)
+  })
 })
