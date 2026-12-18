@@ -33,6 +33,16 @@ jest.mock('@/features/calendars/store/calendars-api', () => ({
   })),
 }))
 
+jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
+  useCalendarLabelOptions: jest.fn(() => ({
+    labels: [
+      { name: 'CAL_MEETING', color: '#7367f0', is_default: true },
+      { name: 'work', color: '#22c55e', is_default: false },
+    ],
+    isFetching: false,
+  })),
+}))
+
 jest.mock('@/features/address_books/hooks/use-recipient-suggestions', () => ({
   useRecipientSuggestions: jest.fn(() => ({
     suggestions: [],
@@ -1188,57 +1198,50 @@ describe('EventForm', () => {
     })
   })
 
-  describe('categories', () => {
-    it('adds a category', async () => {
+  describe('labels', () => {
+    it('adds a label chosen in the list of the user labels', async () => {
       const user = userEvent.setup()
       render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
 
-      const categoryInput = screen.getByPlaceholderText(
-        'eventForm.labels.placeholder.string'
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.labels.choose.string' })
       )
-      await user.type(categoryInput, 'work')
-      await user.keyboard('{Enter}')
+      await user.click(
+        await screen.findByRole('checkbox', { name: 'labels.CAL_MEETING' })
+      )
 
-      await waitFor(() => {
-        expect(screen.getByText('work')).toBeInTheDocument()
-      })
+      expect(
+        screen.getByRole('button', { name: 'eventForm.labels.remove.string' })
+      ).toBeInTheDocument()
     })
 
-    it('removes a category', async () => {
+    it('removes a label', async () => {
       const user = userEvent.setup()
       render(
         <EventForm calendarKey="cal-1" event={mockEvent} onCancel={onCancel} />
       )
 
-      const categoryBadges = screen.getAllByText(/work|meeting/)
-      expect(categoryBadges.length).toBeGreaterThan(0)
+      const removeButtons = screen.getAllByRole('button', {
+        name: 'eventForm.labels.remove.string',
+      })
+      expect(removeButtons).toHaveLength(2)
+      await user.click(removeButtons[0])
+
+      expect(screen.queryByText('work')).not.toBeInTheDocument()
+      expect(screen.getByText('meeting')).toBeInTheDocument()
     })
 
-    it('prevents duplicate categories', async () => {
-      const user = userEvent.setup()
-      render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
-
-      const categoryInput = screen.getByPlaceholderText(
-        'eventForm.labels.placeholder.string'
-      )
-      await user.type(categoryInput, 'work')
-      await user.keyboard('{Enter}')
-
-      await user.clear(categoryInput)
-      await user.type(categoryInput, 'work')
-      await user.keyboard('{Enter}')
-
-      const workBadges = screen.getAllByText('work')
-      expect(workBadges.length).toBe(1)
-    })
-
-    it('renders categories from existing event', () => {
+    it('renders the labels of an existing event, unknown ones included', () => {
       render(
         <EventForm calendarKey="cal-1" event={mockEvent} onCancel={onCancel} />
       )
 
       expect(screen.getByText('work')).toBeInTheDocument()
-      expect(screen.getByText('meeting')).toBeInTheDocument()
+      // "meeting" is not one of the user labels: still shown, marked unknown.
+      expect(screen.getByText('meeting').closest('[title]')).toHaveAttribute(
+        'title',
+        'eventLabels.unknown.string'
+      )
     })
   })
 

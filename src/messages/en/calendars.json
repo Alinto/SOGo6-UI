@@ -282,6 +282,20 @@
       }
     },
     "sidebar": {
+      "labels": {
+        "title": {
+          "string": "Labels",
+          "context": "Title of the sidebar section filtering the events by label"
+        },
+        "manage": {
+          "string": "Manage labels",
+          "context": "Link to the calendar labels settings"
+        },
+        "clear": {
+          "string": "Show all events",
+          "context": "Button removing the label filter of the calendar view"
+        }
+      },
       "moreActions": {
         "string": "Actions for {name}"
       },
@@ -812,8 +826,13 @@
         "label": {
           "string": "Labels"
         },
-        "placeholder": {
-          "string": "Add a label and press Enter"
+        "choose": {
+          "string": "Choose labels",
+          "context": "Button opening the list of labels of an event"
+        },
+        "empty": {
+          "string": "No label yet: create them in the calendar settings.",
+          "context": "Shown in the label list of an event when the user has no label"
         },
         "remove": {
           "string": "Remove {label}"
@@ -1214,6 +1233,20 @@
     "dayByCalendar": {
       "noCalendars": {
         "string": "No calendar displayed. Check a calendar in the sidebar to show its column."
+      }
+    },
+    "eventLabels": {
+      "list": {
+        "string": "Labels: {labels}",
+        "context": "Accessible name of the label bars of an event; labels is a comma-separated list"
+      },
+      "more": {
+        "string": "+{count}",
+        "context": "Number of labels of an event not drawn as a bar"
+      },
+      "unknown": {
+        "string": "{label} is not one of your labels",
+        "context": "Tooltip of a label of an event that the user's labels do not define"
       }
     }
   }

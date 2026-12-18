@@ -83,7 +83,7 @@ export function generateDefaultCalendarEvents(): Record<
         status: 'confirmed',
         visibility: 'public',
         show_as: 'busy',
-        categories: ['Work', 'Important'],
+        categories: ['CAL_MEETING', 'CAL_FAVORITES'],
         related_to: [],
         url: 'https://example.com/team-standup',
         organizer: {
@@ -219,7 +219,7 @@ export function generateDefaultCalendarEvents(): Record<
         visibility: 'public',
         show_as: 'busy',
         color: '#4285f4',
-        categories: ['Work', 'Review'],
+        categories: ['CAL_PROJECTS', 'Review'],
         related_to: [],
         url: 'https://example.com/project-review',
         organizer: {
@@ -280,7 +280,7 @@ export function generateDefaultCalendarEvents(): Record<
         status: 'confirmed',
         visibility: 'public',
         show_as: 'busy',
-        categories: ['Client', 'Important'],
+        categories: ['CAL_CLIENTS', 'CAL_CALLS'],
         related_to: [],
         organizer: {
           email: 'sales@example.com',
@@ -323,7 +323,7 @@ export function generateDefaultCalendarEvents(): Record<
         status: 'confirmed',
         visibility: 'public',
         show_as: 'out-of-office',
-        categories: ['Company'],
+        categories: ['CAL_BUSINESS'],
         related_to: [],
         url: 'https://example.com/annual-conference',
         organizer: {
@@ -357,7 +357,7 @@ export function generateDefaultCalendarEvents(): Record<
         status: 'confirmed',
         visibility: 'public',
         show_as: 'busy',
-        categories: ['Work'],
+        categories: ['CAL_MEETING'],
         related_to: [],
         organizer: {
           email: 'scrum-master@example.com',
@@ -405,7 +405,12 @@ export function generateDefaultCalendarEvents(): Record<
         status: 'confirmed',
         visibility: 'public',
         show_as: 'busy',
-        categories: ['Planning'],
+        categories: [
+          'CAL_PROJECTS',
+          'CAL_FOLLOW_UP',
+          'CAL_IDEAS',
+          'CAL_STATUS',
+        ],
         related_to: [],
         url: 'https://example.com/weekly-planning',
         organizer: {
@@ -475,7 +480,7 @@ Please review the attached documents before the meeting.`,
         visibility: 'confidential',
         show_as: 'busy',
         transparency: 'opaque',
-        categories: ['Strategy', 'Confidential'],
+        categories: ['CAL_BUSINESS', 'Affaire'],
         related_to: [],
         url: 'https://example.com/q4-strategy',
         organizer: {

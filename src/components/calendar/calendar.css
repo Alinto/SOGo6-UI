@@ -486,6 +486,66 @@ button.rbc-input::-moz-focus-inner {
   padding-right: 5px;
   width: auto;
 }
+/*
+ * Time grid event with label bars: the time range and the title on the left,
+ * the bars on the right over both lines, from the top of the event down to the
+ * end of the title. The grid is set on the element holding .rbc-event-label:
+ * the event itself, or the drag-and-drop resize wrapper when resizable.
+ * !important: the event gets display: block as inline style (eventPropGetter).
+ */
+.rbc-day-slot
+  :is(.rbc-event, .rbc-addons-dnd-resizable):has(
+    > .rbc-event-content .sogo-event-label-bars
+  ) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-content: start;
+  column-gap: 0.25rem;
+}
+.rbc-day-slot
+  :is(.rbc-event, .rbc-addons-dnd-resizable):has(
+    > .rbc-event-content .sogo-event-label-bars
+  )
+  > .rbc-event-label {
+  grid-column: 1;
+  grid-row: 1;
+}
+.rbc-day-slot
+  :is(.rbc-event, .rbc-addons-dnd-resizable)
+  > .rbc-event-content:has(.sogo-event-label-bars),
+.rbc-day-slot .rbc-event-content .sogo-event-body:has(.sogo-event-label-bars) {
+  display: contents;
+}
+.rbc-day-slot .sogo-event-body > .sogo-event-title {
+  grid-column: 1;
+  grid-row: 2;
+}
+.rbc-day-slot .sogo-event-body > .sogo-event-label-bars {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* Events of 30 minutes or less are one line high: show the title, not the time range. */
+.rbc-day-slot .sogo-event-short .rbc-event-label {
+  display: none;
+}
+/* Their start time goes before the title, only when the title area has room. */
+.sogo-event-title {
+  container: event-title / inline-size;
+}
+/* Same look as the time range of the longer events (.rbc-event-label). */
+.sogo-event-start {
+  display: none;
+  margin-right: 0.25rem;
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+@container event-title (min-width: 6rem) {
+  .rbc-day-slot .sogo-event-short .sogo-event-start {
+    display: inline;
+  }
+}
 .rbc-day-slot .rbc-event-content {
   width: 100%;
   -webkit-flex: 1 1 0;

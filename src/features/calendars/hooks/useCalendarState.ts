@@ -12,6 +12,8 @@ import {
   type CalendarEventUpdateBody,
 } from '@/features/calendars'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
+import { useCalendarLabelOptions } from '@/features/calendars/hooks/use-calendar-label-options'
+import { retainLabelFilter } from '@/features/calendars/store/calendar-ui-slice'
 import {
   DAY_BY_CALENDAR_VIEW,
   isSingleDayView,
@@ -28,6 +30,7 @@ import {
   localDateToAllDayIso,
   toWallClock,
 } from '@/features/calendars/utils/timezone-wall-clock'
+import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import {
   addDays,
   addMonths,
@@ -96,6 +99,18 @@ interface UseCalendarStateReturn {
 
 export function useCalendarState(): UseCalendarStateReturn {
   const [view, setView] = useState<CalendarViewMode>(Views.WEEK)
+  const dispatch = useAppDispatch()
+  const labelFilter: string[] = useAppSelector(
+    (state) => state.calendarUi.labelFilter
+  )
+  const { labels: preferenceLabels, isLoaded: labelsLoaded } =
+    useCalendarLabelOptions()
+  // A label removed from the preferences leaves the filter: it would keep
+  // filtering the events while no longer listed (so no way to uncheck it).
+  useEffect(() => {
+    if (!labelsLoaded) return
+    dispatch(retainLabelFilter(preferenceLabels.map((label) => label.name)))
+  }, [dispatch, labelsLoaded, preferenceLabels])
   const [date, setDate] = useState(new Date())
   const [events, setEvents] = useState<RBCEvent[]>([])
   const [selectedSlot, setSelectedSlot] = useState<SlotInfo | null>(null)
@@ -176,6 +191,8 @@ export function useCalendarState(): UseCalendarStateReturn {
     {
       startDate: dateRange.startDate,
       endDate: dateRange.endDate,
+      // Absent rather than empty: keeps the cache key of an unfiltered view.
+      ...(labelFilter.length > 0 && { categories: labelFilter }),
     },
     {
       skip: !calendarsData?.length,

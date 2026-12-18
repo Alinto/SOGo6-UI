@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Calendar, Clock } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo, useRef, useState } from 'react'
+import EventLabelBars from './labels/event-label-bars'
 
 type CalendarEventWithDate = CalendarEvent & {
   start: Date
@@ -182,6 +183,7 @@ export function MobileDayView({
                                   </p>
                                 )}
                               </div>
+                              <EventLabelBars categories={event.categories} />
                             </div>
                           </CardContent>
                         </Card>

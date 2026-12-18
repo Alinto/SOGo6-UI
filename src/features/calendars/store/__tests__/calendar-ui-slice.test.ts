@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom'
 import reducer, {
   clearCreateEventRequest,
+  clearLabelFilter,
   requestCreateEvent,
+  retainLabelFilter,
+  toggleLabelFilter,
 } from '../calendar-ui-slice'
 
 describe('calendarUiSlice', () => {
@@ -59,6 +62,37 @@ describe('calendarUiSlice', () => {
       expect(state.createEventRequested).toBe(true)
       state = reducer(state, clearCreateEventRequest())
       expect(state.createEventRequested).toBe(false)
+    })
+  })
+
+  describe('label filter', () => {
+    it('starts without filter', () => {
+      expect(reducer(undefined, { type: '@@INIT' }).labelFilter).toEqual([])
+    })
+
+    it('adds then removes a label', () => {
+      let state = reducer(undefined, toggleLabelFilter('CAL_MEETING'))
+      state = reducer(state, toggleLabelFilter('Perso'))
+      expect(state.labelFilter).toEqual(['CAL_MEETING', 'Perso'])
+      state = reducer(state, toggleLabelFilter('CAL_MEETING'))
+      expect(state.labelFilter).toEqual(['Perso'])
+    })
+
+    it('clears the filter', () => {
+      const state = reducer(undefined, toggleLabelFilter('Perso'))
+      expect(reducer(state, clearLabelFilter()).labelFilter).toEqual([])
+    })
+
+    it('keeps only the labels that still exist, without case', () => {
+      let state = reducer(undefined, toggleLabelFilter('CAL_MEETING'))
+      state = reducer(state, toggleLabelFilter('Perso'))
+      state = reducer(state, retainLabelFilter(['perso', 'Other']))
+      expect(state.labelFilter).toEqual(['Perso'])
+    })
+
+    it('keeps the same state when every label still exists', () => {
+      const state = reducer(undefined, toggleLabelFilter('Perso'))
+      expect(reducer(state, retainLabelFilter(['Perso']))).toBe(state)
     })
   })
 
