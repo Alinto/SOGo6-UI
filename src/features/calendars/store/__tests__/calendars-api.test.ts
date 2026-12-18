@@ -119,6 +119,19 @@ describe('calendars-api', () => {
     })
   })
 
+  describe('eventsUrl', () => {
+    it('is the plain events URL without labels', () => {
+      expect(CalendarsApi.eventsUrl()).toBe('events')
+      expect(CalendarsApi.eventsUrl([])).toBe('events')
+    })
+
+    it('repeats the categories parameter, one per label', () => {
+      expect(CalendarsApi.eventsUrl(['CAL_MEETING', 'Été & co'])).toBe(
+        'events?categories=CAL_MEETING&categories=%C3%89t%C3%A9+%26+co'
+      )
+    })
+  })
+
   describe('exportCalendarQuery', () => {
     it('requests the calendar export endpoint', () => {
       expect(CalendarsApi.exportCalendarQuery('cal-1')).toEqual({
