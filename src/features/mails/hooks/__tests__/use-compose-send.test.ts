@@ -491,6 +491,24 @@ describe('useComposeSend', () => {
       ])
     })
 
+    it('keeps the signature / encryption options in the queued item', async () => {
+      mockOutboxEnabled = true
+      mockProbeNetwork.mockResolvedValue(false)
+      mockEnqueueOutbox.mockResolvedValue({})
+      const crypto = { protocol: 'smime', sign: true, encrypt: true } as const
+      const { result } = renderHook(() =>
+        useComposeSend({ ...baseFields, crypto })
+      )
+
+      await act(async () => {
+        await result.current.handleSend()
+      })
+
+      expect(mockEnqueueOutbox).toHaveBeenCalledWith(
+        expect.objectContaining({ crypto })
+      )
+    })
+
     it('warns instead of re-creating a vanished item when queueing offline', async () => {
       mockOutboxEnabled = true
       mockProbeNetwork.mockResolvedValue(false)

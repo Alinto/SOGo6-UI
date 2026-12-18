@@ -140,6 +140,8 @@ const mailComposeSlice = createSlice({
         selectedSignatureKey: initialData?.selectedSignatureKey ?? null,
         sourceOutboxId: initialData?.sourceOutboxId ?? null,
         sourceMail: initialData?.sourceMail ?? null,
+        crypto: initialData?.crypto,
+        cryptoEncryptSetByUser: initialData?.cryptoEncryptSetByUser,
       }
       state.openDraftIds.push(draftId)
       state.activeDraftId = draftId

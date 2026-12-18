@@ -45,7 +45,7 @@ interface UseComposeSendOptions extends ComposeMailFields {
   attachments?: MailComposeAttachment[]
   selectedSignatureKey?: string | null
   sourceOutboxId?: string | null
-  /** Signature / encryption of the mail, only for the online send */
+  /** Signature / encryption of the mail (kept in the outbox when offline) */
   crypto?: MailCryptoOptions | null
 }
 
@@ -133,6 +133,9 @@ export function useComposeSend({
     const draftKey = savedKey ?? mailKey
 
     const online = !isPwaOutboxEnabled() || (await probeNetwork())
+    const cryptoRequested = Boolean(
+      cryptoOptions && (cryptoOptions.sign || cryptoOptions.encrypt)
+    )
 
     if (!online && isPwaOutboxEnabled()) {
       const userId = getAuthUserId()
@@ -168,6 +171,7 @@ export function useComposeSend({
           isPlainText: mailFields.isPlainText,
           priority: mailFields.selectedPriority,
           requestReadReceipt: mailFields.requestReadReceipt,
+          crypto: cryptoRequested ? cryptoOptions : null,
           attachments: fileAttachments.map((a) => ({
             id: crypto.randomUUID(),
             name: a.name,
@@ -242,9 +246,7 @@ export function useComposeSend({
           body,
           ...mailFields,
         }),
-        ...(cryptoOptions && (cryptoOptions.sign || cryptoOptions.encrypt)
-          ? { crypto: cryptoOptions }
-          : {}),
+        ...(cryptoRequested ? { crypto: cryptoOptions } : {}),
       },
     })
 

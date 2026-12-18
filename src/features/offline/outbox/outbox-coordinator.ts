@@ -29,6 +29,7 @@ export interface EnqueueOutboxInput {
   isPlainText: boolean
   priority: number
   requestReadReceipt: boolean
+  crypto?: OutboxRecord['crypto']
   attachments?: {
     id: string
     name: string
@@ -112,6 +113,7 @@ export async function enqueueOutbox(
     isPlainText: input.isPlainText,
     priority: input.priority,
     requestReadReceipt: input.requestReadReceipt,
+    crypto: input.crypto ?? null,
     attachmentIds,
     status: 'pending',
     retryCount: 0,
