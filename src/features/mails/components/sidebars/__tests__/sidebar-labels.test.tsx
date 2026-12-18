@@ -1,7 +1,9 @@
+import { clearMailSearch } from '@/features/mails/store/mail-search-slice'
 import { fireEvent, render, screen } from '@testing-library/react'
-import SidebarLabels, { isLabelSearch } from '../sidebar-labels'
+import SidebarLabels, { labelSearchLabels } from '../sidebar-labels'
 
 const mockPush = jest.fn()
+const mockDispatch = jest.fn()
 const mockUseParams = jest.fn()
 const mockUseGetUserPreferencesQuery = jest.fn()
 let mockMailSearch: {
@@ -29,6 +31,7 @@ jest.mock('@/lib/i18n/navigation', () => ({
 }))
 
 jest.mock('@/lib/redux/hooks', () => ({
+  useAppDispatch: () => mockDispatch,
   useAppSelector: (selector: (state: unknown) => unknown) =>
     selector({ mailSearch: mockMailSearch }),
 }))
@@ -123,27 +126,76 @@ describe('SidebarLabels', () => {
     ).toHaveAttribute('href', expect.stringContaining('#labels'))
   })
 
-  it('marks the label whose search is open as the current place', () => {
+  const openLabelSearch = (params: Record<string, unknown>) => {
     mockUseParams.mockReturnValue({ account: '0', folder: 'advanced-search' })
-    mockMailSearch = {
-      isActive: true,
-      accountId: '0',
-      params: { labels: ['project x'], folders: ['all'] },
-    }
+    mockMailSearch = { isActive: true, accountId: '0', params }
+  }
+
+  it('checks the labels of the open label search', () => {
+    openLabelSearch({ labels: ['project x'], folders: ['all'] })
     render(<SidebarLabels />)
 
     expect(screen.getByRole('button', { name: 'Project X' })).toHaveAttribute(
-      'aria-current',
-      'page'
+      'aria-pressed',
+      'true'
     )
     expect(
       screen.getByRole('button', {
         name: 'US_MAIL_CATEGORY_LABELS.labels.$label1',
       })
-    ).not.toHaveAttribute('aria-current')
+    ).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('does not mark a label outside the search route', () => {
+  it('adds a label to the search, any of the labels matching', () => {
+    openLabelSearch({ labels: ['$label1'] })
+    render(<SidebarLabels />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Project X' }))
+    expect(mockPush).toHaveBeenCalledWith(
+      '/u/0/advanced-search?labels=%24label1%2CProject+X&labels_operator=OR'
+    )
+  })
+
+  it('removes a checked label from the search', () => {
+    openLabelSearch({
+      labels: ['$label1', 'Project X'],
+      labels_operator: 'OR',
+    })
+    render(<SidebarLabels />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Project X' }))
+    expect(mockPush).toHaveBeenCalledWith(
+      '/u/0/advanced-search?labels=%24label1'
+    )
+  })
+
+  it('goes back to the inbox when the last label is unchecked', () => {
+    openLabelSearch({ labels: ['Project X'] })
+    render(<SidebarLabels />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Project X' }))
+    expect(mockDispatch).toHaveBeenCalledWith(clearMailSearch())
+    expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX')
+  })
+
+  it('clears the checked labels instead of linking to the settings', () => {
+    openLabelSearch({ labels: ['Project X'] })
+    render(<SidebarLabels />)
+
+    expect(
+      screen.queryByRole('link', {
+        name: 'MAILS_COMMONS.folders.labels.manage.string',
+      })
+    ).not.toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'MAILS_COMMONS.folders.labels.clear.string',
+      })
+    )
+    expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX')
+  })
+
+  it('checks no label outside the search route', () => {
     mockMailSearch = {
       isActive: true,
       accountId: '0',
@@ -151,28 +203,36 @@ describe('SidebarLabels', () => {
     }
     render(<SidebarLabels />)
 
-    expect(
-      screen.getByRole('button', { name: 'Project X' })
-    ).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('button', { name: 'Project X' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    )
   })
 })
 
-describe('isLabelSearch', () => {
-  it('matches the search of that label alone, in every folder', () => {
-    expect(isLabelSearch({ labels: ['Work'] }, 'work')).toBe(true)
-    expect(isLabelSearch({ labels: ['Work'], folders: ['all'] }, 'Work')).toBe(
-      true
-    )
+describe('labelSearchLabels', () => {
+  it('gives the labels of a search of labels only, in every folder', () => {
+    expect(labelSearchLabels({ labels: ['Work'] })).toEqual(['Work'])
+    expect(labelSearchLabels({ labels: ['Work'], folders: ['all'] })).toEqual([
+      'Work',
+    ])
+    expect(
+      labelSearchLabels({ labels: ['Work', 'Home'], labels_operator: 'OR' })
+    ).toEqual(['Work', 'Home'])
+    // Labels alone: a global OR means the same (older shared links).
+    expect(
+      labelSearchLabels({ labels: ['Work', 'Home'], operator: 'OR' })
+    ).toEqual(['Work', 'Home'])
   })
 
-  it('does not match a search with other criteria or labels', () => {
-    expect(isLabelSearch({ labels: ['Work'], text: 'invoice' }, 'Work')).toBe(
-      false
+  it('gives no label for another search', () => {
+    expect(labelSearchLabels({ labels: ['Work'], text: 'invoice' })).toEqual([])
+    expect(labelSearchLabels({ labels: ['Work'], folders: ['INBOX'] })).toEqual(
+      []
     )
-    expect(
-      isLabelSearch({ labels: ['Work'], folders: ['INBOX'] }, 'Work')
-    ).toBe(false)
-    expect(isLabelSearch({ labels: ['Work', 'Home'] }, 'Work')).toBe(false)
-    expect(isLabelSearch(null, 'Work')).toBe(false)
+    // Every label required (AND): not the sidebar search.
+    expect(labelSearchLabels({ labels: ['Work', 'Home'] })).toEqual([])
+    expect(labelSearchLabels({})).toEqual([])
+    expect(labelSearchLabels(null)).toEqual([])
   })
 })

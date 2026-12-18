@@ -43,6 +43,8 @@ export const searchFormSchema = z.object({
   folder: z.string(),
   includeSubfolders: z.boolean(),
   labels: z.array(z.string()),
+  // How the labels combine with each other (`labels:any` in the bar).
+  labelsOperator: z.enum(['AND', 'OR']),
   operator: z.enum(['AND', 'OR']),
 })
 
@@ -70,6 +72,7 @@ export const defaultSearchFormValues: SearchFormValues = {
   // current folder only; only the advanced modal/bar lets the user opt in.
   includeSubfolders: false,
   labels: [],
+  labelsOperator: 'AND',
   operator: 'AND',
 }
 
@@ -212,7 +215,10 @@ export function buildMailSearchParams(
   params.folders =
     values.folder && values.folder !== 'all' ? [values.folder] : ['all']
   params.include_subfolders = values.includeSubfolders
-  if (values.labels.length > 0) params.labels = values.labels
+  if (values.labels.length > 0) {
+    params.labels = values.labels
+    if (values.labelsOperator === 'OR') params.labels_operator = 'OR'
+  }
   if (values.operator === 'OR') params.operator = 'OR'
 
   return params
@@ -255,6 +261,7 @@ export function mailSearchParamsToFormValues(
         : 'all',
     includeSubfolders: params.include_subfolders ?? false,
     labels: params.labels ?? [],
+    labelsOperator: params.labels_operator === 'OR' ? 'OR' : 'AND',
     operator: params.operator === 'OR' ? 'OR' : 'AND',
   }
 }
@@ -273,12 +280,13 @@ type QueryTokenKey =
   | 'is'
   | 'in'
   | 'label'
+  | 'labels'
   | 'subfolders'
   | 'match'
 
 /** Matches any recognized `key:value` operator anywhere in a string, e.g. "to:jane". */
 export const ADVANCED_QUERY_TOKEN_RE =
-  /\b(from|to|bcc|subject|has|type|after|before|size|is|in|label|subfolders|match):\S/i
+  /\b(from|to|bcc|subject|has|type|after|before|size|is|in|labels?|subfolders|match):\S/i
 
 // A single-word value that happens to look like a recognized `key:value`
 // token (e.g. a free-text search for literal "to:5") must also be quoted,
@@ -294,10 +302,11 @@ function quoteIfNeeded(value: string): string {
  * Renders active search params as a advanced-style query string (e.g.
  * `to:jane subject:invoice`) for display/editing in the advanced search bar.
  *
- * The `operator` only ever governs how the match *criteria* (subject/from/
- * to/bcc/free text) combine — scoping filters (has:, type:, after:/before:,
- * is:, in:, subfolders:, label:) are always plain AND constraints on top,
- * regardless of `operator`. When it's OR, that's rendered as a leading
+ * The `operator` is meant to govern how the match *criteria* (subject/from/
+ * to/bcc/free text) combine, the scoping filters (has:, type:, after:/before:,
+ * is:, in:, subfolders:) being AND constraints on top. Labels combine with
+ * each other by `labels_operator` (`labels:any` for OR), else by `operator`,
+ * and then count as one criterion. When `operator` is OR, that's rendered as a leading
  * `match:any` token (consistent with the rest of the key:value syntax,
  * rather than an inline "OR" keyword — see `applyQueryToken`/parsing below)
  * rather than folded into the criteria themselves, so filters never end up
@@ -334,6 +343,9 @@ export function mailSearchParamsToQueryText(params: MailSearchParams): string {
     params.folders.forEach((folder) => push('in', folder))
   }
   if (params.include_subfolders) filters.push('subfolders:true')
+  if (params.labels_operator === 'OR' && params.labels?.length) {
+    filters.push('labels:any')
+  }
   params.labels?.forEach((label) => push('label', label))
 
   // Always render an explicit "match:any" when the operator is OR, even with
@@ -428,6 +440,10 @@ function applyQueryToken(
       if (!value) return false
       values.labels = [...values.labels, value]
       return true
+    case 'labels':
+      if (value !== 'any' && value !== 'all') return false
+      values.labelsOperator = value === 'any' ? 'OR' : 'AND'
+      return true
     default:
       return false
   }
@@ -466,6 +482,7 @@ export function queryTextToSearchFormValues(
     isFlagged: false,
     includeSubfolders: false,
     labels: [],
+    labelsOperator: 'AND',
     operator: 'AND',
   }
 
@@ -568,6 +585,7 @@ export function mailSearchParamsToUrlSearchParams(
   if (params.include_subfolders) urlParams.set('include_subfolders', '1')
   if (params.labels && params.labels.length > 0) {
     urlParams.set('labels', params.labels.join(URL_ARRAY_PARAM_SEPARATOR))
+    if (params.labels_operator === 'OR') urlParams.set('labels_operator', 'OR')
   }
   if (params.operator === 'OR') urlParams.set('operator', 'OR')
   return urlParams
@@ -621,6 +639,8 @@ export function urlSearchParamsToMailSearchParams(
   const labels = urlParams.get('labels')
   if (labels)
     params.labels = labels.split(URL_ARRAY_PARAM_SEPARATOR).filter(Boolean)
+  if (params.labels?.length && urlParams.get('labels_operator') === 'OR')
+    params.labels_operator = 'OR'
   if (urlParams.get('operator') === 'OR') params.operator = 'OR'
   return params
 }
