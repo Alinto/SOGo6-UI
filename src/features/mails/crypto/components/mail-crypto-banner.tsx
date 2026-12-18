@@ -103,7 +103,9 @@ function MailCryptoBanner({
             </p>
           )}
           {showSigner && canShowSigner && (
-            <div className="border-t">
+            // The mail view only scrolls the body: cap the details so they
+            // never take the whole height away from it
+            <div className="scrollbar-thin-gray max-h-[40vh] overflow-y-auto border-t">
               <MailSignerDetails
                 accountId={accountId!}
                 folder={folder!}
