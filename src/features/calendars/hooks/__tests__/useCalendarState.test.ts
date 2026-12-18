@@ -18,7 +18,29 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en',
 }))
 
+let mockLabelFilter: string[] = []
+const mockDispatch = jest.fn()
+jest.mock('@/lib/redux/hooks', () => ({
+  useAppDispatch: () => mockDispatch,
+  useAppSelector: (
+    selector: (state: { calendarUi: { labelFilter: string[] } }) => unknown
+  ) => selector({ calendarUi: { labelFilter: mockLabelFilter } }),
+}))
+
+const mockPreferenceLabels = [
+  { name: 'CAL_MEETING', color: '#7367f0', is_default: true },
+]
+let mockLabelsLoaded = true
+jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
+  useCalendarLabelOptions: () => ({
+    labels: mockPreferenceLabels,
+    isFetching: false,
+    isLoaded: mockLabelsLoaded,
+  }),
+}))
+
 import { useGetCalendarsQuery, useGetEventsQuery } from '@/features/calendars'
+import { retainLabelFilter } from '@/features/calendars/store/calendar-ui-slice'
 import { useCalendarState } from '../useCalendarState'
 
 const mockUseGetCalendarsQuery = useGetCalendarsQuery as jest.Mock
@@ -27,6 +49,8 @@ const mockUseGetEventsQuery = useGetEventsQuery as jest.Mock
 describe('useCalendarState', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockLabelFilter = []
+    mockLabelsLoaded = true
     mockUseGetCalendarsQuery.mockReturnValue({
       data: [{ id: 'k1', key: 'k1', name: 'A', description: null }],
     })
@@ -50,6 +74,34 @@ describe('useCalendarState', () => {
         result.current.handleNavigate(next)
       })
       expect(result.current.date.getTime()).toBe(next.getTime())
+    })
+  })
+
+  describe('label filter', () => {
+    it('sends no categories without a filter', () => {
+      renderHook(() => useCalendarState())
+      const args = mockUseGetEventsQuery.mock.calls[0][0]
+      expect(args).not.toHaveProperty('categories')
+    })
+
+    it('sends the filtered labels', () => {
+      mockLabelFilter = ['CAL_MEETING', 'Perso']
+      renderHook(() => useCalendarState())
+      const args = mockUseGetEventsQuery.mock.calls[0][0]
+      expect(args.categories).toEqual(['CAL_MEETING', 'Perso'])
+    })
+
+    it('keeps in the filter only the labels of the preferences', () => {
+      renderHook(() => useCalendarState())
+      expect(mockDispatch).toHaveBeenCalledWith(
+        retainLabelFilter(['CAL_MEETING'])
+      )
+    })
+
+    it('leaves the filter alone until the preferences are loaded', () => {
+      mockLabelsLoaded = false
+      renderHook(() => useCalendarState())
+      expect(mockDispatch).not.toHaveBeenCalled()
     })
   })
 

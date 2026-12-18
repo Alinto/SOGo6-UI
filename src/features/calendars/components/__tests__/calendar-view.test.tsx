@@ -125,6 +125,13 @@ jest.mock('@/features/calendars/components/mobile-calendar-view', () => ({
   },
 }))
 
+jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
+  useCalendarLabelOptions: () => ({
+    labels: [],
+    isFetching: false,
+  }),
+}))
+
 describe('CalendarView Component', () => {
   let CalendarView: any
 

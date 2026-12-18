@@ -34,6 +34,7 @@ import {
   formatEventTimeLabel,
 } from '../../utils/format-event-range'
 import { isResourceAttendee } from '../../utils/resource-booking'
+import EventDetailLabels from '../labels/event-detail-labels'
 
 interface VisualizationProps {
   data: CalendarEvent
@@ -386,13 +387,7 @@ const Visualization: React.FC<VisualizationProps> = ({
           <h3 className="mb-2 font-semibold">
             {t('visualization.labels.string')}
           </h3>
-          <div className="flex flex-wrap gap-2">
-            {data.categories.map((category) => (
-              <Badge key={category} variant="secondary">
-                {category}
-              </Badge>
-            ))}
-          </div>
+          <EventDetailLabels categories={data.categories} />
         </div>
       </div>
     ),

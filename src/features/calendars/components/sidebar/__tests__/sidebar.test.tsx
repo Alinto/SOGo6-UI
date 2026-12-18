@@ -129,6 +129,13 @@ jest.mock('../create-event-opener', () => ({
   },
 }))
 
+jest.mock('../labels-filter', () => ({
+  __esModule: true,
+  default: function MockLabelsFilter() {
+    return <div data-testid="labels-filter" />
+  },
+}))
+
 import {
   RAIL_GAP,
   RAIL_ROW_HEIGHT,
