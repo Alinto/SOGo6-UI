@@ -126,6 +126,22 @@ describe('buildMailSearchResponse', () => {
     ).toEqual(['inbox_003'])
   })
 
+  it('combines the labels by labels_operator, then with the text by operator', () => {
+    const labels = ['$label2', '$label3']
+    expect(
+      ids({ labels, labels_operator: 'OR', folders: ['all'] }).sort()
+    ).toEqual(['inbox_002', 'inbox_003'])
+    // Any of the labels AND a text no mail has: nothing.
+    expect(
+      ids({
+        labels,
+        labels_operator: 'OR',
+        text: 'zzz-no-such-text',
+        folders: ['all'],
+      })
+    ).toEqual([])
+  })
+
   it('paginates the results', () => {
     const result = search({ from: ['reports@sogo.org'] }, 'page=2&page_size=20')
 
