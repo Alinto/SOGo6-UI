@@ -147,6 +147,11 @@ describe('ComposeToolbar', () => {
     expect(screen.getByText('send.string').closest('button')).toBeDisabled()
   })
 
+  it('disables the send button while sendDisabled is true', () => {
+    render(<ComposeToolbar {...baseProps} sendDisabled />)
+    expect(screen.getByText('send.string').closest('button')).toBeDisabled()
+  })
+
   it('renders the schedule sending menu item', () => {
     render(<ComposeToolbar {...baseProps} />)
     expect(screen.getByText('schedule_sending.string')).toBeInTheDocument()

@@ -112,6 +112,10 @@
             "string": "No key for: {emails}",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         },
+        "compose_checking_keys": {
+            "string": "Checking the recipients' keys…",
+            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
         "compose_all_keys": {
             "string": "All recipients have a key",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"

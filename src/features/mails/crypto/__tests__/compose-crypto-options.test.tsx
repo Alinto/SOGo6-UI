@@ -8,6 +8,7 @@ import type {
 
 const dispatch = jest.fn()
 let ownKeys: Partial<MailKey>[] = []
+let ownKeysError = false
 let lookup: Record<string, boolean> | undefined
 const lookupArgs: { skip?: boolean }[] = []
 
@@ -23,7 +24,11 @@ jest.mock('@/lib/redux/hooks', () => ({
 }))
 jest.mock('../crypto-api', () => ({
   useGetOwnMailKeysQuery: (_accountId: string, options: { skip?: boolean }) =>
-    options.skip ? {} : { currentData: { data: ownKeys } },
+    options.skip
+      ? {}
+      : ownKeysError
+        ? { currentData: undefined, isError: true }
+        : { currentData: { data: ownKeys } },
   useLookupMailKeysQuery: (_args: unknown, options: { skip?: boolean }) => {
     lookupArgs.push(options)
     return { currentData: lookup ? { data: lookup } : undefined }
@@ -49,9 +54,10 @@ function renderWith(
     recipients = [] as string[],
     fromEmail = 'alice@example.org',
     encryptSetByUser = false,
+    onPendingChange = undefined as ((pending: boolean) => void) | undefined,
   } = {}
 ) {
-  render(
+  return render(
     <ComposeCryptoOptions
       draftId="d1"
       accountId="0"
@@ -59,6 +65,7 @@ function renderWith(
       crypto={crypto}
       encryptSetByUser={encryptSetByUser}
       recipients={recipients}
+      onPendingChange={onPendingChange}
     />
   )
 }
@@ -71,7 +78,8 @@ const encryptDispatched = (encrypt: boolean) =>
 beforeEach(() => {
   dispatch.mockClear()
   ownKeys = []
-  profile = { smimeEnabled: true, pgpEnabled: true }
+  ownKeysError = false
+  profile ={ smimeEnabled: true, pgpEnabled: true }
   lookup = undefined
   lookupArgs.length = 0
 })
@@ -209,6 +217,68 @@ describe('ComposeCryptoOptions', () => {
         payload: { draftId: 'd1', crypto: { encrypt: false } },
       })
     )
+  })
+
+  it('drops Sign and Encrypt when the keys fail to load', () => {
+    ownKeysError = true
+    renderWith(
+      { protocol: 'smime', sign: true, encrypt: true },
+      { encryptSetByUser: true }
+    )
+    expect(
+      screen.queryByTestId('compose-crypto-options')
+    ).not.toBeInTheDocument()
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: { draftId: 'd1', crypto: { sign: false, encrypt: false } },
+      })
+    )
+  })
+
+  it('holds the send while the keys of new recipients are checked', () => {
+    ownKeys = [key('smime')]
+    const onPendingChange = jest.fn()
+    renderWith(
+      { protocol: 'smime', sign: false, encrypt: true },
+      { recipients: ['bob@example.org'], onPendingChange }
+    )
+    expect(onPendingChange).toHaveBeenLastCalledWith(true)
+    expect(screen.getByTestId('compose-crypto-checking')).toBeInTheDocument()
+  })
+
+  it('releases the send once the lookup answers', () => {
+    ownKeys = [key('smime')]
+    lookup = { 'bob@example.org': true }
+    const onPendingChange = jest.fn()
+    renderWith(
+      { protocol: 'smime', sign: false, encrypt: true },
+      { recipients: ['bob@example.org'], onPendingChange }
+    )
+    expect(onPendingChange).toHaveBeenLastCalledWith(false)
+    expect(
+      screen.queryByTestId('compose-crypto-checking')
+    ).not.toBeInTheDocument()
+  })
+
+  it('does not hold a send that is not encrypted', () => {
+    ownKeys = [key('smime')]
+    const onPendingChange = jest.fn()
+    renderWith(
+      { protocol: 'smime', sign: true, encrypt: false },
+      { recipients: ['bob@example.org'], encryptSetByUser: true, onPendingChange }
+    )
+    expect(onPendingChange).not.toHaveBeenCalledWith(true)
+  })
+
+  it('releases the send when it unmounts', () => {
+    ownKeys = [key('smime')]
+    const onPendingChange = jest.fn()
+    const { unmount } = renderWith(
+      { protocol: 'smime', sign: false, encrypt: true },
+      { recipients: ['bob@example.org'], onPendingChange }
+    )
+    unmount()
+    expect(onPendingChange).toHaveBeenLastCalledWith(false)
   })
 
   it('drops Sign and Encrypt when both protocols are disabled', () => {

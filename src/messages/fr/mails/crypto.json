@@ -84,6 +84,9 @@
         "compose_missing_keys": {
             "string": "Pas de clé pour : {emails}"
         },
+        "compose_checking_keys": {
+            "string": "Vérification des clés des destinataires…"
+        },
         "compose_all_keys": {
             "string": "Tous les destinataires ont une clé"
         },
