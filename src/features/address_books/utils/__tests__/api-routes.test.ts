@@ -11,6 +11,7 @@ import {
   isLegacyAddressBooksApi,
   legacyAddressBookEntriesPath,
   legacyVCardPath,
+  withCategories,
 } from '../api-routes'
 
 jest.mock('@/lib/env-service', () => ({
@@ -127,5 +128,24 @@ describe('api-routes', () => {
     it('uses the directory autocomplete endpoint for sharing', () => {
       expect(contactsGabAutocompletePath()).toBe('contacts/gab/autocomplete')
     })
+  })
+})
+
+describe('withCategories', () => {
+  it('leaves the URL as is without labels', () => {
+    expect(withCategories('contacts')).toBe('contacts')
+    expect(withCategories('contacts', [])).toBe('contacts')
+  })
+
+  it('repeats the parameter, encoded', () => {
+    expect(withCategories('contacts', ['CONTACT_FRIEND', 'Été & co'])).toBe(
+      'contacts?categories=CONTACT_FRIEND&categories=%C3%89t%C3%A9+%26+co'
+    )
+  })
+
+  it('appends to an existing query', () => {
+    expect(withCategories('contacts?page=2', ['A'])).toBe(
+      'contacts?page=2&categories=A'
+    )
   })
 })

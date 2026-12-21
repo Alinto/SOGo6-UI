@@ -12,6 +12,7 @@ jest.mock('@/lib/redux/hooks', () => ({
         sortBy: 'display_name',
         page: 2,
         pageSize: 25,
+        labelFilter: [],
       },
     }),
 }))

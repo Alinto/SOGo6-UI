@@ -67,6 +67,7 @@ import {
   mapContactSortToListSort,
   sharedAddressBookPath,
   sharedAddressBooksByOwnerPath,
+  withCategories,
 } from '../utils/api-routes'
 import { createContactApiNotificationHandler } from '../utils/contact-api-notification-handler'
 import {
@@ -420,6 +421,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       async queryFn(arg, api, _extraOptions, baseQuery) {
         const bookId = typeof arg === 'string' ? arg : arg.bookId
         const params = typeof arg === 'string' ? undefined : arg.params
+        const categories = params?.categories
         const queryParams = buildListQueryParams(params, {
           omitShortSearch: !isLegacyAddressBooksApi(),
         })
@@ -427,7 +429,10 @@ const injectedEndpoints = apiSlice.injectEndpoints({
 
         if (isLegacyAddressBooksApi()) {
           const result = await baseQuery({
-            url: legacyAddressBookEntriesPath(bookId),
+            url: withCategories(
+              legacyAddressBookEntriesPath(bookId),
+              categories
+            ),
             params: queryParams,
             signal,
           })
@@ -450,11 +455,12 @@ const injectedEndpoints = apiSlice.injectEndpoints({
 
         const [contactsResult, listsResult] = await Promise.all([
           baseQuery({
-            url: contactsUrl,
+            url: withCategories(contactsUrl, categories),
             params: queryParams,
             signal,
           }),
-          bookId === ALL_CONTACTS_BOOK_ID
+          // Distribution lists carry no label: none matches a label filter.
+          bookId === ALL_CONTACTS_BOOK_ID || categories?.length
             ? Promise.resolve({
                 data: { data: { lists: [] } },
                 meta: undefined,
@@ -1038,7 +1044,10 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       ) {
         if (isLegacyAddressBooksApi()) {
           const result = await baseQuery({
-            url: legacyAddressBookEntriesPath('all'),
+            url: withCategories(
+              legacyAddressBookEntriesPath('all'),
+              params?.categories
+            ),
             params: buildListQueryParams(params),
           })
           if (result.error) return { error: result.error }
@@ -1060,7 +1069,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
           minSearchLength,
         })
         const result = await baseQuery({
-          url: allContactsPath(),
+          url: withCategories(allContactsPath(), params?.categories),
           params: queryParams,
         })
         if (result.error) return { error: result.error }

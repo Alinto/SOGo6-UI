@@ -175,6 +175,14 @@
         "string": "La pagination s'applique aux contacts ; toutes les listes sont affichées.",
         "context": "Hint that list pagination is contact-scoped"
       }
+    },
+    "labels": {
+      "string": "Libellés : {labels}",
+      "context": "Accessible text of the label dots of a contact in the list"
+    },
+    "labels_filter_empty": {
+      "string": "Aucun contact n'a ces libellés.",
+      "context": "Shown when the label filter of the sidebar matches no contact"
     }
   }
 }

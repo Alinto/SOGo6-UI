@@ -103,6 +103,18 @@ export function buildListQueryParams(
   return Object.keys(query).length ? query : undefined
 }
 
+/**
+ * Adds the label filter to a list URL, one `categories` parameter per label
+ * (the server reads a repeated parameter; query params would join them).
+ */
+export function withCategories(url: string, categories?: string[]): string {
+  if (!categories?.length) return url
+  const query = new URLSearchParams(
+    categories.map((name) => ['categories', name])
+  ).toString()
+  return `${url}${url.includes('?') ? '&' : '?'}${query}`
+}
+
 export const sharedAddressBooksPath = () => 'shared-addressbooks'
 
 export const sharedAddressBookPath = (key: string) =>

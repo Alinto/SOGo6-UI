@@ -5,6 +5,8 @@ import AddressBookList from '../list'
 
 // filepath: src/features/address_books/components/list.test.tsx
 
+let mockLabelFilter: string[] = []
+
 jest.mock('../list-item', () => ({
   __esModule: true,
   default: jest.fn(({ data, isSelected, onHandleCheckboxClick }) => (
@@ -61,6 +63,7 @@ jest.mock('@/lib/redux/hooks', () => ({
         searchQuery: '',
         sortOrder: 'asc',
         sortBy: 'display_name',
+        labelFilter: mockLabelFilter,
       },
     }),
 }))
@@ -76,6 +79,18 @@ jest.mock('../../store/address-books-api', () => ({
 const mockPermissions = {
   current: { canView: true, canCreate: true, canEdit: true, canErase: true },
 }
+
+jest.mock('../../hooks/use-contact-label-options', () => ({
+  useContactLabelOptions: () => ({
+    labels: [],
+    isFetching: false,
+    isLoaded: true,
+  }),
+}))
+
+jest.mock('../../hooks/use-retain-contact-label-filter', () => ({
+  useRetainContactLabelFilter: jest.fn(),
+}))
 
 jest.mock('../../hooks/use-active-address-book', () => ({
   useActiveAddressBookWritable: () => ({
@@ -186,6 +201,38 @@ describe('AddressBookList Component', () => {
   it('renders empty state when items array is empty', () => {
     render(<AddressBookList items={[]} />)
     expect(screen.getByTestId('address-book-empty-state')).toBeInTheDocument()
+  })
+
+  it('says no contact has the checked labels instead of the empty book state', () => {
+    mockLabelFilter = ['CONTACT_FRIEND']
+    try {
+      render(<AddressBookList items={[]} />)
+      expect(screen.getByText('labels_filter_empty.string')).toBeInTheDocument()
+      expect(
+        screen.queryByTestId('address-book-empty-state')
+      ).not.toBeInTheDocument()
+    } finally {
+      mockLabelFilter = []
+    }
+  })
+
+  it('invites to create a first list in a book with contacts only', () => {
+    render(<AddressBookList items={mockItems} serverSide contactTotal={2} />)
+    expect(screen.getByText('lists_empty.string')).toBeInTheDocument()
+  })
+
+  it('offers neither the empty lists hint nor a new list while a label filter hides the lists', () => {
+    mockLabelFilter = ['CONTACT_FRIEND']
+    try {
+      render(<AddressBookList items={mockItems} serverSide contactTotal={2} />)
+      expect(screen.queryByText('lists_empty.string')).not.toBeInTheDocument()
+      // No new list action either while the lists are hidden.
+      expect(
+        screen.queryByRole('button', { name: 'new_list.string' })
+      ).not.toBeInTheDocument()
+    } finally {
+      mockLabelFilter = []
+    }
   })
 
   it('renders the list of items when items are provided', () => {
