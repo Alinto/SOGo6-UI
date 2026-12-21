@@ -10,9 +10,8 @@ import { useMemo } from 'react'
 
 export function useAddressBookEntries(bookId: string | null | undefined) {
   const minSearchLength = useContactSearchMinLength()
-  const { searchQuery, sortOrder, sortBy, page, pageSize } = useAppSelector(
-    selectAddressBooksUi
-  )
+  const { searchQuery, sortOrder, sortBy, page, pageSize, labelFilter } =
+    useAppSelector(selectAddressBooksUi)
 
   const trimmedSearch = searchQuery.trim()
   const shouldSkipSearch =
@@ -25,8 +24,9 @@ export function useAddressBookEntries(bookId: string | null | undefined) {
       page_size: pageSize,
       sort_by: sortBy,
       sort_order: sortOrder,
+      categories: labelFilter.length > 0 ? labelFilter : undefined,
     }),
-    [trimmedSearch, page, pageSize, sortBy, sortOrder]
+    [trimmedSearch, page, pageSize, sortBy, sortOrder, labelFilter]
   )
 
   const queryArg = bookId

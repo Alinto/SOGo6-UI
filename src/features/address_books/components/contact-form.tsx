@@ -48,8 +48,6 @@ import type {
 } from '@/features/address_books/address-books-types'
 import { parseContactName } from '@/features/address_books/utils/contact-list'
 import { CONTACT_PHOTO_MAX_BYTES } from '@/features/address_books/utils/serialize-contact'
-import { mapApiToContactGeneralSettings } from '@/features/user-settings/address-books/store/address-books-utils'
-import { useGetUserPreferencesQuery } from '@/features/user-settings/store/user-preferences-api'
 import {
   formDialogBodyClassName,
   formDialogContentClassName,
@@ -69,7 +67,7 @@ import {
   useState,
   type ChangeEvent,
 } from 'react'
-import { useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { useFieldArray, useForm } from 'react-hook-form'
 import * as z from 'zod'
 import {
   birthdayToFormValue,
@@ -78,6 +76,7 @@ import {
   isValidContactUrl,
   toFormFieldType,
 } from '../utils/serialize-contact'
+import ContactLabelPicker from './labels/contact-label-picker'
 
 /** undefined = unchanged, null = removed, string = new or replaced inline photo */
 type PhotoPayload = string | null | undefined
@@ -405,13 +404,6 @@ function ContactForm({
   const t = useTranslations('CONTACT_FORM')
   const tErrors = useTranslations('ADDRESS_BOOKS_ERRORS')
   const isEdit = isEditMode || Boolean(contact?.id)
-  const { data: preferences } = useGetUserPreferencesQuery()
-
-  const categoryOptions = useMemo(() => {
-    if (!preferences) return []
-    return mapApiToContactGeneralSettings(preferences).categories
-  }, [preferences])
-
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
     defaultValues: {
@@ -454,8 +446,6 @@ function ContactForm({
   })
   const urlFields = useFieldArray({ control: form.control, name: 'urls' })
   const imppFields = useFieldArray({ control: form.control, name: 'impp' })
-  const selectedCategories =
-    useWatch({ control: form.control, name: 'categories' }) ?? []
 
   const [photoPreviewSrc, setPhotoPreviewSrc] = useState<string | undefined>()
   const [photoError, setPhotoError] = useState<string | null>(null)
@@ -630,14 +620,6 @@ function ContactForm({
     setPhotoError(null)
   }
 
-  const handleCategoryToggle = (name: string, checked: boolean) => {
-    const current = form.getValues('categories')
-    form.setValue(
-      'categories',
-      checked ? [...current, name] : current.filter((item) => item !== name)
-    )
-  }
-
   const handleSubmit = form.handleSubmit(async (values) => {
     const photoPayload = photoPayloadRef.current
     const photoValues =
@@ -688,6 +670,25 @@ function ContactForm({
     }
     onClose()
   }
+
+  // Labels come right after the address book when creating, after the
+  // organization when editing, outside the collapsed details.
+  const labelsField = (
+    <FormField
+      control={form.control}
+      name="categories"
+      render={({ field }) => (
+        <FormItem>
+          <ContactLabelPicker
+            value={field.value}
+            onChange={field.onChange}
+            title={<FormLabel>{t('labels.string')}</FormLabel>}
+          />
+          <ContactFormMessage />
+        </FormItem>
+      )}
+    />
+  )
 
   return (
     <>
@@ -769,38 +770,43 @@ function ContactForm({
                 className="flex min-h-0 flex-1 flex-col overflow-hidden"
               >
                 <div className={formDialogBodyClassName}>
-                  {!isEdit && addressBooks.length > 0 ? (
-                    <FormField
-                      control={form.control}
-                      name="bookId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>
-                            {t('fields.address_book.string')}
-                          </FormLabel>
-                          <Select
-                            value={field.value || addressBooks[0]?.id}
-                            onValueChange={field.onChange}
-                            disabled={addressBooks.length < 2}
-                          >
-                            <FormControl>
-                              <SelectTrigger data-testid="contact-book-select">
-                                <SelectValue />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {addressBooks.map((book) => (
-                                <SelectItem key={book.id} value={book.id}>
-                                  {book.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <ContactFormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  ) : null}
+                  {!isEdit && (
+                    <div className="space-y-2">
+                      {addressBooks.length > 0 ? (
+                        <FormField
+                          control={form.control}
+                          name="bookId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                {t('fields.address_book.string')}
+                              </FormLabel>
+                              <Select
+                                value={field.value || addressBooks[0]?.id}
+                                onValueChange={field.onChange}
+                                disabled={addressBooks.length < 2}
+                              >
+                                <FormControl>
+                                  <SelectTrigger data-testid="contact-book-select">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {addressBooks.map((book) => (
+                                    <SelectItem key={book.id} value={book.id}>
+                                      {book.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <ContactFormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      ) : null}
+                      {labelsField}
+                    </div>
+                  )}
                   {submitError && (
                     <p
                       className="text-destructive text-sm"
@@ -1106,6 +1112,7 @@ function ContactForm({
                       </FormItem>
                     )}
                   />
+                  {isEdit && labelsField}
 
                   <Collapsible
                     open={detailsOpen}
@@ -1547,33 +1554,6 @@ function ContactForm({
                           </FormItem>
                         )}
                       />
-
-                      {categoryOptions.length > 0 && (
-                        <div className="space-y-2">
-                          <FormLabel>{t('labels.string')}</FormLabel>
-                          <div className="flex flex-wrap gap-3">
-                            {categoryOptions.map((category) => (
-                              <label
-                                key={category.name}
-                                className="flex items-center gap-2 text-sm"
-                              >
-                                <Checkbox
-                                  checked={selectedCategories.includes(
-                                    category.name
-                                  )}
-                                  onCheckedChange={(checked) =>
-                                    handleCategoryToggle(
-                                      category.name,
-                                      checked === true
-                                    )
-                                  }
-                                />
-                                <span>{category.name}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      )}
 
                       <FormField
                         control={form.control}
