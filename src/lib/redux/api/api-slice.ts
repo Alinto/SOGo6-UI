@@ -15,7 +15,6 @@ import { shouldEndSession } from './session-expired'
 export const ADDRESS_BOOKS_SETTINGS_SLICE = 'address_books_settings'
 export const GENERAL_SETTINGS_SLICE = 'general_settings'
 export const MAIL_FILTERS_SETTINGS_SLICE = 'mail_filters_settings'
-export const MAIL_LABELS_SETTINGS_SLICE = 'mail_labels_settings'
 export const MAIL_GENERAL_SETTINGS_SLICE = 'mail_general_settings'
 export const MAIL_NOTIFICATIONS_SETTINGS_SLICE = 'mail_notifications_settings'
 export const MAIL_VACATION_SETTINGS_SLICE = 'mail_vacation_settings'
@@ -68,7 +67,6 @@ const tagTypes = [
   ADDRESS_BOOKS_SETTINGS_SLICE,
   GENERAL_SETTINGS_SLICE,
   MAIL_FILTERS_SETTINGS_SLICE,
-  MAIL_LABELS_SETTINGS_SLICE,
   MAIL_GENERAL_SETTINGS_SLICE,
   MAIL_NOTIFICATIONS_SETTINGS_SLICE,
   MAIL_VACATION_SETTINGS_SLICE,

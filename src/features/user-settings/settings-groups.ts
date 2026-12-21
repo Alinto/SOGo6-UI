@@ -46,6 +46,7 @@ export const LEGACY_SETTINGS_URLS = {
   '/user_settings/general': settingsSectionHref('account', 'preferences'),
   '/user_settings/mail/general': settingsSectionHref('mail', 'general'),
   '/user_settings/mail/categories': settingsSectionHref('mail', 'labels'),
+  '/user_settings/mail/labels': settingsSectionHref('mail', 'labels'),
   '/user_settings/mail/external_accounts': settingsSectionHref(
     'mail',
     'external-accounts'

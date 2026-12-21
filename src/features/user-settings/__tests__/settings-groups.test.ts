@@ -31,6 +31,7 @@ describe('settings groups', () => {
       '/user_settings/profile': '/user_settings/account#profile',
       '/user_settings/general': '/user_settings/account#preferences',
       '/user_settings/mail/categories': '/user_settings/mail#labels',
+      '/user_settings/mail/labels': '/user_settings/mail#labels',
       '/user_settings/calendars/categories': '/user_settings/calendars#labels',
       '/user_settings/address_books': '/user_settings/contacts#address-books',
     })

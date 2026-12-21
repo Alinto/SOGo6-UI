@@ -1,8 +1,10 @@
-import MailLabelsSettings from '@/features/user-settings/mail/labels'
-import React from 'react'
+import { redirectLegacySettingsUrl } from '@/features/user-settings/legacy-redirect'
 
-const Page: React.FC = () => {
-  return <MailLabelsSettings />
+// Former page, now a section of its group page.
+export default function Page({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}) {
+  return redirectLegacySettingsUrl(params, '/user_settings/mail/labels')
 }
-
-export default Page
