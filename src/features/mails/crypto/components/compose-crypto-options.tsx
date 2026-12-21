@@ -36,6 +36,8 @@ interface ComposeCryptoOptionsProps {
   encryptSetByUser?: boolean
   /** To + Cc + Bcc addresses */
   recipients: string[]
+  /** True while "Encrypt" is ticked and the recipients' keys are being checked: the send waits */
+  onPendingChange?: (pending: boolean) => void
 }
 
 /** Own keys usable for the From address (all of them when it is unknown). */
@@ -56,6 +58,7 @@ function ComposeCryptoOptions({
   crypto,
   encryptSetByUser = false,
   recipients,
+  onPendingChange,
 }: ComposeCryptoOptionsProps) {
   const t = useTranslations('MAIL_CRYPTO')
   const dispatch = useAppDispatch()
@@ -63,9 +66,10 @@ function ComposeCryptoOptions({
   const anyEnabled = smimeEnabled || pgpEnabled
 
   // currentData: never the keys of the previous account while the new ones load
-  const { currentData: keys } = useGetOwnMailKeysQuery(accountId, {
-    skip: !anyEnabled,
-  })
+  const { currentData: keys, isError: keysError } = useGetOwnMailKeysQuery(
+    accountId,
+    { skip: !anyEnabled }
+  )
   const senderKeys = keysForSender(keys?.data ?? [], fromEmail)
   const used = keysProtocols(senderKeys)
   const enabled = { smime: smimeEnabled, pgp: pgpEnabled }
@@ -81,9 +85,10 @@ function ComposeCryptoOptions({
 
   // Keep the draft in line with what the sender can do (sender changed, keys
   // changed, protocols disabled): the draft options are what the send uses, so
-  // they never ask more than the checkboxes show, even after a choice of the user
+  // they never ask more than the checkboxes show, even after a choice of the user.
+  // Keys that failed to load hide the checkboxes: the options are dropped too
   useEffect(() => {
-    if (!crypto || (anyEnabled && !keys)) return
+    if (!crypto || (anyEnabled && !keys && !keysError)) return
     if ((!anyEnabled || !protocol) && (crypto.sign || crypto.encrypt)) {
       dispatch(
         setDraftCrypto({ draftId, crypto: { sign: false, encrypt: false } })
@@ -97,7 +102,16 @@ function ComposeCryptoOptions({
     if (Object.keys(patch).length > 0) {
       dispatch(setDraftCrypto({ draftId, crypto: patch }))
     }
-  }, [crypto, keys, anyEnabled, protocol, canEncrypt, draftId, dispatch])
+  }, [
+    crypto,
+    keys,
+    keysError,
+    anyEnabled,
+    protocol,
+    canEncrypt,
+    draftId,
+    dispatch,
+  ])
 
   // Asked as soon as encryption is possible: it decides the automatic "Encrypt"
   const lookupSkipped = !protocol || !canEncrypt || recipients.length === 0
@@ -133,6 +147,14 @@ function ComposeCryptoOptions({
     draftId,
     dispatch,
   ])
+
+  // "Encrypt" ticked for recipients not checked yet (one just added): the send
+  // waits for the answer, so it never goes out before the missing keys show
+  const pending = encrypt && !lookupSkipped && !lookup
+  useEffect(() => {
+    onPendingChange?.(pending)
+  }, [pending, onPendingChange])
+  useEffect(() => () => onPendingChange?.(false), [onPendingChange])
 
   // No key for the sender (or protocol disabled for the domain): nothing to offer
   if (!anyEnabled || !keys || (!protocol && used.length < 2)) return null
@@ -188,6 +210,14 @@ function ComposeCryptoOptions({
           data-testid="compose-crypto-protocol"
         >
           {PROTOCOL_LABEL[protocol]}
+        </span>
+      )}
+      {pending && (
+        <span
+          className="text-muted-foreground"
+          data-testid="compose-crypto-checking"
+        >
+          {t('compose_checking_keys.string')}
         </span>
       )}
       {encrypt && lookup && (

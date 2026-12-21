@@ -158,6 +158,8 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
   })
 
   const [showDiscardConfirm, setShowDiscardConfirm] = React.useState(false)
+  // "Encrypt" ticked while the recipients' keys are checked: Send waits
+  const [cryptoPending, setCryptoPending] = React.useState(false)
 
   // Only ask for confirmation when there is something to lose.
   const handleDiscardClick = () => {
@@ -261,6 +263,7 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
               ...ccRecipients,
               ...bccRecipients,
             ].map((r) => r.email)}
+            onPendingChange={setCryptoPending}
           />
 
           {/* ── Toolbar ─────────────────────────────────────────────────── */}
@@ -275,6 +278,7 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
             requestReadReceipt={requestReadReceipt}
             selectedPriority={selectedPriority}
             isSending={isSending}
+            sendDisabled={cryptoPending}
             onSend={() => void handleSend()}
           />
         </>

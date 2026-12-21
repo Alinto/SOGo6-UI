@@ -49,6 +49,8 @@ interface ComposeToolbarProps {
   requestReadReceipt: boolean
   selectedPriority: MailComposeDraft['priority']
   isSending: boolean
+  /** Send waits for something else (e.g. the recipients' keys check) */
+  sendDisabled?: boolean
   onSend: () => void
 }
 
@@ -63,6 +65,7 @@ export function ComposeToolbar({
   requestReadReceipt,
   selectedPriority,
   isSending,
+  sendDisabled = false,
   onSend,
 }: ComposeToolbarProps) {
   const t = useTranslations('COMPOSE')
@@ -188,7 +191,7 @@ export function ComposeToolbar({
           variant="default"
           size="sm"
           onClick={onSend}
-          disabled={isSending || isUploading}
+          disabled={isSending || isUploading || sendDisabled}
         >
           <Send className="mr-2 h-4 w-4" />
           {isSending ? t('sending.string') : t('send.string')}
