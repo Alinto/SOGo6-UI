@@ -1,6 +1,5 @@
 'use client'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import DateTimePicker from '@/components/ui/dates/date-time-picker'
 import { TimezoneSelect } from '@/components/ui/dates/timezones'
@@ -30,14 +29,14 @@ import {
   type CalendarEvent,
   type CalendarEventCreateBody,
 } from '@/features/calendars'
-import { cn, tagDismissButtonClassName } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import {
   formDialogBodyClassName,
   formDialogFooterClassName,
 } from '@/lib/utils/form-dialog-layout'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { skipToken } from '@reduxjs/toolkit/query'
-import { Link, Lock, MapPin, Plus, Trash2, X } from 'lucide-react'
+import { Link, Lock, MapPin, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -62,6 +61,7 @@ import {
 } from '../calendars-types'
 import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
 import { useAppSelector } from '@/lib/redux/hooks'
+import { useCalendarLabelOptions } from '../hooks/use-calendar-label-options'
 import { useGetFreeBusyQuery } from '../store/calendars-api'
 import {
   exclusiveToInclusiveDay,
@@ -76,6 +76,7 @@ import {
   toWallClock,
 } from '../utils/timezone-wall-clock'
 import AttendeeInput from './event-form/attendee-input'
+import EventLabelPicker from './labels/event-label-picker'
 import {
   eventNeedsRecurrenceScope,
   RecurrenceScopeDialog,
@@ -358,7 +359,7 @@ export function EventForm({
   const endDate = event
     ? new Date(event.date_end ?? end ?? startDate)
     : (end ?? new Date(startDate.getTime() + 60 * 60 * 1000))
-  const [categoryInput, setCategoryInput] = useState('')
+  const { labels: preferenceLabels } = useCalendarLabelOptions()
   const [scopeDialogOpen, setScopeDialogOpen] = useState(false)
   const [pendingFormValues, setPendingFormValues] =
     useState<EventFormValues | null>(null)
@@ -1345,57 +1346,11 @@ export function EventForm({
               <FormItem>
                 <FormLabel>{t('eventForm.labels.label.string')}</FormLabel>
                 <FormControl>
-                  <div
-                    className={cn(
-                      'flex flex-col',
-                      field.value.length > 0 && 'gap-2'
-                    )}
-                  >
-                    {field.value.length > 0 && (
-                      <div className={cn('flex flex-wrap gap-1')}>
-                        {field.value.map((category) => (
-                          <Badge
-                            key={category}
-                            variant="secondary"
-                            className={cn('gap-1')}
-                          >
-                            {category}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                field.onChange(
-                                  field.value.filter(
-                                    (item) => item !== category
-                                  )
-                                )
-                              }
-                              className={tagDismissButtonClassName('p-0.5')}
-                              aria-label={t('eventForm.labels.remove.string', {
-                                label: category,
-                              })}
-                            >
-                              <X className={cn('h-3 w-3')} />
-                            </button>
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                    <Input
-                      value={categoryInput}
-                      onChange={(e) => setCategoryInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        const category = categoryInput.trim()
-                        if (e.key === 'Enter' && category) {
-                          e.preventDefault()
-                          if (!field.value.includes(category)) {
-                            field.onChange([...field.value, category])
-                          }
-                          setCategoryInput('')
-                        }
-                      }}
-                      placeholder={t('eventForm.labels.placeholder.string')}
-                    />
-                  </div>
+                  <EventLabelPicker
+                    value={field.value}
+                    onChange={field.onChange}
+                    labels={preferenceLabels}
+                  />
                 </FormControl>
               </FormItem>
             )}

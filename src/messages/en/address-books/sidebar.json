@@ -314,6 +314,20 @@
         "default_book_name": {
             "string": "Personal contacts",
             "context": "Translated name of the default address book, while the user has not renamed it"
+        },
+        "labels": {
+            "title": {
+                "string": "Labels",
+                "context": "Title of the sidebar section filtering the contacts by label"
+            },
+            "manage": {
+                "string": "Manage labels",
+                "context": "Link to the contact labels settings"
+            },
+            "clear": {
+                "string": "Show all contacts",
+                "context": "Action clearing the label filter of the contact list"
+            }
         }
     }
 }

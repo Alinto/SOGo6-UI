@@ -353,11 +353,16 @@ function messageMatchesCriteria(
     )
   }
 
-  // One check per label: AND needs every label, OR at least one of them.
+  // The labels are one check, as on the server: they combine with each other
+  // by `labels_operator` (else `operator`), every one or at least one of them.
   if (params.labels && params.labels.length > 0) {
     const flags = new Set((message.flags || []).map((f) => f.toLowerCase()))
-    for (const label of params.labels)
-      checks.push(flags.has(label.toLowerCase()))
+    const carries = (label: string) => flags.has(label.toLowerCase())
+    checks.push(
+      (params.labels_operator ?? params.operator) === 'OR'
+        ? params.labels.some(carries)
+        : params.labels.every(carries)
+    )
   }
 
   if (checks.length === 0) return true

@@ -278,6 +278,12 @@ export interface MailSearchParams {
   is_flagged?: boolean
   folders?: string[]
   labels?: string[]
+  /**
+   * How the labels combine with each other: every label (AND) or any of them
+   * (OR). They then form one criterion, combined with the others by
+   * `operator`. Absent: the labels follow `operator`.
+   */
+  labels_operator?: 'AND' | 'OR'
   operator?: 'AND' | 'OR'
   include_subfolders?: boolean
 }

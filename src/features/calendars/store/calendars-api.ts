@@ -164,6 +164,17 @@ const calendarEventsUrl = (key: string) =>
 const eventUrl = (eventKey: string) => `events/${encodeURIComponent(eventKey)}`
 const FOLDER_PREFERENCES_URL = 'preferences/folders'
 
+/**
+ * `GET /events` URL, with one `categories` parameter per label: the server
+ * reads a repeated parameter, while `params` would join an array with commas.
+ */
+export function eventsUrl(categories?: string[]): string {
+  if (!categories?.length) return 'events'
+  const search = new URLSearchParams()
+  for (const label of categories) search.append('categories', label)
+  return `events?${search.toString()}`
+}
+
 type FolderPreferenceSnapshot = {
   scope: CalendarFolderScope
   key: string
@@ -1177,10 +1188,15 @@ const injectedEndpoints = apiSlice.injectEndpoints({
     }),
     getEvents: builder.query<
       CalendarEvent[],
-      { startDate: string; endDate: string }
+      {
+        startDate: string
+        endDate: string
+        /** Labels to filter on (OR); absent or empty: every event. */
+        categories?: string[]
+      }
     >({
-      query: ({ startDate, endDate }) => ({
-        url: 'events',
+      query: ({ startDate, endDate, categories }) => ({
+        url: eventsUrl(categories),
         method: 'GET',
         params: {
           start_date_time: startDate,

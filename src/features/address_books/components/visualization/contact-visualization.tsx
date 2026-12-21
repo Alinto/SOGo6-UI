@@ -9,7 +9,6 @@ import {
   MapPin,
   MessageSquare,
   Phone,
-  Tag,
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
@@ -18,6 +17,7 @@ import { VCard } from '../../address-books-types'
 import { useActiveAddressBookWritable } from '../../hooks/use-active-address-book'
 import { getContactDisplayName } from '../../utils/contact-list'
 import { routeParam } from '../../utils/route-param'
+import ContactLabelBadges from '../labels/contact-label-badges'
 import ContactActions from './contact-actions'
 import { ContactFieldRow } from './contact-field-row'
 import { ContactHeader } from './contact-header'
@@ -205,7 +205,7 @@ const ContactVisualization: React.FC<ContactVisualizationProps> = ({
 
         {data.categories && data.categories.length > 0 && (
           <FieldSection id="categories" title={t('labels.string')}>
-            <ContactFieldRow value={data.categories.join(', ')} icon={Tag} />
+            <ContactLabelBadges categories={data.categories} />
           </FieldSection>
         )}
 

@@ -11,6 +11,7 @@ import {
 import { cn } from '@/lib/utils'
 import { startOfDay } from 'date-fns'
 import { useLocale, useTranslations } from 'next-intl'
+import EventLabelBars from './labels/event-label-bars'
 
 type CalendarEventWithDate = CalendarEvent & {
   start: Date
@@ -125,6 +126,7 @@ export function AgendaView({
                   </p>
                 )}
               </div>
+              <EventLabelBars categories={event.categories} />
             </div>
           )
         })}

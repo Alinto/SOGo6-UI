@@ -124,6 +124,20 @@ export type CalendarEventQueryArgs = {
   start_date_time?: string
   end_date_time?: string
   search?: string
+  /** Labels to filter on: an event is kept when it has at least one. */
+  categories?: string[]
+}
+
+/**
+ * A calendar label of the user preferences
+ * (`USER_CALENDAR_CATEGORY.SOGO_U_CALENDAR_CATEGORIES`). An event stores
+ * `name`: the untranslated key of a built-in label (`CAL_MEETING`), or the
+ * label text.
+ */
+export type CalendarTag = {
+  name: string
+  color?: string | null
+  is_default: boolean
 }
 
 export type CalendarEventCreateBody = {

@@ -1,20 +1,23 @@
-import { getEventsForAllCalendars } from '@/app/fakeApi/utils/calendar-events-store'
+import {
+  filterEventsByCategories,
+  getEventsForAllCalendars,
+} from '@/app/fakeApi/utils/calendar-events-store'
 import type { ApiCalendarEventsResponse } from '@/features/calendars/calendars-types'
 import { NextRequest, NextResponse } from 'next/server'
 
 /**
  * GET /fakeApi/events
- * Aggregates events from all calendars within an optional date range.
+ * Aggregates events from all calendars within an optional date range,
+ * optionally keeping the events having one of the `categories` (repeated).
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const startDateTime = searchParams.get('start_date_time')
   const endDateTime = searchParams.get('end_date_time')
 
-  const events = getEventsForAllCalendars(
-    request,
-    startDateTime,
-    endDateTime
+  const events = filterEventsByCategories(
+    getEventsForAllCalendars(request, startDateTime, endDateTime),
+    searchParams.getAll('categories')
   )
 
   const body: ApiCalendarEventsResponse = {
