@@ -1,17 +1,20 @@
 import '@testing-library/jest-dom'
 import reducer, {
+  clearLabelFilter,
   closeForm,
   closeListForm,
   openCreateForm,
   openCreateListForm,
   openEditForm,
   openEditListForm,
+  retainLabelFilter,
   selectBookRights,
   setBookRights,
   setPage,
   setPageSize,
   setSearchQuery,
   setSortBy,
+  toggleLabelFilter,
   toggleSortOrder,
 } from '../address-books-ui-slice'
 
@@ -190,5 +193,91 @@ describe('addressBooksUiSlice', () => {
       expect(selectBookRights({ addressBooksUi: state }, 'zzz')).toBeUndefined()
       expect(selectBookRights({ addressBooksUi: state }, null)).toBeUndefined()
     })
+  })
+})
+
+describe('label filter', () => {
+  const onPage = (page: number) =>
+    reducer(reducer(undefined, { type: '@@INIT' }), setPage(page))
+
+  it('starts empty', () => {
+    expect(reducer(undefined, { type: '@@INIT' }).labelFilter).toEqual([])
+  })
+
+  it('checks and unchecks a label, back to the first page', () => {
+    let state = reducer(onPage(3), toggleLabelFilter('CONTACT_FRIEND'))
+    expect(state.labelFilter).toEqual(['CONTACT_FRIEND'])
+    expect(state.page).toBe(1)
+    state = reducer(state, toggleLabelFilter('Perso'))
+    expect(state.labelFilter).toEqual(['CONTACT_FRIEND', 'Perso'])
+    state = reducer(state, toggleLabelFilter('CONTACT_FRIEND'))
+    expect(state.labelFilter).toEqual(['Perso'])
+  })
+
+  it('clears every label', () => {
+    const state = reducer(
+      reducer(onPage(2), toggleLabelFilter('Perso')),
+      clearLabelFilter()
+    )
+    expect(state.labelFilter).toEqual([])
+    expect(state.page).toBe(1)
+  })
+
+  it('drops the labels removed from the preferences, compared without case', () => {
+    let state = reducer(undefined, toggleLabelFilter('Perso'))
+    state = reducer(state, toggleLabelFilter('Gone'))
+    state = reducer(state, setPage(4))
+    state = reducer(state, retainLabelFilter(['PERSO', 'CONTACT_VIP']))
+    expect(state.labelFilter).toEqual(['Perso'])
+    expect(state.page).toBe(1)
+  })
+
+  it('keeps the state as is when every label still exists', () => {
+    const state = reducer(
+      reducer(undefined, toggleLabelFilter('Perso')),
+      setPage(2)
+    )
+    expect(reducer(state, retainLabelFilter(['Perso']))).toBe(state)
+  })
+})
+
+describe('label filter', () => {
+  const onPage3 = () => reducer(undefined, setPage(3))
+
+  it('starts empty', () => {
+    expect(reducer(undefined, { type: '@@INIT' }).labelFilter).toEqual([])
+  })
+
+  it('checks and unchecks a label, back to the first page', () => {
+    let state = reducer(onPage3(), toggleLabelFilter('CONTACT_FRIEND'))
+    expect(state.labelFilter).toEqual(['CONTACT_FRIEND'])
+    expect(state.page).toBe(1)
+    state = reducer(state, toggleLabelFilter('Perso'))
+    expect(state.labelFilter).toEqual(['CONTACT_FRIEND', 'Perso'])
+    state = reducer(state, toggleLabelFilter('CONTACT_FRIEND'))
+    expect(state.labelFilter).toEqual(['Perso'])
+  })
+
+  it('clears every label', () => {
+    let state = reducer(undefined, toggleLabelFilter('Perso'))
+    state = reducer(reducer(state, setPage(2)), clearLabelFilter())
+    expect(state.labelFilter).toEqual([])
+    expect(state.page).toBe(1)
+  })
+
+  it('drops the labels removed from the preferences (without case)', () => {
+    let state = reducer(undefined, toggleLabelFilter('perso'))
+    state = reducer(state, toggleLabelFilter('Gone'))
+    state = reducer(reducer(state, setPage(2)), retainLabelFilter(['Perso']))
+    expect(state.labelFilter).toEqual(['perso'])
+    expect(state.page).toBe(1)
+  })
+
+  it('keeps the state when every label still exists', () => {
+    const state = reducer(
+      reducer(undefined, toggleLabelFilter('Perso')),
+      setPage(2)
+    )
+    expect(reducer(state, retainLabelFilter(['Perso']))).toBe(state)
   })
 })

@@ -125,6 +125,11 @@ jest.mock('../sidebar-item', () => ({
   ),
 }))
 
+jest.mock('../labels-filter', () => ({
+  __esModule: true,
+  default: () => <div data-testid="contact-labels-filter" />,
+}))
+
 jest.mock('../skeleton', () => ({
   __esModule: true,
   default: () => <div data-testid="sidebar-skeleton" />,

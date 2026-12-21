@@ -411,6 +411,24 @@
     },
     "note_placeholder": {
       "string": "Ajouter une note…"
+    },
+    "label_picker": {
+      "choose": {
+        "string": "Choisir des libellés",
+        "context": "Button opening the list of labels of a contact"
+      },
+      "empty": {
+        "string": "Aucun libellé : créez-les dans les réglages des carnets d'adresses.",
+        "context": "Shown in the label list when the user has no contact label"
+      },
+      "remove": {
+        "string": "Retirer le libellé {label}",
+        "context": "Accessible name of the button removing a label from a contact"
+      }
+    },
+    "label_unknown": {
+      "string": "{label} : ce libellé n'est pas dans vos réglages",
+      "context": "Tooltip of a contact label that no label of the settings matches"
     }
   }
 }

@@ -152,6 +152,8 @@ export type ListSortField = 'name' | 'created_at' | 'updated_at'
 
 export interface BookEntriesQueryParams {
   search?: string
+  /** Labels: an entry is kept when it has at least one of them (lists have none). */
+  categories?: string[]
   page?: number
   page_size?: number
   sort_by?: ContactSortField | ListSortField

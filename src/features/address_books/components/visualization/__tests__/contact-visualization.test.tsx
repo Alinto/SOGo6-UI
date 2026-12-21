@@ -11,6 +11,14 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en',
 }))
 
+jest.mock('../../../hooks/use-contact-label-options', () => ({
+  useContactLabelOptions: () => ({
+    labels: [{ name: 'CONTACT_FRIEND', color: '#eab308', is_default: true }],
+    isFetching: false,
+    isLoaded: true,
+  }),
+}))
+
 jest.mock('../contact-actions', () => ({
   __esModule: true,
   default: ({
@@ -79,5 +87,17 @@ describe('ContactVisualization', () => {
       'john@example.com:John Doe'
     )
     expect(screen.getByTestId('note-field')).toBeInTheDocument()
+  })
+})
+
+describe('ContactVisualization labels', () => {
+  it('shows the labels as badges, built-in ones translated', () => {
+    render(
+      <ContactVisualization
+        data={{ ...contact, categories: ['CONTACT_FRIEND', 'Perso'] }}
+      />
+    )
+    expect(screen.getByText('labels.CONTACT_FRIEND')).toBeInTheDocument()
+    expect(screen.getByText('Perso')).toBeInTheDocument()
   })
 })

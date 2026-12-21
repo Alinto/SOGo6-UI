@@ -4,10 +4,13 @@ import userEvent from '@testing-library/user-event'
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
 }))
 
+let mockPreferences: unknown = undefined
+
 jest.mock('@/features/user-settings/store/user-preferences-api', () => ({
-  useGetUserPreferencesQuery: () => ({ data: undefined }),
+  useGetUserPreferencesQuery: () => ({ data: mockPreferences }),
 }))
 
 jest.mock('@/components/ui/dialog', () => ({
@@ -172,6 +175,109 @@ describe('ContactForm', () => {
             firstName: 'jean@example.com',
             lastName: '',
           }),
+          undefined
+        )
+      })
+    })
+  })
+
+  describe('labels', () => {
+    afterEach(() => {
+      mockPreferences = undefined
+    })
+
+    const follows = (a: HTMLElement, b: HTMLElement) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+    it('shows the labels right after the address book when creating', () => {
+      render(
+        <ContactForm
+          open
+          defaultBookId="home"
+          addressBooks={[{ id: 'home', name: 'Home' }]}
+          onClose={jest.fn()}
+          onSubmit={jest.fn()}
+        />
+      )
+      const choose = screen.getByRole('button', {
+        name: 'label_picker.choose.string',
+      })
+      expect(follows(screen.getByTestId('contact-book-select'), choose)).toBe(
+        true
+      )
+      expect(
+        follows(
+          choose,
+          screen.getByRole('textbox', { name: 'fields.organization.string' })
+        )
+      ).toBe(true)
+    })
+
+    it('opens the labels from a + button next to the field label', () => {
+      render(<ContactForm open onClose={jest.fn()} onSubmit={jest.fn()} />)
+      const choose = screen.getByRole('button', {
+        name: 'label_picker.choose.string',
+      })
+      expect(choose).toHaveTextContent('')
+      expect(choose.parentElement).toHaveTextContent('labels.string')
+    })
+
+    it('shows the labels right after the organization when editing', () => {
+      render(
+        <ContactForm
+          open
+          contact={contact}
+          onClose={jest.fn()}
+          onSubmit={jest.fn()}
+        />
+      )
+      const choose = screen.getByRole('button', {
+        name: 'label_picker.choose.string',
+      })
+      expect(
+        follows(
+          screen.getByRole('textbox', { name: 'fields.organization.string' }),
+          choose
+        )
+      ).toBe(true)
+      expect(
+        follows(
+          choose,
+          screen.getByRole('button', { name: 'more_details.string' })
+        )
+      ).toBe(true)
+    })
+
+    it('chooses labels among the preferences and saves them by name', async () => {
+      mockPreferences = {
+        data: {
+          USER_CONTACT_CATEGORY: {
+            SOGO_U_CONTACT_CATEGORIES: [
+              { name: 'CONTACT_FRIEND', color: '#eab308', is_default: true },
+              { name: 'Perso', color: null, is_default: false },
+            ],
+          },
+        },
+      }
+      const user = userEvent.setup()
+      const onSubmit = jest.fn().mockResolvedValue(undefined)
+      render(<ContactForm open onClose={jest.fn()} onSubmit={onSubmit} />)
+
+      await user.type(
+        screen.getByRole('textbox', { name: 'emails.string' }),
+        'jean@example.com'
+      )
+      await user.click(
+        screen.getByRole('button', { name: 'label_picker.choose.string' })
+      )
+      await user.click(
+        screen.getByRole('checkbox', { name: 'labels.CONTACT_FRIEND' })
+      )
+      await user.click(screen.getByRole('button', { name: 'create.string' }))
+
+      await waitFor(() => {
+        expect(onSubmit).toHaveBeenCalledWith(
+          expect.objectContaining({ categories: ['CONTACT_FRIEND'] }),
           undefined
         )
       })

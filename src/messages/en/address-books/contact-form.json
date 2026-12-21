@@ -412,6 +412,24 @@
     "note_placeholder": {
       "string": "Add a note…",
       "context": "Placeholder of the note field of the contact view, saved when it loses focus"
+    },
+    "label_picker": {
+      "choose": {
+        "string": "Choose labels",
+        "context": "Button opening the list of labels of a contact"
+      },
+      "empty": {
+        "string": "No label yet: create them in the address book settings.",
+        "context": "Shown in the label list when the user has no contact label"
+      },
+      "remove": {
+        "string": "Remove the label {label}",
+        "context": "Accessible name of the button removing a label from a contact"
+      }
+    },
+    "label_unknown": {
+      "string": "{label}: this label is not in your settings",
+      "context": "Tooltip of a contact label that no label of the settings matches"
     }
   }
 }

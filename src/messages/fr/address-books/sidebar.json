@@ -313,6 +313,20 @@
     },
     "default_book_name": {
       "string": "Contacts personnels"
+    },
+    "labels": {
+      "title": {
+        "string": "Libellés",
+        "context": "Title of the sidebar section filtering the contacts by label"
+      },
+      "manage": {
+        "string": "Gérer les libellés",
+        "context": "Link to the contact labels settings"
+      },
+      "clear": {
+        "string": "Afficher tous les contacts",
+        "context": "Action clearing the label filter of the contact list"
+      }
     }
   }
 }
