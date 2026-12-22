@@ -141,6 +141,9 @@
       },
       "delete": {
         "string": "Delete"
+      },
+      "delete_named": {
+        "string": "Delete {title}"
       }
     },
     "delete_dialog": {
@@ -443,7 +446,7 @@
         "string": "Add a task…"
       },
       "label": {
-        "string": "New task title"
+        "string": "Add a task: title"
       },
       "hint": {
         "string": "Press Enter to add"
@@ -467,6 +470,9 @@
       },
       "more_actions": {
         "string": "More actions"
+      },
+      "more_actions_named": {
+        "string": "More actions: {title}"
       },
       "delete": {
         "string": "Delete task"
@@ -549,7 +555,7 @@
         "string": "Drop tasks here"
       },
       "move_hint": {
-        "string": "Drag a card to change its status"
+        "string": "Press Enter to open the task. To change its status, press Space, use the left and right arrow keys, then press Space again."
       }
     },
     "toast": {

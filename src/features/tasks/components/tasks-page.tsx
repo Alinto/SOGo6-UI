@@ -14,6 +14,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTranslations } from 'next-intl'
 import { memo, useCallback, useMemo, useState } from 'react'
+import { useTaskPanelFocus } from '../hooks/use-task-panel-focus'
 import { useTaskSelection } from '../hooks/use-task-selection'
 import { useTaskShortcuts } from '../hooks/use-task-shortcuts'
 import { useTaskState } from '../hooks/use-task-state'
@@ -186,6 +187,8 @@ function TasksPage() {
     setBulkDeleteOpen(false)
   }, [handleBulkDelete])
 
+  const panelRef = useTaskPanelFocus(openTaskKey, hasRoomForPanel)
+
   const detailPanel = openTaskKey ? (
     <TaskDetailPanel
       taskKey={openTaskKey}
@@ -273,7 +276,10 @@ function TasksPage() {
       </div>
 
       {hasRoomForPanel && detailPanel && (
-        <div className="bg-background w-[420px] shrink-0 border-l 2xl:w-[460px]">
+        <div
+          ref={panelRef}
+          className="bg-background w-[420px] shrink-0 border-l 2xl:w-[460px]"
+        >
           {detailPanel}
         </div>
       )}

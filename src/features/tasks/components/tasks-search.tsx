@@ -1,17 +1,19 @@
 'use client'
 
 import { Input } from '@/components/ui/input'
+import { CALENDAR_TEXT_SEARCH_MAX_LENGTH } from '@/features/calendars/calendar-constants'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { SearchIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useEffect, useState } from 'react'
 import { selectTasksUi, setSearchQuery } from '../store/tasks-ui-slice'
-import { CALENDAR_TEXT_SEARCH_MAX_LENGTH } from '@/features/calendars/calendar-constants'
 
 function TasksSearch() {
   const t = useTranslations('TASKS')
   const dispatch = useAppDispatch()
-  const searchQuery = useAppSelector((state) => selectTasksUi(state).searchQuery)
+  const searchQuery = useAppSelector(
+    (state) => selectTasksUi(state).searchQuery
+  )
   const [searchInput, setSearchInput] = useState(searchQuery)
 
   useEffect(() => {
@@ -30,6 +32,7 @@ function TasksSearch() {
       <Input
         type="text"
         className="text-foreground caret-foreground placeholder:text-transparent"
+        aria-label={t('search_placeholder.string')}
         placeholder={t('search_placeholder.string')}
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
@@ -38,7 +41,10 @@ function TasksSearch() {
         maxLength={CALENDAR_TEXT_SEARCH_MAX_LENGTH}
       />
       {!searchInput && (
-        <div className="text-muted-foreground pointer-events-none absolute inset-0 flex items-center gap-2 px-3 text-sm">
+        <div
+          aria-hidden
+          className="text-muted-foreground pointer-events-none absolute inset-0 flex items-center gap-2 px-3 text-sm"
+        >
           <SearchIcon className="size-4 shrink-0 opacity-70" aria-hidden />
           {t('search_placeholder.string')}
         </div>

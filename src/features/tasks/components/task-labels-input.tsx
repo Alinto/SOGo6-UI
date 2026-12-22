@@ -2,6 +2,8 @@
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { cn } from '@/lib/utils'
 import { Tag, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -45,7 +47,13 @@ function TaskLabelsInput({
     setDraft('')
   }
 
-  const remove = (label: string) => onChange(value.filter((l) => l !== label))
+  const announceRemoved = useAnnounceRemoved()
+  const listRef = useListFocus<HTMLDivElement>()
+
+  const remove = (label: string) => {
+    announceRemoved(label)
+    onChange(value.filter((l) => l !== label))
+  }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter' || event.key === ',') {
@@ -58,10 +66,11 @@ function TaskLabelsInput({
 
   return (
     <div className={cn('space-y-2', className)} data-testid="task-labels-input">
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div ref={listRef} className="flex flex-wrap items-center gap-1.5">
         {value.map((label) => (
           <span
             key={label}
+            data-focus-item={label}
             className="bg-muted inline-flex items-center gap-1 rounded-md py-0.5 pr-0.5 pl-2 text-xs font-medium"
           >
             <Tag className="h-3 w-3" aria-hidden />

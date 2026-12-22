@@ -25,6 +25,7 @@ import {
 import type { Calendar } from '@/features/calendars/calendars-types'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
 import { isPersonalCalendar } from '@/features/calendars/utils/calendar-source-type'
+import { announce } from '@/lib/a11y/announcer'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { formatDistanceToNow, parseISO } from 'date-fns'
@@ -195,9 +196,13 @@ function TaskDetailPanel({
     return [...set].sort((a, b) => a.localeCompare(b))
   }, [allTasks])
 
+  const tAnnounce = useTranslations('ANNOUNCEMENTS')
   const save = useCallback(
-    (body: TaskUpdateBody) => onUpdate(taskKey, body),
-    [onUpdate, taskKey]
+    async (body: TaskUpdateBody) => {
+      await onUpdate(taskKey, body)
+      announce(tAnnounce('saved.string'))
+    },
+    [onUpdate, tAnnounce, taskKey]
   )
 
   // The slider moves continuously: save once it settles.
@@ -250,6 +255,7 @@ function TaskDetailPanel({
   if (!task) {
     return (
       <aside
+        tabIndex={-1}
         className={cn('flex h-full flex-col p-4', className)}
         data-testid="task-detail-panel"
       >
@@ -304,6 +310,7 @@ function TaskDetailPanel({
 
   return (
     <aside
+      tabIndex={-1}
       className={cn('flex h-full min-h-0 flex-col', className)}
       data-testid="task-detail-panel"
       aria-label={task.title}
@@ -402,6 +409,7 @@ function TaskDetailPanel({
               type="single"
               size="sm"
               variant="outline"
+              aria-label={t('detail.properties.status.string')}
               value={status}
               disabled={readOnly}
               onValueChange={(value) =>

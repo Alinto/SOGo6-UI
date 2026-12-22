@@ -10,12 +10,14 @@ import {
   getTaskUid,
   type SubtaskProgress,
 } from '@/features/tasks/utils/task-relations'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { cn } from '@/lib/utils'
 import { AlertCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo } from 'react'
 import TaskEmptyState, { type TaskEmptyVariant } from './task-empty-state'
 import TaskItem from './task-item'
+import { TASK_QUICK_ADD_INPUT_ID } from './task-quick-add'
 
 type TaskListProps = {
   groups: TaskGroup[]
@@ -114,6 +116,13 @@ function useGroupTitle() {
   }
 }
 
+/** The quick add field, shown above the list by the tasks page. */
+const QUICK_ADD_REF = {
+  get current() {
+    return document.getElementById(TASK_QUICK_ADD_INPUT_ID)
+  },
+}
+
 function TaskList({
   groups,
   calendars,
@@ -133,6 +142,10 @@ function TaskList({
   onToggleSelection,
 }: TaskListProps) {
   const groupTitle = useGroupTitle()
+  const listRef = useListFocus<HTMLDivElement>({
+    fallbackRef: QUICK_ADD_REF,
+    target: '[data-task-open]',
+  })
 
   if (isLoading) {
     return <TaskListSkeleton />
@@ -149,7 +162,11 @@ function TaskList({
   }
 
   return (
-    <div className="animate-content-in space-y-5" data-testid="tasks-list">
+    <div
+      ref={listRef}
+      className="animate-content-in space-y-5"
+      data-testid="tasks-list"
+    >
       {groups.map((group) => {
         const title = groupTitle(group)
         return (
