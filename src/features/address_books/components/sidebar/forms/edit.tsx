@@ -58,7 +58,9 @@ const EditForm: React.FC<EditFormProps> = ({ name, id, onSuccess }) => {
       </DialogHeader>
       <div className="space-y-4 py-4">
         {submitError && (
-          <p className="text-destructive text-sm">{submitError}</p>
+          <p role="alert" className="text-destructive text-sm">
+            {submitError}
+          </p>
         )}
         <InputWithLabel
           type="text"

@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 jest.mock('next-intl', () => ({
@@ -377,6 +377,38 @@ describe('ContactForm', () => {
           undefined
         )
       })
+    })
+  })
+
+  describe('accessible names', () => {
+    it('tells the rows of a list apart', async () => {
+      render(
+        <ContactForm
+          open
+          contact={{
+            ...contact,
+            emails: ['john@example.com', 'doe@example.com'],
+          }}
+          onClose={jest.fn()}
+          onSubmit={jest.fn()}
+        />
+      )
+      const emails = await screen.findByRole('group', { name: 'emails.string' })
+      expect(
+        await within(emails).findByRole('textbox', { name: 'emails.string 2' })
+      ).toHaveValue('doe@example.com')
+      expect(
+        within(emails).getByRole('button', { name: 'remove_email.string 2' })
+      ).toBeInTheDocument()
+      expect(
+        within(emails).getByRole('combobox', { name: 'fields.type.string 1' })
+      ).toBeInTheDocument()
+
+      // A single row needs no number.
+      const phones = screen.getByRole('group', { name: 'phone_numbers.string' })
+      expect(
+        within(phones).getByRole('textbox', { name: 'phone_numbers.string' })
+      ).toBeInTheDocument()
     })
   })
 })

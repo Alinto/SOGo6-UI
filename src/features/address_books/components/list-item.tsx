@@ -136,9 +136,9 @@ function ListItem({
                   className="bg-background shrink-0 cursor-pointer"
                   checked={isSelected}
                   onClick={handleCheckboxClick}
-                  aria-label={
+                  aria-label={`${
                     isSelected ? t('deselect.string') : t('select.string')
-                  }
+                  }: ${displayName}`}
                 />
               </span>
             </TooltipTrigger>

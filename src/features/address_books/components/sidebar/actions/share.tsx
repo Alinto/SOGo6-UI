@@ -32,6 +32,8 @@ import {
   isAddressBookViewForced,
 } from '@/features/address_books/utils/address-book-permission-mapping'
 import { useProfile } from '@/features/user-profile'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { AlertCircle, ChevronDown, Contact2, Trash2, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React, { memo } from 'react'
@@ -130,7 +132,12 @@ const ShareAddressBookAction: React.FC<ShareAddressBookActionProps> = ({
     setExpandedUid(uid)
   }
 
+  const announceRemoved = useAnnounceRemoved()
+  const listRef = useListFocus<HTMLDivElement>()
+
   const handleRemoveUser = (uid: string): void => {
+    const removed = localUsers.find((u) => u.uid === uid)
+    announceRemoved(removed?.c_email ?? uid)
     setLocalUsers((prev) => prev.filter((u) => u.uid !== uid))
     setExpandedUid((prev) => (prev === uid ? null : prev))
   }
@@ -229,7 +236,7 @@ const ShareAddressBookAction: React.FC<ShareAddressBookActionProps> = ({
               </p>
             </div>
           ) : (
-            <div className="space-y-1">
+            <div ref={listRef} className="space-y-1">
               {sortedUsers.map((user) => {
                 const isCurrentUser =
                   currentUserEmail !== undefined &&
@@ -241,7 +248,11 @@ const ShareAddressBookAction: React.FC<ShareAddressBookActionProps> = ({
                 const isSubscribing = subscribingUid === user.uid
 
                 return (
-                  <div key={user.uid} className="border-b last:border-b-0">
+                  <div
+                    key={user.uid}
+                    data-focus-item={user.uid}
+                    className="border-b last:border-b-0"
+                  >
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
@@ -316,7 +327,15 @@ const ShareAddressBookAction: React.FC<ShareAddressBookActionProps> = ({
 
                     {isExpanded && (
                       <div className="space-y-3 pt-1 pb-3 pl-1">
-                        <div className="space-y-2.5">
+                        <div
+                          role="group"
+                          aria-label={
+                            isAnyAuthenticated
+                              ? t('sharing.anyAuthenticatedUser.label.string')
+                              : (user.c_email ?? user.uid)
+                          }
+                          className="space-y-2.5"
+                        >
                           {ADDRESS_BOOK_PERMISSIONS.map((def) => {
                             const forced = def.key === 'can_view' && viewForced
                             const checked = forced || user.rights[def.key]

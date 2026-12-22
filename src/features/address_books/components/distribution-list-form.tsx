@@ -15,6 +15,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  useFormField,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -32,7 +33,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod'
 import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useId, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import * as z from 'zod'
 
@@ -47,6 +48,19 @@ const distributionListFormSchema = z.object({
 export type DistributionListFormValues = z.infer<
   typeof distributionListFormSchema
 >
+
+function NameError() {
+  const t = useTranslations('DISTRIBUTION_LIST_FORM')
+  const { formMessageId } = useFormField()
+  return (
+    <p
+      id={formMessageId}
+      className="text-destructive text-[0.8rem] font-medium"
+    >
+      {t('name_required.string')}
+    </p>
+  )
+}
 
 type DistributionListFormProps = {
   open: boolean
@@ -80,6 +94,7 @@ function DistributionListForm({
 }: DistributionListFormProps) {
   const t = useTranslations('DISTRIBUTION_LIST_FORM')
   const tContact = useTranslations('CONTACT_FORM')
+  const membersId = useId()
   const isEdit = isEditMode || Boolean(list?.id)
   const [memberQuery, setMemberQuery] = useState('')
   const [wasOpen, setWasOpen] = useState(open)
@@ -192,7 +207,11 @@ function DistributionListForm({
         )}
 
         {loadError && !isLoading && (
-          <div className="space-y-4 py-4" data-testid="list-form-load-error">
+          <div
+            role="alert"
+            className="space-y-4 py-4"
+            data-testid="list-form-load-error"
+          >
             <p className="text-destructive text-sm">
               {tContact('load_error.title.string')}
             </p>
@@ -217,6 +236,7 @@ function DistributionListForm({
               )}
               {submitError && (
                 <p
+                  role="alert"
                   className="text-destructive text-sm"
                   data-testid="list-form-submit-error"
                 >
@@ -232,11 +252,7 @@ function DistributionListForm({
                     <FormControl>
                       <Input {...field} autoComplete="off" />
                     </FormControl>
-                    {form.formState.errors.name ? (
-                      <p className="text-destructive text-[0.8rem] font-medium">
-                        {t('name_required.string')}
-                      </p>
-                    ) : null}
+                    {form.formState.errors.name ? <NameError /> : null}
                   </FormItem>
                 )}
               />
@@ -255,9 +271,18 @@ function DistributionListForm({
                 )}
               />
 
-              <div className="space-y-2">
-                <FormLabel>{t('members.string')}</FormLabel>
-                <p className="text-muted-foreground text-xs">
+              <div
+                role="group"
+                aria-labelledby={membersId}
+                className="space-y-2"
+              >
+                <span
+                  id={membersId}
+                  className="text-sm leading-none font-medium"
+                >
+                  {t('members.string')}
+                </span>
+                <p role="status" className="text-muted-foreground text-xs">
                   {t('members_selected.string', {
                     number: selectedMemberIds.length,
                   })}
@@ -332,7 +357,7 @@ function DistributionListForm({
                   )}
                 </ScrollArea>
                 {form.formState.errors.memberContactIds && (
-                  <p className="text-destructive text-sm">
+                  <p role="alert" className="text-destructive text-sm">
                     {t('members_required.string')}
                   </p>
                 )}

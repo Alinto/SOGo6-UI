@@ -12,6 +12,7 @@ import {
 import { ALL_CONTACTS_BOOK_ID } from '@/features/address_books/address-books-constants'
 import { useIsIconRail } from '@/hooks/use-is-icon-rail'
 import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { useRouter } from '@/lib/i18n/navigation'
 import { useAppSelector } from '@/lib/redux/hooks'
 import { sortByOwnerThenName } from '@/lib/utils/owner'
@@ -74,6 +75,8 @@ function AllContactsItem() {
 }
 
 function Sidebar() {
+  const personalsRef = useListFocus<HTMLDivElement>()
+  const sharedRef = useListFocus<HTMLDivElement>()
   const { data, isFetching, isError } = useGetAddressBooksQuery()
   const t = useTranslations('ADDRESS_BOOKS_SIDEBAR')
   const tForm = useTranslations('CONTACT_FORM')
@@ -148,7 +151,10 @@ function Sidebar() {
   return (
     <>
       {createContactGroup}
-      <SidebarGroup className="group-data-[collapsible=icon]:p-0">
+      <SidebarGroup
+        ref={personalsRef}
+        className="group-data-[collapsible=icon]:p-0"
+      >
         <SidebarGroupLabel>{t('personals.string')}</SidebarGroupLabel>
         <AddAddressBook type={'personals'} />
         <SidebarGroupContent>
@@ -168,7 +174,10 @@ function Sidebar() {
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
-      <SidebarGroup className="group-data-[collapsible=icon]:p-0">
+      <SidebarGroup
+        ref={sharedRef}
+        className="group-data-[collapsible=icon]:p-0"
+      >
         <SidebarGroupLabel>{t('shared.string')}</SidebarGroupLabel>
         <SubscribeSharedAddressBook />
         <SidebarMenu>
