@@ -70,7 +70,12 @@ const createFilterItemSchema = (t: FiltersTranslator) =>
         .string()
         .trim()
         .min(1, t('errors.validation.name_required.string'))
-        .max(FILTER_NAME_MAX_LENGTH),
+        .max(
+          FILTER_NAME_MAX_LENGTH,
+          t('errors.validation.name_too_long.string', {
+            max: String(FILTER_NAME_MAX_LENGTH),
+          })
+        ),
       operator: z.enum(['AND', 'OR', 'ALL']),
       enabled: z.boolean(),
       rules: z.array(createFilterRuleSchema()),

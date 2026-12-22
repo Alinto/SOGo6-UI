@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input'
 import { CustomEditorCore } from '@/features/mails/components/compose/editor-core'
 import type { Signature } from '@/features/user-profile/profile-types'
 import { setDefaultSignature } from '@/features/user-profile/utils/signatures'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { cn } from '@/lib/utils'
 import {
   ChevronDown,
@@ -16,7 +18,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { memo, ReactNode, useId, useState } from 'react'
+import { memo, ReactNode, useId, useRef, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import { IdentityFields } from './identity-fields'
 
@@ -212,7 +214,7 @@ export const IdentityCard = memo(function IdentityCard({
               isRow && !isCollapsed && 'bg-accent text-accent-foreground'
             )}
             onClick={onToggleCollapse}
-            aria-label={toggleLabel}
+            aria-label={`${toggleLabel}: ${displayName}`}
             title={isRow ? toggleLabel : undefined}
             aria-expanded={!isCollapsed}
             aria-controls={isCollapsed ? undefined : contentId}
@@ -227,7 +229,7 @@ export const IdentityCard = memo(function IdentityCard({
               className={isRow ? 'size-8' : 'size-6'}
               onClick={onRemove}
               disabled={identityCount === 1}
-              aria-label={removeLabel}
+              aria-label={`${removeLabel}: ${displayName}`}
               title={removeLabel}
             >
               <Trash2 className="text-destructive size-4" />
@@ -306,7 +308,14 @@ export function SignaturesSection({
     setNewSignatureName('')
   }
 
+  const announceRemoved = useAnnounceRemoved()
+  const newSignatureRef = useRef<HTMLInputElement>(null)
+  const listRef = useListFocus<HTMLUListElement>({
+    fallbackRef: newSignatureRef,
+  })
+
   const handleRemoveSignature = (name: string) => {
+    announceRemoved(name)
     setSignatures(signatures.filter((signature) => signature.name !== name))
   }
 
@@ -341,10 +350,11 @@ export function SignaturesSection({
 
       {/* Existing Signatures */}
       {signatures.length > 0 ? (
-        <ul className="space-y-2" aria-labelledby={titleId}>
+        <ul ref={listRef} className="space-y-2" aria-labelledby={titleId}>
           {signatures.map((signature, signatureIndex) => (
             <li
               key={signature.name}
+              data-focus-item={signature.name}
               className="border-border bg-background overflow-hidden rounded-lg border"
             >
               <div className="bg-muted/30 hover:bg-muted/50 flex items-center justify-between gap-2 py-1 pr-1 pl-3">
@@ -376,7 +386,7 @@ export function SignaturesSection({
                   size="icon"
                   className="size-7"
                   aria-pressed={signature.isDefault}
-                  aria-label={toggleDefaultLabel(signature)}
+                  aria-label={`${toggleDefaultLabel(signature)}: ${signature.name}`}
                   title={toggleDefaultLabel(signature)}
                   onClick={() => handleToggleDefault(signature)}
                 >
@@ -393,7 +403,7 @@ export function SignaturesSection({
                   size="icon"
                   className="size-7"
                   onClick={() => handleRemoveSignature(signature.name)}
-                  aria-label={t('labels.removeSignature.string')}
+                  aria-label={`${t('labels.removeSignature.string')}: ${signature.name}`}
                   title={t('labels.removeSignature.string')}
                 >
                   <Trash2 className="text-destructive size-4" />
@@ -421,6 +431,7 @@ export function SignaturesSection({
       {/* Add Signature */}
       <div className="flex gap-2">
         <Input
+          ref={newSignatureRef}
           value={newSignatureName}
           onChange={(e) => setNewSignatureName(e.target.value)}
           onKeyDown={(e) => {

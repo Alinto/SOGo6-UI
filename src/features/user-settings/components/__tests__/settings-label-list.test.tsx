@@ -9,6 +9,11 @@ import {
   type SettingsLabelListMessages,
 } from '../settings-label-list'
 
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string, values?: Record<string, string>) =>
+    key === 'value' ? `${values?.label}: ${values?.color}` : key,
+}))
+
 const messages: SettingsLabelListMessages = {
   title: 'Mail labels',
   add: 'Add label',
@@ -88,10 +93,10 @@ describe('SettingsLabelList', () => {
   it('names the colour button of each label', () => {
     render(<Harness />)
     expect(
-      screen.getByRole('button', { name: 'Color of Travail' })
+      screen.getByRole('button', { name: /^Color of Travail: / })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Color of Personal' })
+      screen.getByRole('button', { name: /^Color of Personal: / })
     ).toBeInTheDocument()
   })
 

@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button'
 import { PasswordInput } from '@/components/ui/inputs/input-password'
 import { Label } from '@/components/ui/label'
+import { focusIfLost } from '@/lib/a11y/focus'
 import { useTranslations } from 'next-intl'
 import React from 'react'
 
@@ -28,6 +29,14 @@ export function MfaPasswordForm({
 }: Props) {
   const t = useTranslations('MFA')
   const [password, setPassword] = React.useState('')
+
+  // The field is disabled while its value is checked: it lost the focus.
+  const wasLoading = React.useRef(isLoading)
+  React.useEffect(() => {
+    const isDone = wasLoading.current && !isLoading
+    wasLoading.current = isLoading
+    if (isDone) return focusIfLost(() => document.getElementById(id))
+  }, [id, isLoading])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()

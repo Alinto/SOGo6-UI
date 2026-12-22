@@ -1,3 +1,4 @@
+import { subscribeToAnnouncements } from '@/lib/a11y/announcer'
 import '@testing-library/jest-dom'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -36,15 +37,17 @@ function setup(entries: Record<string, SettingsSaveEntry>) {
 describe('SettingsSaveBar', () => {
   it('stays hidden while no form has changes', () => {
     setup({ a: entry() })
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText('unsaved_changes.string')).toBeNull()
   })
 
   it('appears when a form changes and names its section', () => {
+    const announced = jest.fn()
+    const unsubscribe = subscribeToAnnouncements(announced)
     const { store } = setup({ a: entry() })
     act(() => store.set('a', entry({ dirty: true })))
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'unsaved_changes.string'
-    )
+    expect(screen.getByText('unsaved_changes.string')).toBeInTheDocument()
+    expect(announced).toHaveBeenCalledWith('unsaved_changes.string', 'polite')
+    unsubscribe()
     expect(
       screen.getByRole('button', { name: 'go_to_section.string' })
     ).toHaveTextContent('General')

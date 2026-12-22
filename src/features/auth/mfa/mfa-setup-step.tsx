@@ -27,14 +27,16 @@ export function MfaSetupStep({
 
   return (
     <div className="grid gap-4">
-      <p className="text-sm">{t('setup.scan.string')}</p>
+      <p id="mfa-setup-scan" className="text-sm">
+        {t('setup.scan.string')}
+      </p>
       {setup.otpauth_uri && (
         <div>
-          <QRCode text={setup.otpauth_uri} />
+          <QRCode text={setup.otpauth_uri} label={t('setup.qr_code.string')} />
         </div>
       )}
       {setup.secret && (
-        <div className="text-sm">
+        <div id="mfa-setup-secret" className="text-sm">
           <p>{t('setup.manual.string')}</p>
           {/* Groups of 4 for readability. Separated by CSS margin, not spaces,
               so a copy/paste gives the raw key */}
@@ -49,6 +51,7 @@ export function MfaSetupStep({
       )}
       <MfaCodeForm
         id="mfa-setup-code"
+        describedBy="mfa-setup-scan mfa-setup-secret"
         onSubmit={onConfirm}
         isLoading={isLoading}
         submitLabel={t('setup.confirm.string')}

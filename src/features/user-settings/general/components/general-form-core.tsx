@@ -1,7 +1,7 @@
 'use client'
 
 import { TimezoneSelect } from '@/components/ui/dates/timezones'
-import { Form, FormField } from '@/components/ui/form'
+import { Form, FormControl, FormField } from '@/components/ui/form'
 import SelectForm from '@/components/ui/forms/select-form'
 import {
   SettingsFieldRow,
@@ -100,6 +100,7 @@ function GeneralSettingsForm({ data, update }: Props) {
   const languageOptions = getLocales().map((code) => ({
     value: code,
     label: LOCALE_NAMES[code] ?? code,
+    lang: code,
     labelRight: code in PROGRESS ? `${PROGRESS[code]}%` : undefined,
   }))
 
@@ -173,12 +174,14 @@ function GeneralSettingsForm({ data, update }: Props) {
                 description={t('descriptions.timezone.string')}
                 controlClassName="sm:w-60"
               >
-                <TimezoneSelect
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  placeholder={t('placeholders.timezone.string')}
-                  className="w-full"
-                />
+                <FormControl>
+                  <TimezoneSelect
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    placeholder={t('placeholders.timezone.string')}
+                    className="w-full"
+                  />
+                </FormControl>
               </SettingsFieldRow>
             )}
           />

@@ -27,6 +27,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { generateFilterId } from '@/features/user-settings/mail/filters/mail-filters-utils'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Info, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -216,6 +218,10 @@ const FilterEditDialog: React.FC<FilterEditDialogProps> = ({
   const watchedActions = useWatch({ control: form.control, name: 'actions' })
   const isReadOnly = Boolean(filter?.readOnly || filter?.advancedStructure)
   const { errors } = form.formState
+  const announceRemoved = useAnnounceRemoved()
+  const rulesRef = useListFocus<HTMLUListElement>()
+  const actionsRef = useListFocus<HTMLUListElement>()
+
   // "At least one action": the remove button keeps one, but data may have none
   const actionsError = errors.actions?.message ?? errors.actions?.root?.message
 
@@ -301,7 +307,7 @@ const FilterEditDialog: React.FC<FilterEditDialogProps> = ({
                   ) : null
                 }
               >
-                <ul className="divide-y rounded-lg border">
+                <ul ref={rulesRef} className="divide-y rounded-lg border">
                   {rulesFields.map((rule, index) => {
                     const watchedField = watchedRules?.[index]?.field ?? ''
                     const watchedCondition =
@@ -317,127 +323,144 @@ const FilterEditDialog: React.FC<FilterEditDialogProps> = ({
                     }))
 
                     return (
-                      <li key={rule.fieldKey} className="space-y-3 p-3">
-                        <div className="grid gap-3 md:grid-cols-3">
-                          <FormField
-                            control={form.control}
-                            name={`rules.${index}.field`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="sr-only">
-                                  {t('editor.rule_field.string')}
-                                </FormLabel>
-                                <SelectForm
-                                  onValueChange={(value) => {
-                                    field.onChange(value)
-                                    if (value === 'size') {
-                                      const current = form.getValues(
-                                        `rules.${index}.condition`
-                                      )
-                                      if (
-                                        current !== 'SIZE_OVER' &&
-                                        current !== 'SIZE_UNDER'
-                                      ) {
-                                        form.setValue(
-                                          `rules.${index}.condition`,
-                                          'SIZE_OVER'
+                      <li key={rule.fieldKey} data-focus-item={rule.fieldKey}>
+                        <div
+                          role="group"
+                          aria-label={t('editor.condition_number.string', {
+                            number: index + 1,
+                          })}
+                          className="space-y-3 p-3"
+                        >
+                          <div className="grid gap-3 md:grid-cols-3">
+                            <FormField
+                              control={form.control}
+                              name={`rules.${index}.field`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="sr-only">
+                                    {t('editor.rule_field.string')}
+                                  </FormLabel>
+                                  <SelectForm
+                                    onValueChange={(value) => {
+                                      field.onChange(value)
+                                      if (value === 'size') {
+                                        const current = form.getValues(
+                                          `rules.${index}.condition`
                                         )
-                                      }
-                                    }
-                                  }}
-                                  value={field.value}
-                                  options={translatedRuleFields}
-                                  disabled={isReadOnly}
-                                />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`rules.${index}.condition`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="sr-only">
-                                  {t('editor.rule_condition.string')}
-                                </FormLabel>
-                                <SelectForm
-                                  onValueChange={field.onChange}
-                                  value={field.value}
-                                  options={conditionOptions}
-                                  disabled={isReadOnly}
-                                />
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <div className="flex items-start gap-2">
-                            {watchedCondition !== 'EXISTS' &&
-                            watchedCondition !== 'NOT_EXISTS' ? (
-                              <FormField
-                                control={form.control}
-                                name={`rules.${index}.value`}
-                                render={({ field }) => (
-                                  <FormItem className="flex-1">
-                                    <FormLabel className="sr-only">
-                                      {t('editor.rule_value.string')}
-                                    </FormLabel>
-                                    <FormControl>
-                                      <Input
-                                        {...field}
-                                        disabled={isReadOnly}
-                                        placeholder={
-                                          isSizeCondition
-                                            ? t(
-                                                'placeholders.size_value.string'
-                                              )
-                                            : undefined
+                                        if (
+                                          current !== 'SIZE_OVER' &&
+                                          current !== 'SIZE_UNDER'
+                                        ) {
+                                          form.setValue(
+                                            `rules.${index}.condition`,
+                                            'SIZE_OVER'
+                                          )
                                         }
-                                      />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                            ) : (
-                              <div className="flex-1" />
-                            )}
-                            {!isReadOnly && rulesFields.length > 1 ? (
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                className="text-muted-foreground hover:text-destructive shrink-0"
-                                onClick={() => removeRule(index)}
-                                aria-label={t('editor.remove_condition.string')}
-                              >
-                                <Trash2 className="size-4" aria-hidden="true" />
-                              </Button>
-                            ) : null}
-                          </div>
-                        </div>
-                        {watchedField === 'header' ? (
-                          <FormField
-                            control={form.control}
-                            name={`rules.${index}.field_value`}
-                            render={({ field }) => (
-                              <FormItem className="md:max-w-xs">
-                                <FormLabel>
-                                  {t('labels.custom_header.string')}
-                                </FormLabel>
-                                <FormControl>
-                                  <Input
-                                    {...field}
+                                      }
+                                    }}
+                                    value={field.value}
+                                    options={translatedRuleFields}
                                     disabled={isReadOnly}
-                                    placeholder={t(
-                                      'placeholders.header_name.string'
-                                    )}
                                   />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        ) : null}
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`rules.${index}.condition`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="sr-only">
+                                    {t('editor.rule_condition.string')}
+                                  </FormLabel>
+                                  <SelectForm
+                                    onValueChange={field.onChange}
+                                    value={field.value}
+                                    options={conditionOptions}
+                                    disabled={isReadOnly}
+                                  />
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <div className="flex items-start gap-2">
+                              {watchedCondition !== 'EXISTS' &&
+                              watchedCondition !== 'NOT_EXISTS' ? (
+                                <FormField
+                                  control={form.control}
+                                  name={`rules.${index}.value`}
+                                  render={({ field }) => (
+                                    <FormItem className="flex-1">
+                                      <FormLabel className="sr-only">
+                                        {t('editor.rule_value.string')}
+                                      </FormLabel>
+                                      <FormControl>
+                                        <Input
+                                          {...field}
+                                          disabled={isReadOnly}
+                                          placeholder={
+                                            isSizeCondition
+                                              ? t(
+                                                  'placeholders.size_value.string'
+                                                )
+                                              : undefined
+                                          }
+                                        />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              ) : (
+                                <div className="flex-1" />
+                              )}
+                              {!isReadOnly && rulesFields.length > 1 ? (
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  className="text-muted-foreground hover:text-destructive shrink-0"
+                                  onClick={() => {
+                                    announceRemoved()
+                                    removeRule(index)
+                                  }}
+                                  aria-label={t(
+                                    'editor.remove_condition_number.string',
+                                    { number: index + 1 }
+                                  )}
+                                >
+                                  <Trash2
+                                    className="size-4"
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                              ) : null}
+                            </div>
+                          </div>
+                          {watchedField === 'header' ? (
+                            <FormField
+                              control={form.control}
+                              name={`rules.${index}.field_value`}
+                              render={({ field }) => (
+                                <FormItem className="md:max-w-xs">
+                                  <FormLabel>
+                                    {t('labels.custom_header.string')}
+                                  </FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      {...field}
+                                      disabled={isReadOnly}
+                                      placeholder={t(
+                                        'placeholders.header_name.string'
+                                      )}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          ) : null}
+                        </div>
                       </li>
                     )
                   })}
@@ -467,14 +490,23 @@ const FilterEditDialog: React.FC<FilterEditDialogProps> = ({
                 ) : null
               }
             >
-              <ul className="divide-y rounded-lg border">
+              <ul ref={actionsRef} className="divide-y rounded-lg border">
                 {actionsFields.map((actionField, index) => {
                   const watchedAction = watchedActions?.[index]?.action ?? ''
                   const actionOption = getActionOption(watchedAction)
 
                   return (
-                    <li key={actionField.fieldKey} className="p-3">
-                      <div className="grid gap-3 md:grid-cols-2">
+                    <li
+                      key={actionField.fieldKey}
+                      data-focus-item={actionField.fieldKey}
+                    >
+                      <div
+                        role="group"
+                        aria-label={t('editor.action_number.string', {
+                          number: index + 1,
+                        })}
+                        className="grid gap-3 p-3 md:grid-cols-2"
+                      >
                         <FormField
                           control={form.control}
                           name={`actions.${index}.action`}
@@ -613,8 +645,14 @@ const FilterEditDialog: React.FC<FilterEditDialogProps> = ({
                               size="icon"
                               variant="ghost"
                               className="text-muted-foreground hover:text-destructive ml-auto shrink-0"
-                              onClick={() => removeAction(index)}
-                              aria-label={t('editor.remove_action.string')}
+                              onClick={() => {
+                                announceRemoved()
+                                removeAction(index)
+                              }}
+                              aria-label={t(
+                                'editor.remove_action_number.string',
+                                { number: index + 1 }
+                              )}
                             >
                               <Trash2 className="size-4" aria-hidden="true" />
                             </Button>

@@ -56,6 +56,17 @@
             "expandIdentity": "Expand",
             "collapseIdentity": "Collapse",
             "removeIcon": "Remove identity button"
+        },
+        "placeholders": {
+            "name": {
+                "string": "John Doe"
+            },
+            "email": {
+                "string": "user@example.com"
+            },
+            "replyTo": {
+                "string": "noreply@example.com"
+            }
         }
     }
 }
