@@ -1,0 +1,59 @@
+{
+  "ADMIN_PANEL_FORM": {
+    "add_item": {
+      "string": "Add an item to {section}"
+    },
+    "delete_item": {
+      "string": "Delete {section} item {position}"
+    },
+    "delete_blocked": {
+      "string": "At least one item is required"
+    },
+    "delete_dialog": {
+      "title": {
+        "string": "Confirm deletion"
+      },
+      "description": {
+        "string": "Are you sure you want to delete this {section} item? This action cannot be undone."
+      },
+      "cancel": {
+        "string": "Cancel"
+      },
+      "confirm": {
+        "string": "Delete"
+      }
+    },
+    "domain_saved": {
+      "string": "Custom domain patched"
+    },
+    "default_saved": {
+      "string": "Default domain patched"
+    },
+    "save_error": {
+      "string": "Error saving parameters: {message}"
+    },
+    "unknown_error": {
+      "string": "Unknown error"
+    },
+    "description": {
+      "label": {
+        "string": "Domain description"
+      },
+      "placeholder": {
+        "string": "Enter domain description"
+      },
+      "edit": {
+        "string": "Edit domain description"
+      },
+      "empty": {
+        "string": "Click to add a domain description"
+      }
+    },
+    "select_all": {
+      "string": "Select all"
+    },
+    "select_row": {
+      "string": "Select {name}"
+    }
+  }
+}

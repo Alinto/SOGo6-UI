@@ -95,23 +95,26 @@ const CollapsibleArrayItem: React.FC<{
   function toggleOpen() {
     setOpen((v) => !v)
   }
-  const t = useTranslations('ADMIN_PANEL.FORM')
+  const t = useTranslations('ADMIN_PANEL_FORM')
   return (
     // group to show delete button on hover; relative for absolute positioning
     <div className="group relative mb-3">
+      {/* Clickable as a whole; its title is the button of the keyboard and
+          screen readers, and its click reaches the row. */}
       <div
-        role="button"
-        tabIndex={0}
         onClick={toggleOpen}
-        aria-expanded={open}
-        aria-controls={`${sectionKey}-${index}-panel`}
-        className="hover:bg-secondary w-full cursor-pointer rounded border px-4 py-3 text-left shadow-sm hover:shadow-md"
+        className="hover:bg-secondary has-[[aria-expanded]:focus-visible]:ring-ring w-full cursor-pointer rounded border px-4 py-3 text-left shadow-sm hover:shadow-md has-[[aria-expanded]:focus-visible]:ring-2"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="rounded px-2 py-0.5 text-sm font-medium">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={open ? `${sectionKey}-${index}-panel` : undefined}
+              className="cursor-pointer rounded px-2 py-0.5 text-sm font-medium outline-hidden"
+            >
               {headerLabel}
-            </div>
+            </button>
             <div className="text-muted-foreground text-sm">({sectionKey})</div>
           </div>
 
@@ -121,19 +124,20 @@ const CollapsibleArrayItem: React.FC<{
               variant="ghost"
               size="icon"
               onClick={handleDeleteClick}
-              aria-label={`Delete ${sectionKey} item ${index + 1}`}
-              className="absolute right-12 z-10 opacity-0 group-hover:opacity-100"
+              aria-label={t('delete_item.string', {
+                section: sectionKey,
+                position: index + 1,
+              })}
+              className="absolute right-12 z-10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
               disabled={isDeleteDisabled}
-              title={
-                isDeleteDisabled
-                  ? t('impossible-to-delete-at-least-one-instance-required') //TODO: trad
-                  : undefined
-              }
+              title={isDeleteDisabled ? t('delete_blocked.string') : undefined}
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-4 w-4" aria-hidden />
             </Button>
 
-            <div className="text-xl select-none">{open ? '−' : '+'}</div>
+            <div className="text-xl select-none" aria-hidden>
+              {open ? '−' : '+'}
+            </div>
           </div>
         </div>
       </div>
@@ -165,10 +169,9 @@ const CollapsibleArrayItem: React.FC<{
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Confirm deletion</DialogTitle>
+            <DialogTitle>{t('delete_dialog.title.string')}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this {sectionKey} item? This
-              action cannot be undone.
+              {t('delete_dialog.description.string', { section: sectionKey })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="space-x-2">
@@ -177,20 +180,16 @@ const CollapsibleArrayItem: React.FC<{
               variant="ghost"
               onClick={() => setConfirmOpen(false)}
             >
-              Cancel
+              {t('delete_dialog.cancel.string')}
             </Button>
             <Button
               type="button"
               variant="destructive"
               onClick={confirmAndDelete}
               disabled={isDeleteDisabled}
-              title={
-                isDeleteDisabled
-                  ? 'Impossible de supprimer: au moins une instance requise'
-                  : undefined
-              }
+              title={isDeleteDisabled ? t('delete_blocked.string') : undefined}
             >
-              Delete
+              {t('delete_dialog.confirm.string')}
             </Button>
           </DialogFooter>
         </DialogContent>
