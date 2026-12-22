@@ -115,6 +115,43 @@ describe('EventForm', () => {
       ).toBeInTheDocument()
     })
 
+    it('reaches every field by its label', () => {
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          event={{ ...mockEvent, reminders: [{ method: 'popup', minutes: 5 }] }}
+          calendars={mockCalendars}
+          onCancel={onCancel}
+        />
+      )
+      for (const name of [
+        'eventForm.location.label.string',
+        'eventForm.url.label.string',
+        'eventForm.labels.label.string',
+      ]) {
+        expect(screen.getByRole('textbox', { name })).toBeInTheDocument()
+      }
+      expect(
+        screen.getByRole('combobox', {
+          name: 'eventForm.attendees.title.string',
+        })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', {
+          name: /^eventForm\.startTime\.label\.string .*2024/,
+        })
+      ).toBeInTheDocument()
+
+      const reminders = screen.getByRole('group', {
+        name: 'eventForm.reminders.label.string',
+      })
+      expect(
+        within(reminders).getByRole('spinbutton', {
+          name: 'eventForm.reminders.minutesBefore.string',
+        })
+      ).toBeInTheDocument()
+    })
+
     it('focuses the title field when creating an event', () => {
       render(
         <EventForm
@@ -366,7 +403,11 @@ describe('EventForm', () => {
 
         it('sends the new calendar and reports the moved event', async () => {
           const user = userEvent.setup()
-          const moved = { ...mockEvent, key: 'event-new', calendar_key: 'cal-2' }
+          const moved = {
+            ...mockEvent,
+            key: 'event-new',
+            calendar_key: 'cal-2',
+          }
           mockUpdate.mockImplementationOnce(() => ({
             unwrap: () => Promise.resolve(moved),
           }))

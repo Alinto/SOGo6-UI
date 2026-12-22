@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { AgendaView } from '../agenda-view'
 
 jest.mock('next-intl', () => ({
@@ -12,6 +12,11 @@ jest.mock('next-intl', () => ({
     }
     return translations[key] || key
   }),
+}))
+
+jest.mock('@/lib/redux/hooks', () => ({
+  useAppSelector: (select: (state: unknown) => unknown) =>
+    select({ auth: { user: { email: 'me@example.com' } } }),
 }))
 
 describe('AgendaView', () => {
@@ -250,8 +255,54 @@ describe('AgendaView', () => {
       />
     )
 
-    const eventTitles = screen.getAllByRole('heading', { level: 3 })
-    expect(eventTitles[0]).toHaveTextContent('Earlier Event')
-    expect(eventTitles[1]).toHaveTextContent('Later Event')
+    const items = screen.getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Earlier Event')
+    expect(items[1]).toHaveTextContent('Later Event')
+  })
+
+  it('has one heading and one list per day, and a button per event', () => {
+    const onEventClick = jest.fn()
+    const event = (id: string, day: number, hour: number) => ({
+      ...mockEvents[0],
+      id,
+      title: `Event ${id}`,
+      start: new Date(2024, 0, day, hour),
+      end: new Date(2024, 0, day, hour + 1),
+    })
+    render(
+      <AgendaView
+        events={[event('1', 16, 9), event('2', 16, 14), event('3', 18, 9)]}
+        date={mockDate}
+        calendarColorMap={mockCalendarColorMap}
+        onEventClick={onEventClick}
+      />
+    )
+
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2)
+    const lists = screen.getAllByRole('list')
+    expect(lists).toHaveLength(2)
+    expect(within(lists[0]).getAllByRole('listitem')).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: /^Event 3/ }))
+    expect(onEventClick).toHaveBeenCalledWith(
+      expect.objectContaining({ id: '3' })
+    )
+  })
+
+  it('tells that only the first 100 events are listed', () => {
+    const events = Array.from({ length: 101 }, (_, index) => ({
+      ...mockEvents[0],
+      id: String(index),
+    }))
+    render(
+      <AgendaView
+        events={events}
+        date={mockDate}
+        calendarColorMap={mockCalendarColorMap}
+      />
+    )
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(100)
+    expect(screen.getByText('schedule.limited.string')).toHaveClass('sr-only')
   })
 })

@@ -8,6 +8,7 @@ import React, {
   useMemo,
   useRef,
 } from 'react'
+import { FreeBusySummary } from './freebusy-summary'
 import {
   type AvailabilityData,
   type Day,
@@ -56,6 +57,8 @@ interface TimelineFreeBusyProps {
   data?: AvailabilityData
   isLoading?: boolean
   centerDate?: Date
+  /** Real instants of the event, for the spoken summary. */
+  chosenTime?: { start: Date; end: Date }
 }
 
 interface GridHeaderProps {
@@ -493,6 +496,7 @@ const PersonRow = React.memo(function PersonRow({
 function Legend({ t }: LegendProps) {
   return (
     <div
+      aria-hidden
       style={{
         flexShrink: 0,
         display: 'flex',
@@ -554,6 +558,7 @@ const TimelineFreeBusy = React.memo(function TimelineFreeBusy({
   data,
   isLoading,
   centerDate,
+  chosenTime,
 }: TimelineFreeBusyProps) {
   const t = useTranslations('CALENDARS')
   const locale = useLocale()
@@ -594,6 +599,17 @@ const TimelineFreeBusy = React.memo(function TimelineFreeBusy({
       }
     })
   }, [centerDate, locale])
+
+  const shownRange = useMemo(() => {
+    const center = centerDate ?? new Date()
+    const day = (offset: number) =>
+      new Date(
+        center.getFullYear(),
+        center.getMonth(),
+        center.getDate() + offset
+      )
+    return { start: day(-1), end: day(2) }
+  }, [centerDate])
 
   const hours = useMemo(() => getVisibleHours(workingHours), [workingHours])
 
@@ -690,11 +706,18 @@ const TimelineFreeBusy = React.memo(function TimelineFreeBusy({
 
   return (
     <div
-      className="border-border bg-card flex min-h-0 w-full max-w-full flex-col rounded-xl border shadow-sm"
+      className="border-border bg-card relative flex min-h-0 w-full max-w-full flex-col rounded-xl border shadow-sm"
       style={{
         maxHeight: 'min(320px, 55vh)',
       }}
     >
+      <FreeBusySummary
+        teamMembers={teamMembers}
+        data={data}
+        isLoading={isLoading}
+        shownRange={shownRange}
+        chosenTime={chosenTime}
+      />
       <div
         ref={scrollEl}
         style={{
@@ -709,7 +732,7 @@ const TimelineFreeBusy = React.memo(function TimelineFreeBusy({
           scrollbarColor: 'rgba(148,163,184,0.4) transparent',
         }}
       >
-        <div style={{ minWidth: totalW, position: 'relative' }}>
+        <div aria-hidden style={{ minWidth: totalW, position: 'relative' }}>
           {eventLineX !== null && (
             <div
               aria-hidden

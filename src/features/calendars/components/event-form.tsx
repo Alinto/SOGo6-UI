@@ -30,6 +30,8 @@ import {
   type CalendarEvent,
   type CalendarEventCreateBody,
 } from '@/features/calendars'
+import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
+import { useAppSelector } from '@/lib/redux/hooks'
 import { cn, tagDismissButtonClassName } from '@/lib/utils'
 import {
   formDialogBodyClassName,
@@ -39,7 +41,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { Link, Lock, MapPin, Plus, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   useFieldArray,
   useForm,
@@ -60,8 +70,6 @@ import {
   type EventReminder,
   type FreeBusyRequest,
 } from '../calendars-types'
-import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
-import { useAppSelector } from '@/lib/redux/hooks'
 import { useGetFreeBusyQuery } from '../store/calendars-api'
 import {
   exclusiveToInclusiveDay,
@@ -168,6 +176,11 @@ export function createEventFormSchema(t: EventFormTranslator) {
         .trim()
         .min(1, t('eventForm.errors.title_required.string'))
         .max(CALENDAR_EVENT_TITLE_MAX_LENGTH),
+      url: z
+        .string()
+        .url(t('eventForm.errors.url_invalid.string'))
+        .optional()
+        .or(z.literal('')),
     })
     .superRefine((values, ctx) => {
       if (values.recurrence_rule?.until === '') {
@@ -233,6 +246,10 @@ const toIsoDate = (value: string, allDay: boolean, timeZone: string) =>
   allDay
     ? `${value.slice(0, 10)}T00:00:00.000Z`
     : fromWallClock(new Date(value), timeZone).toISOString()
+
+/** Invalid for screen readers only: these fields never showed their error. */
+const plainWhenInvalid =
+  'aria-invalid:border-input aria-invalid:focus-visible:ring-ring'
 
 const DEFAULT_START_TIME = '09:00'
 const DEFAULT_END_TIME = '10:00'
@@ -342,6 +359,7 @@ export function EventForm({
   onUpdated,
 }: EventFormProps) {
   const t = useTranslations('CALENDARS')
+  const formId = useId()
   const isOtherOwner = useIsOtherOwner()
   const currentUserEmail = useAppSelector((state) => state.auth.user?.email)
   const [createCalendarEvent, createState] = useCreateCalendarEventMutation()
@@ -582,6 +600,22 @@ export function EventForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watchedStart, allDay])
   const watchedCalendarKey = form.watch('calendar_key')
+  const watchedTimezone = form.watch('timezone')
+
+  // Real instants of the event, to compare with the busy times.
+  const chosenTime = useMemo(() => {
+    const start = parseEventFormBound(watchedStart, allDay)
+    const end = parseEventFormBound(watchedEnd, allDay)
+    if (!start || !end) return undefined
+    if (!allDay) {
+      return {
+        start: fromWallClock(start, watchedTimezone),
+        end: fromWallClock(end, watchedTimezone),
+      }
+    }
+    end.setDate(end.getDate() + 1)
+    return { start, end }
+  }, [watchedStart, watchedEnd, allDay, watchedTimezone])
 
   // What moving to the chosen calendar does, told under the field.
   const moveTarget =
@@ -939,6 +973,7 @@ export function EventForm({
                 <FormControl>
                   <Input
                     placeholder={t('eventForm.title.placeholder.string')}
+                    aria-required
                     autoFocus={!event}
                     {...field}
                   />
@@ -1002,10 +1037,16 @@ export function EventForm({
                 </FormLabel>
                 <FormControl>
                   <DateTimePicker
+                    ref={field.ref}
                     mode={allDay ? 'date' : 'datetime'}
                     value={field.value}
                     onChange={field.onChange}
                     clearable={false}
+                    aria-label={
+                      allDay
+                        ? t('eventForm.startDate.label.string')
+                        : t('eventForm.startTime.label.string')
+                    }
                     data-testid="event-form-start"
                   />
                 </FormControl>
@@ -1024,10 +1065,16 @@ export function EventForm({
                 </FormLabel>
                 <FormControl>
                   <DateTimePicker
+                    ref={field.ref}
                     mode={allDay ? 'date' : 'datetime'}
                     value={field.value}
                     onChange={field.onChange}
                     clearable={false}
+                    aria-label={
+                      allDay
+                        ? t('eventForm.endDate.label.string')
+                        : t('eventForm.endTime.label.string')
+                    }
                     data-testid="event-form-end"
                   />
                 </FormControl>
@@ -1045,11 +1092,12 @@ export function EventForm({
                   <TimezoneSelect
                     value={field.value}
                     onValueChange={field.onChange}
+                    aria-label={t('eventForm.timezone.label.string')}
                   />
                 </FormControl>
-                <p className={cn('text-muted-foreground text-xs')}>
+                <FormDescription className="text-xs">
                   {t('eventForm.timezone.description.string')}
-                </p>
+                </FormDescription>
               </FormItem>
             )}
           />
@@ -1074,20 +1122,20 @@ export function EventForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>{t('eventForm.location.label.string')}</FormLabel>
-                <FormControl>
-                  <div className={cn('relative')}>
-                    <MapPin
-                      className={cn(
-                        'text-muted-foreground absolute top-2.5 left-3 h-4 w-4'
-                      )}
-                    />
+                <div className={cn('relative')}>
+                  <MapPin
+                    className={cn(
+                      'text-muted-foreground absolute top-2.5 left-3 h-4 w-4'
+                    )}
+                  />
+                  <FormControl>
                     <Input
-                      className={cn('pl-9')}
+                      className={cn('pl-9', plainWhenInvalid)}
                       placeholder={t('eventForm.location.placeholder.string')}
                       {...field}
                     />
-                  </div>
-                </FormControl>
+                  </FormControl>
+                </div>
               </FormItem>
             )}
           />
@@ -1202,21 +1250,23 @@ export function EventForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>{t('eventForm.url.label.string')}</FormLabel>
-                <FormControl>
-                  <div className={cn('relative')}>
-                    <Link
-                      className={cn(
-                        'text-muted-foreground absolute top-2.5 left-3 h-4 w-4'
-                      )}
-                    />
+                <div className={cn('relative')}>
+                  <Link
+                    className={cn(
+                      'text-muted-foreground absolute top-2.5 left-3 h-4 w-4'
+                    )}
+                  />
+                  <FormControl>
                     <Input
-                      className={cn('pl-9')}
+                      className={cn('pl-9', plainWhenInvalid)}
                       type="url"
                       placeholder={t('eventForm.url.placeholder.string')}
                       {...field}
                     />
-                  </div>
-                </FormControl>
+                  </FormControl>
+                  {/* In the wrapper: a new child of FormItem would add space. */}
+                  <FormMessage className="sr-only" />
+                </div>
               </FormItem>
             )}
           />
@@ -1239,13 +1289,15 @@ export function EventForm({
           {/* Attendees + free/busy */}
           <FormItem>
             <FormLabel>{t('eventForm.attendees.title.string')}</FormLabel>
-            <AttendeeInput
-              value={watchedAttendees ?? []}
-              onChange={(list) =>
-                form.setValue('attendees', list, { shouldDirty: true })
-              }
-              disabled={isSubmitting}
-            />
+            <FormControl>
+              <AttendeeInput
+                value={watchedAttendees ?? []}
+                onChange={(list) =>
+                  form.setValue('attendees', list, { shouldDirty: true })
+                }
+                disabled={isSubmitting}
+              />
+            </FormControl>
             {(watchedAttendees?.length > 0 || isFreeBusyLoading) && (
               <div className="mt-3">
                 <TimelineFreeBusy
@@ -1253,6 +1305,7 @@ export function EventForm({
                   data={mappedData}
                   isLoading={isFreeBusyLoading}
                   centerDate={watchedStart ? new Date(watchedStart) : undefined}
+                  chosenTime={chosenTime}
                   appointmentDuration={
                     watchedStart && watchedEnd
                       ? Math.max(
@@ -1269,9 +1322,16 @@ export function EventForm({
               </div>
             )}
           </FormItem>
-          <div className={cn('flex flex-col gap-2')}>
+          <div
+            role="group"
+            aria-labelledby={`${formId}-reminders`}
+            className={cn('flex flex-col gap-2')}
+          >
             <div className={cn('flex items-center justify-between')}>
-              <span className={cn('text-sm font-medium')}>
+              <span
+                id={`${formId}-reminders`}
+                className={cn('text-sm font-medium')}
+              >
                 {t('eventForm.reminders.label.string')}
               </span>
               <Button
@@ -1288,13 +1348,23 @@ export function EventForm({
             </div>
 
             {reminderFields.map((field, index) => (
-              <div key={field.id} className={cn('flex items-center gap-2')}>
+              <div
+                key={field.id}
+                role="group"
+                aria-label={t('eventForm.reminders.item.string', {
+                  number: index + 1,
+                })}
+                className={cn('flex items-center gap-2')}
+              >
                 <FormField
                   control={form.control}
                   name={`reminders.${index}.method`}
                   render={({ field }) => (
                     <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger className={cn('w-[130px]')}>
+                      <SelectTrigger
+                        aria-label={t('eventForm.reminders.method.string')}
+                        className={cn('w-[130px]')}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1316,11 +1386,15 @@ export function EventForm({
                       <Input
                         type="number"
                         min={0}
+                        aria-labelledby={`${formId}-minutes-${index}`}
                         className={cn('w-20')}
                         value={field.value}
                         onChange={(e) => field.onChange(Number(e.target.value))}
                       />
-                      <span className={cn('text-muted-foreground text-sm')}>
+                      <span
+                        id={`${formId}-minutes-${index}`}
+                        className={cn('text-muted-foreground text-sm')}
+                      >
                         {t('eventForm.reminders.minutesBefore.string')}
                       </span>
                     </div>
@@ -1331,7 +1405,9 @@ export function EventForm({
                   variant="ghost"
                   size="icon"
                   onClick={() => removeReminder(index)}
-                  aria-label={t('eventForm.reminders.remove.string')}
+                  aria-label={t('eventForm.reminders.remove_numbered.string', {
+                    number: index + 1,
+                  })}
                 >
                   <Trash2 className={cn('text-destructive h-4 w-4')} />
                 </Button>
@@ -1344,42 +1420,40 @@ export function EventForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>{t('eventForm.labels.label.string')}</FormLabel>
-                <FormControl>
-                  <div
-                    className={cn(
-                      'flex flex-col',
-                      field.value.length > 0 && 'gap-2'
-                    )}
-                  >
-                    {field.value.length > 0 && (
-                      <div className={cn('flex flex-wrap gap-1')}>
-                        {field.value.map((category) => (
-                          <Badge
-                            key={category}
-                            variant="secondary"
-                            className={cn('gap-1')}
+                <div
+                  className={cn(
+                    'flex flex-col',
+                    field.value.length > 0 && 'gap-2'
+                  )}
+                >
+                  {field.value.length > 0 && (
+                    <div className={cn('flex flex-wrap gap-1')}>
+                      {field.value.map((category) => (
+                        <Badge
+                          key={category}
+                          variant="secondary"
+                          className={cn('gap-1')}
+                        >
+                          {category}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              field.onChange(
+                                field.value.filter((item) => item !== category)
+                              )
+                            }
+                            className={tagDismissButtonClassName('p-0.5')}
+                            aria-label={t('eventForm.labels.remove.string', {
+                              label: category,
+                            })}
                           >
-                            {category}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                field.onChange(
-                                  field.value.filter(
-                                    (item) => item !== category
-                                  )
-                                )
-                              }
-                              className={tagDismissButtonClassName('p-0.5')}
-                              aria-label={t('eventForm.labels.remove.string', {
-                                label: category,
-                              })}
-                            >
-                              <X className={cn('h-3 w-3')} />
-                            </button>
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
+                            <X className={cn('h-3 w-3')} />
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                  <FormControl>
                     <Input
                       value={categoryInput}
                       onChange={(e) => setCategoryInput(e.target.value)}
@@ -1395,8 +1469,8 @@ export function EventForm({
                       }}
                       placeholder={t('eventForm.labels.placeholder.string')}
                     />
-                  </div>
-                </FormControl>
+                  </FormControl>
+                </div>
               </FormItem>
             )}
           />

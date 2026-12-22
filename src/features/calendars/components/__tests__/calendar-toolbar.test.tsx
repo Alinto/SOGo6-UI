@@ -136,7 +136,9 @@ describe('CalendarToolbar', () => {
   it('should display month name when view is MONTH', () => {
     render(<CalendarToolbar {...mockProps} view={Views.MONTH} />)
 
-    expect(screen.getByText(/January 2024/i)).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'January 2024' })
+    ).toBeInTheDocument()
   })
 
   it('should show day date picker in day view and navigate on select', () => {

@@ -98,7 +98,7 @@ const ImportAction: React.FC<ImportActionProps> = ({
           />
         </label>
         {phase === 'error' && (
-          <p className="text-destructive text-sm">
+          <p role="alert" className="text-destructive text-sm">
             {t('sidebar.import.error.string')}
           </p>
         )}
