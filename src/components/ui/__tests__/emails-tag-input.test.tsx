@@ -4,6 +4,24 @@ import userEvent from '@testing-library/user-event'
 
 import { EmailsTagInput } from '../emails-tag-input'
 
+// Real English texts: the default mock returns the keys.
+jest.mock('next-intl', () => {
+  const messages = {
+    ...jest.requireActual('@/messages/en/components/components.json'),
+    ...jest.requireActual('@/messages/en/forms/commons.json'),
+  }
+  return {
+    useTranslations:
+      (namespace: string) => (key: string, values?: Record<string, unknown>) =>
+        `${namespace}.${key}`
+          .split('.')
+          .reduce((node, part) => node[part], messages)
+          .replace(/\{(\w+)\}/g, (_: string, name: string) =>
+            String(values?.[name])
+          ),
+  }
+})
+
 jest.mock('@/lib/utils', () => ({
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(' '),
   tagDismissButtonClassName: (extra?: string) =>
@@ -11,7 +29,9 @@ jest.mock('@/lib/utils', () => ({
 }))
 
 jest.mock('@/lib/validations', () => ({
-  isValidEmail: jest.fn((email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),
+  isValidEmail: jest.fn((email: string) =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ),
 }))
 
 jest.mock('lucide-react', () => ({
@@ -36,9 +56,7 @@ describe('EmailsTagInput', () => {
           onChange={onChange}
         />
       )
-      expect(
-        screen.getByPlaceholderText('Add recipients')
-      ).toBeInTheDocument()
+      expect(screen.getByPlaceholderText('Add recipients')).toBeInTheDocument()
     })
 
     it('renders existing emails as removable badges', () => {
@@ -67,9 +85,7 @@ describe('EmailsTagInput', () => {
     })
 
     it('disables input when disabled prop is true', () => {
-      render(
-        <EmailsTagInput value={[]} onChange={onChange} disabled />
-      )
+      render(<EmailsTagInput value={[]} onChange={onChange} disabled />)
       expect(screen.getByRole('textbox')).toBeDisabled()
     })
 
@@ -96,7 +112,9 @@ describe('EmailsTagInput', () => {
       await waitFor(() => {
         expect(input).toHaveAttribute('aria-invalid', 'true')
       })
-      expect(input).toHaveAttribute('aria-describedby', 'email-error')
+      expect(input).toHaveAccessibleDescription(
+        'Please enter a valid email address.'
+      )
       expect(
         screen.getByText('Please enter a valid email address.')
       ).toBeInTheDocument()
@@ -149,9 +167,7 @@ describe('EmailsTagInput', () => {
 
     it('rejects duplicate emails', async () => {
       const user = userEvent.setup()
-      render(
-        <EmailsTagInput value={['dup@example.com']} onChange={onChange} />
-      )
+      render(<EmailsTagInput value={['dup@example.com']} onChange={onChange} />)
 
       const input = screen.getByRole('textbox')
       await user.type(input, 'dup@example.com{Enter}')

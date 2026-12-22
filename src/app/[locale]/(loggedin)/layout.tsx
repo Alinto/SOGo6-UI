@@ -4,6 +4,7 @@ import AppHeader from '@/components/app-header'
 import { DemoWarningToast } from '@/components/demo-warning-toast'
 import { appCollisionDetection } from '@/components/dnd/collision'
 import { isMailDragData, type AppDragData } from '@/components/dnd/types'
+import LiveAnnouncer from '@/components/live-announcer'
 import MobileCreateFab from '@/components/mobile-create-fab'
 import AppRail from '@/components/sidebar/app-rail'
 import { AppSidebar } from '@/components/sidebar/app-sidebar'
@@ -64,6 +65,20 @@ import { Contact2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import React, { startTransition, useCallback, useEffect, useState } from 'react'
 import ReactDOM from 'react-dom'
+
+/**
+ * Items are only dragged with a pointer here: dnd-kit's default screen reader
+ * messages (English, with raw ids) would describe keys that do nothing.
+ */
+const POINTER_ONLY_DND_ACCESSIBILITY = {
+  announcements: {
+    onDragStart: () => undefined,
+    onDragOver: () => undefined,
+    onDragEnd: () => undefined,
+    onDragCancel: () => undefined,
+  },
+  screenReaderInstructions: { draggable: '' },
+}
 
 function ComposeDeepLink() {
   useComposeDeepLink()
@@ -205,15 +220,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <MailCachePrefetch />
       <ComposeDeepLink />
       <DemoWarningToast />
+      <LiveAnnouncer />
       <NotificationToaster />
       <NotificationProvider />
       <ReminderPoller />
       <SidebarProvider
+        data-app-shell
         name="left-global-sidebar"
         compactBreakpoint={MAIN_SIDEBAR_COMPACT_BREAKPOINT}
       >
         <DndContext
           sensors={sensors}
+          accessibility={POINTER_ONLY_DND_ACCESSIBILITY}
           collisionDetection={appCollisionDetection}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
@@ -223,14 +241,19 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <MailDragSession />
           <AppRail />
           <AppSidebar />
+          {/* The header stays out of `main`: "Skip to content" goes past it. */}
           <SidebarInset
-            id="main-content"
+            as="div"
             className="flex h-screen min-w-0 flex-col overflow-hidden"
           >
             <AppHeader />
-            <div className="min-h-0 min-w-0 flex-1 overflow-hidden border-y">
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="min-h-0 min-w-0 flex-1 overflow-hidden border-y outline-hidden"
+            >
               {children}
-            </div>
+            </main>
           </SidebarInset>
           {typeof window !== 'undefined' &&
             ReactDOM.createPortal(

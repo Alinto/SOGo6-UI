@@ -1,0 +1,66 @@
+{
+  "ANNOUNCEMENTS": {
+    "removed": {
+      "string": "Élément supprimé",
+      "context": "Read by screen readers after an entry without a name is removed from a list."
+    },
+    "removed_named": {
+      "string": "Suppression effectuée : {name}",
+      "context": "Read by screen readers after an entry is removed from a list (attendee, label, signature…)."
+    },
+    "saved": {
+      "string": "Enregistré",
+      "context": "Read by screen readers after a change is saved without any visible message."
+    },
+    "drag": {
+      "instructions": {
+        "string": "Pour déplacer cet élément, appuyez sur Espace, utilisez les flèches, puis appuyez à nouveau sur Espace pour le déposer ou sur Échap pour annuler."
+      },
+      "picked_up": {
+        "string": "Déplacement de {name}"
+      },
+      "position": {
+        "string": "{name}, position {position} sur {total}"
+      },
+      "over": {
+        "string": "{name} sur {target}"
+      },
+      "dropped_position": {
+        "string": "{name} déposé en position {position} sur {total}"
+      },
+      "dropped": {
+        "string": "{name} déposé dans {target}"
+      },
+      "cancelled": {
+        "string": "Déplacement annulé, {name} reste à sa place"
+      }
+    },
+    "mail": {
+      "selected": {
+        "string": "{count, plural, one {# message sélectionné} other {# messages sélectionnés}}"
+      },
+      "marked_read": {
+        "string": "{count, plural, one {Marqué comme lu} other {# messages marqués comme lus}}"
+      },
+      "marked_unread": {
+        "string": "{count, plural, one {Marqué comme non lu} other {# messages marqués comme non lus}}"
+      },
+      "deleted": {
+        "string": "Message supprimé"
+      },
+      "list_updated": {
+        "string": "{count, plural, =0 {Aucun message} one {# message} other {# messages}}, page {page} sur {pages}",
+        "context": "Read by screen readers after the message list changed page, filter, order or search."
+      },
+      "attached": {
+        "string": "Pièce jointe ajoutée : {name}"
+      },
+      "attach_failed": {
+        "string": "Échec de l’ajout de la pièce jointe {name}"
+      },
+      "received": {
+        "string": "Nouveau message de {sender} : {subject}"
+      }
+    }
+  }
+}

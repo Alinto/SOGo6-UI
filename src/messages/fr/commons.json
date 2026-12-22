@@ -1,0 +1,46 @@
+{
+  "COMMONS": {
+    "close": {
+      "string": "Fermer"
+    },
+    "loading": {
+      "string": "Chargement…"
+    },
+    "open_menu": {
+      "string": "Ouvrir le menu"
+    },
+    "inbox": {
+      "string": "Boîte de réception"
+    },
+    "skip_to_content": {
+      "string": "Aller au contenu"
+    },
+    "sidebar": {
+      "toggle": {
+        "string": "Afficher ou masquer la barre latérale"
+      },
+      "title": {
+        "string": "Navigation"
+      }
+    },
+    "show_password": {
+      "string": "Afficher le mot de passe"
+    },
+    "hide_password": {
+      "string": "Masquer le mot de passe"
+    },
+    "remove_item": {
+      "string": "Retirer {name}"
+    },
+    "notifications_region": {
+      "string": "Notifications"
+    }
+  },
+  "COMMON": {
+    "create_menu": {
+      "aria_label": {
+        "string": "Autres actions de création"
+      }
+    }
+  }
+}

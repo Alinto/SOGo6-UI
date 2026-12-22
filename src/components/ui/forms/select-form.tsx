@@ -14,6 +14,8 @@ interface SelectFormProps {
     label: string
     labelRight?: string
     disabled?: boolean
+    /** Language of the label, when it is not the one of the page. */
+    lang?: string
   }[]
   onValueChange: (_value: string) => void
   value: string
@@ -45,7 +47,11 @@ const SelectForm: React.FC<SelectFormProps> = ({
   }
 
   return (
-    <Select onValueChange={onValueChange} value={finalValue} disabled={disabled}>
+    <Select
+      onValueChange={onValueChange}
+      value={finalValue}
+      disabled={disabled}
+    >
       <FormControl>
         <SelectTrigger>
           <SelectValue />
@@ -58,6 +64,7 @@ const SelectForm: React.FC<SelectFormProps> = ({
             value={option.value}
             labelRight={option.labelRight}
             disabled={option.disabled}
+            lang={option.lang}
           >
             {option.label}
           </SelectItem>

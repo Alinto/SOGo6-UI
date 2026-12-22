@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import Draggable from '../draggable'
 
 // Mock @dnd-kit/core
@@ -106,20 +106,6 @@ describe('Draggable Component', () => {
       })
     })
 
-    it('should apply attributes from useDraggable hook', () => {
-      const { container } = render(
-        <Draggable id="test-draggable">
-          <div>Content</div>
-        </Draggable>
-      )
-
-      const draggableDiv = container.firstChild
-      expect(draggableDiv).toHaveAttribute(
-        'data-testid',
-        'draggable-attributes'
-      )
-    })
-
     it('should apply listeners from useDraggable hook', () => {
       const { container } = render(
         <Draggable id="test-draggable">
@@ -127,15 +113,8 @@ describe('Draggable Component', () => {
         </Draggable>
       )
 
-      const draggableDiv = container.firstChild as HTMLElement
-      // Check that listeners are applied as event attributes
-      expect(draggableDiv).toHaveAttribute(
-        'data-testid',
-        'draggable-attributes'
-      )
-      // The mock listeners should be called when events are triggered
-      expect(mockListeners.onPointerDown).toBeDefined()
-      expect(mockListeners.onKeyDown).toBeDefined()
+      fireEvent.pointerDown(container.firstChild as HTMLElement)
+      expect(mockListeners.onPointerDown).toHaveBeenCalledTimes(1)
     })
 
     it('should call setNodeRef when component mounts', () => {
@@ -218,7 +197,7 @@ describe('Draggable Component', () => {
   })
 
   describe('accessibility', () => {
-    it('should maintain accessibility attributes from useDraggable', () => {
+    it('should not turn the wrapper into a focusable button', () => {
       const { container } = render(
         <Draggable id="accessible-draggable">
           <div>Accessible Content</div>
@@ -226,10 +205,10 @@ describe('Draggable Component', () => {
       )
 
       const draggableDiv = container.firstChild as HTMLElement
-      expect(draggableDiv).toHaveAttribute('aria-pressed', 'false')
-      expect(draggableDiv).toHaveAttribute('aria-roledescription', 'sortable')
-      expect(draggableDiv).toHaveAttribute('aria-describedby', 'DndContext-0')
-      expect(draggableDiv).toHaveAttribute('role', 'button')
+      expect(draggableDiv).not.toHaveAttribute('role')
+      expect(draggableDiv).not.toHaveAttribute('tabindex')
+      expect(draggableDiv).not.toHaveAttribute('aria-pressed')
+      expect(draggableDiv).not.toHaveAttribute('aria-roledescription')
     })
   })
 

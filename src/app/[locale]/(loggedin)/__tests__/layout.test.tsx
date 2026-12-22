@@ -343,7 +343,7 @@ describe('Layout Component', () => {
 
     const mainContainer = screen
       .getByTestId('sidebar-inset')
-      .querySelector('div[class*="border-y"]')
+      .querySelector('main[class*="border-y"]')
     expect(mainContainer).toHaveClass('border-y')
     expect(mainContainer).toHaveClass('overflow-hidden')
   })
@@ -473,7 +473,7 @@ describe('Layout Component', () => {
 
       const contentArea = screen
         .getByTestId('sidebar-inset')
-        .querySelector('div[class*="border-y"]')
+        .querySelector('main[class*="border-y"]')
       expect(contentArea).toBeInTheDocument()
     })
   })

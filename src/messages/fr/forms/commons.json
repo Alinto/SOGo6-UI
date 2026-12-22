@@ -1,0 +1,45 @@
+{
+    "FORM_COMMONS": {
+        "save": {
+            "default": {
+                "string": "Enregistrer"
+            }
+        },
+        "delete": {
+            "default": {
+                "string": "Supprimer"
+            }
+        },
+        "edit": {
+            "default": {
+                "string": "Modifier"
+            }
+        },
+        "cancel": {
+            "default": {
+                "string": "Annuler"
+            }
+        },
+        "create": {
+            "default": {
+                "string": "Créer"
+            }
+        },
+        "reset": {
+            "default": {
+                "string": "Réinitialiser"
+            }
+        },
+        "enabled": {
+            "string": "Activé"
+        },
+        "emails": {
+            "placeholder": "Ajoutez une adresse e-mail puis appuyez sur Entrée"
+        },
+        "validation": {
+            "required": "Ce champ est obligatoire",
+            "identityAtLeastOneDefault": "Au moins une identité doit être définie par défaut",
+            "email": "Veuillez saisir une adresse e-mail valide"
+        }
+    }
+}

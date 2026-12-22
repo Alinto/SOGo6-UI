@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
 import { useDocumentTitle } from '../use-document-title'
 
 describe('useDocumentTitle', () => {
@@ -35,5 +35,16 @@ describe('useDocumentTitle', () => {
 
     message.unmount()
     folder.unmount()
+  })
+
+  it('stays when Next writes the title of the page afterwards', async () => {
+    document.title = 'SOGo'
+    const folder = renderHook(() => useDocumentTitle('Inbox'))
+
+    document.title = 'Mail · SOGo'
+    await waitFor(() => expect(document.title).toBe('Inbox · SOGo'))
+
+    folder.unmount()
+    expect(document.title).toBe('Mail · SOGo')
   })
 })

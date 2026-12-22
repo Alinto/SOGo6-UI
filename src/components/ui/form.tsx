@@ -13,6 +13,7 @@ import {
 } from 'react-hook-form'
 
 import { Label } from '@/components/ui/label'
+import { announce } from '@/lib/a11y/announcer'
 import { cn } from '@/lib/utils'
 
 const Form = FormProvider
@@ -58,6 +59,7 @@ const useFormField = () => {
     id,
     name: fieldContext.name,
     formItemId: `${id}-form-item`,
+    formLabelId: `${id}-form-item-label`,
     formDescriptionId: `${id}-form-item-description`,
     formMessageId: `${id}-form-item-message`,
     ...fieldState,
@@ -90,11 +92,12 @@ const FormLabel = React.forwardRef<
   React.ElementRef<typeof LabelPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root>
 >(({ className, ...props }, ref) => {
-  const { error, formItemId } = useFormField()
+  const { error, formItemId, formLabelId } = useFormField()
 
   return (
     <Label
       ref={ref}
+      id={formLabelId}
       className={cn(error && 'text-destructive', className)}
       htmlFor={formItemId}
       {...props}
@@ -103,21 +106,58 @@ const FormLabel = React.forwardRef<
 })
 FormLabel.displayName = 'FormLabel'
 
+/**
+ * Ids of the description and message on the page: a reference to a missing id
+ * is an error, and some forms render their own message with `formMessageId`.
+ */
+function useDescribedBy(descriptionId: string, messageId: string) {
+  const [describedBy, setDescribedBy] = React.useState<string>()
+
+  // After every render of the control: the error renders it again. The state
+  // is a string, so an unchanged value stops there.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  React.useLayoutEffect(() => {
+    const ids = [descriptionId, messageId].filter((id) =>
+      document.getElementById(id)
+    )
+    setDescribedBy(ids.join(' ') || undefined)
+  })
+
+  return describedBy
+}
+
+/** Reads out an error that appears, unless a failed submit focused a field. */
+function useAnnounceError(hasError: boolean, messageId: string) {
+  const { submitCount } = useFormContext().formState
+  const previous = React.useRef({ message: '', submitCount })
+
+  React.useEffect(() => {
+    const message = hasError
+      ? (document.getElementById(messageId)?.textContent ?? '')
+      : ''
+    const { message: lastMessage, submitCount: lastCount } = previous.current
+    previous.current = { message, submitCount }
+    if (!message || message === lastMessage) return
+    const isReadByFocus =
+      submitCount !== lastCount &&
+      document.activeElement?.getAttribute('aria-invalid') === 'true'
+    if (!isReadByFocus) announce(message)
+  })
+}
+
 const FormControl = React.forwardRef<
   React.ElementRef<typeof Slot>,
   React.ComponentPropsWithoutRef<typeof Slot>
 >(({ ...props }, ref) => {
   const { error, formItemId, formDescriptionId, formMessageId } = useFormField()
+  const describedBy = useDescribedBy(formDescriptionId, formMessageId)
+  useAnnounceError(!!error, formMessageId)
 
   return (
     <Slot
       ref={ref}
       id={formItemId}
-      aria-describedby={
-        !error
-          ? `${formDescriptionId}`
-          : `${formDescriptionId} ${formMessageId}`
-      }
+      aria-describedby={describedBy}
       aria-invalid={!!error}
       {...props}
     />

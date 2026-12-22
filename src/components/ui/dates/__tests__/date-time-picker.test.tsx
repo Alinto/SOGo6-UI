@@ -60,10 +60,46 @@ describe('DateTimePicker', () => {
     )
   })
 
+  it('is named by its label and its value', () => {
+    render(
+      <>
+        <label id="due-label" htmlFor="due">
+          Due
+        </label>
+        <DateTimePicker
+          id="due"
+          mode="date"
+          value="2026-12-14"
+          onChange={jest.fn()}
+        />
+        <DateTimePicker
+          aria-label="Start"
+          mode="date"
+          value="2026-12-15"
+          onChange={jest.fn()}
+        />
+      </>
+    )
+    expect(
+      screen.getByRole('button', { name: 'Due December 14th, 2026' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Start December 15th, 2026' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'date-time-picker.clear Due' })
+    ).toBeInTheDocument()
+  })
+
   it('clears the value', async () => {
     const onChange = jest.fn()
     render(
-      <DateTimePicker value="2026-12-14" mode="date" onChange={onChange} data-testid="dp" />
+      <DateTimePicker
+        value="2026-12-14"
+        mode="date"
+        onChange={onChange}
+        data-testid="dp"
+      />
     )
     await userEvent.click(screen.getByTestId('dp-clear'))
     expect(onChange).toHaveBeenCalledWith('')

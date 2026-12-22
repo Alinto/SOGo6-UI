@@ -22,8 +22,35 @@ function winningTitle(): string | null {
   return best?.title ?? null
 }
 
+let observer: MutationObserver | null = null
+
+/**
+ * Next writes the page's own title when its metadata arrives, sometimes after
+ * ours: put ours back, and keep that one for later.
+ */
+function watchTitle(isWatching: boolean) {
+  if (isWatching === (observer !== null)) return
+  if (!isWatching) {
+    observer?.disconnect()
+    observer = null
+    return
+  }
+  observer = new MutationObserver(() => {
+    const title = winningTitle()
+    if (!title || document.title === title) return
+    if (document.title) baseTitle = document.title
+    document.title = title
+  })
+  observer.observe(document.head, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  })
+}
+
 function applyTitle() {
   const next = winningTitle()
+  watchTitle(next !== null)
   if (!next) {
     if (baseTitle != null) {
       document.title = baseTitle

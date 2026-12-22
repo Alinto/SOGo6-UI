@@ -56,6 +56,10 @@
             "defaultUser": {
                 "string": "User",
                 "context": "Default username fallback when profile is not yet loaded"
+            },
+            "menu": {
+                "string": "Account menu of {name}",
+                "context": "Accessible name of the button opening the user menu"
             }
         },
         "logout": {
