@@ -64,7 +64,7 @@ describe('useEventAttendance booking refusals', () => {
   const refusal = {
     status: 409,
     data: {
-      error_code: 'S000634',
+      error_code: 'S000646',
       conflicts: [
         {
           resource_email: 'room@example.com',

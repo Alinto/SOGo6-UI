@@ -1617,7 +1617,7 @@ describe('EventForm', () => {
         Promise.reject({
           status: 409,
           data: {
-            error_code: forceable ? 'S000634' : 'S000635',
+            error_code: forceable ? 'S000646' : 'S000647',
             conflicts: [
               {
                 resource_email: 'room-a@example.org',

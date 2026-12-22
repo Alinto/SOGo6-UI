@@ -27,10 +27,10 @@ describe('parseResourceBookingError', () => {
     expect(
       parseResourceBookingError({
         status: 409,
-        data: { error_code: 'S000634', conflicts: [conflict(true)] },
+        data: { error_code: 'S000646', conflicts: [conflict(true)] },
       })
     ).toEqual({
-      error_code: 'S000634',
+      error_code: 'S000646',
       conflicts: [conflict(true)],
       forceable: true,
     })
@@ -39,15 +39,15 @@ describe('parseResourceBookingError', () => {
   it('reads an onQueryStarted rejection', () => {
     expect(
       parseResourceBookingError({
-        error: { status: 409, data: { error_code: 'S000634', conflicts: [] } },
+        error: { status: 409, data: { error_code: 'S000646', conflicts: [] } },
       })?.error_code
-    ).toBe('S000634')
+    ).toBe('S000646')
   })
 
   it('never forces a resource that reached its limit', () => {
     expect(
       parseResourceBookingError({
-        data: { error_code: 'S000635', conflicts: [conflict(true)] },
+        data: { error_code: 'S000647', conflicts: [conflict(true)] },
       })?.forceable
     ).toBe(false)
   })
@@ -56,7 +56,7 @@ describe('parseResourceBookingError', () => {
     expect(
       parseResourceBookingError({
         data: {
-          error_code: 'S000634',
+          error_code: 'S000646',
           conflicts: [conflict(true), conflict(false)],
         },
       })?.forceable
@@ -66,7 +66,7 @@ describe('parseResourceBookingError', () => {
   it('names a resource by its address when it has no name', () => {
     const result = parseResourceBookingError({
       data: {
-        error_code: 'S000634',
+        error_code: 'S000646',
         conflicts: [{ ...conflict(true), resource_name: '' }, { bad: 1 }],
       },
     })

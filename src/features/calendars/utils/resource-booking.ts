@@ -5,9 +5,9 @@ import type {
 } from '../calendars-types'
 
 /** Server error: a resource is already booked; `force: true` may book it anyway (HTTP 409). */
-export const RESOURCE_BUSY_CODE = 'S000634'
+export const RESOURCE_BUSY_CODE = 'S000646'
 /** Server error: a resource has reached its maximum bookings, never forced (HTTP 409). */
-export const RESOURCE_MAX_BOOKINGS_CODE = 'S000635'
+export const RESOURCE_MAX_BOOKINGS_CODE = 'S000647'
 
 const BOOKING_ERROR_CODES = new Set([
   RESOURCE_BUSY_CODE,
