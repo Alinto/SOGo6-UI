@@ -144,9 +144,6 @@
         "detail_signed_ok": {
             "string": "Message signé"
         },
-        "signer_show": {
-            "string": "Afficher le signataire"
-        },
         "signer_loading": {
             "string": "Chargement…"
         },
@@ -284,6 +281,9 @@
         },
         "attached_key_add": {
             "string": "Ajouter aux clés de mes correspondants"
+        },
+        "attached_key_add_named": {
+            "string": "Ajouter aux clés de mes correspondants : {name}"
         },
         "attached_key_title": {
             "string": "Ajouter cette clé OpenPGP ?"

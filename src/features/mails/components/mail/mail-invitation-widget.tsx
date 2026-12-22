@@ -275,6 +275,7 @@ const MailInvitationWidget: React.FC<MailInvitationWidgetProps> = ({
                   type="button"
                   variant={currentAttendeeStatus === s ? 'default' : 'outline'}
                   size="sm"
+                  aria-pressed={currentAttendeeStatus === s}
                   disabled={isAttendanceLoading}
                   onClick={() => void handleAttendance(s, parsed.recurrenceId)}
                 >

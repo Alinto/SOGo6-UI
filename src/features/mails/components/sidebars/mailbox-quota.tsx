@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { TriangleAlert } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
+import { useId } from 'react'
 
 const QUOTA_WARNING_THRESHOLD_PERCENT = 80
 /** Below this usage, the header shows no quota: a bar at "3 %" is noise. */
@@ -23,6 +24,7 @@ interface MailboxQuotaProps {
 export function MailboxQuota({ variant = 'full' }: MailboxQuotaProps) {
   const t = useTranslations('MAILS_COMMONS')
   const format = useFormatter()
+  const summaryId = useId()
   const { account } = useParams()
   const accountId = String(account ?? '0')
 
@@ -103,6 +105,8 @@ export function MailboxQuota({ variant = 'full' }: MailboxQuotaProps) {
     <div className="px-2 pb-2 group-data-[collapsible=icon]:hidden">
       <Progress
         value={percentUsed}
+        aria-labelledby={summaryId}
+        aria-valuenow={Math.round(percentUsed)}
         className="bg-sidebar-foreground/20 *:data-[slot=progress-indicator]:bg-sidebar-foreground h-1"
       />
       <div className="mt-1 flex items-center gap-1">
@@ -117,7 +121,17 @@ export function MailboxQuota({ variant = 'full' }: MailboxQuotaProps) {
             />
           </TooltipWrapper>
         )}
-        <p className="text-sidebar-foreground/70 truncate text-xs">{summary}</p>
+        {isNearLimit && (
+          <span className="sr-only">
+            {t('account_switcher.quota.warning.string')}
+          </span>
+        )}
+        <p
+          id={summaryId}
+          className="text-sidebar-foreground/70 truncate text-xs"
+        >
+          {summary}
+        </p>
       </div>
     </div>
   )

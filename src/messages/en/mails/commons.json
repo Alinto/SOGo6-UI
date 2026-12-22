@@ -251,6 +251,18 @@
                 "more_attachments_count": {
                     "string": "+{count}",
                     "description": "Compact label to reveal additional hidden attachments (e.g. +3)"
+                },
+                "new_window": {
+                    "string": "(new window)",
+                    "description": "Read by screen readers after the links of a message that open a new window"
+                },
+                "attachments_list": {
+                    "string": "Attachments ({count})",
+                    "description": "Accessible name of the list of attachments of a message"
+                },
+                "more_attachments_named": {
+                    "string": "+{count}, show all attachments",
+                    "description": "Accessible name of the \"+3\" button showing the other attachments; starts with the visible text"
                 }
             },
             "header": {
@@ -297,6 +309,14 @@
                         "string": "Write new message",
                         "description": "Write a new message to the contact"
                     }
+                },
+                "more_recipients": {
+                    "string": "+{count}, show all recipients",
+                    "description": "Accessible name of the \"+3\" button showing the other recipients; starts with the visible text"
+                },
+                "hide_recipients": {
+                    "string": "Hide recipients",
+                    "description": "Accessible name of the button folding the recipients on mobile"
                 }
             },
             "not_found": {
@@ -1056,6 +1076,9 @@
                     "removeUser": {
                         "tooltip": {
                             "string": "Cannot remove yourself"
+                        },
+                        "label": {
+                            "string": "Remove {name}"
                         }
                     }
                 },
@@ -1235,6 +1258,14 @@
                 "description": {
                     "string": "This folder cannot contain messages. Expand it in the sidebar to browse subfolders."
                 }
+            },
+            "actions_menu": {
+                "string": "Actions of folder {name}",
+                "description": "Accessible name of the button opening the menu of a folder"
+            },
+            "unread_count": {
+                "string": "{count, plural, one {# unread message} other {# unread messages}}",
+                "description": "Screen reader text of the unread count of a folder"
             }
         },
         "sse": {

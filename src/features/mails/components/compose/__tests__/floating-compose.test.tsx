@@ -208,10 +208,17 @@ describe('FloatingCompose Component', () => {
       render(<FloatingCompose draftId="draft-1" />)
       const titleBar = screen
         .getByText('new_message.string')
-        .closest('div')?.parentElement
+        .closest('.cursor-grab')
 
-      expect(titleBar).toHaveClass('cursor-grab')
+      expect(titleBar).toBeInTheDocument()
     })
+  })
+
+  it('is a dialog named after the message that leaves the page usable', () => {
+    render(<FloatingCompose draftId="draft-1" />)
+    expect(
+      screen.getByRole('dialog', { name: 'new_message.string' })
+    ).toHaveAttribute('aria-modal', 'false')
   })
 
   describe('Control Buttons', () => {

@@ -9,12 +9,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { focusIfLost } from '@/lib/a11y/focus'
 import { usePathname, useRouter } from '@/lib/i18n/navigation'
 import { cn } from '@/lib/utils'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 
 interface ListPaginationProps {
   currentPage: number
@@ -39,6 +40,23 @@ const ListPagination: React.FC<ListPaginationProps> = ({
   const t = useTranslations('MAILS_LIST')
   const effectiveTotalPages = totalPages > 0 ? totalPages : 1
   const effectivePage = Math.min(Math.max(1, currentPage), effectiveTotalPages)
+
+  // On the first or last page the button just used is disabled: the focus goes
+  // to the other one instead of being lost.
+  const pagerRef = useRef<HTMLDivElement>(null)
+  const shownPageRef = useRef(effectivePage)
+  useEffect(() => {
+    if (shownPageRef.current === effectivePage) return
+    shownPageRef.current = effectivePage
+    return focusIfLost(() =>
+      Array.from(
+        pagerRef.current?.querySelectorAll<HTMLButtonElement>(
+          'button:not(:disabled)'
+        ) ?? []
+      ).at(effectivePage === 1 ? -1 : 0)
+    )
+  }, [effectivePage])
+
   const handlePrev = () => {
     if (currentPage > 1) {
       const params = new URLSearchParams(searchParams.toString())
@@ -77,7 +95,7 @@ const ListPagination: React.FC<ListPaginationProps> = ({
   if (isSinglePage) return null
 
   return (
-    <div className="flex items-center">
+    <div ref={pagerRef} className="flex items-center">
       <TooltipButton
         variant={'ghost'}
         size={'icon'}

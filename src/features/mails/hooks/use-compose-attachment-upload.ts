@@ -6,6 +6,7 @@ import {
   ATTACHMENT_MAX_BYTES,
   ATTACHMENT_MAX_COUNT,
 } from '@/features/offline/types'
+import { announce } from '@/lib/a11y/announcer'
 import { useAppDispatch } from '@/lib/redux/hooks'
 import { createClientId } from '@/lib/utils/create-client-id'
 import { useTranslations } from 'next-intl'
@@ -33,6 +34,7 @@ export function useComposeAttachmentUpload({
 }: UseComposeAttachmentUploadOptions) {
   const dispatch = useAppDispatch()
   const t = useTranslations('PWA')
+  const tAnnounce = useTranslations('ANNOUNCEMENTS')
   const [uploadAttachment, { isLoading: isUploading }] =
     useUploadAttachmentMutation()
 
@@ -71,6 +73,9 @@ export function useComposeAttachmentUpload({
     uploadQueueRef.current = run.catch(() => undefined)
     return run
   }
+
+  const announceError = (name: string) =>
+    announce(tAnnounce('mail.attach_failed.string', { name }), 'assertive')
 
   const uploadFiles = async (incoming: File[]) => {
     if (incoming.length > ATTACHMENT_MAX_COUNT) {
@@ -117,6 +122,7 @@ export function useComposeAttachmentUpload({
         if (!('error' in result) && result.data?.data) {
           const serverFilename = result.data.data.filename
           const serverMailKey = result.data.data.key
+          announce(tAnnounce('mail.attached.string', { name: file.name }))
 
           dispatch(
             updateAttachmentProgress({
@@ -150,8 +156,10 @@ export function useComposeAttachmentUpload({
               status: 'error',
             })
           )
+          announceError(file.name)
         }
       } catch {
+        announceError(file.name)
         dispatch(
           updateAttachmentProgress({
             draftId,

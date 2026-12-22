@@ -27,10 +27,11 @@ function SidebarSectionHeader({
   return (
     <div className={cn('flex items-center justify-between pr-1', className)}>
       <SidebarGroupLabel
+        asChild
         id={id}
         className="text-sidebar-foreground/90 text-xs font-semibold tracking-wide uppercase"
       >
-        {title}
+        <h2>{title}</h2>
       </SidebarGroupLabel>
       {actions && <div className="flex items-center gap-0.5">{actions}</div>}
     </div>

@@ -20,6 +20,7 @@ import MailMoveCopyMenu, {
 } from '@/features/mails/components/mail/mail-move-copy-menu'
 import MailMoveDialog from '@/features/mails/components/mail/mail-move-dialog'
 import { useFastAccess } from '@/features/mails/components/sidebars/fast-access/context'
+import { useAnnounceMailList } from '@/features/mails/hooks/use-announce-mail-list'
 import { useCurrentFolder } from '@/features/mails/hooks/use-current-folder'
 import { useFolderMessages } from '@/features/mails/hooks/use-folder-messages'
 import { useListToolbarMode } from '@/features/mails/hooks/use-list-toolbar-mode'
@@ -40,13 +41,15 @@ import { ADVANCED_SEARCH_ROUTE_SEGMENT } from '@/features/mails/utils/mail-searc
 import { useOfflineNav } from '@/features/offline/offline-nav-context'
 import { useMinWidth } from '@/hooks/use-min-width'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { announce } from '@/lib/a11y/announcer'
+import { focusIfLost } from '@/lib/a11y/focus'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import type { RootState } from '@/lib/redux/store'
 import { cn } from '@/lib/utils'
 import { Inbox, Mail, MailOpen, ShieldX, Tag, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useParams } from 'next/navigation'
-import React, { useCallback, useMemo, useState } from 'react'
+import { useParams, useSearchParams } from 'next/navigation'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 /** Toolbar content width from which everything fits on one line: a 1600px
  *  window with the full left menu (1600 - 272 menu - 40 rail - 24 padding). */
@@ -96,6 +99,7 @@ const ListToolbar: React.FC = () => {
 
   const {
     data,
+    currentData,
     currentPage,
     isSearchActive,
     clientLabels,
@@ -136,6 +140,36 @@ const ListToolbar: React.FC = () => {
     (state: RootState) => state.mailLayout.selectedMailIds
   )
 
+  const mailSearchParams = useAppSelector(
+    (state: RootState) => state.mailSearch?.params
+  )
+  const view = JSON.stringify([
+    folderPath,
+    useSearchParams()?.toString(),
+    isSearchActive && mailSearchParams,
+  ])
+  useAnnounceMailList({
+    selectedCount: selectedIds.length,
+    view,
+    // `data` alone may still be the previous page.
+    isReady: currentData !== undefined && toolbarMode === 'list',
+    count: displayedCount,
+    page: currentPage,
+    pages: data?.totalPages ?? 1,
+  })
+
+  // The selection buttons go away with the selection: the focus goes back to
+  // the checkbox before them.
+  const selectAllRef = useRef<HTMLButtonElement>(null)
+  const hasSelection = selectedIds.length > 0
+  const hadSelection = useRef(hasSelection)
+  useEffect(() => {
+    if (hadSelection.current && !hasSelection) {
+      focusIfLost(() => selectAllRef.current)
+    }
+    hadSelection.current = hasSelection
+  }, [hasSelection])
+
   const allIds = useMemo(
     () => filteredMails.map((m) => String(m.id)),
     [filteredMails]
@@ -160,6 +194,7 @@ const ListToolbar: React.FC = () => {
     }
   }
 
+  const tAnnounce = useTranslations('ANNOUNCEMENTS.mail')
   const tActions = useTranslations('MAILS_LIST.actions')
   const tBar = useTranslations('MAILS_COMMONS.mail_display.action-bar')
   const {
@@ -224,7 +259,11 @@ const ListToolbar: React.FC = () => {
           const unreadIds = filteredMails
             .filter((m) => selectedIdSet.has(String(m.id)) && !m.seen)
             .map((m) => String(m.id))
-          await batchMarkRead(unreadIds)
+          if (await batchMarkRead(unreadIds)) {
+            announce(
+              tAnnounce('marked_read.string', { count: unreadIds.length })
+            )
+          }
           break
         }
         case 1: {
@@ -232,7 +271,11 @@ const ListToolbar: React.FC = () => {
           const readIds = filteredMails
             .filter((m) => selectedIdSet.has(String(m.id)) && m.seen)
             .map((m) => String(m.id))
-          await batchMarkUnread(readIds)
+          if (await batchMarkUnread(readIds)) {
+            announce(
+              tAnnounce('marked_unread.string', { count: readIds.length })
+            )
+          }
           break
         }
         case 2:
@@ -261,6 +304,7 @@ const ListToolbar: React.FC = () => {
       batchMarkUnread,
       batchToggleSpam,
       dispatch,
+      tAnnounce,
     ]
   )
 
@@ -421,6 +465,7 @@ const ListToolbar: React.FC = () => {
         <div className="flex h-9 min-w-0 flex-row items-center gap-2">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center">
             <Checkbox
+              ref={selectAllRef}
               checked={
                 allSelected ? true : someSelected ? 'indeterminate' : false
               }

@@ -3,6 +3,7 @@
 import { useComposeAttachmentUpload } from '@/features/mails/hooks/use-compose-attachment-upload'
 import { useComposeDraftPersistence } from '@/features/mails/hooks/use-compose-draft-persistence'
 import { useComposeFloatingWindowState } from '@/features/mails/hooks/use-compose-floating-window-state'
+import { useComposeFocus } from '@/features/mails/hooks/use-compose-focus'
 import { useComposeSend } from '@/features/mails/hooks/use-compose-send'
 import { hasComposeDraftContent } from '@/features/mails/utils/has-compose-draft-content'
 import { useProfile } from '@/features/user-profile'
@@ -107,6 +108,27 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
     isDraggable,
   } = useComposeFloatingWindowState({ isMobile, isActive })
 
+  const titleId = React.useId()
+  const attachButtonRef = React.useRef<HTMLButtonElement>(null)
+  const windowRef = useComposeFocus({
+    draftId,
+    hasRecipient:
+      toRecipients.length + ccRecipients.length + bccRecipients.length > 0,
+    hasSubject: subject.trim().length > 0,
+    isMinimized: showMinimized,
+    isModal: isMobile,
+  })
+
+  // Escape minimizes the window, unless a menu, the suggestions or the editor
+  // used it (React also bubbles the keys of menus shown outside the window).
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    if (isMobile || showMinimized) return
+    if (!event.currentTarget.contains(event.target as Node)) return
+    event.preventDefault()
+    handleMinimize()
+  }
+
   const mailFields = {
     selectedIdentity,
     toRecipients,
@@ -180,6 +202,12 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
 
   return (
     <motion.div
+      ref={windowRef}
+      role="dialog"
+      // On a phone the window covers the page; elsewhere both can be used.
+      aria-modal={isMobile}
+      aria-labelledby={titleId}
+      onKeyDown={handleKeyDown}
       style={{ x }}
       drag={isDraggable ? 'x' : false}
       dragControls={dragControls}
@@ -211,6 +239,7 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
       )}
 
       <ComposeWindowHeader
+        titleId={titleId}
         subject={subject}
         isMobile={isMobile}
         isDraggable={isDraggable}
@@ -249,6 +278,7 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
             accountId={accountId}
             mailKey={mailKey}
             attachments={attachments}
+            fallbackRef={attachButtonRef}
           />
 
           {/* ── Signature / encryption (S/MIME, OpenPGP) ───────────────── */}
@@ -271,6 +301,7 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
             draftId={draftId}
             fileInputRef={fileInputRef}
             isUploading={isUploading}
+            attachButtonRef={attachButtonRef}
             onAttachmentClick={handleAttachmentClick}
             onFileChange={handleFileChange}
             jitsiEnabled={Boolean(jitsiLinkEnabled && jitsiBaseUrl)}

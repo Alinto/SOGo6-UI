@@ -16,6 +16,7 @@ import {
   useFastAccessRequired,
 } from '@/features/mails/components/sidebars/fast-access/context'
 import { useCurrentFolder } from '@/features/mails/hooks/use-current-folder'
+import { useIsMailOpen } from '@/features/mails/hooks/use-is-mail-open'
 import { useSyncAdvancedSearchFromUrl } from '@/features/mails/hooks/use-sync-advanced-search-from-url'
 import { getFolderDisplayName } from '@/features/mails/utils/folder-path-from-params'
 import OfflineUnavailable from '@/features/offline/components/offline-unavailable'
@@ -26,6 +27,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { useAppSelector } from '@/lib/redux/hooks'
 import type { RootState } from '@/lib/redux/store'
 import { useTranslations } from 'next-intl'
+
 import React from 'react'
 import { MailDetailPage } from './[mail_id]/page'
 
@@ -43,6 +45,7 @@ function MailLayoutInner({
   children: React.ReactNode
   classic: React.ReactNode
 }) {
+  const isMailOpen = useIsMailOpen()
   const { folderPath, folderType: currentFolderType } = useCurrentFolder()
   const tFolders = useTranslations('MAILS_COMMONS')
   const folderTitle = folderPath
@@ -120,6 +123,10 @@ function MailLayoutInner({
           // or none) and the content gets the rest.
           className="flex h-[calc(100vh-var(--header-height))] min-h-0 min-w-0 flex-col overflow-x-hidden"
         >
+          {/* An open mail has its subject as main heading. */}
+          {!isFullPaneOverlay && !isMailOpen && (
+            <h1 className="sr-only">{folderTitle}</h1>
+          )}
           {!isFullPaneOverlay && <ListToolbar />}
           <div
             data-testid="folder-content"

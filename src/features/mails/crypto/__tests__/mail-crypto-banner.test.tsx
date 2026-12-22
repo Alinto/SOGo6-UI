@@ -85,7 +85,7 @@ describe('MailCryptoBanner', () => {
     expect(screen.getByText('detail_signed_ok.string')).toBeInTheDocument()
     expect(useGetMailSignerQuery).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'signer_show.string' }))
+    fireEvent.click(screen.getByRole('button', { name: /detail_signed_ok/ }))
     expect(useGetMailSignerQuery).toHaveBeenCalledWith(ids)
     const details = screen.getByTestId('mail-signer-details')
     expect(details).toHaveTextContent('a@x.org')
@@ -107,7 +107,7 @@ describe('MailCryptoBanner', () => {
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined)
     render(<MailCryptoBanner crypto={validlySigned} {...ids} />)
-    fireEvent.click(screen.getByRole('button', { name: 'signer_show.string' }))
+    fireEvent.click(screen.getByRole('button', { name: /detail_signed_ok/ }))
     fireEvent.click(screen.getByRole('button', { name: /signer_download/ }))
     expect(downloadCertificate).toHaveBeenCalledWith(ids)
     await waitFor(() => expect(click).toHaveBeenCalled())
@@ -138,7 +138,7 @@ describe('MailCryptoBanner', () => {
       isLoading: false,
     })
     render(<MailCryptoBanner crypto={validlySigned} {...ids} />)
-    fireEvent.click(screen.getByRole('button', { name: 'signer_show.string' }))
+    fireEvent.click(screen.getByRole('button', { name: /detail_signed_ok/ }))
     const details = screen.getByTestId('mail-signer-details')
     expect(details).toHaveTextContent('A <a@x.org>')
     expect(details).toHaveTextContent(

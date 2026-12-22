@@ -21,6 +21,7 @@ import { formatDate } from './list-item-utils'
 import {
   MailFlagButton,
   MailRowAnchor,
+  MailRowDate,
   MailRowIcons,
   MailRowStatus,
   useMailRowLink,
@@ -30,6 +31,8 @@ import SwipeableMailItem from './swipeable-mail-item'
 interface ListItemMobileProps {
   data: ImapMessagesList
   isSelected: boolean
+  /** Of the link and the buttons: only the current row is a tab stop. */
+  tabIndex?: number
   onHandleCheckboxClick: (_e: React.MouseEvent, _item: ImapMessagesList) => void
   onOpenMail?: (id: string, folder: string) => void | Promise<void>
   onDelete?: (id: string) => void
@@ -38,6 +41,7 @@ interface ListItemMobileProps {
 const ListItemMobile: React.FC<ListItemMobileProps> = ({
   data,
   isSelected,
+  tabIndex,
   onHandleCheckboxClick,
   onOpenMail,
   onDelete: onDeleteOverride,
@@ -199,6 +203,7 @@ const ListItemMobile: React.FC<ListItemMobileProps> = ({
               {/* Avatar on the left */}
               {isSelected && (
                 <MailListItemCheckbox
+                  tabIndex={tabIndex}
                   isSelected={isSelected}
                   data={data}
                   onHandleCheckboxClick={onHandleCheckboxClick}
@@ -216,6 +221,7 @@ const ListItemMobile: React.FC<ListItemMobileProps> = ({
               </span>
               <MailRowAnchor
                 href={href}
+                tabIndex={tabIndex}
                 onClick={onClick}
                 className="order-3 flex min-w-0 flex-1 flex-col gap-1"
               >
@@ -230,7 +236,10 @@ const ListItemMobile: React.FC<ListItemMobileProps> = ({
                       <MailFolderLabel name={folderLabel} type={folderType} />
                     )}
                   </div>
-                  <span className="text-muted-foreground shrink-0 text-sm tabular-nums select-none">
+                  <span
+                    aria-hidden
+                    className="text-muted-foreground shrink-0 text-sm tabular-nums select-none"
+                  >
                     <MailRowIcons
                       hasAttachment={hasAttachment}
                       isSigned={data.isSigned}
@@ -301,7 +310,10 @@ const ListItemMobile: React.FC<ListItemMobileProps> = ({
                         hasContact={hasContactType}
                         answered={data.answered}
                         forwarded={data.forwarded}
+                        deleted={data.deleted}
+                        selected={isSelected}
                       />
+                      <MailRowDate date={data.date} />
                       <MailListLabels flags={data.flags} />
                     </div>
                     {showSnippet && (
@@ -313,6 +325,7 @@ const ListItemMobile: React.FC<ListItemMobileProps> = ({
                 </div>
               </MailRowAnchor>
               <MailFlagButton
+                tabIndex={tabIndex}
                 flagged={flagged}
                 disabled={!canWriteFlags}
                 onToggle={handleToggleFlag}

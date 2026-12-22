@@ -258,4 +258,32 @@ describe('AttachmentDisplay', () => {
     )
     expect(container.firstChild).toBeNull()
   })
+
+  it('is a named list, with a named button for the hidden attachments', async () => {
+    const parts = Array.from({ length: 7 }, (_, i) => ({
+      partId: String(i),
+      name: `file${i}.pdf`,
+      contentType: 'application/pdf',
+      size: 1024,
+    }))
+    renderWithStore(
+      <AttachmentDisplay
+        attachments={{ count: 7, parts } as ImapAttachments}
+        attachmentsUrl="/mail/1/"
+      />
+    )
+    expect(
+      screen.getByRole('list', {
+        name: 'mail_display.content.attachments_list.string',
+      })
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(6)
+
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'mail_display.content.more_attachments_named.string',
+      })
+    )
+    expect(screen.getAllByRole('listitem')).toHaveLength(7)
+  })
 })

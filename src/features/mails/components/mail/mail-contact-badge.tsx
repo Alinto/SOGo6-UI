@@ -9,6 +9,8 @@ import { EmailContact } from './types'
 
 export function ContactBadge({ contact }: { contact: EmailContact }) {
   const display = contact.name || contact.email
+  // Shown in the tooltip only: screen readers get it with the name.
+  const address = contact.name && contact.email ? ` <${contact.email}>` : null
   const badgeClass =
     'bg-muted/70 cursor-pointer rounded-full px-3 py-1 text-sm transition-colors h-auto'
 
@@ -23,6 +25,7 @@ export function ContactBadge({ contact }: { contact: EmailContact }) {
           type="button"
         >
           {display}
+          {address && <span className="sr-only">{address}</span>}
         </TooltipButton>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-2">

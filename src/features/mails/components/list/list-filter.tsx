@@ -40,6 +40,7 @@ const ListFilter: React.FC<ListFilterProps> = ({
             <ToggleGroup
               variant={'outline'}
               type="single"
+              aria-label={t('filter.label.string')}
               value={filter}
               defaultValue="all"
               onValueChange={setFilter}
@@ -76,6 +77,7 @@ const ListFilter: React.FC<ListFilterProps> = ({
           <ToggleGroup
             variant="outline"
             type="single"
+            aria-label={t('layout.label.string')}
             className={layoutToggleClassName}
             value={mailLayoutMode}
             onValueChange={(value) => {

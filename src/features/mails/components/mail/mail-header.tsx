@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import SenderAvatar from '@/features/mails/components/sender-avatar'
 import { useMailReplyActions } from '@/features/mails/hooks/use-mail-reply-actions'
 import { useLocale, useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import MailActionsBar from './mail-action-bar'
 import { ContactBadge } from './mail-contact-badge'
 import { UnsubscribeDialog } from './mail-unsubscribe-dialog'
@@ -25,6 +25,7 @@ export default function MailHeader({
 }: MailHeaderFullProps) {
   const t = useTranslations('MAILS_COMMONS')
   const locale = useLocale()
+  const labelId = useId()
   const [open, setOpen] = useState(false)
   const [showAllTo, setShowAllTo] = useState(false)
   const [showAllCc, setShowAllCc] = useState(false)
@@ -57,8 +58,15 @@ export default function MailHeader({
       </div>
       {/* Bloc infos à droite de l'avatar */}
       <div className="flex flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground w-10 text-sm">
+        <div
+          role="group"
+          aria-labelledby={`${labelId}-from`}
+          className="flex flex-wrap items-center gap-2"
+        >
+          <span
+            id={`${labelId}-from`}
+            className="text-muted-foreground w-10 text-sm"
+          >
             {t('mail_display.header.from.string')}
           </span>
           <ContactBadge contact={from} />
@@ -83,8 +91,15 @@ export default function MailHeader({
           )}
         </div>
         {/* To */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground w-10 text-sm">
+        <div
+          role="group"
+          aria-labelledby={`${labelId}-to`}
+          className="flex flex-wrap items-center gap-2"
+        >
+          <span
+            id={`${labelId}-to`}
+            className="text-muted-foreground w-10 text-sm"
+          >
             {t('mail_display.header.to.string')}
           </span>
           {displayedTo.map((contact, idx) => (
@@ -96,6 +111,9 @@ export default function MailHeader({
               className="bg-muted h-auto min-w-0 cursor-pointer rounded border px-3 py-1 text-xs shadow-none"
               type="button"
               tabIndex={0}
+              aria-label={t('mail_display.header.more_recipients.string', {
+                count: hiddenTo,
+              })}
               onClick={() => setShowAllTo(true)}
             >
               {plusUndisplayElement}
@@ -105,8 +123,15 @@ export default function MailHeader({
         </div>
         {/* CC */}
         {cc?.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-muted-foreground w-10 text-sm">
+          <div
+            role="group"
+            aria-labelledby={`${labelId}-cc`}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <span
+              id={`${labelId}-cc`}
+              className="text-muted-foreground w-10 text-sm"
+            >
               {t('mail_display.header.cc.string')}
             </span>
             {displayedCc.map((contact, idx) => (
@@ -118,6 +143,9 @@ export default function MailHeader({
                 className="bg-muted h-auto min-w-0 cursor-pointer rounded border px-3 py-1 text-xs shadow-none"
                 type="button"
                 tabIndex={0}
+                aria-label={t('mail_display.header.more_recipients.string', {
+                  count: hiddenCc,
+                })}
                 onClick={() => setShowAllCc(true)}
               >
                 {plusUndisplayElement}
