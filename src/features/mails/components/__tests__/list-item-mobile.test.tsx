@@ -72,6 +72,7 @@ jest.mock('lucide-react', () => ({
 
 jest.mock('../list-item-utils', () => ({
   formatDate: jest.fn((date) => 'Dec 18'),
+  formatFullDate: jest.fn(() => 'Thursday, December 18, 2025 at 10:00 AM'),
 }))
 
 jest.mock('../mail/mail-list-labels', () => ({

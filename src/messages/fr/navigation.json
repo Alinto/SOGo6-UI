@@ -1,0 +1,42 @@
+{
+  "NAVIGATION": {
+    "mail": {
+      "string": "Messagerie"
+    },
+    "address_book": {
+      "string": "Carnet d'adresses"
+    },
+    "calendar": {
+      "string": "Agenda"
+    },
+    "tasks": {
+      "string": "Tâches"
+    },
+    "notes": {
+      "string": "Notes"
+    },
+    "sign_in": {
+      "string": "Connexion"
+    },
+    "settings": {
+      "string": "Paramètres"
+    },
+    "admin": {
+      "string": "Administration"
+    },
+    "rail": {
+      "label": {
+        "string": "Applications"
+      },
+      "mail_unread": {
+        "string": "Messagerie, {count, plural, one {# message non lu} other {# messages non lus}}"
+      },
+      "collapse_panel": {
+        "string": "Replier le panneau latéral"
+      },
+      "expand_panel": {
+        "string": "Déplier le panneau latéral"
+      }
+    }
+  }
+}

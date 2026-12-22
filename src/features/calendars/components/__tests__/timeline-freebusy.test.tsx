@@ -102,4 +102,37 @@ describe('TimelineFreeBusy', () => {
       expect(root).toHaveClass('rounded-xl', 'border', 'shadow-sm')
     })
   })
+
+  describe('text for screen readers', () => {
+    const renderAt = (start: string, end: string) =>
+      render(
+        <TimelineFreeBusy
+          teamMembers={teamMembers}
+          data={data}
+          centerDate={center}
+          chosenTime={{ start: new Date(start), end: new Date(end) }}
+        />
+      )
+
+    it('lists the busy times of each participant', () => {
+      renderAt('2026-05-18T10:00:00.000Z', '2026-05-18T11:00:00.000Z')
+      const items = screen.getAllByRole('listitem')
+      expect(items[0]).toHaveTextContent('Alice Free: free')
+      expect(items[1]).toHaveTextContent(/^Bob Busy: busy .*May 18.*:00.*:30/)
+    })
+
+    it('tells who is busy at the chosen time', () => {
+      renderAt('2026-05-18T17:00:00.000Z', '2026-05-18T18:00:00.000Z')
+      expect(
+        screen.getByText('Busy at the chosen time: Bob Busy')
+      ).toBeInTheDocument()
+    })
+
+    it('tells that everyone is free, also right after a busy time', () => {
+      renderAt('2026-05-18T17:30:00.000Z', '2026-05-18T18:00:00.000Z')
+      expect(
+        screen.getByText('All participants are free at the chosen time.')
+      ).toBeInTheDocument()
+    })
+  })
 })

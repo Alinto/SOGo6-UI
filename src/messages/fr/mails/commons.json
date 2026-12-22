@@ -243,6 +243,18 @@
                 "more_attachments_count": {
                     "string": "+{count}",
                     "description": "Compact label to reveal additional hidden attachments (e.g. +3)"
+                },
+                "new_window": {
+                    "string": "(nouvelle fenêtre)",
+                    "description": "Read by screen readers after the links of a message that open a new window"
+                },
+                "attachments_list": {
+                    "string": "Pièces jointes ({count})",
+                    "description": "Accessible name of the list of attachments of a message"
+                },
+                "more_attachments_named": {
+                    "string": "+{count}, afficher toutes les pièces jointes",
+                    "description": "Accessible name of the \"+3\" button showing the other attachments; starts with the visible text"
                 }
             },
             "header": {
@@ -289,6 +301,14 @@
                         "string": "Écrire un nouveau message",
                         "description": "Write a new message to the contact"
                     }
+                },
+                "more_recipients": {
+                    "string": "+{count}, afficher tous les destinataires",
+                    "description": "Accessible name of the \"+3\" button showing the other recipients; starts with the visible text"
+                },
+                "hide_recipients": {
+                    "string": "Masquer les destinataires",
+                    "description": "Accessible name of the button folding the recipients on mobile"
                 }
             },
             "compose_load_error": {
@@ -298,6 +318,10 @@
             "draft_open_error": {
                 "string": "Impossible d'ouvrir le brouillon. Veuillez réessayer.",
                 "description": "Shown when the server fails to open a message of the Drafts folder for editing"
+            },
+            "message_body": {
+                "string": "Message",
+                "description": "Accessible name of the received message body"
             }
         },
         "error": {
@@ -843,6 +867,9 @@
                     "removeUser": {
                         "tooltip": {
                             "string": "Impossible de vous retirer vous-même"
+                        },
+                        "label": {
+                            "string": "Retirer {name}"
                         }
                     }
                 },
@@ -1022,6 +1049,14 @@
                 "description": {
                     "string": "Ce dossier ne peut pas contenir de messages. Développez-le dans la barre latérale pour parcourir les sous-dossiers."
                 }
+            },
+            "actions_menu": {
+                "string": "Actions du dossier {name}",
+                "description": "Accessible name of the button opening the menu of a folder"
+            },
+            "unread_count": {
+                "string": "{count, plural, one {# message non lu} other {# messages non lus}}",
+                "description": "Screen reader text of the unread count of a folder"
             }
         },
         "sse": {

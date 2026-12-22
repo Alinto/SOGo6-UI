@@ -21,13 +21,15 @@ jest.mock('@/lib/i18n/navigation', () => ({
     href,
     onClick,
     className,
+    tabIndex,
   }: {
     children: React.ReactNode
     href: string
     onClick?: React.MouseEventHandler<HTMLAnchorElement>
     className?: string
+    tabIndex?: number
   }) => (
-    <a href={href} onClick={onClick} className={className}>
+    <a href={href} onClick={onClick} className={className} tabIndex={tabIndex}>
       {children}
     </a>
   ),
@@ -74,8 +76,13 @@ jest.mock('@/components/ui/tooltip', () => ({
 }))
 
 jest.mock('@/components/ui/buttons/tooltip-button', () => ({
-  TooltipButton: ({ children, tooltip, onClick, type }: any) => (
-    <button type={type} data-tooltip={tooltip} onClick={onClick}>
+  TooltipButton: ({ children, tooltip, onClick, type, tabIndex }: any) => (
+    <button
+      type={type}
+      data-tooltip={tooltip}
+      onClick={onClick}
+      tabIndex={tabIndex}
+    >
       {children}
     </button>
   ),
@@ -179,6 +186,45 @@ describe('ListItemDesktop', () => {
     renderWithRedux(<ListItemDesktop {...defaultProps} />)
     expect(screen.getByText('John Doe')).toBeInTheDocument()
     expect(screen.getByText('Test Email Subject')).toBeInTheDocument()
+  })
+
+  it('has the full date and the states in the name of its link', () => {
+    renderWithRedux(
+      <ListItemDesktop
+        {...defaultProps}
+        isSelected
+        data={{ ...mockData, deleted: true }}
+      />
+    )
+    const link = screen.getByRole('link')
+    expect(link).toHaveTextContent('Thursday, December 18, 2025 at 10:00 AM')
+    expect(link).toHaveTextContent('row.deleted.string')
+    expect(link).toHaveTextContent('row.selected.string')
+  })
+
+  it('leaves the tab order with all its buttons when not the current row', () => {
+    renderWithRedux(
+      <ListItemDesktop
+        {...defaultProps}
+        tabIndex={-1}
+        onToggleRead={jest.fn()}
+        onDelete={jest.fn()}
+        onArchive={jest.fn()}
+        onSpam={jest.fn()}
+        onMoveToInbox={jest.fn()}
+      />
+    )
+    const controls = [
+      screen.getByRole('link'),
+      ...screen.getAllByRole('button'),
+    ]
+    expect(controls).toHaveLength(7)
+    controls.forEach((control) =>
+      expect(control).toHaveAttribute('tabindex', '-1')
+    )
+    expect(
+      screen.getByRole('checkbox', { name: /select_mail/ })
+    ).toHaveAttribute('tabindex', '-1')
   })
 
   it('renders avatar with sender initial', () => {

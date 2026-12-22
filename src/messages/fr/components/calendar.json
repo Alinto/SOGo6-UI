@@ -1,0 +1,12 @@
+{
+    "CALENDAR": {
+        "pick": {
+            "range": {
+                "string": "Sélectionnez une période..."
+            },
+            "single": {
+                "string": "Sélectionnez une date..."
+            }
+        }
+    }
+}

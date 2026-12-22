@@ -25,6 +25,9 @@
     "copy_domain": {
       "string": "Copy domain name"
     },
+    "copy_id": {
+      "string": "Copy rule ID"
+    },
     "edit": {
       "string": "Edit"
     },

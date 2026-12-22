@@ -42,6 +42,7 @@ interface ComposeToolbarProps {
   draftId: string
   fileInputRef: React.RefObject<HTMLInputElement | null>
   isUploading: boolean
+  attachButtonRef?: React.RefObject<HTMLButtonElement | null>
   onAttachmentClick: () => void
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void
   jitsiEnabled: boolean
@@ -58,6 +59,7 @@ export function ComposeToolbar({
   draftId,
   fileInputRef,
   isUploading,
+  attachButtonRef,
   onAttachmentClick,
   onFileChange,
   jitsiEnabled,
@@ -86,6 +88,7 @@ export function ComposeToolbar({
           variant="outline"
           className="rounded"
           size="sm"
+          ref={attachButtonRef}
           title={t('attachment.string')}
           aria-label={t('attachment.string')}
           onClick={onAttachmentClick}

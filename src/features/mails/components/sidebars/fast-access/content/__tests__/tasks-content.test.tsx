@@ -392,7 +392,7 @@ describe('TasksContent', () => {
   })
 
   describe('states', () => {
-    it('shows loading message', () => {
+    it('shows loading message', async () => {
       mockUseGetTasksQuery.mockReturnValue({
         data: undefined,
         isLoading: true,
@@ -400,7 +400,7 @@ describe('TasksContent', () => {
       })
 
       render(<TasksContent />)
-      expect(screen.getByText('Loading tasks…')).toBeInTheDocument()
+      expect(await screen.findByText('Loading tasks…')).toBeInTheDocument()
     })
 
     it('shows error message', () => {

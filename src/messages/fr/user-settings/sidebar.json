@@ -12,6 +12,10 @@
             "no_results": {
                 "string": "Aucun paramètre trouvé",
                 "context": "Shown in the settings sidebar when the search matches nothing"
+            },
+            "results": {
+                "string": "{count, plural, =0 {Aucun paramètre trouvé} one {# paramètre trouvé} other {# paramètres trouvés}}",
+                "context": "Read by screen readers while searching: number of settings found"
             }
         },
         "groups": {

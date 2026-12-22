@@ -6,6 +6,7 @@ import MfaSettings from '../mfa-settings'
 
 // Key, plus the method when the message has one: 'settings.replace.string:totp'
 jest.mock('next-intl', () => ({
+  useLocale: () => 'en',
   useTranslations: () => (key: string, values?: Record<string, string>) =>
     values?.method ? `${key}:${values.method}` : key,
 }))

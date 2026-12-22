@@ -36,8 +36,8 @@ const FixedFormButtonGroup: React.FC<FixedFormButtonGroupProps> = ({
   onReset,
   disableReset,
   disableSubmit,
-  resetLabel = 'Reset',
-  submitLabel = 'Save',
+  resetLabel: resetLabelProp,
+  submitLabel: submitLabelProp,
   isLoading = false,
   errors,
   mode = 'floating',
@@ -48,6 +48,12 @@ const FixedFormButtonGroup: React.FC<FixedFormButtonGroupProps> = ({
   const isIconOnly = !isInline && !showLabels
   const hasErrors = errors && Object.keys(errors).length > 0
   const t = useTranslations('COMPONENTS')
+  const t_forms = useTranslations('FORM_COMMONS')
+  const resetLabel = resetLabelProp ?? t_forms('reset.default.string')
+  const submitLabel = submitLabelProp ?? t_forms('save.default.string')
+  const errorCount = t('forms.fixed-form-button-group.alert', {
+    number: Object.keys(errors ?? {}).length,
+  })
 
   return (
     <div
@@ -83,9 +89,9 @@ const FixedFormButtonGroup: React.FC<FixedFormButtonGroupProps> = ({
         {hasErrors && (
           <div
             className="bg-background absolute -top-1 -right-1 z-10 rounded-full p-0.5"
-            title={t('forms.fixed-form-button-group.alert', {
-              number: Object.keys(errors).length,
-            })}
+            role="img"
+            aria-label={errorCount}
+            title={errorCount}
           >
             <AlertTriangle className="text-warning h-4 w-4" />
           </div>

@@ -6,13 +6,6 @@ import { useCallback } from 'react'
 
 export type AppModule = 'mail' | 'address_books' | 'calendars' | 'tasks'
 
-export const APP_MODULES: readonly AppModule[] = [
-  'mail',
-  'address_books',
-  'calendars',
-  'tasks',
-]
-
 const MODULE_HREF: Record<Exclude<AppModule, 'mail'>, string> = {
   address_books: '/address_books',
   calendars: '/calendars',
@@ -34,13 +27,9 @@ function moduleFromPath(pathname: string): AppModule | null {
   return null
 }
 
-export function isAppModule(value: string): value is AppModule {
-  return (APP_MODULES as readonly string[]).includes(value)
-}
-
 /**
  * The module (mail, contacts, calendar, tasks) the user is in, and how to go
- * to another one. Shared by the module tabs (mobile drawer) and the module
+ * to another one. Shared by the module buttons (mobile drawer) and the module
  * rail (desktop). Offline, a module that is not available is shown in an
  * overlay over the mail pages: that module counts as the active one.
  */

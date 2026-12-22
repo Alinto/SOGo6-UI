@@ -416,13 +416,18 @@ const Visualization: React.FC<VisualizationProps> = ({
       {isAttendee && (
         <>
           <Separator className="opacity-50" />
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div
+            role="group"
+            aria-label={t('attendance.label.string')}
+            className="mt-4 flex flex-wrap gap-2"
+          >
             {RSVP_STATUSES.map((s) => (
               <Button
                 key={s}
                 type="button"
                 variant={currentAttendeeStatus === s ? 'default' : 'outline'}
                 size="sm"
+                aria-pressed={currentAttendeeStatus === s}
                 disabled={isAttendanceLoading}
                 onClick={() => handleAttendance(s)}
               >

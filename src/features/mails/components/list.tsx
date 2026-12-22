@@ -5,15 +5,19 @@ import {
   setSelectedMails,
 } from '@/features/mails/store/mail-layout-slice'
 import { useOpenMailFromList } from '@/features/offline/hooks/use-open-mail-from-list'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { announce } from '@/lib/a11y/announcer'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import type { RootState } from '@/lib/redux/store'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
-import { useParams } from 'next/navigation'
+import { useParams, usePathname } from 'next/navigation'
 import React, { useCallback, useEffect, useMemo } from 'react'
 import { useFolderPermissionsResolver } from '../hooks/use-folder-permissions'
+import { useIsMailOpen } from '../hooks/use-is-mail-open'
 import { useMailItemActions } from '../hooks/use-mail-item-actions'
+import { useMailListKeyboard } from '../hooks/use-mail-list-keyboard'
 import type { ImapMessagesList } from '../mails-types'
 import { useGetFoldersQuery } from '../store/mails-api'
 import {
@@ -22,6 +26,7 @@ import {
 } from '../utils/find-folder-by-path'
 import { folderPathFromParams } from '../utils/folder-path-from-params'
 import { getFolderPermissions } from '../utils/folder-permissions'
+import { mailListFocus } from '../utils/mail-list-focus'
 import ListItem from './list-item'
 import ListItemClassic from './list-item-classic'
 import ListLoadingOverlay from './list-loading-overlay'
@@ -54,7 +59,15 @@ const MessagesList: React.FC<MessagesListProps> = ({
   const t = useTranslations('MAILS_LIST')
   const isMobile = useIsMobile()
   const dispatch = useAppDispatch()
+  const tAnnounce = useTranslations('ANNOUNCEMENTS.mail')
   const { folder, account } = useParams()
+  const isMailOpen = useIsMailOpen()
+  const pathname = usePathname()
+  const listRef = useListFocus<HTMLUListElement>({
+    memory: mailListFocus,
+    hasOpenItem: isMailOpen,
+    target: 'a[href]',
+  })
   const accountIdStr = (Array.isArray(account) ? account[0] : account) ?? '0'
   const folderStr = folderPathFromParams(
     folder as string | string[] | undefined
@@ -88,9 +101,16 @@ const MessagesList: React.FC<MessagesListProps> = ({
     (id: string) => {
       const item = items.find((m) => String(m.id) === String(id))
       if (!item) return
-      void toggleRead(id, item.seen, item.folder ?? folderStr)
+      const { seen } = item
+      void toggleRead(id, seen, item.folder ?? folderStr).then(() =>
+        announce(
+          seen
+            ? tAnnounce('marked_unread.string', { count: 1 })
+            : tAnnounce('marked_read.string', { count: 1 })
+        )
+      )
     },
-    [items, toggleRead, folderStr]
+    [items, toggleRead, folderStr, tAnnounce]
   )
 
   const handleToggleFlag = useCallback(
@@ -104,9 +124,11 @@ const MessagesList: React.FC<MessagesListProps> = ({
 
   const handleDelete = useCallback(
     (id: string) => {
-      void deleteMail(id, folderOf(id))
+      void deleteMail(id, folderOf(id)).then((isDeleted) => {
+        if (isDeleted) announce(tAnnounce('deleted.string'))
+      })
     },
-    [deleteMail, folderOf]
+    [deleteMail, folderOf, tAnnounce]
   )
 
   const handleArchive = useCallback(
@@ -170,20 +192,43 @@ const MessagesList: React.FC<MessagesListProps> = ({
     dispatch(clearSelectedMails())
   }, [folderStr, dispatch])
 
-  const handleCheckboxClick = (e: React.MouseEvent, item: ImapMessagesList) => {
-    e.stopPropagation()
-    const id = String(item.id)
-    const next = selectedIds.includes(id)
-      ? selectedIds.filter((i) => i !== id)
-      : [...selectedIds, id]
-    dispatch(setSelectedMails(next))
-  }
+  const handleCheckboxClick = useCallback(
+    (e: React.MouseEvent, item: ImapMessagesList) => {
+      e.stopPropagation()
+      const id = String(item.id)
+      const next = selectedIds.includes(id)
+        ? selectedIds.filter((i: string) => i !== id)
+        : [...selectedIds, id]
+      dispatch(setSelectedMails(next))
+    },
+    [dispatch, selectedIds]
+  )
+
+  const {
+    currentId,
+    onFocus: handleListFocus,
+    onKeyDown: handleListKeyDown,
+  } = useMailListKeyboard({
+    ids: useMemo(() => items.map((item) => String(item.id)), [items]),
+    openId: isMailOpen
+      ? decodeURIComponent(pathname.split('/').filter(Boolean).at(-1) ?? '')
+      : null,
+    selectedIds,
+    onSelect: (ids) => dispatch(setSelectedMails(ids)),
+    onDelete: (id) => {
+      const item = items.find((m) => String(m.id) === id)
+      if (item && permissionsOf(item).canDelete) handleDelete(id)
+    },
+  })
 
   if (isLoading) return <MailListLoadingSkeleton />
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="animate-content-in flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden rounded">
+      <section
+        aria-label={t('list_region.string')}
+        className="animate-content-in flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden rounded"
+      >
         {!hideToolbar && (
           <div className="text-foreground flex min-w-0 shrink-0 flex-row flex-wrap items-center justify-between gap-y-1">
             <span className="text-muted-foreground hidden text-sm md:inline-block" />
@@ -192,9 +237,14 @@ const MessagesList: React.FC<MessagesListProps> = ({
         <div className="relative flex min-h-0 flex-1 flex-col">
           {isRefreshing && <ListLoadingOverlay />}
           <ul
-            aria-busy={isRefreshing}
+            ref={listRef}
+            // Takes the focus once its last message is gone.
+            tabIndex={-1}
+            aria-label={t('list_label.string')}
+            onFocus={handleListFocus}
+            onKeyDown={handleListKeyDown}
             className={cn(
-              'min-h-0 flex-1 overflow-y-auto rounded transition-opacity',
+              'min-h-0 flex-1 overflow-y-auto rounded outline-hidden transition-opacity',
               isMobile && 'pb-12',
               isRefreshing && 'opacity-60'
             )}
@@ -237,6 +287,7 @@ const MessagesList: React.FC<MessagesListProps> = ({
                       data={item}
                       onHandleCheckboxClick={handleCheckboxClick}
                       isSelected={selectedIds.includes(String(item.id))}
+                      tabIndex={String(item.id) === currentId ? 0 : -1}
                       {...actionProps}
                       onOpenMail={openMail}
                     />
@@ -245,12 +296,13 @@ const MessagesList: React.FC<MessagesListProps> = ({
                       data={item}
                       onHandleCheckboxClick={handleCheckboxClick}
                       isSelected={selectedIds.includes(String(item.id))}
+                      tabIndex={String(item.id) === currentId ? 0 : -1}
                       {...actionProps}
                       onOpenMail={openMail}
                     />
                   )
                 return (
-                  <li key={item.id}>
+                  <li key={item.id} data-focus-item={item.id}>
                     {isMobile ? (
                       listItemComponent
                     ) : (
@@ -271,7 +323,7 @@ const MessagesList: React.FC<MessagesListProps> = ({
               })}
           </ul>
         </div>
-      </div>
+      </section>
     </TooltipProvider>
   )
 }

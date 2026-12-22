@@ -293,6 +293,8 @@ const RecipientAutocompleteField: React.FC<RecipientAutocompleteFieldProps> = ({
           activeIndex >= 0 ? optionId(activeIndex) : undefined
         }
         name={name}
+        data-field={name}
+        aria-label={placeholder}
         placeholder={placeholder}
         disabled={disabled}
         value={draft}

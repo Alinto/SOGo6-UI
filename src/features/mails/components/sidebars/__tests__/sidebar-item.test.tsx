@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 // --- Mocks (must run before SidebarItem — pulls in dialogs using i18n navigation) ---
 
@@ -44,8 +44,19 @@ jest.mock('@/components/ui/sidebar', () => ({
   SidebarMenuAction: ({ children, className }: any) => (
     <div className={className}>{children}</div>
   ),
-  SidebarMenuButton: ({ children, onClick, className }: any) => (
-    <button onClick={onClick} className={className}>
+  SidebarMenuButton: ({
+    children,
+    onClick,
+    onKeyDown,
+    className,
+    'aria-expanded': ariaExpanded,
+  }: any) => (
+    <button
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+      className={className}
+      aria-expanded={ariaExpanded}
+    >
       {children}
     </button>
   ),
@@ -98,6 +109,29 @@ describe('SidebarItem', () => {
       mockProfile()
       render(<SidebarItem {...defaultProps} />)
       expect(screen.getByText('INBOX')).toBeInTheDocument()
+    })
+  })
+
+  describe('Subfolders', () => {
+    it('exposes its state and toggles with the arrow keys', () => {
+      mockProfile()
+      const onToggleExpand = jest.fn()
+      const props = { ...defaultProps, hasSubfolders: true, onToggleExpand }
+      const { container, rerender } = render(
+        <SidebarItem {...props} isOpen={false} />
+      )
+      const item = () =>
+        container.querySelector('[aria-expanded]') as HTMLElement
+      expect(item()).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.keyDown(item(), { key: 'ArrowLeft' })
+      expect(onToggleExpand).not.toHaveBeenCalled()
+      fireEvent.keyDown(item(), { key: 'ArrowRight' })
+      expect(onToggleExpand).toHaveBeenCalledTimes(1)
+
+      rerender(<SidebarItem {...props} isOpen />)
+      expect(item()).toHaveAttribute('aria-expanded', 'true')
+      fireEvent.keyDown(item(), { key: 'ArrowLeft' })
+      expect(onToggleExpand).toHaveBeenCalledTimes(2)
     })
   })
 

@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import Spinner from '@/components/ui/spinner'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { cn } from '@/lib/utils'
 import {
@@ -33,7 +34,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
-import React, { memo, useMemo, useState } from 'react'
+import React, { memo, useEffect, useMemo, useState } from 'react'
 import type { ContactSortField } from '../address-books-api-types'
 import { VCard } from '../address-books-types'
 import { useActiveAddressBookWritable } from '../hooks/use-active-address-book'
@@ -50,6 +51,7 @@ import {
   toggleSortOrder,
 } from '../store/address-books-ui-slice'
 import { partitionAddressBookEntries } from '../utils/contact-list'
+import { contactListFocus } from '../utils/contact-list-focus'
 import {
   isIndividualContact,
   membersFromContacts,
@@ -118,6 +120,18 @@ function AddressBookList({
   const dispatch = useAppDispatch()
   const contact_id = routeParam(params?.contact_id)
   const book_id = routeParam(params?.book_id) ?? ''
+
+  // Closing or deleting the open contact brings the focus back to its row.
+  useEffect(() => {
+    if (!contact_id) return
+    contactListFocus.key = contact_id
+    contactListFocus.isOpen = true
+  }, [contact_id])
+  const listRef = useListFocus<HTMLDivElement>({
+    memory: contactListFocus,
+    hasOpenItem: Boolean(contact_id),
+    target: 'a[href]',
+  })
 
   const { searchQuery, sortOrder, sortBy } =
     useAppSelector(selectAddressBooksUi)
@@ -426,6 +440,7 @@ function AddressBookList({
         )}
 
         <div
+          ref={listRef}
           data-testid="address-book-list-scroll"
           className={cn(
             'scrollbar-thin-gray flex min-h-0 flex-1 flex-col space-y-5 overflow-y-auto',

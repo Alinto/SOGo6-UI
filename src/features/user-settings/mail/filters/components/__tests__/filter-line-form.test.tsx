@@ -80,7 +80,7 @@ describe('FilterLineForm', () => {
   it('renders drag handle, toggle and filter name', () => {
     render(<Wrapper />)
     expect(
-      screen.getByRole('button', { name: 'list.drag_handle.string' })
+      screen.getByRole('button', { name: 'list.drag_handle_named.string' })
     ).toBeInTheDocument()
     expect(
       screen.getByRole('checkbox', { name: 'list.toggle_filter.string' })
@@ -100,11 +100,20 @@ describe('FilterLineForm', () => {
     expect(toggle).not.toBeChecked()
   })
 
-  it('passes the drag handle props to the handle', () => {
-    render(<Wrapper attributes={{ 'aria-roledescription': 'sortable' }} />)
-    expect(
-      screen.getByRole('button', { name: 'list.drag_handle.string' })
-    ).toHaveAttribute('aria-roledescription', 'sortable')
+  it('passes the drag handle props to the handle, but the English role', () => {
+    render(
+      <Wrapper
+        attributes={{
+          'aria-roledescription': 'sortable',
+          'aria-describedby': 'help',
+        }}
+      />
+    )
+    const handle = screen.getByRole('button', {
+      name: 'list.drag_handle_named.string',
+    })
+    expect(handle).toHaveAttribute('aria-describedby', 'help')
+    expect(handle).not.toHaveAttribute('aria-roledescription')
   })
 
   it('calls onEdit when edit button is clicked', async () => {

@@ -1,0 +1,1327 @@
+{
+  "CALENDARS": {
+    "load_error": {
+      "calendars": {
+        "string": "Vos agendas n'ont pas pu être chargés."
+      },
+      "events": {
+        "string": "Les événements de cette période n'ont pas pu être chargés."
+      },
+      "retry": {
+        "string": "Réessayer"
+      }
+    },
+    "loading": {
+      "string": "Chargement..."
+    },
+    "attendance": {
+      "accepted": {
+        "string": "Accepter"
+      },
+      "declined": {
+        "string": "Refuser"
+      },
+      "tentative": {
+        "string": "Peut-être"
+      },
+      "delegated": {
+        "string": "Déléguer"
+      },
+      "success": {
+        "accepted": {
+          "string": "Vous avez accepté cet événement"
+        },
+        "declined": {
+          "string": "Vous avez refusé cet événement"
+        },
+        "tentative": {
+          "string": "Réponse « Peut-être » enregistrée"
+        }
+      },
+      "error": {
+        "string": "Votre réponse n'a pas pu être enregistrée"
+      },
+      "label": {
+        "string": "Votre réponse"
+      }
+    },
+    "recurrenceScope": {
+      "editTitle": {
+        "string": "Modifier l'événement récurrent"
+      },
+      "deleteTitle": {
+        "string": "Supprimer l'événement récurrent"
+      },
+      "description": {
+        "string": "Quels événements voulez-vous modifier ?"
+      },
+      "ONE": {
+        "string": "Cet événement uniquement"
+      },
+      "THISANDFUTURE": {
+        "string": "Cet événement et les suivants"
+      },
+      "ALL": {
+        "string": "Tous les événements"
+      },
+      "cancel": {
+        "string": "Annuler"
+      }
+    },
+    "toolbar": {
+      "today": {
+        "string": "Aujourd'hui"
+      },
+      "pickDate": {
+        "string": "Choisir une date"
+      },
+      "search": {
+        "string": "Rechercher des événements...",
+        "label": {
+          "string": "Rechercher des événements"
+        },
+        "no_results": {
+          "string": "Aucun événement trouvé"
+        },
+        "loading": {
+          "string": "Recherche en cours..."
+        },
+        "results_count": {
+          "string": "{count, plural, one {# événement trouvé} other {# événements trouvés}}"
+        },
+        "results_limited": {
+          "string": "{count} premiers événements sur {total} trouvés. Ajoutez des mots pour préciser la recherche.",
+          "context": "Read by screen readers when the list of search results is cut."
+        }
+      },
+      "selectView": {
+        "string": "Choisir la vue"
+      },
+      "timezone": {
+        "string": "Fuseau horaire d'affichage"
+      },
+      "loadingEvents": {
+        "string": "Chargement des événements…"
+      },
+      "views": {
+        "month": {
+          "string": "Mois"
+        },
+        "week": {
+          "string": "Semaine"
+        },
+        "day": {
+          "string": "Jour"
+        },
+        "dayByCalendar": {
+          "string": "Jour par agenda"
+        },
+        "schedule": {
+          "string": "Planning"
+        }
+      },
+      "createEvent": {
+        "string": "Créer un événement"
+      },
+      "title": {
+        "string": "Agenda"
+      },
+      "previous_day": {
+        "string": "Jour précédent"
+      },
+      "next_day": {
+        "string": "Jour suivant"
+      },
+      "previous_week": {
+        "string": "Semaine précédente"
+      },
+      "next_week": {
+        "string": "Semaine suivante"
+      },
+      "previous_month": {
+        "string": "Mois précédent"
+      },
+      "next_month": {
+        "string": "Mois suivant"
+      },
+      "previous_period": {
+        "string": "30 jours précédents"
+      },
+      "next_period": {
+        "string": "30 jours suivants"
+      },
+      "selected_day": {
+        "string": "sélectionné",
+        "context": "Read by screen readers after the date of the selected day in the date picker."
+      }
+    },
+    "events": {
+      "create": {
+        "string": "Créer un événement"
+      }
+    },
+    "schedule": {
+      "noEvents": {
+        "string": "Aucun événement"
+      },
+      "noUpcomingEvents": {
+        "string": "Aucun événement à venir sur cette période"
+      },
+      "limited": {
+        "string": "Seuls les {count} premiers événements sur {total} sont affichés.",
+        "context": "Read by screen readers when the schedule is cut."
+      }
+    },
+    "views": {
+      "month": {
+        "string": "Mois"
+      },
+      "week": {
+        "string": "Semaine"
+      },
+      "day": {
+        "string": "Jour"
+      },
+      "agenda": {
+        "string": "Planning"
+      }
+    },
+    "mobile": {
+      "event": {
+        "string": "événement",
+        "plural": "événements"
+      },
+      "weekView": {
+        "eventsCount": {
+          "string": "{count, plural, one {# événement} other {# événements}}"
+        }
+      },
+      "noEvents": {
+        "string": "Aucun événement"
+      },
+      "swipeHint": {
+        "string": "← Balayez pour voir tous les jours →"
+      },
+      "swipeToChangeDay": {
+        "string": "Balayez pour changer de jour"
+      },
+      "swipeToNavigate": {
+        "string": "← Balayez pour naviguer →"
+      },
+      "timeSeparator": {
+        "string": "-"
+      },
+      "month": {
+        "today": {
+          "string": "Aujourd'hui"
+        },
+        "hasEvents": {
+          "string": "Contient des événements"
+        }
+      }
+    },
+    "shared_subscribe": {
+      "add_title": {
+        "string": "S'abonner à un agenda partagé"
+      },
+      "description": {
+        "string": "Agendas que d'autres utilisateurs ont partagés avec vous."
+      },
+      "search_label": {
+        "string": "Rechercher par propriétaire"
+      },
+      "search_placeholder": {
+        "string": "Nom ou e-mail du propriétaire…"
+      },
+      "subscribe": {
+        "string": "S'abonner"
+      },
+      "subscribed": {
+        "string": "Abonné"
+      },
+      "empty": {
+        "string": "Aucun utilisateur ne partage d'agenda avec vous."
+      },
+      "error": {
+        "string": "Impossible de charger les agendas partagés."
+      },
+      "loading": {
+        "string": "Chargement des agendas partagés…"
+      },
+      "owner_items": {
+        "loading": {
+          "string": "Chargement des agendas de cet utilisateur…"
+        },
+        "error": {
+          "string": "Impossible de charger les agendas de cet utilisateur."
+        },
+        "empty": {
+          "string": "Cet utilisateur ne partage aucun agenda."
+        }
+      },
+      "pagination": {
+        "previous": {
+          "string": "Page précédente"
+        },
+        "next": {
+          "string": "Page suivante"
+        },
+        "page": {
+          "string": "Page {page} sur {total}"
+        },
+        "current": {
+          "string": "Page {page}"
+        }
+      }
+    },
+    "external": {
+      "add_title": {
+        "string": "S'abonner à un agenda"
+      },
+      "name_label": {
+        "string": "Nom"
+      },
+      "url_label": {
+        "string": "URL de l'agenda (.ics)"
+      },
+      "url_error": {
+        "string": "Saisissez une URL valide"
+      },
+      "color_label": {
+        "string": "Couleur"
+      },
+      "sync_interval_label": {
+        "string": "Synchroniser toutes les"
+      },
+      "sync_now": {
+        "string": "Synchroniser maintenant"
+      },
+      "submit": {
+        "string": "S'abonner"
+      },
+      "sync_interval_options": {
+        "5": {
+          "string": "5 min"
+        },
+        "15": {
+          "string": "15 min"
+        },
+        "30": {
+          "string": "30 min"
+        },
+        "60": {
+          "string": "1 heure"
+        },
+        "360": {
+          "string": "6 heures"
+        },
+        "1440": {
+          "string": "24 heures"
+        }
+      }
+    },
+    "sidebar": {
+      "moreActions": {
+        "string": "Actions pour {name}"
+      },
+      "personals": {
+        "string": "Agendas personnels"
+      },
+      "shared": {
+        "string": "Agendas partagés"
+      },
+      "subscriptions": {
+        "string": "Abonnements"
+      },
+      "add": {
+        "string": "Ajouter un agenda"
+      },
+      "edit": {
+        "string": "Modifier l'agenda"
+      },
+      "delete": {
+        "string": "Supprimer l'agenda"
+      },
+      "unsubscribe": {
+        "string": "Se désabonner"
+      },
+      "sharing": {
+        "string": "Partage",
+        "title": {
+          "string": "Partager l'agenda"
+        },
+        "description": {
+          "string": "Gérez les personnes qui ont accès à « {calendar} » et leurs droits."
+        },
+        "noUsers": {
+          "string": "Aucun utilisateur n'a encore accès."
+        },
+        "addUser": {
+          "label": {
+            "string": "Ajouter un utilisateur"
+          },
+          "placeholder": {
+            "string": "Rechercher par nom ou e-mail…"
+          },
+          "loading": {
+            "string": "Recherche d'utilisateurs…"
+          },
+          "error": {
+            "duplicate": {
+              "string": "Cet utilisateur a déjà accès."
+            }
+          }
+        },
+        "classifications": {
+          "public": {
+            "label": {
+              "string": "Événements publics"
+            }
+          },
+          "confidential": {
+            "label": {
+              "string": "Événements confidentiels"
+            }
+          },
+          "private": {
+            "label": {
+              "string": "Événements privés"
+            }
+          }
+        },
+        "levels": {
+          "none": {
+            "label": {
+              "string": "Aucun"
+            }
+          },
+          "viewDateTime": {
+            "label": {
+              "string": "Voir la date et l'heure uniquement"
+            }
+          },
+          "viewAll": {
+            "label": {
+              "string": "Tout voir"
+            }
+          },
+          "modify": {
+            "label": {
+              "string": "Modifier"
+            }
+          }
+        },
+        "canCreate": {
+          "label": {
+            "string": "Cette personne peut créer des objets dans mon agenda"
+          }
+        },
+        "canErase": {
+          "label": {
+            "string": "Cette personne peut supprimer des objets de mon agenda"
+          }
+        },
+        "anyAuthenticatedUser": {
+          "label": {
+            "string": "Tout utilisateur authentifié"
+          }
+        },
+        "badge": {
+          "you": {
+            "string": "Vous"
+          }
+        },
+        "removeUser": {
+          "tooltip": {
+            "string": "Vous ne pouvez pas vous retirer vous-même"
+          },
+          "label": {
+            "string": "Retirer {name}"
+          }
+        },
+        "save": {
+          "string": "Enregistrer"
+        },
+        "cancel": {
+          "string": "Annuler"
+        }
+      },
+      "import": {
+        "string": "Importer un agenda",
+        "title": {
+          "string": "Importer dans {name}"
+        },
+        "description": {
+          "string": "Ajoutez à cet agenda les événements d'un fichier .ics."
+        },
+        "file": {
+          "string": "Fichier ICS"
+        },
+        "submit": {
+          "string": "Lancer l'import"
+        },
+        "processing": {
+          "string": "Import en cours..."
+        },
+        "success": {
+          "string": "Import terminé."
+        },
+        "error": {
+          "string": "L'agenda n'a pas pu être importé."
+        },
+        "close": {
+          "string": "Fermer"
+        },
+        "cancel": {
+          "string": "Annuler"
+        }
+      },
+      "link": {
+        "string": "Obtenir le lien de l'agenda",
+        "description": {
+          "string": "Partagez un lien public vers cet agenda, en lecture seule."
+        },
+        "active": {
+          "string": "Toute personne disposant de ce lien peut lire cet agenda."
+        },
+        "url": {
+          "string": "Lien public"
+        },
+        "enable": {
+          "string": "Créer un lien public"
+        },
+        "revoke": {
+          "string": "Révoquer le lien"
+        },
+        "copy": {
+          "string": "Copier"
+        },
+        "copied": {
+          "string": "Copié"
+        },
+        "empty": {
+          "string": "Cet agenda n'a pas encore de lien public."
+        },
+        "error": {
+          "string": "Le lien public n'a pas pu être mis à jour."
+        }
+      },
+      "export": {
+        "string": "Exporter l'agenda",
+        "title": {
+          "string": "Exporter {name}"
+        },
+        "description": {
+          "string": "Téléchargez cet agenda au format .ics."
+        },
+        "submit": {
+          "string": "Lancer l'export"
+        },
+        "processing": {
+          "string": "Export en cours..."
+        },
+        "success": {
+          "string": "Export terminé. Le téléchargement va commencer."
+        },
+        "error": {
+          "string": "L'agenda n'a pas pu être exporté."
+        },
+        "close": {
+          "string": "Fermer"
+        },
+        "cancel": {
+          "string": "Annuler"
+        }
+      },
+      "color": {
+        "string": "Couleur de l'agenda"
+      },
+      "readOnlyCalendar": {
+        "string": "Agenda en lecture seule",
+        "context": "Label for ICS/subscription calendars that cannot be edited"
+      },
+      "railMore": {
+        "string": "{count, plural, one {# autre agenda} other {# autres agendas}}",
+        "context": "Tooltip of the collapsed sidebar entry standing for the calendars that do not fit; clicking it expands the sidebar"
+      }
+    },
+    "actions": {
+      "newEvent": {
+        "string": "Nouvel événement"
+      },
+      "today": {
+        "string": "Aujourd'hui"
+      },
+      "month": {
+        "string": "Mois"
+      },
+      "week": {
+        "string": "Semaine"
+      },
+      "day": {
+        "string": "Jour"
+      },
+      "agenda": {
+        "string": "Planning"
+      }
+    },
+    "visualization": {
+      "location": {
+        "string": "Lieu"
+      },
+      "description": {
+        "string": "Description"
+      },
+      "attendees": {
+        "string": "Participants"
+      },
+      "conference": {
+        "string": "Visioconférence"
+      },
+      "joinMeeting": {
+        "string": "Rejoindre la réunion"
+      },
+      "reminders": {
+        "string": "Rappels"
+      },
+      "recurrence": {
+        "string": "Répétition"
+      },
+      "frequency": {
+        "daily": {
+          "string": "Tous les jours"
+        },
+        "weekly": {
+          "string": "Toutes les semaines"
+        },
+        "monthly": {
+          "string": "Tous les mois"
+        },
+        "yearly": {
+          "string": "Tous les ans"
+        }
+      },
+      "every": {
+        "string": "(intervalle : {count})"
+      },
+      "daysBefore": {
+        "string": "{count, plural, one {# jour avant} other {# jours avant}}"
+      },
+      "hoursBefore": {
+        "string": "{count, plural, one {# heure avant} other {# heures avant}}"
+      },
+      "minutesBefore": {
+        "string": "{count, plural, one {# minute avant} other {# minutes avant}}"
+      },
+      "organizer": {
+        "string": "Organisateur"
+      },
+      "organizerRole": {
+        "string": "(organisateur)"
+      },
+      "attendeeStatus": {
+        "accepted": {
+          "string": "Accepté"
+        },
+        "pending": {
+          "string": "En attente"
+        },
+        "declined": {
+          "string": "Refusé"
+        },
+        "tentative": {
+          "string": "Provisoire"
+        }
+      },
+      "labels": {
+        "string": "Libellés"
+      },
+      "restricted": {
+        "title": {
+          "string": "Occupé"
+        }
+      },
+      "url": {
+        "string": "URL"
+      },
+      "visibility": {
+        "string": "Visibilité",
+        "values": {
+          "public": {
+            "string": "Public"
+          },
+          "private": {
+            "string": "Privé"
+          },
+          "confidential": {
+            "string": "Confidentiel"
+          }
+        }
+      },
+      "showAs": {
+        "string": "Afficher comme",
+        "values": {
+          "busy": {
+            "string": "Occupé"
+          },
+          "free": {
+            "string": "Disponible"
+          },
+          "tentative": {
+            "string": "Provisoire"
+          },
+          "outOfOffice": {
+            "string": "Absent du bureau"
+          }
+        }
+      },
+      "status": {
+        "string": "Statut",
+        "values": {
+          "confirmed": {
+            "string": "Confirmé"
+          },
+          "tentative": {
+            "string": "Provisoire"
+          },
+          "cancelled": {
+            "string": "Annulé"
+          }
+        }
+      }
+    },
+    "eventForm": {
+      "calendar": {
+        "label": {
+          "string": "Agenda"
+        },
+        "placeholder": {
+          "string": "Choisir un agenda"
+        },
+        "moveSeries": {
+          "string": "Le changement d'agenda s'applique à toutes les occurrences de l'événement."
+        },
+        "newOwner": {
+          "string": "L'événement appartiendra à {owner}, qui en devient l'organisateur."
+        },
+        "attendeesNotified": {
+          "string": "Les participants recevront une mise à jour."
+        }
+      },
+      "title": {
+        "label": {
+          "string": "Titre de l'événement"
+        },
+        "placeholder": {
+          "string": "Saisissez le titre de l'événement"
+        }
+      },
+      "allDay": {
+        "label": {
+          "string": "Toute la journée"
+        }
+      },
+      "startDate": {
+        "label": {
+          "string": "Date de début"
+        }
+      },
+      "startTime": {
+        "label": {
+          "string": "Heure de début"
+        }
+      },
+      "endDate": {
+        "label": {
+          "string": "Date de fin"
+        }
+      },
+      "endTime": {
+        "label": {
+          "string": "Heure de fin"
+        }
+      },
+      "errors": {
+        "date_order": {
+          "string": "La date de fin ne peut pas précéder la date de début."
+        },
+        "end_after_start": {
+          "string": "L'heure de fin doit être postérieure à l'heure de début."
+        },
+        "title_required": {
+          "string": "Saisissez un titre pour l'événement."
+        },
+        "recurrence_until_required": {
+          "string": "Choisissez le jour où la répétition se termine."
+        },
+        "invalid": {
+          "string": "L'événement n'a pas pu être enregistré : vérifiez les champs du formulaire."
+        },
+        "url_invalid": {
+          "string": "Saisissez une URL valide."
+        }
+      },
+      "timezone": {
+        "label": {
+          "string": "Fuseau horaire (événement)"
+        },
+        "description": {
+          "string": "Fuseau horaire dans lequel les dates de cet événement sont interprétées"
+        }
+      },
+      "description": {
+        "label": {
+          "string": "Description"
+        },
+        "placeholder": {
+          "string": "Ajoutez des détails sur l'événement"
+        }
+      },
+      "location": {
+        "label": {
+          "string": "Lieu"
+        },
+        "placeholder": {
+          "string": "Ajoutez un lieu"
+        }
+      },
+      "visibility": {
+        "label": {
+          "string": "Visibilité"
+        },
+        "placeholder": {
+          "string": "Choisir la visibilité"
+        },
+        "options": {
+          "public": {
+            "string": "Public"
+          },
+          "private": {
+            "string": "Privé"
+          },
+          "confidential": {
+            "string": "Confidentiel"
+          }
+        }
+      },
+      "showAs": {
+        "label": {
+          "string": "Afficher comme"
+        },
+        "placeholder": {
+          "string": "Choisir la disponibilité"
+        },
+        "options": {
+          "busy": {
+            "string": "Occupé"
+          },
+          "free": {
+            "string": "Disponible"
+          },
+          "outOfOffice": {
+            "string": "Absent du bureau"
+          },
+          "tentative": {
+            "string": "Provisoire"
+          }
+        }
+      },
+      "status": {
+        "label": {
+          "string": "Statut"
+        },
+        "placeholder": {
+          "string": "Choisir le statut"
+        },
+        "options": {
+          "confirmed": {
+            "string": "Confirmé"
+          },
+          "tentative": {
+            "string": "Provisoire"
+          },
+          "cancelled": {
+            "string": "Annulé"
+          }
+        }
+      },
+      "color": {
+        "label": {
+          "string": "Couleur"
+        },
+        "reset": {
+          "string": "Réinitialiser"
+        }
+      },
+      "labels": {
+        "label": {
+          "string": "Libellés"
+        },
+        "placeholder": {
+          "string": "Ajoutez un libellé et appuyez sur Entrée"
+        },
+        "remove": {
+          "string": "Retirer {label}"
+        }
+      },
+      "attendees": {
+        "label": {
+          "string": "Participants"
+        },
+        "title": {
+          "string": "Participants"
+        },
+        "add": {
+          "string": "Ajouter un participant"
+        },
+        "emailPlaceholder": {
+          "string": "email@example.com"
+        },
+        "namePlaceholder": {
+          "string": "Nom (facultatif)"
+        },
+        "remove": {
+          "string": "Retirer {email}"
+        },
+        "search_placeholder": {
+          "string": "Rechercher par nom ou e-mail..."
+        },
+        "invalid_email": {
+          "string": "Saisissez une adresse e-mail valide"
+        },
+        "already_added": {
+          "string": "Ce participant a déjà été ajouté"
+        },
+        "max_reached": {
+          "string": "Nombre maximal de {max} participants atteint"
+        },
+        "add_email_direct": {
+          "string": "Ajouter « {email} » directement"
+        },
+        "no_data": {
+          "string": "Aucune donnée de disponibilité"
+        },
+        "legend_free": {
+          "string": "Disponible"
+        },
+        "legend_busy": {
+          "string": "Occupé"
+        },
+        "legend_tentative": {
+          "string": "Provisoire"
+        },
+        "legend_non_working": {
+          "string": "Hors heures de travail"
+        },
+        "optimal_slot": {
+          "string": "Créneau suggéré"
+        },
+        "timeline_hour": {
+          "string": "{hour}h"
+        },
+        "scroll_horizontal_hint": {
+          "string": "Faites défiler horizontalement"
+        },
+        "tooltip_slot_busy": {
+          "string": "Occupé"
+        },
+        "tooltip_slot_free": {
+          "string": "{name} · disponible · {time}"
+        },
+        "tooltip_slot_optimal": {
+          "string": "Dans le créneau suggéré de {duration} min · {time}"
+        },
+        "summary": {
+          "all_free": {
+            "string": "Tous les participants sont disponibles à l'horaire choisi."
+          },
+          "some_busy": {
+            "string": "Occupés à l'horaire choisi : {names}"
+          },
+          "range": {
+            "string": "Disponibilités des participants, {range}",
+            "context": "{range} is a range of dates."
+          },
+          "free": {
+            "string": "{name} : disponible"
+          },
+          "busy": {
+            "string": "{name} : occupé {slots}",
+            "context": "{slots} is a list of dates and times."
+          }
+        }
+      },
+      "reminders": {
+        "label": {
+          "string": "Rappels"
+        },
+        "add": {
+          "string": "Ajouter un rappel"
+        },
+        "minutesBefore": {
+          "string": "min avant"
+        },
+        "methods": {
+          "popup": {
+            "string": "Notification"
+          },
+          "email": {
+            "string": "E-mail"
+          }
+        },
+        "remove_numbered": {
+          "string": "Supprimer le rappel {number}"
+        },
+        "item": {
+          "string": "Rappel {number}"
+        },
+        "method": {
+          "string": "Type de rappel"
+        },
+        "timing": {
+          "string": "Délai avant l'événement"
+        },
+        "time": {
+          "string": "Heure du rappel"
+        }
+      },
+      "recurrence": {
+        "repeat": {
+          "string": "Répéter"
+        },
+        "every": {
+          "string": "Tous les"
+        },
+        "on": {
+          "string": "Le"
+        },
+        "onDay": {
+          "string": "Le"
+        },
+        "ofTheMonth": {
+          "string": "du mois"
+        },
+        "ends": {
+          "string": "Fin"
+        },
+        "occurrences": {
+          "string": "occurrences"
+        },
+        "days": {
+          "mo": {
+            "string": "Lun"
+          },
+          "tu": {
+            "string": "Mar"
+          },
+          "we": {
+            "string": "Mer"
+          },
+          "th": {
+            "string": "Jeu"
+          },
+          "fr": {
+            "string": "Ven"
+          },
+          "sa": {
+            "string": "Sam"
+          },
+          "su": {
+            "string": "Dim"
+          }
+        },
+        "frequencies": {
+          "daily": {
+            "string": "Jour(s)"
+          },
+          "weekly": {
+            "string": "Semaine(s)"
+          },
+          "monthly": {
+            "string": "Mois"
+          },
+          "yearly": {
+            "string": "An(s)"
+          }
+        },
+        "endTypes": {
+          "never": {
+            "string": "Jamais"
+          },
+          "on": {
+            "string": "Le"
+          },
+          "after": {
+            "string": "Après"
+          }
+        },
+        "unit": {
+          "string": "Unité de répétition",
+          "context": "Name of the list Day(s), Week(s), Month(s), Year(s)."
+        },
+        "until_day": {
+          "string": "Dernier jour de la répétition"
+        },
+        "count": {
+          "string": "Nombre d'occurrences"
+        }
+      },
+      "url": {
+        "label": {
+          "string": "URL"
+        },
+        "placeholder": {
+          "string": "https://example.com"
+        }
+      },
+      "cancel": {
+        "string": "Annuler"
+      },
+      "create": {
+        "string": "Créer un événement"
+      },
+      "update": {
+        "string": "Mettre à jour l'événement"
+      }
+    },
+    "common": {
+      "cancel": {
+        "string": "Annuler"
+      }
+    },
+    "forms": {
+      "createCalendar": {
+        "title": {
+          "string": "Créer un agenda"
+        },
+        "defaultEventDuration": {
+          "string": "Durée par défaut des événements"
+        },
+        "nameLabel": {
+          "string": "Nom de l'agenda"
+        },
+        "namePlaceholder": {
+          "string": "Mon agenda"
+        },
+        "colorLabel": {
+          "string": "Couleur"
+        },
+        "description": {
+          "string": "Description"
+        },
+        "descriptionPlaceholder": {
+          "string": "Ajoutez une description à l'agenda"
+        },
+        "eventDuration": {
+          "string": "Durée des événements"
+        },
+        "eventNotifications": {
+          "string": "Notifications des événements"
+        },
+        "allDayNotifications": {
+          "string": "Notifications des événements sur toute la journée"
+        },
+        "addNotification": {
+          "string": "Ajouter une notification"
+        },
+        "showBusyStatus": {
+          "string": "Montrer aux autres quand je suis occupé"
+        },
+        "atTimeOfEvent": {
+          "string": "à l'heure de l'événement"
+        },
+        "fiveMinutes": {
+          "string": "5 minutes avant"
+        },
+        "fifteenMinutes": {
+          "string": "15 minutes avant"
+        },
+        "thirtyMinutesBefore": {
+          "string": "30 minutes avant"
+        },
+        "oneHourBefore": {
+          "string": "1 heure avant"
+        },
+        "dayBefore": {
+          "string": "jour(s) avant"
+        },
+        "notification": {
+          "string": "notification"
+        },
+        "email": {
+          "string": "e-mail"
+        },
+        "delete": {
+          "string": "Supprimer"
+        },
+        "at": {
+          "string": "à"
+        },
+        "durationOptions": {
+          "thirtyMinutes": {
+            "string": "30 minutes"
+          },
+          "oneHour": {
+            "string": "1 heure"
+          },
+          "twoHours": {
+            "string": "2 heures"
+          },
+          "allDay": {
+            "string": "Toute la journée"
+          }
+        },
+        "saving": {
+          "string": "Création..."
+        },
+        "submit": {
+          "string": "Créer l'agenda"
+        },
+        "cancel": {
+          "string": "Annuler"
+        }
+      },
+      "editCalendar": {
+        "title": {
+          "string": "Modifier l'agenda"
+        },
+        "nameLabel": {
+          "string": "Nom de l'agenda"
+        },
+        "colorLabel": {
+          "string": "Couleur"
+        },
+        "description": {
+          "string": "Description"
+        },
+        "descriptionPlaceholder": {
+          "string": "Ajoutez une description à l'agenda"
+        },
+        "eventDuration": {
+          "string": "Durée des événements"
+        },
+        "eventNotifications": {
+          "string": "Notifications des événements"
+        },
+        "allDayNotifications": {
+          "string": "Notifications des événements sur toute la journée"
+        },
+        "addNotification": {
+          "string": "Ajouter une notification"
+        },
+        "showBusyStatus": {
+          "string": "Montrer aux autres quand je suis occupé"
+        },
+        "atTimeOfEvent": {
+          "string": "à l'heure de l'événement"
+        },
+        "fiveMinutes": {
+          "string": "5 minutes avant"
+        },
+        "fifteenMinutes": {
+          "string": "15 minutes avant"
+        },
+        "thirtyMinutesBefore": {
+          "string": "30 minutes avant"
+        },
+        "oneHourBefore": {
+          "string": "1 heure avant"
+        },
+        "dayBefore": {
+          "string": "jour(s) avant"
+        },
+        "notification": {
+          "string": "notification"
+        },
+        "email": {
+          "string": "e-mail"
+        },
+        "delete": {
+          "string": "Supprimer"
+        },
+        "at": {
+          "string": "à"
+        },
+        "durationOptions": {
+          "thirtyMinutes": {
+            "string": "30 minutes"
+          },
+          "oneHour": {
+            "string": "1 heure"
+          },
+          "twoHours": {
+            "string": "2 heures"
+          },
+          "allDay": {
+            "string": "Toute la journée"
+          }
+        },
+        "submit": {
+          "string": "Enregistrer les modifications"
+        },
+        "cancel": {
+          "string": "Annuler"
+        }
+      },
+      "editEvent": {
+        "string": "Modifier l'événement"
+      },
+      "deleteEvent": {
+        "confirm": {
+          "title": {
+            "string": "Supprimer l'événement ?"
+          },
+          "description": {
+            "string": "Cette action est irréversible."
+          },
+          "descriptionNamed": {
+            "string": "« {title} » sera supprimé. Cette action est irréversible."
+          },
+          "button": {
+            "string": "Supprimer"
+          }
+        }
+      },
+      "deleteCalendar": {
+        "title": {
+          "string": "Supprimer l'agenda"
+        },
+        "message": {
+          "string": "Voulez-vous vraiment supprimer cet agenda ? Cette action est irréversible."
+        },
+        "confirm": {
+          "string": "Supprimer"
+        },
+        "cancel": {
+          "string": "Annuler"
+        }
+      }
+    },
+    "dayByCalendar": {
+      "noCalendars": {
+        "string": "Aucun agenda affiché. Cochez un agenda dans la barre latérale pour afficher sa colonne."
+      }
+    },
+    "grid": {
+      "all_day": {
+        "string": "Toute la journée"
+      },
+      "cancelled": {
+        "string": "Annulé"
+      },
+      "show_more": {
+        "string": "+{count, plural, one {# autre} other {# autres}}"
+      },
+      "recurring": {
+        "string": "Récurrent"
+      },
+      "answer_expected": {
+        "string": "Réponse attendue",
+        "context": "Read by screen readers for an invitation the user has not answered yet."
+      },
+      "month_view": {
+        "string": "Vue mois"
+      }
+    }
+  }
+}

@@ -7,9 +7,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { CalendarIcon } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useState, type ReactNode } from 'react'
 
 export interface CalendarDayDatePickerProps {
@@ -26,7 +27,25 @@ export function CalendarDayDatePicker({
   label,
 }: CalendarDayDatePickerProps) {
   const t = useTranslations('CALENDARS.toolbar')
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
+
+  // The library's own labels are in English in every locale.
+  const labels = {
+    labelPrevious: () => t('previous_month.string'),
+    labelNext: () => t('next_month.string'),
+    labelDayButton: (
+      day: Date,
+      modifiers: { today?: boolean; selected?: boolean }
+    ) =>
+      [
+        modifiers.today && t('today.string'),
+        new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(day),
+        modifiers.selected && t('selected_day.string'),
+      ]
+        .filter(Boolean)
+        .join(', '),
+  }
 
   return (
     <div
@@ -51,8 +70,10 @@ export function CalendarDayDatePicker({
         <PopoverContent className="w-auto p-0" align="start">
           <Calendar
             mode="single"
+            locale={getDateFnsLocale(locale)}
+            labels={labels}
             selected={date}
-            onSelect={(selected) => {
+            onSelect={(selected: Date | undefined) => {
               if (!selected) return
               onDateSelect(selected)
               setOpen(false)

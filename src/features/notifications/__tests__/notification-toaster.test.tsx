@@ -6,6 +6,10 @@ jest.mock('sonner', () => ({
   Toaster: jest.fn(() => <div data-testid="sonner-toaster" />),
 }))
 
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}))
+
 describe('NotificationToaster', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -32,6 +36,13 @@ describe('NotificationToaster', () => {
       expand: true,
       duration: 5000,
     })
+  })
+
+  it('translates the region and close button names', () => {
+    render(<NotificationToaster />)
+    const callArgs = (Toaster as unknown as jest.Mock).mock.calls[0][0]
+    expect(callArgs.containerAriaLabel).toBe('notifications_region.string')
+    expect(callArgs.toastOptions.closeButtonAriaLabel).toBe('close.string')
   })
 
   it('sets position to top-right', () => {

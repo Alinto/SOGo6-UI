@@ -39,7 +39,9 @@ describe('TaskSubtasks', () => {
     await waitFor(() => expect(input).toHaveValue(''))
     await userEvent.click(screen.getByText('Review'))
     expect(onOpen).toHaveBeenCalledWith('s2')
-    await userEvent.click(screen.getAllByRole('button', { name: 'actions.delete.string' })[1])
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'actions.delete_named.string' })[1]
+    )
     expect(onDelete).toHaveBeenCalledWith('s2')
   })
 
@@ -47,7 +49,7 @@ describe('TaskSubtasks', () => {
     setup(true)
     expect(screen.queryByTestId('task-subtasks-add')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'actions.delete.string' })
+      screen.queryByRole('button', { name: 'actions.delete_named.string' })
     ).not.toBeInTheDocument()
   })
 })

@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import Spinner from '@/components/ui/spinner'
+import { CALENDAR_PERIOD_ID } from '@/features/calendars/calendar-constants'
 import {
   DAY_BY_CALENDAR_VIEW,
   isSingleDayView,
@@ -99,6 +100,36 @@ export function CalendarToolbar({
     return format(date, 'MMMM yyyy', { locale: dateFnsLocale })
   }, [date, dateFnsLocale])
 
+  // The visible title only names the month of a week: say which days it covers.
+  const spokenPeriod = useMemo(() => {
+    if (view === Views.MONTH) return monthDisplay
+    if (view === Views.AGENDA) return scheduleDisplay
+    if (view !== Views.WEEK) return dayDisplay
+    const weekStart = startOfWeek(date, { locale: dateFnsLocale })
+    return new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).formatRange(weekStart, addDays(weekStart, 6))
+  }, [
+    view,
+    date,
+    locale,
+    dateFnsLocale,
+    monthDisplay,
+    scheduleDisplay,
+    dayDisplay,
+  ])
+
+  const [previousLabel, nextLabel] =
+    view === Views.MONTH
+      ? [t('previous_month.string'), t('next_month.string')]
+      : view === Views.WEEK
+        ? [t('previous_week.string'), t('next_week.string')]
+        : view === Views.AGENDA
+          ? [t('previous_period.string'), t('next_period.string')]
+          : [t('previous_day.string'), t('next_day.string')]
+
   return (
     <div
       className={cn(
@@ -107,13 +138,22 @@ export function CalendarToolbar({
         className
       )}
     >
+      <h1 className="sr-only">{t('title.string')}</h1>
+      <h2
+        id={CALENDAR_PERIOD_ID}
+        tabIndex={-1}
+        className="sr-only"
+        aria-live="polite"
+      >
+        {spokenPeriod}
+      </h2>
       <div className={cn('flex items-center gap-2', isMobile && 'flex-1')}>
         <div className="flex items-center gap-1">
           <Button
             variant="outline"
             size={isMobile ? 'sm' : 'icon'}
             onClick={onNavigatePrevious}
-            aria-label={t('previous.string')}
+            aria-label={previousLabel}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -128,7 +168,7 @@ export function CalendarToolbar({
             variant="outline"
             size={isMobile ? 'sm' : 'icon'}
             onClick={onNavigateNext}
-            aria-label={t('next.string')}
+            aria-label={nextLabel}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -145,7 +185,9 @@ export function CalendarToolbar({
         {!isMobile && (
           <>
             {view === Views.WEEK && (
-              <div className="font-bold">{weekMonthDisplay}</div>
+              <div aria-hidden className="font-bold">
+                {weekMonthDisplay}
+              </div>
             )}
             {isSingleDayView(view) && (
               <CalendarDayDatePicker
@@ -155,10 +197,14 @@ export function CalendarToolbar({
               />
             )}
             {view === Views.MONTH && (
-              <div className="font-bold">{monthDisplay}</div>
+              <div aria-hidden className="font-bold">
+                {monthDisplay}
+              </div>
             )}
             {view === Views.AGENDA && (
-              <div className="font-bold">{scheduleDisplay}</div>
+              <div aria-hidden className="font-bold">
+                {scheduleDisplay}
+              </div>
             )}
           </>
         )}
@@ -205,7 +251,7 @@ export function CalendarToolbar({
 
       {isMobile && (
         <div className="flex w-full items-center justify-center text-sm font-bold">
-          {view === Views.WEEK && <span>{weekMonthDisplay}</span>}
+          {view === Views.WEEK && <span aria-hidden>{weekMonthDisplay}</span>}
           {isSingleDayView(view) && (
             <CalendarDayDatePicker
               date={date}
@@ -213,8 +259,8 @@ export function CalendarToolbar({
               label={<span>{dayDisplay}</span>}
             />
           )}
-          {view === Views.MONTH && <span>{monthDisplay}</span>}
-          {view === Views.AGENDA && <span>{scheduleDisplay}</span>}
+          {view === Views.MONTH && <span aria-hidden>{monthDisplay}</span>}
+          {view === Views.AGENDA && <span aria-hidden>{scheduleDisplay}</span>}
         </div>
       )}
     </div>

@@ -175,6 +175,9 @@
             "read_only": {
                 "string": "Read-only"
             },
+            "drag_handle_named": {
+                "string": "Reorder filter {name}"
+            },
             "drag_handle": {
                 "string": "Reorder filter"
             },
@@ -220,6 +223,9 @@
             },
             "create_if_missing": {
                 "string": "Create folder if it does not exist"
+            },
+            "selected": {
+                "string": "selected"
             }
         },
         "advanced_structure_readonly": {
@@ -311,6 +317,9 @@
                 },
                 "action_unavailable": {
                     "string": "This action is not available yet"
+                },
+                "name_too_long": {
+                    "string": "Filter name must be at most {max} characters"
                 }
             }
         },
@@ -362,6 +371,18 @@
             "apply": {
                 "string": "Apply",
                 "context": "Closes the filter editor and keeps its changes in the list (saved with the page save bar)"
+            },
+            "condition_number": {
+                "string": "Condition {number}"
+            },
+            "action_number": {
+                "string": "Action {number}"
+            },
+            "remove_condition_number": {
+                "string": "Remove condition {number}"
+            },
+            "remove_action_number": {
+                "string": "Remove action {number}"
             }
         }
     }

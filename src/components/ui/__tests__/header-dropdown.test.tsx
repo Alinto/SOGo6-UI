@@ -125,8 +125,9 @@ jest.mock('@/components/ui/alert-dialog', () => ({
 }))
 
 // Mock the theme switcher component
-jest.mock('@/components/theme-switcher', () => ({
-  ThemeSwitcher: () => <div data-testid="theme-switcher">Theme Switcher</div>,
+jest.mock('@/components/theme-menu-items', () => ({
+  __esModule: true,
+  default: () => <div data-testid="theme-switcher">Theme Switcher</div>,
 }))
 
 // Mock lucide-react icons

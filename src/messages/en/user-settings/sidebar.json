@@ -12,6 +12,10 @@
             "no_results": {
                 "string": "No setting found",
                 "context": "Shown in the settings sidebar when the search matches nothing"
+            },
+            "results": {
+                "string": "{count, plural, =0 {No setting found} one {# setting found} other {# settings found}}",
+                "context": "Read by screen readers while searching: number of settings found"
             }
         },
         "groups": {

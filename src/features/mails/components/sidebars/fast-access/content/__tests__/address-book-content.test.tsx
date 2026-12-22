@@ -263,7 +263,7 @@ describe('AddressBookContent', () => {
     )
   })
 
-  it('shows loading state', () => {
+  it('shows loading state', async () => {
     mockUseGetAddressBooksQuery.mockReturnValue({
       data: undefined,
       isLoading: true,
@@ -272,7 +272,7 @@ describe('AddressBookContent', () => {
 
     render(<AddressBookContent />)
 
-    expect(screen.getByText('loading')).toBeInTheDocument()
+    expect(await screen.findByText('loading')).toBeInTheDocument()
   })
 
   it('shows error state', () => {

@@ -167,6 +167,7 @@ export function LoginAuthForm({
       {...props}
       onSubmit={handleSubmit(onSubmit)}
     >
+      <h1 className="sr-only">{t('login.string')}</h1>
       {isOffline && <LoginOfflineBanner />}
       {serverError && (
         <LoginErrorNotice className="mb-4">{serverError}</LoginErrorNotice>

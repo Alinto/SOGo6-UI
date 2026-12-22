@@ -5,6 +5,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { createClientId } from '@/lib/utils/create-client-id'
 import React from 'react'
+import { markDraftRestored } from '../../hooks/use-compose-focus'
 import { selectOpenDraftIds } from '../../store'
 import { useLazyGetCurrentDraftsQuery } from '../../store/mail-api'
 import { createDraft } from '../../store/mail-compose-slice'
@@ -56,6 +57,7 @@ const FloatingComposeContainer = () => {
             accountId,
           })
           if (editResult.data) {
+            markDraftRestored(draftId)
             dispatch(
               createDraft({
                 draftId,

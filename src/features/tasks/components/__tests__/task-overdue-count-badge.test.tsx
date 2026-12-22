@@ -35,10 +35,10 @@ describe('TaskOverdueCountBadge', () => {
   })
 
   describe('accessibility', () => {
-    it('marks the badge as decorative', () => {
+    it('lets screen readers read the count', () => {
       render(<TaskOverdueCountBadge count={2} />)
       const badge = screen.getByText('2').parentElement
-      expect(badge).toHaveAttribute('aria-hidden', 'true')
+      expect(badge).not.toHaveAttribute('aria-hidden')
     })
   })
 
@@ -66,7 +66,9 @@ describe('TaskOverdueCountBadge', () => {
     })
 
     it('unmounts when count drops to zero', () => {
-      const { rerender, container } = render(<TaskOverdueCountBadge count={2} />)
+      const { rerender, container } = render(
+        <TaskOverdueCountBadge count={2} />
+      )
       expect(screen.getByText('2')).toBeInTheDocument()
 
       rerender(<TaskOverdueCountBadge count={0} />)

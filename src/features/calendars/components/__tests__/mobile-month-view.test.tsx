@@ -143,4 +143,24 @@ describe('MobileMonthView', () => {
     const dots = container.querySelectorAll('.absolute.bottom-1.rounded-full')
     expect(dots.length).toBeGreaterThan(0)
   })
+
+  it('names the arrows and each day, with its number of events', () => {
+    render(<MobileMonthView {...defaultProps} events={[createMockEvent()]} />)
+
+    expect(
+      screen.getByRole('button', { name: 'toolbar.previous_month.string' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'toolbar.next_month.string' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: 'Monday, January 19, 2026, mobile.weekView.eventsCount.string',
+        pressed: true,
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Tuesday, January 20, 2026' })
+    ).toBeInTheDocument()
+  })
 })

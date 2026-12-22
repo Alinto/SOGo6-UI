@@ -1,12 +1,38 @@
 {
     "COMPONENTS": {
+        "seconds-input": {
+            "placeholder": "Seconds ({min}–{max})"
+        },
         "forms": {
             "fixed-form-button-group": {
                 "alert": "{number} errors"
             }
         },
         "color-picker": {
-            "custom-color": "Custom Color"
+            "custom-color": "Custom Color",
+            "label": "Color",
+            "value": "{label}: {color}",
+            "palette": "Color palette",
+            "hex": "Hexadecimal color code",
+            "colors": {
+                "red": "red",
+                "orange": "orange",
+                "yellow": "yellow",
+                "green": "green",
+                "blue": "blue",
+                "purple": "purple",
+                "pink": "pink",
+                "teal": "teal",
+                "amber": "amber",
+                "indigo": "indigo",
+                "black": "black",
+                "dark_gray": "dark gray",
+                "gray": "gray",
+                "light_gray": "light gray",
+                "white": "white",
+                "sky_blue": "sky blue",
+                "slate": "slate gray"
+            }
         },
         "duration-picker": {
             "noReminder": "No reminder",
@@ -31,6 +57,75 @@
             "no_date": "No date",
             "time": "Time",
             "clear": "Clear date"
+        },
+        "calendar": {
+            "previous_month": "Go to the Previous Month",
+            "next_month": "Go to the Next Month",
+            "month_dropdown": "Choose the Month",
+            "year_dropdown": "Choose the Year",
+            "today": "Today, {date}",
+            "selected": "{date}, selected",
+            "week_number": "Week {number}",
+            "week_number_header": "Week Number"
+        },
+        "timezone-select": {
+            "placeholder": "Select timezone...",
+            "search": "Search timezones...",
+            "list": "Timezones",
+            "empty": "No timezones found",
+            "results": "{count, plural, one {# timezone found} other {# timezones found}}"
+        },
+        "time-picker": {
+            "hours": "Hours",
+            "minutes": "Minutes"
+        },
+        "tags": {
+            "remove": "Remove {value}"
+        },
+        "multi-select-input": {
+            "group": "Multi value input",
+            "add": "Add value",
+            "placeholder": "Add value and press Enter"
+        },
+        "emails-tag-input": {
+            "invalid": "Please enter a valid email address.",
+            "duplicate": "This email has already been added.",
+            "max": "You can only add up to {max} emails.",
+            "invalid_skipped": "\"{email}\" is not a valid email and was skipped.",
+            "duplicate_skipped": "\"{email}\" is a duplicate and was skipped.",
+            "max_reached": "Maximum of {max} emails reached."
+        },
+        "multi-select": {
+            "options_placeholder": "Select options...",
+            "placeholder": "Select options",
+            "search": "Search options...",
+            "no_options": "No options found.",
+            "no_results": "No results found.",
+            "selected": "selected",
+            "option_selected": "{label}, selected",
+            "option_not_selected": "{label}, not selected",
+            "option_disabled": "{label}, disabled",
+            "announce_added": "{label} selected. {count} of {total} options selected.",
+            "announce_added_many": "{added} options selected. {count} of {total} total selected.",
+            "announce_removed": "Option removed. {count} of {total} options selected.",
+            "announce_opened": "Dropdown opened. {total} options available. Use arrow keys to navigate.",
+            "announce_closed": "Dropdown closed.",
+            "announce_found": "{count, plural, one {# option} other {# options}} found for \"{search}\"",
+            "instructions": "Multi-select dropdown. Use arrow keys to navigate, Enter to select, and Escape to close.",
+            "none_selected": "No options selected",
+            "selection": "{count, plural, one {# option} other {# options}} selected: {labels}",
+            "trigger": "Multi-select: {count} of {total} options selected. {placeholder}",
+            "remove": "Remove {label} from selection",
+            "more": "+ {count} more",
+            "clear_all": "Clear all {count} selected options",
+            "available": "Available options",
+            "search_label": "Search through available options",
+            "search_help": "Type to filter options. Use arrow keys to navigate results.",
+            "select_all_label": "Select all {count} options",
+            "select_all": "(Select All)",
+            "select_all_count": "(Select All - {count} options)",
+            "clear": "Clear",
+            "close": "Close"
         }
     }
 }

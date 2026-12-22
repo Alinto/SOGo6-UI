@@ -24,6 +24,8 @@ import {
   SOCKET_ENC_PLAIN,
 } from '@/features/user-settings/mail/external-accounts/store/mailboxes-api-types'
 import type { MailboxSettings } from '@/features/user-settings/mail/external-accounts/store/mailboxes-form-types'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { Eye, EyeOff, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useId, useState } from 'react'
@@ -338,8 +340,12 @@ function ExternalAccountSettingsTab({
   }, [hasDefault, identityValues, form])
 
   // Remove identity — keep at least one; re-promote default if needed
+  const announceRemoved = useAnnounceRemoved()
+  const identityListRef = useListFocus<HTMLUListElement>()
   const handleRemoveIdentity = (i: number) => {
     if (identityFields.length <= 1) return
+    const removed = form.getValues(`identities.${i}`)
+    announceRemoved(removed?.name || removed?.mail)
     const wasDefault = form.getValues(`identities.${i}.isDefault`)
     removeIdentity(i)
     if (wasDefault) {
@@ -417,9 +423,13 @@ function ExternalAccountSettingsTab({
           </Button>
         }
       >
-        <ul className="divide-y">
+        <ul ref={identityListRef} className="divide-y">
           {identityFields.map((identityField, i) => (
-            <li key={identityField.id} className="p-3 sm:p-4">
+            <li
+              key={identityField.id}
+              data-focus-item={identityField.id}
+              className="p-3 sm:p-4"
+            >
               <IdentityCard
                 form={form}
                 index={i}

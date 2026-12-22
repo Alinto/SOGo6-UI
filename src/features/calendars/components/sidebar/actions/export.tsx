@@ -114,7 +114,7 @@ const ExportAction: React.FC<ExportActionProps> = ({
       </DialogHeader>
       <div className="space-y-3 py-2">
         {phase === 'error' && (
-          <p className="text-destructive text-sm">
+          <p role="alert" className="text-destructive text-sm">
             {t('sidebar.export.error.string')}
           </p>
         )}

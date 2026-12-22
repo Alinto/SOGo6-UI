@@ -46,6 +46,10 @@
       "scan": {
         "string": "Scan this QR code with your authenticator app."
       },
+      "qr_code": {
+        "string": "QR code for your authenticator app",
+        "context": "Name of the QR code image, for screen readers"
+      },
       "manual": {
         "string": "Or enter this key in your authenticator app:"
       },

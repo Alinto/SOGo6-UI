@@ -45,7 +45,7 @@ export function MailAttachment({
   }
 
   return (
-    <div
+    <li
       className={cn(
         'bg-muted/50 flex w-60 max-w-full min-w-0 flex-col justify-between gap-2 rounded-md border p-2 text-xs',
         className
@@ -104,7 +104,7 @@ export function MailAttachment({
           </TooltipWrapper>
         </span>
       </div>
-    </div>
+    </li>
   )
 }
 
@@ -131,7 +131,14 @@ export function AttachmentDisplay({
 
   return (
     <div className="mb-2 flex flex-row flex-wrap items-center gap-2">
-      <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+      {/* role: Safari drops the list semantics of a list without bullets. */}
+      <ul
+        role="list"
+        aria-label={t('mail_display.content.attachments_list.string', {
+          count: total,
+        })}
+        className="flex min-w-0 flex-1 flex-wrap gap-2"
+      >
         {displayedParts.map((part) => (
           <MailAttachment
             key={part.partId}
@@ -141,17 +148,23 @@ export function AttachmentDisplay({
         ))}
 
         {!showAll && hiddenCount > 0 && (
-          <Button
-            type="button"
-            className="bg-muted hover:bg-card cursor-pointer rounded border px-3 py-1 text-xs"
-            onClick={() => setShowAll(true)}
-          >
-            {t('mail_display.content.more_attachments_count.string', {
-              count: hiddenCount,
-            })}
-          </Button>
+          <li className="flex">
+            <Button
+              type="button"
+              className="bg-muted hover:bg-card cursor-pointer rounded border px-3 py-1 text-xs"
+              aria-label={t(
+                'mail_display.content.more_attachments_named.string',
+                { count: hiddenCount }
+              )}
+              onClick={() => setShowAll(true)}
+            >
+              {t('mail_display.content.more_attachments_count.string', {
+                count: hiddenCount,
+              })}
+            </Button>
+          </li>
         )}
-      </div>
+      </ul>
 
       {attachments.zipUri && attachments.parts.length > 1 && (
         <TooltipWrapper
@@ -169,7 +182,7 @@ export function AttachmentDisplay({
               'mail_display.content.download_all_attachments.string'
             )}
           >
-            <ArrowDownToLine size={22} />
+            <ArrowDownToLine size={22} aria-hidden />
           </a>
         </TooltipWrapper>
       )}

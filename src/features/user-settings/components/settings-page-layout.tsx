@@ -108,7 +108,12 @@ export const SettingsSection = memo(function SettingsSection({
   const Heading = useSettingsBlock() ? 'h3' : 'h2'
 
   return (
-    <section aria-labelledby={titleId} className={cn('space-y-3', className)}>
+    <div
+      // A group, not a region: a page has dozens of these cards.
+      role="group"
+      aria-labelledby={titleId}
+      className={cn('space-y-3', className)}
+    >
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <Heading id={titleId} className="text-sm font-semibold">
@@ -123,6 +128,6 @@ export const SettingsSection = memo(function SettingsSection({
         ) : null}
       </div>
       <div className="bg-card divide-y rounded-xl border">{children}</div>
-    </section>
+    </div>
   )
 })

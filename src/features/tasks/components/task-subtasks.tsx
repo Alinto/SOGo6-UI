@@ -3,10 +3,11 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { CALENDAR_EVENT_TITLE_MAX_LENGTH } from '@/features/calendars/calendar-constants'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { cn } from '@/lib/utils'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { memo, useState, type FormEvent } from 'react'
+import { memo, useRef, useState, type FormEvent } from 'react'
 import type { Task } from '../tasks-types'
 import TaskCompleteCheckbox from './task-complete-checkbox'
 
@@ -30,6 +31,8 @@ function TaskSubtasks({
   const t = useTranslations('TASKS')
   const [title, setTitle] = useState('')
   const [pending, setPending] = useState(false)
+  const addRef = useRef<HTMLInputElement>(null)
+  const listRef = useListFocus<HTMLUListElement>({ fallbackRef: addRef })
   const done = subtasks.filter((s) => s.status === 'completed').length
 
   const handleSubmit = async (event: FormEvent) => {
@@ -59,13 +62,14 @@ function TaskSubtasks({
       </div>
 
       {subtasks.length > 0 && (
-        <ul className="space-y-0.5">
+        <ul ref={listRef} className="space-y-0.5">
           {subtasks.map((subtask) => {
             const key = subtask.key ?? subtask.id ?? ''
             const isDone = subtask.status === 'completed'
             return (
               <li
                 key={key}
+                data-focus-item={key}
                 className="group/subtask hover:bg-muted/60 flex items-center gap-2 rounded-md px-1.5 py-1"
               >
                 <TaskCompleteCheckbox
@@ -91,7 +95,9 @@ function TaskSubtasks({
                     size="icon"
                     className="h-7 w-7 opacity-0 group-hover/subtask:opacity-100 focus-visible:opacity-100"
                     onClick={() => key && onDelete(key)}
-                    aria-label={t('actions.delete.string')}
+                    aria-label={t('actions.delete_named.string', {
+                      title: subtask.title,
+                    })}
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   </Button>
@@ -103,9 +109,16 @@ function TaskSubtasks({
       )}
 
       {!disabled && (
-        <form onSubmit={handleSubmit} className="flex items-center gap-2 px-1.5">
-          <Plus className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
+        <form
+          onSubmit={handleSubmit}
+          className="flex items-center gap-2 px-1.5"
+        >
+          <Plus
+            className="text-muted-foreground h-4 w-4 shrink-0"
+            aria-hidden
+          />
           <Input
+            ref={addRef}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder={t('detail.subtasks.add_placeholder.string')}

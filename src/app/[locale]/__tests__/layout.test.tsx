@@ -4,6 +4,7 @@ import React from 'react'
 
 // Mock next-intl
 jest.mock('next-intl', () => ({
+  useLocale: () => 'en',
   NextIntlClientProvider: ({
     children,
     locale,

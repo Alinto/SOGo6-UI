@@ -175,7 +175,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
     .filter((group) => group.length > 0)
 
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem data-focus-item={id}>
       <SidebarMenuButton
         className={cn(
           'align-middle group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-none',

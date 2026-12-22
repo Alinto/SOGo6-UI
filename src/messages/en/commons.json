@@ -26,6 +26,9 @@
       "rail_more_badge": {
         "string": "+{count}",
         "context": "Short label of the collapsed sidebar entry standing for the entries that do not fit"
+      },
+      "title": {
+        "string": "Navigation"
       }
     },
     "command_palette": {
@@ -46,6 +49,18 @@
       "comingSoon": {
         "string": "Coming soon! Stay tuned."
       }
+    },
+    "show_password": {
+      "string": "Show password"
+    },
+    "hide_password": {
+      "string": "Hide password"
+    },
+    "remove_item": {
+      "string": "Remove {name}"
+    },
+    "notifications_region": {
+      "string": "Notifications"
     }
   },
   "COMMON": {

@@ -60,7 +60,10 @@ function MailCryptoBanner({
             </span>
           </p>
         ) : (
-          <p className="text-destructive flex items-center gap-2 px-3 py-2">
+          <p
+            role="alert"
+            className="text-destructive flex items-center gap-2 px-3 py-2"
+          >
             <Lock size={16} />
             {t('detail_decrypt_failed.string', {
               reason: crypto.decrypt_error ?? '?',
@@ -74,7 +77,6 @@ function MailCryptoBanner({
             className="hover:bg-muted/50 flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left disabled:cursor-default disabled:hover:bg-transparent"
             disabled={!canShowSigner}
             aria-expanded={canShowSigner ? showSigner : undefined}
-            aria-label={canShowSigner ? t('signer_show.string') : undefined}
             onClick={() => setShowSigner((shown) => !shown)}
           >
             {signatureOk ? (

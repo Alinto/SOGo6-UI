@@ -201,7 +201,9 @@ describe('IdentityCard', () => {
       const onToggleCollapse = jest.fn()
       render(<IdentityCardWrapper onToggleCollapse={onToggleCollapse} />)
       await userEvent.click(
-        screen.getByRole('button', { name: 'accessibility.collapseIdentity' })
+        screen.getByRole('button', {
+          name: /^accessibility\.collapseIdentity: /,
+        })
       )
       expect(onToggleCollapse).toHaveBeenCalledTimes(1)
     })
@@ -219,7 +221,7 @@ describe('IdentityCard', () => {
     it('labels the chevron button with the translated expand label when collapsed', () => {
       render(<IdentityCardWrapper isCollapsed />)
       expect(
-        screen.getByRole('button', { name: 'accessibility.expandIdentity' })
+        screen.getByRole('button', { name: /^accessibility\.expandIdentity: / })
       ).toBeInTheDocument()
     })
   })
@@ -228,14 +230,14 @@ describe('IdentityCard', () => {
     it('renders the remove button by default', () => {
       render(<IdentityCardWrapper identityCount={2} />)
       expect(
-        screen.getByRole('button', { name: 'labels.removeIdentity' })
+        screen.getByRole('button', { name: /^labels\.removeIdentity: / })
       ).toBeInTheDocument()
     })
 
     it('explains why the last identity cannot be removed', () => {
       render(<IdentityCardWrapper identityCount={1} />)
       expect(
-        screen.getByRole('button', { name: 'labels.atLeastOneIdentity' })
+        screen.getByRole('button', { name: /^labels\.atLeastOneIdentity: / })
       ).toBeDisabled()
     })
 
@@ -308,7 +310,7 @@ describe('IdentityCard', () => {
         />
       )
       const edit = screen.getByRole('button', {
-        name: 'labels.editIdentity.string',
+        name: /^labels\.editIdentity\.string: /,
       })
       expect(edit).toHaveAttribute('aria-expanded', 'false')
       expect(screen.queryByTestId('identity-fields')).not.toBeInTheDocument()
@@ -319,7 +321,7 @@ describe('IdentityCard', () => {
     it('shows the fields when open', () => {
       render(<IdentityCardWrapper variant="row" isCollapsed={false} />)
       expect(
-        screen.getByRole('button', { name: 'labels.editIdentity.string' })
+        screen.getByRole('button', { name: /^labels\.editIdentity\.string: / })
       ).toHaveAttribute('aria-expanded', 'true')
       expect(screen.getByTestId('identity-fields')).toBeInTheDocument()
     })
@@ -478,12 +480,12 @@ describe('SignaturesSection', () => {
       expect(screen.getAllByText('labels.default')).toHaveLength(1)
       expect(
         screen.getByRole('button', {
-          name: 'labels.unsetDefaultSignature.string',
+          name: /^labels\.unsetDefaultSignature\.string: /,
         })
       ).toHaveAttribute('aria-pressed', 'true')
       expect(
         screen.getByRole('button', {
-          name: 'labels.setDefaultSignature.string',
+          name: /^labels\.setDefaultSignature\.string: /,
         })
       ).toHaveAttribute('aria-pressed', 'false')
     })
@@ -500,7 +502,7 @@ describe('SignaturesSection', () => {
       )
       await userEvent.click(
         screen.getByRole('button', {
-          name: 'labels.setDefaultSignature.string',
+          name: /^labels\.setDefaultSignature\.string: /,
         })
       )
       expect(formRef.current?.getValues('identities.0.signatures')).toEqual([
@@ -521,7 +523,7 @@ describe('SignaturesSection', () => {
       )
       await userEvent.click(
         screen.getByRole('button', {
-          name: 'labels.unsetDefaultSignature.string',
+          name: /^labels\.unsetDefaultSignature\.string: /,
         })
       )
       expect(

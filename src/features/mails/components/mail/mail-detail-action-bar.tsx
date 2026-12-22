@@ -8,11 +8,13 @@ import {
   useDownloadMailMutation,
   useLazyGetMailRawQuery,
 } from '@/features/mails/store/mails-api'
+import { escapeHtml } from '@/features/mails/utils/escape-html'
 import { getMailPermissions } from '@/features/mails/utils/folder-permissions'
 import { useCreateTaskFromMail } from '@/features/tasks/hooks/use-create-task-from-mail'
+import { announce } from '@/lib/a11y/announcer'
 import { useRouter } from '@/lib/i18n/navigation'
 import { Inbox, Mail, ShieldX, Star, Tag, Trash2 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useState } from 'react'
 import MailActionsBar from './mail-action-bar'
 import {
@@ -57,6 +59,8 @@ export default function MailDetailActionBar({
   isPrintDisabled = false,
 }: MailDetailActionBarProps) {
   const t = useTranslations('MAILS_COMMONS.mail_display.action-bar')
+  const locale = useLocale()
+  const tAnnounce = useTranslations('ANNOUNCEMENTS.mail')
   const { push } = useRouter()
   const { folderType: resolvedFolderType, folder: folderNode } =
     useCurrentFolder(folder, accountId)
@@ -117,8 +121,9 @@ export default function MailDetailActionBar({
     if (!confirmVariant) return
     const run = async () => {
       try {
-        if (confirmVariant === 'delete') await deleteMail()
-        else if (confirmVariant === 'spam') await markSpam()
+        if (confirmVariant === 'delete') {
+          if (await deleteMail()) announce(tAnnounce('deleted.string'))
+        } else if (confirmVariant === 'spam') await markSpam()
         else if (confirmVariant === 'ham') await markHam()
         setConfirmVariant(null)
       } catch {
@@ -126,7 +131,7 @@ export default function MailDetailActionBar({
       }
     }
     void run()
-  }, [confirmVariant, deleteMail, markSpam, markHam])
+  }, [confirmVariant, deleteMail, markSpam, markHam, tAnnounce])
 
   const handleDownload = useCallback(async () => {
     try {
@@ -152,13 +157,18 @@ export default function MailDetailActionBar({
       const raw = await fetchRaw({ accountId, folder, mailId }).unwrap()
       const w = window.open('', '_blank')
       if (w) {
-        w.document.write(`<pre>${raw.replace(/</g, '&lt;')}</pre>`)
+        const title = [t('view_source.string'), mail?.subject]
+          .filter(Boolean)
+          .join(' - ')
+        w.document.write(
+          `<html lang="${locale}"><head><title>${escapeHtml(title)}</title></head><body><pre>${raw.replace(/</g, '&lt;')}</pre></body></html>`
+        )
         w.document.close()
       }
     } catch {
       // silent
     }
-  }, [fetchRaw, accountId, folder, mailId])
+  }, [fetchRaw, accountId, folder, mailId, mail, t, locale])
 
   const handleMainAction = useCallback(
     (_idx: number, action: Action) => {

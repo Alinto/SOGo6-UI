@@ -339,6 +339,7 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
             size="sm"
             className="gap-1.5 text-xs"
             title={t('signature.string')}
+            aria-label={t('signature.string')}
           >
             <PenLine className="h-3.5 w-3.5 shrink-0" />
           </Button>
@@ -346,6 +347,8 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
         <DropdownMenuContent align="start" className="min-w-[160px]">
           <DropdownMenuGroup>
             <DropdownMenuItem
+              role="menuitemradio"
+              aria-checked={selectedSignatureKey === null}
               onSelect={() => handleSignatureSelect(null)}
               className={selectedSignatureKey === null ? 'font-medium' : ''}
             >
@@ -360,6 +363,8 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
             {signatureKeys.map((key) => (
               <DropdownMenuItem
                 key={key}
+                role="menuitemradio"
+                aria-checked={selectedSignatureKey === key}
                 onSelect={() => handleSignatureSelect(key)}
                 className={selectedSignatureKey === key ? 'font-medium' : ''}
               >
@@ -390,13 +395,21 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
     const displayedFrom = selectedFrom || defaultFrom
     if (!identitiesEnabled || memoizedIdentities.length <= 1) {
       return (
-        <Input value={displayedFrom} readOnly className={PLAIN_FIELD_CLASS} />
+        <Input
+          value={displayedFrom}
+          readOnly
+          aria-label={t('from.string')}
+          className={PLAIN_FIELD_CLASS}
+        />
       )
     }
     if (!customFromEnabled) {
       return (
         <Select value={displayedFrom} disabled>
-          <SelectTrigger className={PLAIN_FIELD_CLASS}>
+          <SelectTrigger
+            aria-label={t('from.string')}
+            className={PLAIN_FIELD_CLASS}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -407,7 +420,10 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
     }
     return (
       <Select value={selectedFrom} onValueChange={setSelectedFrom}>
-        <SelectTrigger className={PLAIN_FIELD_CLASS}>
+        <SelectTrigger
+          aria-label={t('from.string')}
+          className={PLAIN_FIELD_CLASS}
+        >
           <SelectValue placeholder={t('from.string')} />
         </SelectTrigger>
         <SelectContent>
@@ -453,7 +469,7 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
       </div>
 
       {isOverLimit && (
-        <p className="text-destructive border-b px-6 py-1 text-xs">
+        <p role="alert" className="text-destructive border-b px-6 py-1 text-xs">
           {t('max_recipients_reached.string', { max: mailMaxRecipient })}
         </p>
       )}
@@ -500,6 +516,8 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
 
       <div className={ROW_CLASS}>
         <Input
+          name="subject"
+          aria-label={t('subject.string')}
           value={subject}
           onChange={handleSubjectChange}
           placeholder={t('subject.string')}

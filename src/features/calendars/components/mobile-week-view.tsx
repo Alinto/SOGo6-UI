@@ -92,9 +92,15 @@ export function MobileWeekView({
               const dayEvents = getEventsForDay(day)
               const isToday = isSameDay(day, today)
               const isSelected = isSameDay(day, date)
-              const dayLabel = format(day, 'EEEE d MMMM', {
-                locale: dateFnsLocale,
-              })
+              const dayLabel = [
+                format(day, 'EEEE d MMMM', { locale: dateFnsLocale }),
+                dayEvents.length > 0 &&
+                  t('weekView.eventsCount.string', {
+                    count: dayEvents.length,
+                  }),
+              ]
+                .filter(Boolean)
+                .join(', ')
 
               return (
                 <button
@@ -102,6 +108,7 @@ export function MobileWeekView({
                   onClick={() => onDateSelect(day)}
                   aria-label={dayLabel}
                   aria-pressed={isSelected}
+                  aria-current={isToday ? 'date' : undefined}
                   style={{
                     minWidth: '70px',
                     width: '70px',
@@ -175,9 +182,6 @@ export function MobileWeekView({
                         justifyContent: 'center',
                         maxWidth: '100%',
                       }}
-                      aria-label={t('weekView.eventsCount.string', {
-                        count: dayEvents.length,
-                      })}
                     >
                       {dayEvents.slice(0, 3).map((event, idx) => {
                         const color =
@@ -220,6 +224,7 @@ export function MobileWeekView({
 
       {/* Scroll indicator for mobile */}
       <div
+        aria-hidden
         style={{
           textAlign: 'center',
           fontSize: '12px',

@@ -317,6 +317,13 @@ describe('SidebarItem', () => {
       expect(screen.getByText('test@tutu.fr')).toBeInTheDocument()
     })
 
+    it('names the checkbox with the calendar and its owner', () => {
+      render(<SidebarItem {...defaultProps} isShared owner="test@tutu.fr" />)
+      expect(
+        screen.getByRole('checkbox', { name: 'Test Calendar test@tutu.fr' })
+      ).toBeInTheDocument()
+    })
+
     it('should add titles on the name and the owner', () => {
       render(<SidebarItem {...defaultProps} isShared owner="test@tutu.fr" />)
       expect(screen.getByText('Test Calendar')).toHaveAttribute(

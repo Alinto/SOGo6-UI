@@ -40,6 +40,9 @@
       },
       "error": {
         "string": "Failed to update your attendance"
+      },
+      "label": {
+        "string": "Your answer"
       }
     },
     "recurrenceScope": {
@@ -66,14 +69,8 @@
       }
     },
     "toolbar": {
-      "previous": {
-        "string": "Previous"
-      },
       "today": {
         "string": "Today"
-      },
-      "next": {
-        "string": "Next"
       },
       "pickDate": {
         "string": "Pick a date"
@@ -88,6 +85,13 @@
         },
         "loading": {
           "string": "Searching..."
+        },
+        "results_count": {
+          "string": "{count, plural, one {# event found} other {# events found}}"
+        },
+        "results_limited": {
+          "string": "First {count} of {total} events found. Add words to narrow the search.",
+          "context": "Read by screen readers when the list of search results is cut."
         }
       },
       "selectView": {
@@ -118,6 +122,37 @@
       },
       "createEvent": {
         "string": "Create Event"
+      },
+      "title": {
+        "string": "Calendar"
+      },
+      "previous_day": {
+        "string": "Previous day"
+      },
+      "next_day": {
+        "string": "Next day"
+      },
+      "previous_week": {
+        "string": "Previous week"
+      },
+      "next_week": {
+        "string": "Next week"
+      },
+      "previous_month": {
+        "string": "Previous month"
+      },
+      "next_month": {
+        "string": "Next month"
+      },
+      "previous_period": {
+        "string": "Previous 30 days"
+      },
+      "next_period": {
+        "string": "Next 30 days"
+      },
+      "selected_day": {
+        "string": "selected",
+        "context": "Read by screen readers after the date of the selected day in the date picker."
       }
     },
     "events": {
@@ -131,6 +166,10 @@
       },
       "noUpcomingEvents": {
         "string": "No upcoming events for this period"
+      },
+      "limited": {
+        "string": "Only the first {count} of {total} events are listed.",
+        "context": "Read by screen readers when the schedule is cut."
       }
     },
     "views": {
@@ -395,6 +434,9 @@
         "removeUser": {
           "tooltip": {
             "string": "Cannot remove yourself"
+          },
+          "label": {
+            "string": "Remove {name}"
           }
         },
         "save": {
@@ -714,6 +756,9 @@
         },
         "invalid": {
           "string": "The event could not be saved: check the fields of the form."
+        },
+        "url_invalid": {
+          "string": "Enter a valid URL."
         }
       },
       "timezone": {
@@ -885,6 +930,25 @@
         },
         "tooltip_slot_optimal": {
           "string": "Part of the suggested {duration}-min window · {time}"
+        },
+        "summary": {
+          "all_free": {
+            "string": "All participants are free at the chosen time."
+          },
+          "some_busy": {
+            "string": "Busy at the chosen time: {names}"
+          },
+          "range": {
+            "string": "Availability of the participants, {range}",
+            "context": "{range} is a range of dates."
+          },
+          "free": {
+            "string": "{name}: free"
+          },
+          "busy": {
+            "string": "{name}: busy {slots}",
+            "context": "{slots} is a list of dates and times."
+          }
         }
       },
       "reminders": {
@@ -897,9 +961,6 @@
         "minutesBefore": {
           "string": "min before"
         },
-        "remove": {
-          "string": "Remove reminder"
-        },
         "methods": {
           "popup": {
             "string": "Popup"
@@ -907,6 +968,21 @@
           "email": {
             "string": "Email"
           }
+        },
+        "remove_numbered": {
+          "string": "Remove reminder {number}"
+        },
+        "item": {
+          "string": "Reminder {number}"
+        },
+        "method": {
+          "string": "Reminder type"
+        },
+        "timing": {
+          "string": "Time before the event"
+        },
+        "time": {
+          "string": "Reminder time"
         }
       },
       "recurrence": {
@@ -978,6 +1054,16 @@
           "after": {
             "string": "After"
           }
+        },
+        "unit": {
+          "string": "Repeat unit",
+          "context": "Name of the list Day(s), Week(s), Month(s), Year(s)."
+        },
+        "until_day": {
+          "string": "Last day of the repetition"
+        },
+        "count": {
+          "string": "Number of occurrences"
         }
       },
       "url": {
@@ -1214,6 +1300,27 @@
     "dayByCalendar": {
       "noCalendars": {
         "string": "No calendar displayed. Check a calendar in the sidebar to show its column."
+      }
+    },
+    "grid": {
+      "all_day": {
+        "string": "All day"
+      },
+      "cancelled": {
+        "string": "Cancelled"
+      },
+      "show_more": {
+        "string": "+{count} more"
+      },
+      "recurring": {
+        "string": "Recurring"
+      },
+      "answer_expected": {
+        "string": "Answer expected",
+        "context": "Read by screen readers for an invitation the user has not answered yet."
+      },
+      "month_view": {
+        "string": "Month view"
       }
     }
   }

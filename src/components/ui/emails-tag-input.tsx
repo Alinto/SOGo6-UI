@@ -2,9 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { cn, tagDismissButtonClassName } from '@/lib/utils'
 import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useRef, useState } from 'react'
-
-import React from 'react'
+import React, { useId, useImperativeHandle, useRef, useState } from 'react'
 
 import { isValidEmail } from '@/lib/validations'
 
@@ -15,22 +13,39 @@ interface EmailsTagInput {
   maxEmails?: number
   className?: string
   disabled?: boolean
+  id?: string
+  'aria-label'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: React.AriaAttributes['aria-invalid']
 }
 
-export function EmailsTagInput({
-  placeholder,
-  value = [],
-  onChange,
-  maxEmails,
-  className = '',
-  disabled = false,
-}: EmailsTagInput) {
+export const EmailsTagInput = React.forwardRef<
+  HTMLInputElement,
+  EmailsTagInput
+>(function EmailsTagInput(
+  {
+    placeholder,
+    value = [],
+    onChange,
+    maxEmails,
+    className = '',
+    disabled = false,
+    id,
+    'aria-label': ariaLabel,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+  },
+  ref
+) {
   const t = useTranslations('FORM_COMMONS')
+  const t_components = useTranslations('COMPONENTS')
+  const errorId = useId()
 
   const [inputValue, setInputValue] = useState('')
   const [error, setError] = useState('')
   const [focused, setFocused] = useState(false)
-  const inputRef = useRef(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  useImperativeHandle(ref, () => inputRef.current as HTMLInputElement)
 
   const emails = value
 
@@ -39,15 +54,15 @@ export function EmailsTagInput({
     if (!email) return
 
     if (!isValidEmail(email)) {
-      setError('Please enter a valid email address.')
+      setError(t_components('emails-tag-input.invalid'))
       return
     }
     if (emails.includes(email)) {
-      setError('This email has already been added.')
+      setError(t_components('emails-tag-input.duplicate'))
       return
     }
     if (maxEmails && emails.length >= maxEmails) {
-      setError(`You can only add up to ${maxEmails} emails.`)
+      setError(t_components('emails-tag-input.max', { max: maxEmails }))
       return
     }
 
@@ -80,15 +95,19 @@ export function EmailsTagInput({
     for (const part of parts) {
       const email = part.trim().toLowerCase()
       if (!isValidEmail(email)) {
-        lastError = `"${email}" is not a valid email and was skipped.`
+        lastError = t_components('emails-tag-input.invalid_skipped', { email })
         continue
       }
       if (emails.includes(email) || newEmails.includes(email)) {
-        lastError = `"${email}" is a duplicate and was skipped.`
+        lastError = t_components('emails-tag-input.duplicate_skipped', {
+          email,
+        })
         continue
       }
       if (maxEmails && emails.length + newEmails.length >= maxEmails) {
-        lastError = `Maximum of ${maxEmails} emails reached.`
+        lastError = t_components('emails-tag-input.max_reached', {
+          max: maxEmails,
+        })
         break
       }
       newEmails.push(email)
@@ -131,7 +150,7 @@ export function EmailsTagInput({
                 removeEmail(email)
               }}
               className={tagDismissButtonClassName('ml-0.5 p-0.5')}
-              aria-label={`Remove ${email}`}
+              aria-label={t_components('tags.remove', { value: email })}
             >
               <X className="h-2.5 w-2.5" />
             </button>
@@ -140,6 +159,8 @@ export function EmailsTagInput({
 
         <input
           ref={inputRef}
+          id={id}
+          aria-label={ariaLabel}
           type="email"
           value={inputValue}
           onChange={(e) => {
@@ -157,17 +178,20 @@ export function EmailsTagInput({
             emails.length === 0 ? placeholder : t('emails.placeholder')
           }
           className="placeholder:text-muted-foreground min-w-[160px] flex-1 bg-transparent text-sm outline-none"
-          aria-invalid={!!error}
-          aria-describedby={error ? 'email-error' : undefined}
+          aria-invalid={error ? true : ariaInvalid}
+          aria-describedby={
+            [ariaDescribedBy, error && errorId].filter(Boolean).join(' ') ||
+            undefined
+          }
           disabled={!!(maxEmails && emails.length >= maxEmails) || disabled}
         />
       </div>
 
       {error && (
-        <p id="email-error" className="text-destructive text-xs">
+        <p id={errorId} role="alert" className="text-destructive text-xs">
           {error}
         </p>
       )}
     </div>
   )
-}
+})

@@ -66,6 +66,8 @@ function TasksToolbar({
               variant="outline"
               size="sm"
               className="gap-1.5"
+              // The text is hidden on small screens.
+              aria-label={t('toolbar.display.string')}
               data-testid="tasks-display-menu"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden />

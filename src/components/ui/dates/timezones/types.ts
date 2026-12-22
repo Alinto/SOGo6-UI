@@ -1,3 +1,5 @@
+import type { AriaAttributes } from 'react'
+
 export interface Timezone {
   value: string
   label: string
@@ -10,6 +12,9 @@ export interface TimezoneSelectProps {
   placeholder?: string
   className?: string
   disabled?: boolean
+  id?: string
   /** Accessible name, when no visible label is tied to the field. */
   'aria-label'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: AriaAttributes['aria-invalid']
 }

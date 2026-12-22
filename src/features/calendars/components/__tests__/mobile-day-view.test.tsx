@@ -20,6 +20,11 @@ jest.mock('next-intl', () => ({
   },
 }))
 
+jest.mock('@/lib/redux/hooks', () => ({
+  useAppSelector: (select: (state: unknown) => unknown) =>
+    select({ auth: { user: { email: 'me@example.com' } } }),
+}))
+
 // Mock framer-motion
 jest.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: any) => <div>{children}</div>,

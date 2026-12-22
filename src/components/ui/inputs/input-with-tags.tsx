@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils'
-import React from 'react'
+import { useTranslations } from 'next-intl'
+import React, { useRef } from 'react'
 import { FieldErrors } from 'react-hook-form'
 import Tag from '../tag'
 import InputWithError from './input-with-error'
@@ -30,23 +31,40 @@ const InputWithTags: React.FC<InputWithTagsProps> = ({
   containerClassName,
   ...props
 }) => {
+  const t = useTranslations('COMMONS')
+  const containerRef = useRef<HTMLDivElement>(null)
+
   return (
     <div
+      ref={containerRef}
       className={cn(
         'input-with-tag border-input flex flex-wrap items-center gap-2 rounded-md border px-2',
         containerClassName
       )}
     >
-      {tags.map((tag, i) => (
-        <Tag
-          key={tag.id}
-          value={tag.label ?? tag.value}
-          tooltip={tag.tooltip ?? tag.label ?? tag.value}
-          details={tag.details}
-          icon={'trash-2'}
-          action={() => remove(i)}
-        />
-      ))}
+      {tags.length > 0 && (
+        // `contents`: the tags stay flex items of the container.
+        <div role="list" className="contents">
+          {tags.map((tag, i) => (
+            <Tag
+              key={tag.id}
+              value={tag.label ?? tag.value}
+              tooltip={tag.tooltip ?? tag.label ?? tag.value}
+              details={tag.details}
+              icon={'trash-2'}
+              aria-label={t('remove_item.string', {
+                name: tag.label ?? tag.value,
+              })}
+              action={() => {
+                remove(i)
+                // The pressed button goes away with its tag: keep the focus
+                // in the field instead of losing it to the page.
+                containerRef.current?.querySelector('input')?.focus()
+              }}
+            />
+          ))}
+        </div>
+      )}
       <div className="min-w-32 flex-1">
         <InputWithError
           onKeyDown={(e) => {

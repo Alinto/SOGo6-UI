@@ -15,7 +15,7 @@ export default function ComposePage() {
     <div className="bg-background flex h-screen flex-col">
       {/* Header */}
       <div className="bg-primary text-primary-foreground flex h-12 shrink-0 items-center justify-between">
-        <span className="text-sm font-medium">{t('new_message.string')}</span>
+        <h1 className="text-sm font-medium">{t('new_message.string')}</h1>
       </div>
 
       {/* Content */}

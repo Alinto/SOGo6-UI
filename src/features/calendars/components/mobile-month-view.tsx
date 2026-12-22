@@ -18,7 +18,7 @@ import {
   subMonths,
 } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useMemo } from 'react'
 
 type CalendarEventWithDate = CalendarEvent & {
@@ -39,6 +39,7 @@ export function MobileMonthView({
   onDateSelect,
   onNavigate,
 }: MobileMonthViewProps) {
+  const t = useTranslations('CALENDARS')
   const locale = useLocale()
   const dateFnsLocale = useMemo(() => getDateFnsLocale(locale), [locale])
 
@@ -66,10 +67,8 @@ export function MobileMonthView({
     )
   }, [calendarDays, dateFnsLocale])
 
-  // Check if a day has events
-  const hasEventsOnDay = (day: Date) => {
-    return events.some((event) => eventOverlapsDay(event, day))
-  }
+  const countEventsOnDay = (day: Date) =>
+    events.filter((event) => eventOverlapsDay(event, day)).length
 
   // Handle day click - navigate to month if clicking on a day from another month
   const handleDayClick = (day: Date) => {
@@ -99,6 +98,7 @@ export function MobileMonthView({
           variant="ghost"
           size="icon"
           onClick={handlePreviousMonth}
+          aria-label={t('toolbar.previous_month.string')}
           className="h-8 w-8 shrink-0"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -108,6 +108,7 @@ export function MobileMonthView({
           variant="ghost"
           size="icon"
           onClick={handleNextMonth}
+          aria-label={t('toolbar.next_month.string')}
           className="h-8 w-8 shrink-0"
         >
           <ChevronRight className="h-4 w-4" />
@@ -120,6 +121,7 @@ export function MobileMonthView({
         {weekDayHeaders.map((dayName, index) => (
           <div
             key={`header-${index}`}
+            aria-hidden
             className="text-muted-foreground flex h-8 min-w-0 items-center justify-center truncate text-xs font-medium"
           >
             {dayName}
@@ -131,7 +133,7 @@ export function MobileMonthView({
           const isToday = isSameDay(day, new Date())
           const isSelected = isSameDay(day, date)
           const isCurrentMonth = isSameMonth(day, date)
-          const hasEvents = hasEventsOnDay(day)
+          const eventCount = countEventsOnDay(day)
 
           return (
             <button
@@ -152,16 +154,26 @@ export function MobileMonthView({
                 // Hover state - allow hover even for other months
                 'hover:bg-accent/50 cursor-pointer'
               )}
-              aria-label={format(day, 'EEEE, MMMM d, yyyy', {
-                locale: dateFnsLocale,
-              })}
+              aria-label={[
+                new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(
+                  day
+                ),
+                eventCount > 0 &&
+                  t('mobile.weekView.eventsCount.string', {
+                    count: eventCount,
+                  }),
+              ]
+                .filter(Boolean)
+                .join(', ')}
+              aria-pressed={isSelected}
+              aria-current={isToday ? 'date' : undefined}
             >
               <span className="w-full truncate text-center">
                 {format(day, 'd')}
               </span>
 
               {/* Event indicator dot - show for all months */}
-              {hasEvents && (
+              {eventCount > 0 && (
                 <div
                   className={cn(
                     'absolute bottom-1 h-1 w-1 shrink-0 rounded-full',

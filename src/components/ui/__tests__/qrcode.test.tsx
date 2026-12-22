@@ -25,7 +25,7 @@ jest.mock('next-qrcode', () => ({
 describe('QRCode', () => {
   it('renders the QRCode component with the correct text and options', () => {
     const text = 'https://example.com'
-    const { getByTestId } = render(<QRCode text={text} />)
+    const { getByTestId } = render(<QRCode text={text} label="Setup code" />)
     const canvas = getByTestId('qrcode-canvas')
 
     expect(canvas).toBeInTheDocument()
@@ -44,5 +44,6 @@ describe('QRCode', () => {
       })
     )
     expect(canvas).toMatchSnapshot()
+    expect(canvas.closest('[role="img"]')).toHaveAccessibleName('Setup code')
   })
 })

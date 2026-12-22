@@ -8,6 +8,7 @@ exports[`Form components matches the snapshot 1`] = `
   <label
     class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
     for="undefined-form-item"
+    id="undefined-form-item-label"
   >
     Label
   </label>

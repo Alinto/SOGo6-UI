@@ -1,0 +1,66 @@
+{
+  "ANNOUNCEMENTS": {
+    "removed": {
+      "string": "Item removed",
+      "context": "Read by screen readers after an entry without a name is removed from a list."
+    },
+    "removed_named": {
+      "string": "{name} removed",
+      "context": "Read by screen readers after an entry is removed from a list (attendee, label, signature…)."
+    },
+    "saved": {
+      "string": "Saved",
+      "context": "Read by screen readers after a change is saved without any visible message."
+    },
+    "drag": {
+      "instructions": {
+        "string": "To move this item, press Space, use the arrow keys, then press Space again to drop it or Escape to cancel."
+      },
+      "picked_up": {
+        "string": "{name} picked up"
+      },
+      "position": {
+        "string": "{name}, position {position} of {total}"
+      },
+      "over": {
+        "string": "{name} over {target}"
+      },
+      "dropped_position": {
+        "string": "{name} dropped at position {position} of {total}"
+      },
+      "dropped": {
+        "string": "{name} dropped on {target}"
+      },
+      "cancelled": {
+        "string": "Move cancelled, {name} stays where it was"
+      }
+    },
+    "mail": {
+      "selected": {
+        "string": "{count, plural, one {# message selected} other {# messages selected}}"
+      },
+      "marked_read": {
+        "string": "{count, plural, one {Marked as read} other {# messages marked as read}}"
+      },
+      "marked_unread": {
+        "string": "{count, plural, one {Marked as unread} other {# messages marked as unread}}"
+      },
+      "deleted": {
+        "string": "Message deleted"
+      },
+      "list_updated": {
+        "string": "{count, plural, =0 {No message} one {# message} other {# messages}}, page {page} of {pages}",
+        "context": "Read by screen readers after the message list changed page, filter, order or search."
+      },
+      "attached": {
+        "string": "{name} attached"
+      },
+      "attach_failed": {
+        "string": "{name} could not be attached"
+      },
+      "received": {
+        "string": "New message from {sender}: {subject}"
+      }
+    }
+  }
+}

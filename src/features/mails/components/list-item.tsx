@@ -7,6 +7,8 @@ import ListItemMobile from './list-item-mobile'
 interface ListItemProps {
   data: ImapMessagesList
   isSelected: boolean
+  /** Of the link and the buttons: only the current row is a tab stop. */
+  tabIndex?: number
   onHandleCheckboxClick: (_e: React.MouseEvent, _item: ImapMessagesList) => void
   onToggleRead?: (id: string) => void
   onToggleFlag?: (id: string) => void
@@ -24,6 +26,7 @@ const ListItem: React.FC<ListItemProps> = (props) => {
     <ListItemMobile
       data={props.data}
       isSelected={props.isSelected}
+      tabIndex={props.tabIndex}
       onHandleCheckboxClick={props.onHandleCheckboxClick}
       onOpenMail={props.onOpenMail}
       onDelete={props.onDelete}

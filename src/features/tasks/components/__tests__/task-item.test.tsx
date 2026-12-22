@@ -32,13 +32,7 @@ jest.mock('@/components/ui/dropdown-menu', () => ({
 
 jest.mock('@/features/tasks/components/task-complete-checkbox', () => ({
   __esModule: true,
-  default: ({
-    label,
-    onToggle,
-  }: {
-    label: string
-    onToggle: () => void
-  }) => (
+  default: ({ label, onToggle }: { label: string; onToggle: () => void }) => (
     <button type="button" data-testid="task-checkbox" onClick={onToggle}>
       {label}
     </button>
@@ -63,7 +57,9 @@ const task: Task = {
   due: '2020-01-01T00:00:00.000Z',
 }
 
-function renderItem(props: Partial<React.ComponentProps<typeof TaskItem>> = {}) {
+function renderItem(
+  props: Partial<React.ComponentProps<typeof TaskItem>> = {}
+) {
   const handlers = {
     onToggleComplete: jest.fn().mockResolvedValue(undefined),
     onEdit: jest.fn(),
@@ -75,6 +71,11 @@ function renderItem(props: Partial<React.ComponentProps<typeof TaskItem>> = {}) 
   )
   return handlers
 }
+
+const titleButton = () =>
+  screen
+    .getAllByRole('button', { name: 'Buy milk' })
+    .find((button) => button.matches('[data-task-open]'))!
 
 describe('TaskItem', () => {
   it('renders title, calendar, priority flag and an overdue due chip', () => {
@@ -89,6 +90,12 @@ describe('TaskItem', () => {
       'data-tone',
       'overdue'
     )
+    // Not told by the colour alone.
+    expect(screen.getByTestId('task-due-chip')).toHaveTextContent(
+      'overdue.string'
+    )
+    // The checkbox and the menu are beside the button, not inside it.
+    expect(titleButton().children).toHaveLength(0)
   })
 
   it('hides the calendar when asked', () => {
@@ -110,15 +117,13 @@ describe('TaskItem', () => {
 
   it('opens the task when the row is clicked', async () => {
     const { onEdit } = renderItem()
-    await userEvent.click(
-      screen.getByRole('button', { name: 'detail.open.string' })
-    )
+    await userEvent.click(titleButton())
     expect(onEdit).toHaveBeenCalledWith('t1')
   })
 
   it('opens the task with the keyboard', async () => {
     const { onEdit } = renderItem()
-    screen.getByRole('button', { name: 'detail.open.string' }).focus()
+    titleButton().focus()
     await userEvent.keyboard('{Enter}')
     expect(onEdit).toHaveBeenCalledWith('t1')
   })
@@ -141,15 +146,15 @@ describe('TaskItem', () => {
   it('toggles selection on row click in selection mode', async () => {
     const { onToggleSelection, onEdit } = renderItem({ selectionMode: true })
     expect(screen.getByTestId('task-select-checkbox')).toBeInTheDocument()
-    await userEvent.click(
-      screen.getByRole('button', { name: 'detail.open.string' })
-    )
+    await userEvent.click(titleButton())
     expect(onToggleSelection).toHaveBeenCalledWith('t1')
     expect(onEdit).not.toHaveBeenCalled()
   })
 
   it('shows a progress ring for in-progress tasks', () => {
-    renderItem({ task: { ...task, status: 'in_process', percent_complete: 40 } })
+    renderItem({
+      task: { ...task, status: 'in_process', percent_complete: 40 },
+    })
     expect(screen.getByTestId('task-progress-ring')).toHaveAttribute(
       'aria-label',
       '40%'
@@ -160,12 +165,15 @@ describe('TaskItem', () => {
     renderItem({ task: { ...task, status: 'completed' } })
     const title = screen
       .getAllByText('Buy milk')
-      .find((el) => el.tagName === 'P')
+      .find((el) => el.matches('[data-task-open]'))
     expect(title).toHaveClass('line-through')
   })
 
   it('marks the open task as active', () => {
     renderItem({ isActive: true })
-    expect(screen.getByTestId('task-item-t1')).toHaveAttribute('data-active', 'true')
+    expect(screen.getByTestId('task-item-t1')).toHaveAttribute(
+      'data-active',
+      'true'
+    )
   })
 })

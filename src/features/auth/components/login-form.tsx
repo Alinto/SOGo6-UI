@@ -235,6 +235,7 @@ export function LoginForm({
       {...props}
       onSubmit={handleSubmit(onSubmit)}
     >
+      <h1 className="sr-only">{t('login.string')}</h1>
       {isOffline && <LoginOfflineBanner />}
       {serverError && (
         <LoginErrorNotice className="mb-4">{serverError}</LoginErrorNotice>
@@ -324,7 +325,7 @@ export function LoginForm({
           </SelectTrigger>
           <SelectContent>
             {locales.map((loc) => (
-              <SelectItem key={loc} value={loc}>
+              <SelectItem key={loc} value={loc} lang={loc}>
                 {LOCALE_NAMES[loc] || loc}
               </SelectItem>
             ))}

@@ -12,6 +12,7 @@ interface MailListItemCheckboxProps {
   onHandleCheckboxClick: (_e: React.MouseEvent, _item: ImapMessagesList) => void
   wrapperClassName?: string
   checkboxClassName?: string
+  tabIndex?: number
 }
 
 const MailListItemCheckbox: React.FC<MailListItemCheckboxProps> = ({
@@ -20,6 +21,7 @@ const MailListItemCheckbox: React.FC<MailListItemCheckboxProps> = ({
   onHandleCheckboxClick,
   wrapperClassName,
   checkboxClassName,
+  tabIndex,
 }) => {
   const t = useTranslations('MAILS_LIST')
 
@@ -28,11 +30,12 @@ const MailListItemCheckbox: React.FC<MailListItemCheckboxProps> = ({
       <button
         type="button"
         data-testid="mail-list-item-checkbox"
-        aria-label={
-          isSelected
-            ? t('actions.deselect_mail.string')
-            : t('actions.select_mail.string')
-        }
+        role="checkbox"
+        tabIndex={tabIndex}
+        aria-checked={isSelected}
+        aria-label={t('actions.select_mail_named.string', {
+          subject: data.subject ?? '',
+        })}
         className="hover:bg-muted/70 focus-visible:ring-ring relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-1 focus-visible:outline-hidden"
         onClick={(e) => onHandleCheckboxClick(e, data)}
       >

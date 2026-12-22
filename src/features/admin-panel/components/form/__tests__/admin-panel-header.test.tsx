@@ -2,9 +2,22 @@ import { render, screen } from '@testing-library/react'
 import React from 'react'
 import AdminPanelHeader from '../admin-panel-header'
 
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string) =>
+    ({
+      'description.empty.string': 'Click to add a domain description',
+      'description.edit.string': 'Edit domain description',
+      'description.placeholder.string': 'Enter domain description',
+      'description.label.string': 'Domain description',
+    })[key] ?? key,
+}))
+
 jest.mock('@/components/ui/textarea', () => ({
-  Textarea: React.forwardRef(
-    ({ value, onChange, onBlur, onKeyDown, ...props }, ref) => (
+  Textarea: React.forwardRef(function MockTextarea(
+    { value, onChange, onBlur, onKeyDown, ...props },
+    ref
+  ) {
+    return (
       <textarea
         ref={ref}
         value={value}
@@ -15,7 +28,7 @@ jest.mock('@/components/ui/textarea', () => ({
         {...props}
       />
     )
-  ),
+  }),
 }))
 
 describe('AdminPanelHeader Component', () => {

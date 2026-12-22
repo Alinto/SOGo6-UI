@@ -2,7 +2,6 @@
 
 import MailActionsBar from '@/features/mails/components/mail/mail-action-bar'
 import MailContent from '@/features/mails/components/mail/mail-content'
-import MailCryptoBanner from '@/features/mails/crypto/components/mail-crypto-banner'
 import MailDetailActionBar from '@/features/mails/components/mail/mail-detail-action-bar'
 import { MailDetailError } from '@/features/mails/components/mail/mail-detail-error'
 import MailHeader from '@/features/mails/components/mail/mail-header'
@@ -16,6 +15,7 @@ import {
   parseEmailContact,
 } from '@/features/mails/components/mail/utils'
 import MailDetailSkeleton from '@/features/mails/components/skeletons/mail-detail-skeleton'
+import MailCryptoBanner from '@/features/mails/crypto/components/mail-crypto-banner'
 import { useMailDetailNavigation } from '@/features/mails/hooks/use-mail-detail-navigation'
 import { useMailInvitation } from '@/features/mails/hooks/use-mail-invitation'
 import { useMailReplyActions } from '@/features/mails/hooks/use-mail-reply-actions'
@@ -23,6 +23,7 @@ import { usePrintMail } from '@/features/mails/hooks/use-print-mail'
 import type { ImapMessages } from '@/features/mails/mails-types'
 import { useGetMailQuery } from '@/features/mails/store/mails-api'
 import { folderPathFromParams } from '@/features/mails/utils/folder-path-from-params'
+import { rememberOpenMail } from '@/features/mails/utils/mail-list-focus'
 import CachedDataIndicator from '@/features/offline/components/cached-data-indicator'
 import OfflineUnavailable from '@/features/offline/components/offline-unavailable'
 import { useMailCache } from '@/features/offline/hooks/use-mail-cache'
@@ -36,7 +37,7 @@ import { Action, ActionId } from '@/features/mails/components/mail/types'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
-import React, { useEffect } from 'react'
+import React, { useEffect, useId } from 'react'
 
 export interface MailDetailPageProps {
   account: string
@@ -54,6 +55,7 @@ export function MailDetailPage({
   const t = useTranslations('MAILS_COMMONS.mail_display.action-bar')
   const isOfflineOverlay = typeof onBack === 'function'
   const isMobile = useIsMobile()
+  const subjectId = useId()
   const { cacheBody, forgetMail } = useMailCache()
   const { canGoPrev, canGoNext, goPrev, goNext, returnToListUrl } =
     useMailDetailNavigation()
@@ -91,6 +93,8 @@ export function MailDetailPage({
   const data = fetchedMail ?? cachedMail ?? undefined
   const isShowingCachedMail = !fetchedMail && !!cachedMail
   useDocumentTitle(data?.subject, 1)
+
+  useEffect(() => rememberOpenMail(mail_id), [mail_id])
 
   useEffect(() => {
     // Never write the decrypted content of an encrypted mail on the device
@@ -190,7 +194,10 @@ export function MailDetailPage({
   const accountId = Array.isArray(account) ? account[0] : account
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
+    <article
+      aria-labelledby={subjectId}
+      className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
+    >
       <div className="mb-4 flex shrink-0 items-center gap-2">
         <MailReturnButton
           folderPath={folder}
@@ -223,6 +230,7 @@ export function MailDetailPage({
         </div>
       </div>
       <MailSubject
+        id={subjectId}
         subject={subject}
         className="h-auto min-h-fit shrink-0"
         labels={
@@ -288,7 +296,7 @@ export function MailDetailPage({
           </div>
         ) : null}
       </div>
-    </div>
+    </article>
   )
 }
 

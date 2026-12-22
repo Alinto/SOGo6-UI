@@ -26,6 +26,7 @@ import {
   useUpdateCalendarEventMutation,
   type CalendarEvent,
 } from '@/features/calendars'
+import { CALENDAR_PERIOD_ID } from '@/features/calendars/calendar-constants'
 import { registerCalendarEventSelection } from '@/features/calendars/calendar-event-selection-bridge'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
 import CalendarLoadError from '@/features/calendars/components/calendar-load-error'
@@ -58,6 +59,7 @@ import {
 import { planRecurringDelete } from '@/features/calendars/utils/recurring-event-delete'
 import { useNotification } from '@/features/notifications/useNotification'
 import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
+import { firstFocusableIn, focusIfLost } from '@/lib/a11y/focus'
 import { cn } from '@/lib/utils'
 import {
   formDialogContentClassName,
@@ -67,7 +69,7 @@ import {
 import { Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SlotInfo } from 'react-big-calendar'
 import type { EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
 
@@ -76,6 +78,8 @@ type CalendarGridEvent = CalendarEvent & {
   end: Date
   allDay: boolean
 }
+
+const EDIT_EVENT_BUTTON_ID = 'calendar-edit-event'
 
 const CalendarPage = () => {
   const t = useTranslations('CALENDARS')
@@ -150,6 +154,22 @@ const CalendarPage = () => {
       ),
     [calendarState.calendarsData, isCalendarVisible, isOtherOwner]
   )
+
+  // Switching between the details and the form replaces what had the focus.
+  const eventDialogRef = useRef<HTMLDivElement>(null)
+  const lastDialogMode = useRef(dialogMode)
+  useEffect(() => {
+    if (lastDialogMode.current === dialogMode) return
+    lastDialogMode.current = dialogMode
+    if (!selectedEvent) return
+    return focusIfLost(() => {
+      if (dialogMode === 'view') {
+        return document.getElementById(EDIT_EVENT_BUTTON_ID)
+      }
+      const form = eventDialogRef.current?.querySelector('form')
+      return form ? firstFocusableIn(form) : null
+    })
+  }, [dialogMode, selectedEvent])
 
   const handleSelectSlot = useCallback(
     (slotInfo: SlotInfo) => {
@@ -245,6 +265,7 @@ const CalendarPage = () => {
     [displayEvent, selectedEventCalendar]
   )
 
+  const isDeletedRef = useRef(false)
   const handleDeleteSelectedEvent = async (scope?: RecurrenceScope) => {
     if (!selectedEvent) return
 
@@ -273,6 +294,7 @@ const CalendarPage = () => {
       } else {
         await calendarState.handleDeleteEvent(selectedEvent)
       }
+      isDeletedRef.current = true
       setSelectedEvent(null)
     } catch {
       // Event mutation notifications are handled by RTK Query.
@@ -350,6 +372,14 @@ const CalendarPage = () => {
         }}
       >
         <DialogContent
+          ref={eventDialogRef}
+          onCloseAutoFocus={(event) => {
+            // The deleted event cannot take the focus back.
+            if (!isDeletedRef.current) return
+            isDeletedRef.current = false
+            event.preventDefault()
+            document.getElementById(CALENDAR_PERIOD_ID)?.focus()
+          }}
           className={cn(
             dialogMode === 'edit'
               ? formDialogContentClassName('2xl')
@@ -387,6 +417,7 @@ const CalendarPage = () => {
               >
                 {eventPermissions?.canModify && (
                   <Button
+                    id={EDIT_EVENT_BUTTON_ID}
                     type="button"
                     variant="outline"
                     disabled={isDetailFetching && eventKeyForQuery !== null}

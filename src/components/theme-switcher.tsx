@@ -13,15 +13,10 @@ import {
 import { Toggle } from './ui/toggle'
 
 interface ThemeSwitcherProps {
-  /** Show the accessibility themes (dyslexia, colour blindness) under a toggle. */
-  accessibilityThemes?: boolean
   className?: string
 }
 
-export function ThemeSwitcher({
-  accessibilityThemes = true,
-  className,
-}: ThemeSwitcherProps) {
+export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
   const { setTheme, theme } = useTheme()
   const t = useTranslations('HEADER')
 
@@ -60,10 +55,6 @@ export function ThemeSwitcher({
       </Toggle>
     </div>
   )
-
-  if (!accessibilityThemes) {
-    return <div className={cn('flex items-center', className)}>{modes}</div>
-  }
 
   return (
     <div className={cn('flex items-center justify-center gap-2', className)}>

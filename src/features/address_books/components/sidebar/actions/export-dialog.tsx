@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/select'
 import Spinner from '@/components/ui/spinner'
 import { useTranslations } from 'next-intl'
-import { memo, useState } from 'react'
+import { memo, useId, useState } from 'react'
 import { useContactJobRunner } from '../../../hooks/use-contact-job-runner'
 import { useExportAddressBookDocumentMutation } from '../../../store/address-books-api'
 import type { ContactTransferFormat } from '../../../utils/contact-transfer-formats'
@@ -33,6 +33,7 @@ type ExportDialogProps = {
 
 function ExportDialog({ bookId, bookName, onSuccess }: ExportDialogProps) {
   const t = useTranslations('ADDRESS_BOOKS_SIDEBAR')
+  const fieldId = useId()
   const tErrors = useTranslations('ADDRESS_BOOKS_ERRORS')
   const [format, setFormat] = useState<ContactTransferFormat>('vcard3')
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -83,16 +84,20 @@ function ExportDialog({ bookId, bookName, onSuccess }: ExportDialogProps) {
 
       <div className="space-y-4 py-2">
         {submitError && (
-          <p className="text-destructive text-sm">{submitError}</p>
+          <p role="alert" className="text-destructive text-sm">
+            {submitError}
+          </p>
         )}
 
         <div className="space-y-2">
-          <Label>{t('export.format.string')}</Label>
+          <Label htmlFor={`${fieldId}-format`}>
+            {t('export.format.string')}
+          </Label>
           <Select
             value={format}
             onValueChange={(value) => setFormat(value as ContactTransferFormat)}
           >
-            <SelectTrigger>
+            <SelectTrigger id={`${fieldId}-format`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -106,7 +111,10 @@ function ExportDialog({ bookId, bookName, onSuccess }: ExportDialogProps) {
         </div>
 
         {isPolling && (
-          <div className="text-muted-foreground flex items-center gap-2 text-sm">
+          <div
+            role="status"
+            className="text-muted-foreground flex items-center gap-2 text-sm"
+          >
             <Spinner />
             {t('export.processing.string')}
           </div>

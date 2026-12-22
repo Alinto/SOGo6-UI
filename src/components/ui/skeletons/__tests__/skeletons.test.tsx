@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 
 import InputSkeleton from '@/components/ui/skeletons/inputs'
 import LoadingRegion from '@/components/ui/skeletons/loading-region'
@@ -17,23 +17,25 @@ const blocks = (container: HTMLElement) =>
   container.querySelectorAll('[data-slot="skeleton"]')
 
 describe('LoadingRegion', () => {
-  it('announces the loading outside the busy region', () => {
+  it('announces the loading outside the busy region', async () => {
     render(
       <LoadingRegion>
         <div data-testid="content" />
       </LoadingRegion>
     )
     const status = screen.getByRole('status')
-    expect(status).toHaveTextContent('loading.string')
+    expect(
+      await within(status).findByText('loading.string')
+    ).toBeInTheDocument()
     expect(status.closest('[aria-busy]')).toBeNull()
     expect(
       screen.getByTestId('content').closest('[aria-busy]')
     ).toHaveAttribute('aria-busy', 'true')
   })
 
-  it('uses the given label', () => {
+  it('uses the given label', async () => {
     render(<LoadingRegion label="Fetching">x</LoadingRegion>)
-    expect(screen.getByRole('status')).toHaveTextContent('Fetching')
+    expect(await screen.findByText('Fetching')).toBeInTheDocument()
   })
 
   it('delays the skeleton unless immediate', () => {
@@ -131,9 +133,9 @@ describe('Spinner', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('announces its label', () => {
+  it('announces its label', async () => {
     render(<Spinner size="lg" label="Saving" />)
-    expect(screen.getByRole('status')).toHaveTextContent('Saving')
+    expect(await screen.findByText('Saving')).toBeInTheDocument()
   })
 
   it('keeps extra classes', () => {

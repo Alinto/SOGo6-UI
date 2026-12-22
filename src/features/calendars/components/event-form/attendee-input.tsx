@@ -4,12 +4,15 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import Spinner from '@/components/ui/spinner'
 import { useRecipientSuggestions } from '@/features/address_books/hooks/use-recipient-suggestions'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { cn, tagDismissButtonClassName } from '@/lib/utils'
 import { Search, UserPlus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -58,6 +61,8 @@ function AttendeeStatusDot({ status }: { status: string }) {
 }
 
 interface AttendeeInputProps {
+  /** Id of the search field, for its label. */
+  id?: string
   value: AttendeeInputItem[]
   onChange: (attendees: AttendeeInputItem[]) => void
   className?: string
@@ -66,6 +71,7 @@ interface AttendeeInputProps {
 }
 
 export default function AttendeeInput({
+  id,
   value,
   onChange,
   className,
@@ -80,6 +86,7 @@ export default function AttendeeInput({
   const [highlighted, setHighlighted] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
+  const errorId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -175,9 +182,16 @@ export default function AttendeeInput({
     addAttendee({ email: trimmed })
   }, [inputValue, addAttendee, t])
 
+  const announceRemoved = useAnnounceRemoved()
+  const listRef = useListFocus<HTMLDivElement>({ fallbackRef: inputRef })
+
   const handleRemove = useCallback(
-    (email: string) => onChange(value.filter((a) => a.email !== email)),
-    [value, onChange]
+    (email: string) => {
+      const removed = value.find((a) => a.email === email)
+      announceRemoved(removed?.name || email)
+      onChange(value.filter((a) => a.email !== email))
+    },
+    [value, onChange, announceRemoved]
   )
 
   const suggestionCount = filteredSuggestions.length
@@ -238,10 +252,11 @@ export default function AttendeeInput({
   return (
     <div ref={containerRef} className={cn('flex flex-col gap-2', className)}>
       {value.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div ref={listRef} className="flex flex-wrap gap-1.5">
           {value.map((attendee) => (
             <Badge
               key={attendee.email}
+              data-focus-item={attendee.email}
               variant="secondary"
               className="flex items-center gap-1.5 pr-1 pl-2"
             >
@@ -283,6 +298,9 @@ export default function AttendeeInput({
             )}
             <Input
               ref={inputRef}
+              id={id}
+              aria-invalid={error !== null}
+              aria-describedby={error ? errorId : undefined}
               value={inputValue}
               onChange={(e) => {
                 setInputValue(e.target.value)
@@ -316,6 +334,7 @@ export default function AttendeeInput({
               id={ATTENDEE_LISTBOX_ID}
               className="border-border bg-popover absolute z-50 mt-1 w-full overflow-hidden rounded-lg border shadow-lg"
               role="listbox"
+              aria-label={t('eventForm.attendees.title.string')}
             >
               {filteredSuggestions.map((user, idx) => (
                 <button
@@ -400,7 +419,11 @@ export default function AttendeeInput({
         </div>
       )}
 
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && (
+        <p id={errorId} role="alert" className="text-destructive text-xs">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

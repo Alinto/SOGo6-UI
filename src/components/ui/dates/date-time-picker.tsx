@@ -14,12 +14,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useLabelWithValue } from '@/components/ui/use-label-with-value'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
-import { addDays, format, isValid, nextMonday, parse, startOfDay } from 'date-fns'
+import {
+  addDays,
+  format,
+  isValid,
+  nextMonday,
+  parse,
+  startOfDay,
+} from 'date-fns'
 import { CalendarIcon, Clock, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { forwardRef, memo, useMemo, useState } from 'react'
+import { forwardRef, memo, useId, useMemo, useState } from 'react'
 
 /**
  * Value format, the same as the native inputs it replaces, so forms keep
@@ -93,6 +101,7 @@ export interface DateTimePickerProps {
   /** Visual style of the trigger: "input" looks like a field, "chip" is compact. */
   variant?: 'input' | 'chip'
   'aria-label'?: string
+  'aria-describedby'?: string
   'aria-invalid'?: boolean
   'data-testid'?: string
 }
@@ -113,6 +122,7 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
       className,
       variant = 'input',
       'aria-label': ariaLabel,
+      'aria-describedby': ariaDescribedBy,
       'aria-invalid': ariaInvalid,
       'data-testid': testId,
     },
@@ -122,6 +132,11 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
     const locale = useLocale()
     const dateLocale = useMemo(() => getDateFnsLocale(locale), [locale])
     const [open, setOpen] = useState(false)
+    const ownId = useId()
+    const buttonId = id ?? ownId
+    const valueId = `${ownId}-value`
+    const clearId = `${ownId}-clear`
+    const labelledBy = useLabelWithValue(buttonId, valueId, ariaLabel)
 
     const date = parseDateTimeValue(value, mode)
     const time = date && mode === 'datetime' ? format(date, 'HH:mm') : null
@@ -172,11 +187,13 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
           <PopoverTrigger asChild>
             <Button
               ref={ref}
-              id={id}
+              id={buttonId}
               type="button"
               variant="outline"
               disabled={disabled}
               aria-label={ariaLabel}
+              aria-labelledby={labelledBy}
+              aria-describedby={ariaDescribedBy}
               aria-invalid={ariaInvalid}
               data-testid={testId}
               data-value={formatDateTimeValue(date, mode)}
@@ -188,8 +205,13 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
                 ariaInvalid && 'border-destructive'
               )}
             >
-              <CalendarIcon className="h-4 w-4 shrink-0 opacity-70" aria-hidden />
-              <span className="truncate">{label}</span>
+              <CalendarIcon
+                className="h-4 w-4 shrink-0 opacity-70"
+                aria-hidden
+              />
+              <span id={valueId} className="truncate">
+                {label}
+              </span>
             </Button>
           </PopoverTrigger>
           <PopoverContent
@@ -280,11 +302,9 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
                       <SelectContent className="max-h-64">
                         {timeOptions.map((option) => (
                           <SelectItem key={option} value={option}>
-                            {format(
-                              parse(option, 'HH:mm', new Date()),
-                              'p',
-                              { locale: dateLocale }
-                            )}
+                            {format(parse(option, 'HH:mm', new Date()), 'p', {
+                              locale: dateLocale,
+                            })}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -302,7 +322,11 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
             size="icon"
             className="text-muted-foreground h-8 w-8 shrink-0"
             onClick={() => commit(null)}
+            id={clearId}
             aria-label={t('date-time-picker.clear')}
+            aria-labelledby={
+              labelledBy && `${clearId} ${labelledBy.split(' ')[0]}`
+            }
             data-testid={testId ? `${testId}-clear` : undefined}
           >
             <X className="h-4 w-4" aria-hidden />

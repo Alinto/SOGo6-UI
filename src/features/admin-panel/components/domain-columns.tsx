@@ -1,6 +1,5 @@
 'use client'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -24,6 +23,7 @@ import { ColumnDef } from '@tanstack/react-table'
 import { MoreHorizontal } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
+import { SelectAllCheckbox, SelectRowCheckbox } from './select-checkboxes'
 
 function DomainActionsCell({ domain }: { domain: string }) {
   const router = useRouter()
@@ -48,7 +48,9 @@ function DomainActionsCell({ domain }: { domain: string }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="h-8 w-8 p-0">
-            <span className="sr-only">{t('open_menu.string')}</span>
+            <span className="sr-only">
+              {t('open_menu.string')} {domain}
+            </span>
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
@@ -130,22 +132,9 @@ export function domainColumnsFromData<
   const columns: ColumnDef<any, any>[] = [
     {
       id: 'select',
-      header: ({ table }) => (
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && 'indeterminate')
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      ),
+      header: ({ table }) => <SelectAllCheckbox table={table} />,
       cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
+        <SelectRowCheckbox row={row} name={String(row.original.name ?? '')} />
       ),
       enableSorting: false,
       enableHiding: false,
