@@ -47,4 +47,23 @@ describe('useDocumentTitle', () => {
     folder.unmount()
     expect(document.title).toBe('Mail · SOGo')
   })
+
+  it('does not write the title forever when it has extra spaces', async () => {
+    document.title = 'SOGo'
+    const setTitle = jest.spyOn(document, 'title', 'set')
+    // Without the fix, the endless writes would block the test: stop them.
+    setTitle.mockImplementation((value) => {
+      if (setTitle.mock.calls.length > 20) return
+      const element = document.querySelector('title')
+      if (element) element.textContent = value
+    })
+    const message = renderHook(() => useDocumentTitle(' Hello \t  world  ', 1))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(document.title).toBe('Hello world · SOGo')
+    expect(setTitle).toHaveBeenCalledTimes(1)
+
+    setTitle.mockRestore()
+    message.unmount()
+  })
 })

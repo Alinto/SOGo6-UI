@@ -348,6 +348,12 @@ describe('Layout Component', () => {
     expect(mainContainer).toHaveClass('overflow-hidden')
   })
 
+  it('should not focus the main container on click, which stops the keyboard scroll', () => {
+    renderWithProvider(<div>Test</div>)
+
+    expect(screen.getByRole('main')).not.toHaveAttribute('tabindex')
+  })
+
   it('should wrap content in DndContext', () => {
     renderWithProvider(<div>Test</div>)
 

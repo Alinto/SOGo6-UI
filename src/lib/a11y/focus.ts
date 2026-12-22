@@ -16,6 +16,29 @@ export function firstFocusableIn(element: Element): HTMLElement | null {
     : element.querySelector<HTMLElement>(FOCUSABLE)
 }
 
+/**
+ * Lets a container that is no control take the focus, only until the user
+ * clicks or leaves. With a permanent `tabindex`, each click in its content
+ * would focus it, and the keyboard would no longer scroll the area inside.
+ */
+export function makeFocusable<T extends HTMLElement>(element: T): T {
+  if (element.hasAttribute('tabindex')) return element
+  element.setAttribute('tabindex', '-1')
+
+  const restore = () => {
+    element.removeAttribute('tabindex')
+    element.removeEventListener('blur', handleBlur)
+    element.removeEventListener('pointerdown', restore)
+  }
+  const handleBlur = () => {
+    // The window lost the focus, not the element.
+    if (document.activeElement !== element) restore()
+  }
+  element.addEventListener('blur', handleBlur)
+  element.addEventListener('pointerdown', restore)
+  return element
+}
+
 function isFocusLost(target: Element | null) {
   const active = document.activeElement
   if (!active || active === document.body || !active.isConnected) return true

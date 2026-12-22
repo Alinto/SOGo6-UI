@@ -20,7 +20,7 @@ function Page({
       ))}
       {taskKey && (
         <div ref={ref}>
-          <aside tabIndex={-1} aria-label="Details">
+          <aside aria-label="Details">
             <button>Close</button>
           </aside>
         </div>

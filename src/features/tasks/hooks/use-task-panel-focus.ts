@@ -1,6 +1,6 @@
 'use client'
 
-import { focusIfLost } from '@/lib/a11y/focus'
+import { focusIfLost, makeFocusable } from '@/lib/a11y/focus'
 import { getLastInput } from '@/lib/a11y/last-input'
 import { useEffect, useRef } from 'react'
 import { TASK_QUICK_ADD_INPUT_ID } from '../components/task-quick-add'
@@ -20,8 +20,10 @@ export function useTaskPanelFocus(taskKey: string | null, isBeside: boolean) {
     previousKey.current = taskKey
     if (!isBeside) return
 
-    const getPanel = () =>
-      panelRef.current?.querySelector<HTMLElement>('aside') ?? null
+    const getPanel = () => {
+      const panel = panelRef.current?.querySelector<HTMLElement>('aside')
+      return panel ? makeFocusable(panel) : null
+    }
 
     if (taskKey) {
       const active = document.activeElement

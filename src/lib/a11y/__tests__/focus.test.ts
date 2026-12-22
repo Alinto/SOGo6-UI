@@ -1,4 +1,4 @@
-import { focusIfLost } from '../focus'
+import { focusIfLost, makeFocusable } from '../focus'
 
 const add = (html: string) => {
   document.body.innerHTML = html
@@ -72,5 +72,41 @@ describe('focusIfLost', () => {
     focusIfLost(() => byId('target'))
     jest.runAllTimers()
     expect(byId('target')).toHaveFocus()
+  })
+})
+
+describe('makeFocusable', () => {
+  const focusMain = () => {
+    add('<main id="main"><p id="text"></p></main><button id="other"></button>')
+    const main = byId('main') as HTMLElement
+    makeFocusable(main).focus()
+    return main
+  }
+
+  it('gives the focus until the user goes elsewhere', () => {
+    const main = focusMain()
+    expect(main).toHaveFocus()
+    byId('other')?.focus()
+    expect(main).not.toHaveAttribute('tabindex')
+  })
+
+  it('stops at the first click, so that the keyboard scrolls the content', () => {
+    const main = focusMain()
+    byId('text')?.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(main).not.toHaveAttribute('tabindex')
+  })
+
+  it('keeps the focus when the window loses it', () => {
+    const main = focusMain()
+    main.dispatchEvent(new Event('blur'))
+    expect(main).toHaveFocus()
+    expect(main).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('leaves an element that has its own tabindex', () => {
+    add('<div id="own" tabindex="0"></div>')
+    makeFocusable(byId('own') as HTMLElement).focus()
+    byId('own')?.blur()
+    expect(byId('own')).toHaveAttribute('tabindex', '0')
   })
 })

@@ -255,7 +255,6 @@ function TaskDetailPanel({
   if (!task) {
     return (
       <aside
-        tabIndex={-1}
         className={cn('flex h-full flex-col p-4', className)}
         data-testid="task-detail-panel"
       >
@@ -310,7 +309,6 @@ function TaskDetailPanel({
 
   return (
     <aside
-      tabIndex={-1}
       className={cn('flex h-full min-h-0 flex-col', className)}
       data-testid="task-detail-panel"
       aria-label={task.title}

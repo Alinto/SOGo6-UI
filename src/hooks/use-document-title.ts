@@ -88,7 +88,8 @@ export function useDocumentTitle(
       return
     }
 
-    const formatted = `${title} · SOGo`
+    // As the browser gives it back: `watchTitle` compares the two.
+    const formatted = `${title} · SOGo`.replace(/\s+/g, ' ').trim()
     if (idRef.current == null) {
       idRef.current = ++nextId
       entries.push({ id: idRef.current, title: formatted, priority })
