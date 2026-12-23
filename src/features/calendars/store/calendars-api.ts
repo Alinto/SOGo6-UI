@@ -1128,18 +1128,15 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         /** SEQUENCE of the revision shown to the user (required by the server). */
         sequence: number
         recurrence_id?: string
-        /** Book the invited resources even if already booked, when they allow it. */
-        force?: boolean
       }
     >({
-      query: ({ eventKey, status, sequence, recurrence_id, force }) => ({
+      query: ({ eventKey, status, sequence, recurrence_id }) => ({
         url: `${eventUrl(eventKey)}/attendance`,
         method: 'POST',
         body: {
           status,
           sequence,
           ...(recurrence_id ? { recurrence_id } : {}),
-          ...(force ? { force: true } : {}),
         },
       }),
       transformResponse: (response: ApiCalendarEventResponse | CalendarEvent) =>
@@ -1194,9 +1191,6 @@ const injectedEndpoints = apiSlice.injectEndpoints({
             )
             return
           }
-          // Accepting books the invited resources: the conflicts are shown
-          // by the answer's caller (useEventAttendance), not by a toast.
-          if (parseResourceBookingError(rejection)) return
           dispatch(
             addNotification({
               type: 'error',

@@ -34,7 +34,6 @@ import {
   formatEventTimeLabel,
 } from '../../utils/format-event-range'
 import { isResourceAttendee } from '../../utils/resource-booking'
-import ResourceConflictDialog from '../resource-conflict-dialog'
 
 interface VisualizationProps {
   data: CalendarEvent
@@ -136,9 +135,6 @@ const Visualization: React.FC<VisualizationProps> = ({
     isAttendee,
     handleAttendance,
     isAttendanceLoading,
-    bookingRefusal,
-    forceAttendance,
-    dismissBookingRefusal,
   } = useEventAttendance(data)
 
   const visibility = data.visibility ?? 'public'
@@ -471,14 +467,6 @@ const Visualization: React.FC<VisualizationProps> = ({
               </Button>
             ))}
           </div>
-          {bookingRefusal && (
-            <ResourceConflictDialog
-              error={bookingRefusal}
-              onForce={() => void forceAttendance()}
-              onCancel={dismissBookingRefusal}
-              isSubmitting={isAttendanceLoading}
-            />
-          )}
         </>
       )}
 
