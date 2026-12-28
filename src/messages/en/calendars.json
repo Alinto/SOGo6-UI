@@ -206,16 +206,16 @@
         "string": "Subscribe to a shared calendar"
       },
       "description": {
-        "string": "Calendars other users have shared with you."
+        "string": "Search for a person, then subscribe to the calendars they share with you."
       },
-      "notice": {
-        "string": "Only calendars shared directly with you are listed."
+      "search_hint": {
+        "string": "Type at least {minLength} characters to search."
       },
       "search_label": {
-        "string": "Search by owner"
+        "string": "Search for a person"
       },
       "search_placeholder": {
-        "string": "Owner name or email…"
+        "string": "Name or email…"
       },
       "subscribe": {
         "string": "Subscribe"
@@ -224,37 +224,23 @@
         "string": "Subscribed"
       },
       "empty": {
-        "string": "No users share calendars with you."
+        "string": "No one found."
       },
       "error": {
-        "string": "Unable to load shared calendars."
+        "string": "Unable to search people."
       },
       "loading": {
-        "string": "Loading shared calendars…"
+        "string": "Searching…"
       },
       "owner_items": {
         "loading": {
-          "string": "Loading this user's calendars…"
+          "string": "Loading this person's calendars…"
         },
         "error": {
-          "string": "Unable to load this user's calendars."
+          "string": "Unable to load this person's calendars."
         },
         "empty": {
-          "string": "This user shares no calendars."
-        }
-      },
-      "pagination": {
-        "previous": {
-          "string": "Previous page"
-        },
-        "next": {
-          "string": "Next page"
-        },
-        "page": {
-          "string": "Page {page} of {total}"
-        },
-        "current": {
-          "string": "Page {page}"
+          "string": "This person shares no calendars with you."
         }
       }
     },

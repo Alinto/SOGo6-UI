@@ -1,10 +1,6 @@
-import { SHARED_USERS_PAGE_SIZE } from '@/components/shared-subscribe/shared-subscribe-dialog'
-import type {
-  SharedCalendar,
-  SharedCalendarUser,
-} from '@/features/calendars/calendars-types'
+import type { SharedSubscribeUser } from '@/components/shared-subscribe/types'
+import type { SharedCalendar } from '@/features/calendars/calendars-types'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
-import { skipToken } from '@reduxjs/toolkit/query'
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -16,17 +12,19 @@ jest.mock('next-intl', () => ({
     values ? `${key} ${JSON.stringify(values)}` : key,
 }))
 
-const mockUsersQuery = jest.fn()
+const mockDirectoryUsers = jest.fn()
 const mockOwnerCalendarsQuery = jest.fn()
 const mockSubscribe = jest.fn()
 const mockUnwrap = jest.fn()
 
 jest.mock('@/features/calendars/store/calendars-api', () => ({
-  useGetSharedCalendarUsersQuery: (...args: unknown[]) =>
-    mockUsersQuery(...args),
   useGetSharedCalendarsByOwnerQuery: (...args: unknown[]) =>
     mockOwnerCalendarsQuery(...args),
   useUpdateSharedCalendarSubscriptionMutation: () => [mockSubscribe],
+}))
+
+jest.mock('@/components/shared-subscribe/use-directory-users', () => ({
+  useDirectoryUsers: (...args: unknown[]) => mockDirectoryUsers(...args),
 }))
 
 jest.mock('@/components/ui/sidebar', () => {
@@ -43,7 +41,9 @@ jest.mock('@/components/ui/sidebar', () => {
 
 const OWNER = 'sogo-tests1@example.org'
 
-const USERS: SharedCalendarUser[] = [{ owner: OWNER, username: 'Sogo test1' }]
+const USERS: SharedSubscribeUser[] = [
+  { owner: OWNER, email: OWNER, name: 'Sogo test1' },
+]
 
 const CALENDARS: SharedCalendar[] = [
   {
@@ -70,6 +70,11 @@ const openDialog = async () => {
   await user.click(
     screen.getByRole('button', { name: 'shared_subscribe.add_title.string' })
   )
+  await user.type(
+    screen.getByLabelText('shared_subscribe.search_label.string'),
+    'sogo'
+  )
+  await screen.findByText('Sogo test1')
   return user
 }
 
@@ -78,45 +83,26 @@ describe('SubscribeSharedCalendar', () => {
     jest.clearAllMocks()
     mockUnwrap.mockResolvedValue(undefined)
     mockSubscribe.mockReturnValue({ unwrap: mockUnwrap })
-    mockUsersQuery.mockImplementation((arg: unknown) =>
-      arg === skipToken
-        ? { isFetching: false, isError: false }
-        : {
-            data: { users: USERS, total_count: 21, total_pages: 2 },
-            currentData: { users: USERS, total_count: 21, total_pages: 2 },
-            isFetching: false,
-            isError: false,
-          }
-    )
+    mockDirectoryUsers.mockImplementation((search: string, skip: boolean) => ({
+      users: !skip && search.length >= 2 ? USERS : [],
+      isFetching: false,
+      isError: false,
+      minLength: 2,
+    }))
     mockOwnerCalendarsQuery.mockReturnValue({
       data: CALENDARS,
       isError: false,
     })
   })
 
-  it('lists the users sharing calendars with the calendar labels', async () => {
+  it('searches the people of the directory with the calendar labels', async () => {
     await openDialog()
 
-    expect(mockUsersQuery).toHaveBeenLastCalledWith(
-      {
-        page: 1,
-        page_size: SHARED_USERS_PAGE_SIZE,
-        search: '',
-      },
-      { refetchOnMountOrArgChange: true }
-    )
+    expect(mockDirectoryUsers).toHaveBeenLastCalledWith('sogo', false)
     expect(
       screen.getByText('shared_subscribe.description.string')
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('shared_subscribe.notice.string')
-    ).toBeInTheDocument()
     expect(screen.getByText('Sogo test1')).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'shared_subscribe.pagination.page.string {"page":1,"total":2}'
-      )
-    ).toBeInTheDocument()
   })
 
   it("shows the owner's calendars with their color", async () => {

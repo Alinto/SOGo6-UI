@@ -1,9 +1,5 @@
-import { SHARED_USERS_PAGE_SIZE } from '@/components/shared-subscribe/shared-subscribe-dialog'
-import type {
-  SharedAddressBook,
-  SharedAddressBookUser,
-} from '@/features/address_books/address-books-types'
-import { skipToken } from '@reduxjs/toolkit/query'
+import type { SharedSubscribeUser } from '@/components/shared-subscribe/types'
+import type { SharedAddressBook } from '@/features/address_books/address-books-types'
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -15,17 +11,19 @@ jest.mock('next-intl', () => ({
     values ? `${key} ${JSON.stringify(values)}` : key,
 }))
 
-const mockUsersQuery = jest.fn()
+const mockDirectoryUsers = jest.fn()
 const mockOwnerBooksQuery = jest.fn()
 const mockSubscribe = jest.fn()
 const mockUnwrap = jest.fn()
 
 jest.mock('@/features/address_books/store/address-books-api', () => ({
-  useGetSharedAddressBookUsersQuery: (...args: unknown[]) =>
-    mockUsersQuery(...args),
   useGetSharedAddressBooksByOwnerQuery: (...args: unknown[]) =>
     mockOwnerBooksQuery(...args),
   useUpdateSharedAddressBookSubscriptionMutation: () => [mockSubscribe],
+}))
+
+jest.mock('@/components/shared-subscribe/use-directory-users', () => ({
+  useDirectoryUsers: (...args: unknown[]) => mockDirectoryUsers(...args),
 }))
 
 jest.mock('@/components/ui/sidebar', () => {
@@ -42,8 +40,8 @@ jest.mock('@/components/ui/sidebar', () => {
 
 const OWNER = 'sogo-tests1@example.org'
 
-const USERS: SharedAddressBookUser[] = [
-  { owner: OWNER, username: 'Sogo test1' },
+const USERS: SharedSubscribeUser[] = [
+  { owner: OWNER, email: OWNER, name: 'Sogo test1' },
 ]
 
 const BOOKS: SharedAddressBook[] = [
@@ -69,6 +67,11 @@ const openDialog = async () => {
   await user.click(
     screen.getByRole('button', { name: 'shared_subscribe.add_title.string' })
   )
+  await user.type(
+    screen.getByLabelText('shared_subscribe.search_label.string'),
+    'sogo'
+  )
+  await screen.findByText('Sogo test1')
   return user
 }
 
@@ -77,35 +80,21 @@ describe('SubscribeSharedAddressBook', () => {
     jest.clearAllMocks()
     mockUnwrap.mockResolvedValue(undefined)
     mockSubscribe.mockReturnValue({ unwrap: mockUnwrap })
-    mockUsersQuery.mockImplementation((arg: unknown) =>
-      arg === skipToken
-        ? { isFetching: false, isError: false }
-        : {
-            data: { users: USERS, total_count: 1, total_pages: 1 },
-            currentData: { users: USERS, total_count: 1, total_pages: 1 },
-            isFetching: false,
-            isError: false,
-          }
-    )
+    mockDirectoryUsers.mockImplementation((search: string, skip: boolean) => ({
+      users: !skip && search.length >= 2 ? USERS : [],
+      isFetching: false,
+      isError: false,
+      minLength: 2,
+    }))
     mockOwnerBooksQuery.mockReturnValue({ data: BOOKS, isError: false })
   })
 
-  it('lists the users sharing address books with the address book labels', async () => {
+  it('searches the people of the directory with the address book labels', async () => {
     await openDialog()
 
-    expect(mockUsersQuery).toHaveBeenLastCalledWith(
-      {
-        page: 1,
-        page_size: SHARED_USERS_PAGE_SIZE,
-        search: '',
-      },
-      { refetchOnMountOrArgChange: true }
-    )
+    expect(mockDirectoryUsers).toHaveBeenLastCalledWith('sogo', false)
     expect(
       screen.getByText('shared_subscribe.description.string')
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('shared_subscribe.notice.string')
     ).toBeInTheDocument()
     expect(screen.getByText('Sogo test1')).toBeInTheDocument()
   })

@@ -1,8 +1,4 @@
 import {
-  type ParsedPagination,
-  parseXPaginationFromMeta,
-} from '@/features/address_books/utils/parse-x-pagination'
-import {
   ANY_AUTHENTICATED_UID,
   defaultCalendarShareRights,
 } from '@/features/calendars/utils/calendar-permission-mapping'
@@ -30,7 +26,6 @@ import type {
   ApiCalendarResponse,
   ApiCalendarsResponse,
   ApiDataResponse,
-  ApiSharedCalendarUsersResponse,
   AttendanceStatus,
   Calendar,
   CalendarCreateBody,
@@ -59,9 +54,6 @@ import type {
   FreeBusyRequest,
   SharedCalendar,
   SharedCalendarSubscriptionArg,
-  SharedCalendarUser,
-  SharedCalendarUsersQueryArg,
-  SharedCalendarUsersResponse,
   SharedCalendarsResponse,
 } from '../calendars-types'
 import { DEFAULT_CALENDAR_COLOR } from '../calendars-types'
@@ -223,10 +215,6 @@ const sharedCalendarUrl = (keyOrOwner: string) =>
   `${SHARED_CALENDARS_URL}/${encodeURIComponent(keyOrOwner)}`
 
 /** Cache entries of the shared calendars dialog. */
-const SHARED_CALENDAR_USERS_TAG = {
-  type: SHARED_CALENDARS_SLICE,
-  id: 'USERS',
-} as const
 const SHARED_OWNER_CALENDARS_TAG = {
   type: SHARED_CALENDARS_SLICE,
   id: 'OWNER_CALENDARS',
@@ -353,22 +341,6 @@ const notifyUnsubscribeSharedCalendar = createCalendarNotifyMutation({
   errorTitle: 'shared_calendar_unsubscribe.error.title.string',
   errorMessage: 'shared_calendar_unsubscribe.error.message.string',
 })
-
-export const getSharedCalendarUsersQuery = ({
-  page,
-  page_size,
-  search,
-}: SharedCalendarUsersQueryArg) => {
-  const trimmedSearch = search?.trim()
-  return {
-    url: `${SHARED_CALENDARS_URL}/users`,
-    params: {
-      page,
-      page_size,
-      ...(trimmedSearch ? { search: trimmedSearch } : {}),
-    },
-  }
-}
 
 export const getSharedCalendarsByOwnerQuery = (owner: string) =>
   sharedCalendarUrl(owner)
@@ -589,35 +561,6 @@ function normalizeCalendarsResponse(
     ...response.shared,
     ...response.subscriptions,
   ].map(normalizeCalendar)
-}
-
-/**
- * Normalizes GET /shared-calendars/users: the email comes as `mail` (or
- * `owner`) and users without one are dropped. The totals come from the
- * `X-Pagination` header, or from the body's `total_count`; they are left out
- * when neither is sent.
- */
-export function normalizeSharedCalendarUsersResponse(
-  response:
-    | ApiDataResponse<ApiSharedCalendarUsersResponse>
-    | ApiSharedCalendarUsersResponse,
-  pagination?: ParsedPagination | null
-): SharedCalendarUsersResponse {
-  const data = unwrapApiData(response)
-  const users = (data?.users ?? []).flatMap((user): SharedCalendarUser[] => {
-    const owner = user.mail || user.owner
-    return owner ? [{ owner, username: user.username || owner }] : []
-  })
-  if (pagination) {
-    return {
-      users,
-      total_count: pagination.total,
-      total_pages: pagination.totalPages,
-    }
-  }
-  return typeof data?.total_count === 'number'
-    ? { users, total_count: data.total_count }
-    : { users }
 }
 
 /**
@@ -875,23 +818,6 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       },
     }),
 
-    getSharedCalendarUsers: builder.query<
-      SharedCalendarUsersResponse,
-      SharedCalendarUsersQueryArg
-    >({
-      query: getSharedCalendarUsersQuery,
-      transformResponse: (
-        response:
-          | ApiDataResponse<ApiSharedCalendarUsersResponse>
-          | ApiSharedCalendarUsersResponse,
-        meta
-      ) =>
-        normalizeSharedCalendarUsersResponse(
-          response,
-          parseXPaginationFromMeta(meta)
-        ),
-      providesTags: [SHARED_CALENDAR_USERS_TAG],
-    }),
     getSharedCalendarsByOwner: builder.query<SharedCalendar[], string>({
       query: getSharedCalendarsByOwnerQuery,
       transformResponse: (
@@ -910,8 +836,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
     >({
       query: updateSharedCalendarSubscriptionQuery,
       transformResponse: () => undefined,
-      // Only the owners' calendar lists show the subscription state; the
-      // paginated list of users does not change.
+      // Only the owners' calendar lists show the subscription state.
       invalidatesTags: [
         CALENDARS_SLICE,
         SHARED_OWNER_CALENDARS_TAG,
@@ -1466,7 +1391,6 @@ export const {
   useGetCalendarShareQuery,
   useLazyGetCalendarShareQuery,
   useSetCalendarShareMutation,
-  useGetSharedCalendarUsersQuery,
   useGetSharedCalendarsByOwnerQuery,
   useUpdateSharedCalendarSubscriptionMutation,
   useGetEventsQuery,

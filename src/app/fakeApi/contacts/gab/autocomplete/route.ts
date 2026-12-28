@@ -32,6 +32,23 @@ const DIRECTORY_USERS: ApiContactSuggestion[] = [
     name: 'Sophie Robert',
     address_book: DIRECTORY,
   },
+  // Owners of the fake shared calendars / address books (uid = email), so
+  // the subscribe dialogs find them.
+  ...(
+    [
+      ['team-lead@example.com', 'Team Lead'],
+      ['admin@example.com', 'Administrator'],
+      ['otter-fan@example.org', 'Otter Fan'],
+    ] as const
+  ).map(
+    ([email, name]): ApiContactSuggestion => ({
+      type: 'contact',
+      contact_key: email,
+      email,
+      name,
+      address_book: DIRECTORY,
+    })
+  ),
 ]
 
 /**

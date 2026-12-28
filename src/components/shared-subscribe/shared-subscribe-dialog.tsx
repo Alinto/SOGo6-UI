@@ -15,8 +15,7 @@ import { SidebarGroupAction } from '@/components/ui/sidebar'
 import { Skeleton } from '@/components/ui/skeleton'
 import RecipientAvatar from '@/features/address_books/components/recipient-avatar'
 import { cn } from '@/lib/utils'
-import { skipToken } from '@reduxjs/toolkit/query'
-import { ChevronLeft, ChevronRight, Info, Plus } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import React, { memo, useCallback, useEffect, useId, useState } from 'react'
 import type {
   SharedSubscribeDialogProps,
@@ -25,7 +24,6 @@ import type {
   SharedSubscribeUser,
 } from './types'
 
-export const SHARED_USERS_PAGE_SIZE = 20
 const SEARCH_DEBOUNCE_MS = 300
 const SKELETON_ROWS = 4
 const OWNER_SKELETON_ROWS = 2
@@ -119,6 +117,7 @@ const SharedOwnerRow = memo(function SharedOwnerRow({
   ...itemsProps
 }: OwnerRowProps) {
   const listId = useId()
+  const displayName = user.name || user.email
 
   return (
     <li>
@@ -129,14 +128,14 @@ const SharedOwnerRow = memo(function SharedOwnerRow({
         onClick={() => onToggle(user.owner)}
         className="hover:bg-accent focus-visible:ring-ring flex w-full items-center gap-3 rounded-md px-2 py-2 text-left outline-none focus-visible:ring-2"
       >
-        <RecipientAvatar email={user.owner} name={user.username} />
+        <RecipientAvatar email={user.email} name={user.name} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">
-            {user.username}
+            {displayName}
           </span>
-          {user.username !== user.owner ? (
+          {displayName !== user.email ? (
             <span className="text-muted-foreground block truncate text-xs">
-              {user.owner}
+              {user.email}
             </span>
           ) : null}
         </span>
@@ -156,12 +155,11 @@ const SharedOwnerRow = memo(function SharedOwnerRow({
   )
 })
 
-const INITIAL_QUERY = { search: '', page: 1 }
-const USERS_QUERY_OPTIONS = { refetchOnMountOrArgChange: true }
-
 /**
- * Sidebar "+" dialog listing, page by page, the users who share items with
- * us; expanding a user loads their items, each with a Subscribe button.
+ * Sidebar "+" dialog to subscribe to the items (calendars, address books…)
+ * other people share with us, as in SOGo 5: search the people we can see in
+ * the directory, expand one to list what they share with us (named shares
+ * and "anyone" shares), each with a Subscribe button.
  */
 const SharedSubscribeDialog: React.FC<SharedSubscribeDialogProps> = ({
   labels,
@@ -169,14 +167,11 @@ const SharedSubscribeDialog: React.FC<SharedSubscribeDialogProps> = ({
   useOwnerItems,
   onSubscribe,
   renderItemIcon,
-  pageSize = SHARED_USERS_PAGE_SIZE,
 }) => {
   const searchId = useId()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
-  // Search and page change together so a new search starts on page 1 in a
-  // single request.
-  const [query, setQuery] = useState(INITIAL_QUERY)
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [expandedOwners, setExpandedOwners] = useState<Set<string>>(
     () => new Set()
   )
@@ -185,50 +180,26 @@ const SharedSubscribeDialog: React.FC<SharedSubscribeDialogProps> = ({
   useEffect(() => {
     const trimmed = search.trim()
     const timeout = setTimeout(
-      () =>
-        setQuery((current) =>
-          current.search === trimmed ? current : { search: trimmed, page: 1 }
-        ),
+      () => setDebouncedSearch(trimmed),
       SEARCH_DEBOUNCE_MS
     )
     return () => clearTimeout(timeout)
   }, [search])
 
-  // Opening the dialog swaps `skipToken` for a real arg, so with
-  // `refetchOnMountOrArgChange` each click on "+" fetches a fresh list.
-  const { data, currentData, isFetching, isError } = useUsers(
-    open
-      ? { page: query.page, page_size: pageSize, search: query.search }
-      : skipToken,
-    USERS_QUERY_OPTIONS
+  const { users, isFetching, isError, minLength } = useUsers(
+    debouncedSearch,
+    !open
   )
-
-  const users = currentData?.users ?? []
-  // `data` keeps the last result while the next page loads, so the
-  // pagination stays visible instead of flickering.
-  const totalPages =
-    data?.total_pages ??
-    (data?.total_count === undefined
-      ? undefined
-      : Math.ceil(data.total_count / pageSize))
-  // Without any total (no X-Pagination header), a full page means there may
-  // be another one.
-  const hasNextPage =
-    totalPages === undefined
-      ? (data?.users.length ?? 0) >= pageSize
-      : query.page < totalPages
+  const searchTooShort = debouncedSearch.length < minLength
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next)
     if (!next) {
       setSearch('')
-      setQuery(INITIAL_QUERY)
+      setDebouncedSearch('')
       setExpandedOwners(new Set())
     }
   }
-
-  const goToPage = (page: number) =>
-    setQuery((current) => ({ ...current, page }))
 
   const handleToggle = useCallback((owner: string) => {
     setExpandedOwners((previous) => {
@@ -257,7 +228,14 @@ const SharedSubscribeDialog: React.FC<SharedSubscribeDialogProps> = ({
   )
 
   const renderContent = () => {
-    if (!currentData && isFetching) {
+    if (searchTooShort) {
+      return (
+        <p className="text-muted-foreground py-6 text-center text-sm">
+          {labels.searchHint(minLength)}
+        </p>
+      )
+    }
+    if (isFetching && users.length === 0) {
       return (
         <div role="status" aria-label={labels.loading} className="space-y-2">
           {Array.from({ length: SKELETON_ROWS }, (_, index) => (
@@ -266,7 +244,7 @@ const SharedSubscribeDialog: React.FC<SharedSubscribeDialogProps> = ({
         </div>
       )
     }
-    if (isError && !currentData) {
+    if (isError) {
       return (
         <p role="alert" className="text-destructive py-6 text-center text-sm">
           {labels.error}
@@ -311,10 +289,6 @@ const SharedSubscribeDialog: React.FC<SharedSubscribeDialogProps> = ({
         <DialogHeader>
           <DialogTitle>{labels.addTitle}</DialogTitle>
           <DialogDescription>{labels.description}</DialogDescription>
-          <p className="text-muted-foreground flex items-start gap-1.5 text-xs">
-            <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>{labels.notice}</span>
-          </p>
         </DialogHeader>
 
         <div className="space-y-2">
@@ -335,34 +309,6 @@ const SharedSubscribeDialog: React.FC<SharedSubscribeDialogProps> = ({
         >
           {renderContent()}
         </div>
-
-        {query.page > 1 || hasNextPage ? (
-          <div className="flex items-center justify-center gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              disabled={query.page <= 1 || isFetching}
-              aria-label={labels.previousPage}
-              onClick={() => goToPage(Math.max(1, query.page - 1))}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="text-muted-foreground text-sm tabular-nums">
-              {totalPages === undefined
-                ? labels.currentPage(query.page)
-                : labels.page(query.page, Math.max(1, totalPages))}
-            </span>
-            <Button
-              variant="outline"
-              size="icon"
-              disabled={!hasNextPage || isFetching}
-              aria-label={labels.nextPage}
-              onClick={() => goToPage(query.page + 1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        ) : null}
       </DialogContent>
     </Dialog>
   )

@@ -262,16 +262,16 @@
         "string": "S'abonner à un carnet d'adresses partagé"
       },
       "description": {
-        "string": "Carnets d'adresses que d'autres utilisateurs ont partagés avec vous."
+        "string": "Recherchez une personne, puis abonnez-vous aux carnets d'adresses qu'elle partage avec vous."
       },
-      "notice": {
-        "string": "Seuls les carnets d'adresses partagés directement avec vous sont listés."
+      "search_hint": {
+        "string": "Saisissez au moins {minLength} caractères pour rechercher."
       },
       "search_label": {
-        "string": "Rechercher par propriétaire"
+        "string": "Rechercher une personne"
       },
       "search_placeholder": {
-        "string": "Nom ou e-mail du propriétaire…"
+        "string": "Nom ou e-mail…"
       },
       "subscribe": {
         "string": "S'abonner"
@@ -280,37 +280,23 @@
         "string": "Abonné"
       },
       "empty": {
-        "string": "Aucun utilisateur ne partage de carnet d'adresses avec vous."
+        "string": "Aucune personne trouvée."
       },
       "error": {
-        "string": "Impossible de charger les carnets d'adresses partagés."
+        "string": "Impossible de rechercher des personnes."
       },
       "loading": {
-        "string": "Chargement des carnets d'adresses partagés…"
+        "string": "Recherche…"
       },
       "owner_items": {
         "loading": {
-          "string": "Chargement des carnets d'adresses de cet utilisateur…"
+          "string": "Chargement des carnets d'adresses de cette personne…"
         },
         "error": {
-          "string": "Impossible de charger les carnets d'adresses de cet utilisateur."
+          "string": "Impossible de charger les carnets d'adresses de cette personne."
         },
         "empty": {
-          "string": "Cet utilisateur ne partage aucun carnet d'adresses."
-        }
-      },
-      "pagination": {
-        "previous": {
-          "string": "Page précédente"
-        },
-        "next": {
-          "string": "Page suivante"
-        },
-        "page": {
-          "string": "Page {page} sur {total}"
-        },
-        "current": {
-          "string": "Page {page}"
+          "string": "Cette personne ne partage aucun carnet d'adresses avec vous."
         }
       }
     },

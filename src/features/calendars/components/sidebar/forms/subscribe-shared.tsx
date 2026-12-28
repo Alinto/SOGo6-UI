@@ -6,9 +6,9 @@ import type {
   SharedSubscribeLabels,
   SharedSubscribeOwnerItemsResult,
 } from '@/components/shared-subscribe/types'
+import { useDirectoryUsers } from '@/components/shared-subscribe/use-directory-users'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
 import {
-  useGetSharedCalendarUsersQuery,
   useGetSharedCalendarsByOwnerQuery,
   useUpdateSharedCalendarSubscriptionMutation,
 } from '@/features/calendars/store/calendars-api'
@@ -49,9 +49,10 @@ const SubscribeSharedCalendar: React.FC = () => {
     (): SharedSubscribeLabels => ({
       addTitle: t('shared_subscribe.add_title.string'),
       description: t('shared_subscribe.description.string'),
-      notice: t('shared_subscribe.notice.string'),
       searchLabel: t('shared_subscribe.search_label.string'),
       searchPlaceholder: t('shared_subscribe.search_placeholder.string'),
+      searchHint: (minLength) =>
+        t('shared_subscribe.search_hint.string', { minLength }),
       loading: t('shared_subscribe.loading.string'),
       error: t('shared_subscribe.error.string'),
       empty: t('shared_subscribe.empty.string'),
@@ -60,12 +61,6 @@ const SubscribeSharedCalendar: React.FC = () => {
       ownerItemsLoading: t('shared_subscribe.owner_items.loading.string'),
       ownerItemsError: t('shared_subscribe.owner_items.error.string'),
       ownerItemsEmpty: t('shared_subscribe.owner_items.empty.string'),
-      previousPage: t('shared_subscribe.pagination.previous.string'),
-      nextPage: t('shared_subscribe.pagination.next.string'),
-      page: (page, total) =>
-        t('shared_subscribe.pagination.page.string', { page, total }),
-      currentPage: (page) =>
-        t('shared_subscribe.pagination.current.string', { page }),
     }),
     [t]
   )
@@ -78,7 +73,7 @@ const SubscribeSharedCalendar: React.FC = () => {
   return (
     <SharedSubscribeDialog
       labels={labels}
-      useUsers={useGetSharedCalendarUsersQuery}
+      useUsers={useDirectoryUsers}
       useOwnerItems={useOwnerCalendars}
       onSubscribe={handleSubscribe}
       renderItemIcon={renderCalendarIcon}

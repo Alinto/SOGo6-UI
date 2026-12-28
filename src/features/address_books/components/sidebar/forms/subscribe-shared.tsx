@@ -6,8 +6,8 @@ import type {
   SharedSubscribeLabels,
   SharedSubscribeOwnerItemsResult,
 } from '@/components/shared-subscribe/types'
+import { useDirectoryUsers } from '@/components/shared-subscribe/use-directory-users'
 import {
-  useGetSharedAddressBookUsersQuery,
   useGetSharedAddressBooksByOwnerQuery,
   useUpdateSharedAddressBookSubscriptionMutation,
 } from '@/features/address_books/store/address-books-api'
@@ -44,9 +44,10 @@ const SubscribeSharedAddressBook: React.FC = () => {
     (): SharedSubscribeLabels => ({
       addTitle: t('shared_subscribe.add_title.string'),
       description: t('shared_subscribe.description.string'),
-      notice: t('shared_subscribe.notice.string'),
       searchLabel: t('shared_subscribe.search_label.string'),
       searchPlaceholder: t('shared_subscribe.search_placeholder.string'),
+      searchHint: (minLength) =>
+        t('shared_subscribe.search_hint.string', { minLength }),
       loading: t('shared_subscribe.loading.string'),
       error: t('shared_subscribe.error.string'),
       empty: t('shared_subscribe.empty.string'),
@@ -55,12 +56,6 @@ const SubscribeSharedAddressBook: React.FC = () => {
       ownerItemsLoading: t('shared_subscribe.owner_items.loading.string'),
       ownerItemsError: t('shared_subscribe.owner_items.error.string'),
       ownerItemsEmpty: t('shared_subscribe.owner_items.empty.string'),
-      previousPage: t('shared_subscribe.pagination.previous.string'),
-      nextPage: t('shared_subscribe.pagination.next.string'),
-      page: (page, total) =>
-        t('shared_subscribe.pagination.page.string', { page, total }),
-      currentPage: (page) =>
-        t('shared_subscribe.pagination.current.string', { page }),
     }),
     [t]
   )
@@ -73,7 +68,7 @@ const SubscribeSharedAddressBook: React.FC = () => {
   return (
     <SharedSubscribeDialog
       labels={labels}
-      useUsers={useGetSharedAddressBookUsersQuery}
+      useUsers={useDirectoryUsers}
       useOwnerItems={useOwnerAddressBooks}
       onSubscribe={handleSubscribe}
       renderItemIcon={renderAddressBookIcon}
