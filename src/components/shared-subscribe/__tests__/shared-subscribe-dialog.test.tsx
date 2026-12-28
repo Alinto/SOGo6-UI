@@ -29,6 +29,7 @@ jest.mock('@/components/ui/sidebar', () => {
 const LABELS: SharedSubscribeLabels = {
   addTitle: 'Add shared',
   description: 'Shared with you',
+  notice: 'Only named shares',
   searchLabel: 'Search by owner',
   searchPlaceholder: 'Owner…',
   loading: 'Loading users',
@@ -126,31 +127,10 @@ describe('SharedSubscribeDialog', () => {
     }))
   })
 
-  describe('notice', () => {
-    it('shows the notice under the description when given', async () => {
-      const user = userEvent.setup()
-      render(
-        <SharedSubscribeDialog
-          labels={LABELS}
-          useUsers={mockUseUsers}
-          useOwnerItems={mockUseOwnerItems}
-          onSubscribe={mockOnSubscribe}
-          renderItemIcon={() => null}
-          notice="Some owners are not listed"
-        />
-      )
-      await user.click(screen.getByRole('button', { name: 'Add shared' }))
+  it('shows the note under the description', async () => {
+    await openDialog()
 
-      expect(screen.getByText('Some owners are not listed')).toBeInTheDocument()
-    })
-
-    it('shows no notice by default', async () => {
-      await openDialog()
-
-      expect(
-        screen.queryByText('Some owners are not listed')
-      ).not.toBeInTheDocument()
-    })
+    expect(screen.getByText('Only named shares')).toBeInTheDocument()
   })
 
   describe('users', () => {

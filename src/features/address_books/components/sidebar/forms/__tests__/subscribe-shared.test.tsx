@@ -28,15 +28,6 @@ jest.mock('@/features/address_books/store/address-books-api', () => ({
   useUpdateSharedAddressBookSubscriptionMutation: () => [mockSubscribe],
 }))
 
-const mockProfile = {
-  folderSharingDisabled: [] as string[],
-  folderSharingDisabledAnyAuth: [] as string[],
-}
-
-jest.mock('@/features/user-profile', () => ({
-  useProfile: () => mockProfile,
-}))
-
 jest.mock('@/components/ui/sidebar', () => {
   const ReactActual = jest.requireActual<typeof import('react')>('react')
   return {
@@ -84,8 +75,6 @@ const openDialog = async () => {
 describe('SubscribeSharedAddressBook', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockProfile.folderSharingDisabled = []
-    mockProfile.folderSharingDisabledAnyAuth = []
     mockUnwrap.mockResolvedValue(undefined)
     mockSubscribe.mockReturnValue({ unwrap: mockUnwrap })
     mockUsersQuery.mockImplementation((arg: unknown) =>
@@ -115,6 +104,9 @@ describe('SubscribeSharedAddressBook', () => {
     expect(
       screen.getByText('shared_subscribe.description.string')
     ).toBeInTheDocument()
+    expect(
+      screen.getByText('shared_subscribe.notice.string')
+    ).toBeInTheDocument()
     expect(screen.getByText('Sogo test1')).toBeInTheDocument()
   })
 
@@ -139,25 +131,5 @@ describe('SubscribeSharedAddressBook', () => {
 
     expect(mockSubscribe).toHaveBeenCalledWith({ key: 'ab-2', subscribe: true })
     expect(mockUnwrap).toHaveBeenCalled()
-  })
-
-  it('notes that owners sharing with everyone are not listed', async () => {
-    await openDialog()
-
-    expect(
-      screen.getByText('shared_subscribe.anyone_notice.string')
-    ).toBeInTheDocument()
-  })
-
-  it.each([
-    ['folderSharingDisabled'],
-    ['folderSharingDisabledAnyAuth'],
-  ] as const)('hides the note when %s includes "contact"', async (setting) => {
-    mockProfile[setting] = ['contact']
-    await openDialog()
-
-    expect(
-      screen.queryByText('shared_subscribe.anyone_notice.string')
-    ).not.toBeInTheDocument()
   })
 })

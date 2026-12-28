@@ -170,7 +170,6 @@ const SharedSubscribeDialog: React.FC<SharedSubscribeDialogProps> = ({
   onSubscribe,
   renderItemIcon,
   pageSize = SHARED_USERS_PAGE_SIZE,
-  notice,
 }) => {
   const searchId = useId()
   const [open, setOpen] = useState(false)
@@ -312,12 +311,10 @@ const SharedSubscribeDialog: React.FC<SharedSubscribeDialogProps> = ({
         <DialogHeader>
           <DialogTitle>{labels.addTitle}</DialogTitle>
           <DialogDescription>{labels.description}</DialogDescription>
-          {notice && (
-            <p className="text-muted-foreground flex items-start gap-1.5 text-xs">
-              <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>{notice}</span>
-            </p>
-          )}
+          <p className="text-muted-foreground flex items-start gap-1.5 text-xs">
+            <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>{labels.notice}</span>
+          </p>
         </DialogHeader>
 
         <div className="space-y-2">

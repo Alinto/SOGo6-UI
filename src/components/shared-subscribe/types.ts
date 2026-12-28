@@ -51,6 +51,8 @@ export type SharedSubscribeOwnerItemsResult = {
 export type SharedSubscribeLabels = {
   addTitle: string
   description: string
+  /** Small note under the description: only folders shared by name are listed. */
+  notice: string
   searchLabel: string
   searchPlaceholder: string
   loading: string
@@ -80,10 +82,5 @@ export type SharedSubscribeDialogProps = {
   useOwnerItems: (owner: string) => SharedSubscribeOwnerItemsResult
   onSubscribe: (key: string) => Promise<unknown>
   renderItemIcon: (item: SharedSubscribeItem) => ReactNode
-  /**
-   * Small note under the description, e.g. that owners sharing with every
-   * user are not listed (the API lists named shares only).
-   */
-  notice?: string
   pageSize?: number
 }

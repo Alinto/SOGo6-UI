@@ -12,7 +12,6 @@ import {
   useGetSharedCalendarsByOwnerQuery,
   useUpdateSharedCalendarSubscriptionMutation,
 } from '@/features/calendars/store/calendars-api'
-import { useProfile } from '@/features/user-profile'
 import { useTranslations } from 'next-intl'
 import React, { memo, useCallback, useMemo } from 'react'
 
@@ -45,17 +44,12 @@ const renderCalendarIcon = (item: SharedSubscribeItem) => (
 const SubscribeSharedCalendar: React.FC = () => {
   const t = useTranslations('CALENDARS')
   const [updateSubscription] = useUpdateSharedCalendarSubscriptionMutation()
-  const { folderSharingDisabled, folderSharingDisabledAnyAuth } = useProfile()
-  // The users list holds named shares only: owners sharing with every user
-  // are missing from it, worth saying when sharing with them is allowed.
-  const anyoneAllowed =
-    !folderSharingDisabled.includes('calendar') &&
-    !folderSharingDisabledAnyAuth.includes('calendar')
 
   const labels = useMemo(
     (): SharedSubscribeLabels => ({
       addTitle: t('shared_subscribe.add_title.string'),
       description: t('shared_subscribe.description.string'),
+      notice: t('shared_subscribe.notice.string'),
       searchLabel: t('shared_subscribe.search_label.string'),
       searchPlaceholder: t('shared_subscribe.search_placeholder.string'),
       loading: t('shared_subscribe.loading.string'),
@@ -88,9 +82,6 @@ const SubscribeSharedCalendar: React.FC = () => {
       useOwnerItems={useOwnerCalendars}
       onSubscribe={handleSubscribe}
       renderItemIcon={renderCalendarIcon}
-      notice={
-        anyoneAllowed ? t('shared_subscribe.anyone_notice.string') : undefined
-      }
     />
   )
 }
