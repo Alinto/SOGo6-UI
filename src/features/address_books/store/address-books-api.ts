@@ -17,6 +17,7 @@ import { EndpointBuilder } from '@reduxjs/toolkit/query'
 import type {
   ApiDataResponse,
   ApiDistributionList,
+  AutocompleteArg,
   BookEntriesQueryParams,
   BookEntriesResponse,
   ContactSuggestion,
@@ -972,11 +973,11 @@ const injectedEndpoints = apiSlice.injectEndpoints({
 
     searchContactsAutocomplete: builder.query<
       ContactSuggestion[],
-      { q: string }
+      AutocompleteArg
     >({
-      query: ({ q }) => ({
+      query: ({ q, type }) => ({
         url: contactsAutocompletePath(),
-        params: { q },
+        params: { q, ...(type ? { type } : {}) },
       }),
       transformResponse: (response: unknown) =>
         normalizeAutocompleteResponse(response as never),
@@ -984,10 +985,10 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       providesTags: [CONTACTS_AUTOCOMPLETE_SLICE],
     }),
 
-    searchGabAutocomplete: builder.query<ContactSuggestion[], { q: string }>({
-      query: ({ q }) => ({
+    searchGabAutocomplete: builder.query<ContactSuggestion[], AutocompleteArg>({
+      query: ({ q, type }) => ({
         url: contactsGabAutocompletePath(),
-        params: { q },
+        params: { q, ...(type ? { type } : {}) },
       }),
       transformResponse: (response: unknown) =>
         normalizeAutocompleteResponse(response as never),

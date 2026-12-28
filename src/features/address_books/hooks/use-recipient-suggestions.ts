@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import type { AutocompleteEntryType } from '../address-books-api-types'
 import { DEFAULT_CONTACT_SEARCH_MIN_LENGTH } from '../address-books-constants'
 import { useSearchContactsAutocompleteQuery } from '../store/address-books-api'
 
@@ -11,10 +12,16 @@ export type RecipientSuggestionItem = {
   uid?: string
 }
 
+/**
+ * Recipient suggestions (contacts, list members, directory entries) for the
+ * typed text. `type` 'user' leaves the directory resources out (participants
+ * of an event); omitted, everything is suggested.
+ */
 export function useRecipientSuggestions(
   query: string,
   skip = false,
-  minLength = DEFAULT_CONTACT_SEARCH_MIN_LENGTH
+  minLength = DEFAULT_CONTACT_SEARCH_MIN_LENGTH,
+  type?: AutocompleteEntryType
 ) {
   const trimmed = query.trim()
   const enabled = !skip && trimmed.length > 0 && trimmed.length >= minLength
@@ -23,7 +30,10 @@ export function useRecipientSuggestions(
     data: contacts = [],
     isFetching,
     isError,
-  } = useSearchContactsAutocompleteQuery({ q: trimmed }, { skip: !enabled })
+  } = useSearchContactsAutocompleteQuery(
+    type ? { q: trimmed, type } : { q: trimmed },
+    { skip: !enabled }
+  )
 
   const suggestions = useMemo(() => {
     const seen = new Set<string>()

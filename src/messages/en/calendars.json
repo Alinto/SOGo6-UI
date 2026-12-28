@@ -844,6 +844,9 @@
         "no_results": {
           "string": "No resource found"
         },
+        "search_hint": {
+          "string": "Type at least {minLength} characters to search resources."
+        },
         "unlimited": {
           "string": "No booking limit"
         },

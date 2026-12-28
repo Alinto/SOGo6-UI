@@ -31,22 +31,22 @@ jest.mock('@/features/calendars/store/calendars-api', () => ({
     data: undefined,
     isFetching: false,
   })),
-  useSearchCalendarResourcesQuery: jest.fn(() => ({
-    data: mockResources,
-    isFetching: false,
-  })),
 }))
 
 const mockResources = [
   {
-    uid: 'room-a',
+    type: 'contact',
+    contactKey: 'room-a',
     name: 'Room A',
     email: 'room-a@example.org',
-    description: '12 seats',
-    kind: 'location',
-    max_bookings: 1,
+    resource: { description: '12 seats', kind: 'location', maxBookings: 1 },
   },
 ]
+const mockGabAutocomplete = jest.fn()
+jest.mock('@/features/address_books/store/address-books-api', () => ({
+  useSearchGabAutocompleteQuery: (...args: unknown[]) =>
+    mockGabAutocomplete(...args),
+}))
 const mockProfile = { hasResources: false }
 jest.mock('@/features/user-profile', () => ({
   useProfile: () => mockProfile,
@@ -118,6 +118,11 @@ describe('EventForm', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    // The directory search answers once a search is sent (skipToken otherwise)
+    mockGabAutocomplete.mockImplementation((arg: unknown) => ({
+      data: typeof arg === 'object' ? mockResources : undefined,
+      isFetching: false,
+    }))
   })
 
   describe('basic rendering', () => {
@@ -385,7 +390,11 @@ describe('EventForm', () => {
 
         it('sends the new calendar and reports the moved event', async () => {
           const user = userEvent.setup()
-          const moved = { ...mockEvent, key: 'event-new', calendar_key: 'cal-2' }
+          const moved = {
+            ...mockEvent,
+            key: 'event-new',
+            calendar_key: 'cal-2',
+          }
           mockUpdate.mockImplementationOnce(() => ({
             unwrap: () => Promise.resolve(moved),
           }))
@@ -1635,6 +1644,19 @@ describe('EventForm', () => {
       mockProfile.hasResources = false
     })
 
+    it('searches the people without the resources', () => {
+      render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
+      const { useRecipientSuggestions } = jest.requireMock(
+        '@/features/address_books/hooks/use-recipient-suggestions'
+      ) as { useRecipientSuggestions: jest.Mock }
+      expect(useRecipientSuggestions).toHaveBeenCalledWith(
+        expect.any(String),
+        false,
+        expect.any(Number),
+        'user'
+      )
+    })
+
     it('hides the resource field when the domain has no resources', () => {
       render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
       expect(
@@ -1680,9 +1702,18 @@ describe('EventForm', () => {
         screen.getByRole('textbox', { name: 'eventForm.title.label.string' }),
         'Meeting'
       )
-      await user.click(
-        screen.getByRole('combobox', {
-          name: 'eventForm.resources.search_placeholder.string',
+      const resourceField = screen.getByRole('combobox', {
+        name: 'eventForm.resources.search_placeholder.string',
+      })
+      await user.click(resourceField)
+      expect(
+        screen.getByText('eventForm.resources.search_hint.string')
+      ).toBeInTheDocument()
+      await user.type(resourceField, 'roo')
+      await waitFor(() =>
+        expect(mockGabAutocomplete).toHaveBeenLastCalledWith({
+          q: 'roo',
+          type: 'resource',
         })
       )
       await user.click(await screen.findByRole('option', { name: /Room A/ }))

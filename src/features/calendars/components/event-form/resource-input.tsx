@@ -2,6 +2,8 @@
 
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import type { ContactSuggestion } from '@/features/address_books/address-books-api-types'
+import { useSearchGabAutocompleteQuery } from '@/features/address_books/store/address-books-api'
 import { cn, tagDismissButtonClassName } from '@/lib/utils'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { DoorOpen, Loader2, Plus, X } from 'lucide-react'
@@ -16,12 +18,25 @@ import {
   type KeyboardEvent,
 } from 'react'
 import type { CalendarResource, EventAttendee } from '../../calendars-types'
-import { useSearchCalendarResourcesQuery } from '../../store/calendars-api'
 
 const RESOURCE_LISTBOX_ID = 'resource-suggestions'
-/** The server refuses a search shorter than 2 characters: list them all. */
+/** Characters typed before the resources are searched, as the autocompletion. */
 const MIN_SEARCH_LENGTH = 2
-const PAGE_SIZE = 20
+
+/** A resource suggestion of the directory autocompletion, null without an address to invite. */
+function toCalendarResource(
+  suggestion: ContactSuggestion
+): CalendarResource | null {
+  if (!suggestion.email) return null
+  return {
+    uid: suggestion.contactKey ?? suggestion.email,
+    name: suggestion.name ?? '',
+    email: suggestion.email,
+    description: suggestion.resource?.description,
+    kind: suggestion.resource?.kind,
+    max_bookings: suggestion.resource?.maxBookings,
+  }
+}
 
 interface ResourceInputProps {
   /** Resources invited to the event (attendees with cutype 'resource'). */
@@ -86,24 +101,23 @@ function ResourceInput({
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  const { data: resources = [], isFetching } = useSearchCalendarResourcesQuery(
-    isOpen
-      ? {
-          search: debouncedQ.length >= MIN_SEARCH_LENGTH ? debouncedQ : '',
-          page_size: PAGE_SIZE,
-        }
-      : skipToken
+  const searchTooShort = debouncedQ.length < MIN_SEARCH_LENGTH
+  const { data: found = [], isFetching } = useSearchGabAutocompleteQuery(
+    isOpen && !searchTooShort ? { q: debouncedQ, type: 'resource' } : skipToken
   )
 
   const suggestions = useMemo(
     () =>
-      resources.filter(
-        (resource) =>
-          !value.some(
-            (r) => r.email.toLowerCase() === resource.email.toLowerCase()
-          )
-      ),
-    [resources, value]
+      found
+        .map(toCalendarResource)
+        .filter(
+          (resource): resource is CalendarResource =>
+            resource !== null &&
+            !value.some(
+              (r) => r.email.toLowerCase() === resource.email.toLowerCase()
+            )
+        ),
+    [found, value]
   )
 
   const effectiveHighlight =
@@ -272,7 +286,11 @@ function ResourceInput({
               ))}
               {!isFetching && suggestions.length === 0 && (
                 <p className="text-muted-foreground px-3 py-2 text-sm">
-                  {t('eventForm.resources.no_results.string')}
+                  {searchTooShort
+                    ? t('eventForm.resources.search_hint.string', {
+                        minLength: MIN_SEARCH_LENGTH,
+                      })
+                    : t('eventForm.resources.no_results.string')}
                 </p>
               )}
             </div>

@@ -3,6 +3,7 @@
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import Spinner from '@/components/ui/spinner'
+import { DEFAULT_CONTACT_SEARCH_MIN_LENGTH } from '@/features/address_books/address-books-constants'
 import { useRecipientSuggestions } from '@/features/address_books/hooks/use-recipient-suggestions'
 import { cn, tagDismissButtonClassName } from '@/lib/utils'
 import { Search, UserPlus, X } from 'lucide-react'
@@ -91,7 +92,12 @@ export default function AttendeeInput({
     return () => clearTimeout(timer)
   }, [inputValue])
 
-  const { suggestions = [], isFetching } = useRecipientSuggestions(debouncedQ)
+  const { suggestions = [], isFetching } = useRecipientSuggestions(
+    debouncedQ,
+    false,
+    DEFAULT_CONTACT_SEARCH_MIN_LENGTH,
+    'user'
+  )
 
   const filteredSuggestions = useMemo(
     () =>

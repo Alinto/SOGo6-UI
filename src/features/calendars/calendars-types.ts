@@ -343,7 +343,8 @@ export interface AttendeeInputItem {
 
 /**
  * Resource (room, equipment...) that can be invited to an event, from
- * GET /shared-addressbooks/resources (shown when the profile `ui.HAS_RESOURCES`).
+ * the directory autocompletion with `type=resource` (shown when the profile
+ * `ui.HAS_RESOURCES`).
  */
 export interface CalendarResource {
   uid: string
@@ -356,17 +357,6 @@ export interface CalendarResource {
   kind?: string
   /** Simultaneous bookings: 0 no limit, N at most N, -1 one but it can be forced. */
   max_bookings?: number
-}
-
-/** GET /shared-addressbooks/resources `data` payload as sent by the backend */
-export interface ApiCalendarResourcesResponse {
-  resources?: CalendarResource[]
-}
-
-export interface CalendarResourcesQueryArg {
-  search?: string
-  page?: number
-  page_size?: number
 }
 
 /** A booking preventing a resource from accepting the event (HTTP 409). */

@@ -22,7 +22,6 @@ import { BaseQueryFn, EndpointBuilder, skipToken } from '@reduxjs/toolkit/query'
 import type {
   ApiCalendarEventResponse,
   ApiCalendarEventsResponse,
-  ApiCalendarResourcesResponse,
   ApiCalendarResponse,
   ApiCalendarsResponse,
   ApiDataResponse,
@@ -35,8 +34,6 @@ import type {
   CalendarEventsResponse,
   CalendarFolderScope,
   CalendarReminder,
-  CalendarResource,
-  CalendarResourcesQueryArg,
   CalendarShareData,
   CalendarShareRights,
   CalendarShareUser,
@@ -1292,30 +1289,6 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         }
       },
     }),
-    searchCalendarResources: builder.query<
-      CalendarResource[],
-      CalendarResourcesQueryArg
-    >({
-      query: ({ search, page = 1, page_size = 20 }) => {
-        const trimmedSearch = search?.trim()
-        return {
-          url: 'shared-addressbooks/resources',
-          params: {
-            page,
-            page_size,
-            ...(trimmedSearch ? { search: trimmedSearch } : {}),
-          },
-        }
-      },
-      transformResponse: (
-        response:
-          | ApiDataResponse<ApiCalendarResourcesResponse>
-          | ApiCalendarResourcesResponse
-      ) =>
-        (unwrapApiData(response)?.resources ?? []).filter((resource) =>
-          Boolean(resource.email)
-        ),
-    }),
     getFolderPreferences: builder.query<FolderPreferences, void>({
       query: () => ({ url: FOLDER_PREFERENCES_URL }),
       transformResponse: (
@@ -1399,7 +1372,6 @@ export const {
   useGetFolderPreferencesQuery,
   useUpdateFolderPreferencesMutation,
   useGetFreeBusyQuery,
-  useSearchCalendarResourcesQuery,
   useCreateExternalCalendarMutation,
   useGetExternalCalendarQuery,
   useUpdateExternalCalendarMutation,
