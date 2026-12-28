@@ -11,6 +11,7 @@ import {
   useGetSharedAddressBooksByOwnerQuery,
   useUpdateSharedAddressBookSubscriptionMutation,
 } from '@/features/address_books/store/address-books-api'
+import { useProfile } from '@/features/user-profile'
 import { Contact2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React, { memo, useCallback, useMemo } from 'react'
@@ -39,6 +40,12 @@ const renderAddressBookIcon = () => (
 const SubscribeSharedAddressBook: React.FC = () => {
   const t = useTranslations('ADDRESS_BOOKS_SIDEBAR')
   const [updateSubscription] = useUpdateSharedAddressBookSubscriptionMutation()
+  const { folderSharingDisabled, folderSharingDisabledAnyAuth } = useProfile()
+  // The users list holds named shares only: owners sharing with every user
+  // are missing from it, worth saying when sharing with them is allowed.
+  const anyoneAllowed =
+    !folderSharingDisabled.includes('contact') &&
+    !folderSharingDisabledAnyAuth.includes('contact')
 
   const labels = useMemo(
     (): SharedSubscribeLabels => ({
@@ -76,6 +83,9 @@ const SubscribeSharedAddressBook: React.FC = () => {
       useOwnerItems={useOwnerAddressBooks}
       onSubscribe={handleSubscribe}
       renderItemIcon={renderAddressBookIcon}
+      notice={
+        anyoneAllowed ? t('shared_subscribe.anyone_notice.string') : undefined
+      }
     />
   )
 }

@@ -126,6 +126,33 @@ describe('SharedSubscribeDialog', () => {
     }))
   })
 
+  describe('notice', () => {
+    it('shows the notice under the description when given', async () => {
+      const user = userEvent.setup()
+      render(
+        <SharedSubscribeDialog
+          labels={LABELS}
+          useUsers={mockUseUsers}
+          useOwnerItems={mockUseOwnerItems}
+          onSubscribe={mockOnSubscribe}
+          renderItemIcon={() => null}
+          notice="Some owners are not listed"
+        />
+      )
+      await user.click(screen.getByRole('button', { name: 'Add shared' }))
+
+      expect(screen.getByText('Some owners are not listed')).toBeInTheDocument()
+    })
+
+    it('shows no notice by default', async () => {
+      await openDialog()
+
+      expect(
+        screen.queryByText('Some owners are not listed')
+      ).not.toBeInTheDocument()
+    })
+  })
+
   describe('users', () => {
     it('does not fetch users until the dialog is opened', () => {
       render(

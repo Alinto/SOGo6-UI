@@ -80,5 +80,10 @@ export type SharedSubscribeDialogProps = {
   useOwnerItems: (owner: string) => SharedSubscribeOwnerItemsResult
   onSubscribe: (key: string) => Promise<unknown>
   renderItemIcon: (item: SharedSubscribeItem) => ReactNode
+  /**
+   * Small note under the description, e.g. that owners sharing with every
+   * user are not listed (the API lists named shares only).
+   */
+  notice?: string
   pageSize?: number
 }

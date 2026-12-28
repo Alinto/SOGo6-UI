@@ -264,6 +264,9 @@
       "description": {
         "string": "Carnets d'adresses que d'autres utilisateurs ont partagés avec vous."
       },
+      "anyone_notice": {
+        "string": "Les utilisateurs qui partagent leurs carnets d'adresses avec tout le monde n'apparaissent pas ici."
+      },
       "search_label": {
         "string": "Rechercher par propriétaire"
       },

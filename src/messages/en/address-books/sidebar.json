@@ -264,6 +264,9 @@
             "description": {
                 "string": "Address books other users have shared with you."
             },
+            "anyone_notice": {
+                "string": "Users who share their address books with everyone are not listed here."
+            },
             "search_label": {
                 "string": "Search by owner"
             },
