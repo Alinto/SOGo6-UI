@@ -15,7 +15,7 @@ jest.mock('next-intl', () => ({
       'views.month.string': 'Month',
       'views.week.string': 'Week',
       'views.day.string': 'Day',
-      'views.dayByCalendar.string': 'Day by calendar',
+      'views.dayByCalendar.string': 'By calendar',
       'views.schedule.string': 'Schedule',
       'pickDate.string': 'Pick a date',
     }
@@ -170,7 +170,7 @@ describe('CalendarToolbar', () => {
   it('should offer the day by calendar view', () => {
     render(<CalendarToolbar {...mockProps} />)
 
-    expect(screen.getByText('Day by calendar')).toHaveAttribute(
+    expect(screen.getByText('By calendar')).toHaveAttribute(
       'data-value',
       'day_by_calendar'
     )

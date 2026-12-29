@@ -34,6 +34,7 @@ import { CalendarToolbar } from '@/features/calendars/components/calendar-toolba
 import { LazyCalendarView } from '@/features/calendars/components/calendar-view-lazy'
 import DiscardChangesDialog from '@/features/calendars/components/discard-changes-dialog'
 import { LazyEventForm } from '@/features/calendars/components/event-form-lazy'
+import ActiveLabelFilter from '@/features/calendars/components/labels/active-label-filter'
 import {
   eventNeedsRecurrenceScope,
   RecurrenceScopeDialog,
@@ -362,6 +363,7 @@ const CalendarPage = () => {
           isLoading={calendarState.isEventsFetching}
         />
       </div>
+      <ActiveLabelFilter className="shrink-0 border-b px-4 py-1.5" />
       {calendarState.loadError && (
         <CalendarLoadError
           kind={calendarState.loadError}
@@ -475,7 +477,7 @@ const CalendarPage = () => {
             <>
               <DialogHeader className={formDialogHeaderClassName}>
                 <DialogTitle className={formDialogTitleClassName}>
-                  {selectedEvent.title}
+                  {t('forms.editEvent.string')}
                 </DialogTitle>
               </DialogHeader>
               <div

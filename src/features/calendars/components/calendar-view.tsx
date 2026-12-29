@@ -13,6 +13,7 @@ import {
 } from '@/features/calendars/utils/calendar-columns'
 import {
   DAY_BY_CALENDAR_VIEW,
+  isSingleDayView,
   toBigCalendarView,
   type CalendarViewMode,
 } from '@/features/calendars/utils/calendar-view-mode'
@@ -37,6 +38,7 @@ import {
   useMemo,
   useRef,
   type CSSProperties,
+  type KeyboardEvent,
   type SyntheticEvent,
 } from 'react'
 import {
@@ -50,6 +52,7 @@ import withDragAndDrop, {
 } from 'react-big-calendar/lib/addons/dragAndDrop'
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css'
 import { useCalendarLabelOptions } from '../hooks/use-calendar-label-options'
+import { useWorkdaySpan } from '../hooks/use-working-hours'
 import { anchorFromElement, type PanelAnchor } from './anchored-panel'
 import { MonthEventContent, TimeGridEventContent } from './grid-event'
 import {
@@ -157,6 +160,7 @@ function CalendarView({
   const isDayByCalendar = view === DAY_BY_CALENDAR_VIEW
   const gridRef = useRef<HTMLDivElement>(null)
   const { labels: preferenceLabels } = useCalendarLabelOptions()
+  const workday = useWorkdaySpan()
   const isRealSlotSelection = useSlotSelectionGuard()
   useCloseMoreEventsOnEscape()
 
@@ -182,15 +186,22 @@ function CalendarView({
     [calendars]
   )
 
-  // Read-only columns look disabled, so a click that creates nothing is expected.
+  // Hours outside the user's working day are shaded. Read-only columns look
+  // disabled, so a click that creates nothing is expected.
   const slotPropGetter = useCallback(
-    (_date: Date, resourceId?: number | string) => {
-      const column = calendarColumns.find(
-        (calendarColumn) => calendarColumn.id === String(resourceId)
+    (slot: Date, resourceId?: number | string) => {
+      const minutes = slot.getHours() * 60 + slot.getMinutes()
+      const isReadOnly = calendarColumns.some(
+        (column) => column.id === String(resourceId) && column.readOnly
       )
-      return column?.readOnly ? { className: 'sogo-read-only-slot' } : {}
+      return {
+        className: cn(
+          (minutes < workday.from || minutes >= workday.to) && 'sogo-off-hours',
+          isDayByCalendar && isReadOnly && 'sogo-read-only-slot'
+        ),
+      }
     },
-    [calendarColumns]
+    [calendarColumns, isDayByCalendar, workday]
   )
 
   // A slot picked in a column creates the event in that column's calendar.
@@ -260,6 +271,18 @@ function CalendarView({
       onSelectEvent?.(event, anchorFromElement(domEvent.currentTarget))
     },
     [onSelectEvent]
+  )
+
+  // Events are focusable, but the library leaves the keys to us.
+  const handleEventKey = useCallback(
+    (event: CalendarEventWithDate, domEvent: SyntheticEvent) => {
+      const { key } = domEvent as KeyboardEvent<HTMLElement>
+      if (key !== 'Enter' && key !== ' ') return
+      // Space would scroll the grid.
+      domEvent.preventDefault()
+      handleSelectEvent(event, domEvent as KeyboardEvent<HTMLElement>)
+    },
+    [handleSelectEvent]
   )
 
   // Lists (schedule, mobile) open the card in the middle of the screen.
@@ -348,7 +371,8 @@ function CalendarView({
               ref={gridRef}
               className={cn(
                 'sogo-calendar-wrapper relative h-full min-h-0 w-full flex-1',
-                isDayByCalendar && 'sogo-calendar-by-calendar'
+                isDayByCalendar && 'sogo-calendar-by-calendar',
+                isSingleDayView(view) && 'sogo-calendar-single-day'
               )}
               style={{ '--sogo-slot-color': defaultColor } as CSSProperties}
             >
@@ -371,13 +395,14 @@ function CalendarView({
                 resourceIdAccessor={resourceIdAccessor}
                 resourceTitleAccessor={resourceTitleAccessor}
                 resourceAccessor={eventColumnAccessor}
-                slotPropGetter={isDayByCalendar ? slotPropGetter : undefined}
+                slotPropGetter={slotPropGetter}
                 resizable={!isMobile}
                 draggableAccessor={isEventDraggable}
                 resizableAccessor={isEventDraggable}
                 events={gridEvents}
                 onSelectSlot={handleSelectSlot}
                 onSelectEvent={handleSelectEvent}
+                onKeyPressEvent={handleEventKey}
                 onEventDrop={onEventDrop}
                 onEventResize={onEventResize}
                 eventPropGetter={eventStyleGetter}

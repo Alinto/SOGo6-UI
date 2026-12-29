@@ -401,6 +401,14 @@ export function useCalendarState(): UseCalendarStateReturn {
       false
     const nextStart = new Date(start)
     const nextEnd = new Date(end)
+    // Dropped where it was: nothing to save.
+    if (
+      nextStart.getTime() === event.start.getTime() &&
+      nextEnd.getTime() === event.end.getTime() &&
+      allDay === (event.all_day ?? false)
+    ) {
+      return
+    }
     // The grid works in wall-clock time of the display timezone (all-day
     // events in local calendar days): convert back to real instants.
     const nextStartIso = allDay

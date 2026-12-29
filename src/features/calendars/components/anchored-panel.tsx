@@ -9,20 +9,25 @@ import {
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
-import { memo, useMemo, type ReactNode } from 'react'
+import { memo, useMemo, useRef, type ReactNode } from 'react'
 
 /** Where a panel opens: next to a grid event, or to the point clicked. */
 export interface PanelAnchor {
   getRect: () => DOMRect
+  /** Gives the focus back to what opened the panel, when it is still there. */
+  restoreFocus?: () => void
 }
 
 /** Anchor on an element; keeps its last place once it is redrawn or removed. */
-export function anchorFromElement(element: Element): PanelAnchor {
+export function anchorFromElement(element: HTMLElement): PanelAnchor {
   let last = element.getBoundingClientRect()
   return {
     getRect: () => {
       if (element.isConnected) last = element.getBoundingClientRect()
       return last
+    },
+    restoreFocus: () => {
+      if (element.isConnected) element.focus({ preventScroll: true })
     },
   }
 }
@@ -61,6 +66,7 @@ function AnchoredPanel({
   children,
 }: AnchoredPanelProps) {
   const isMobile = useIsMobile()
+  const closedFromOutside = useRef(false)
   const virtualRef = useMemo(
     () => ({
       current: {
@@ -101,6 +107,16 @@ function AnchoredPanel({
         align="start"
         sideOffset={8}
         collisionPadding={12}
+        onOpenAutoFocus={() => {
+          closedFromOutside.current = false
+        }}
+        onInteractOutside={() => {
+          closedFromOutside.current = true
+        }}
+        onCloseAutoFocus={() => {
+          // No trigger to go back to; a click elsewhere keeps its own focus.
+          if (!closedFromOutside.current) anchor?.restoreFocus?.()
+        }}
         className={cn(
           'flex max-h-[min(38rem,var(--radix-popover-content-available-height))] w-[24rem] flex-col overflow-hidden rounded-xl p-0 shadow-xl',
           className

@@ -30,7 +30,7 @@ import ShortcutsHelp from './shortcuts-help'
 
 const SCHEDULE_DAYS = 30
 /** Room for the five views side by side next to the title. */
-const WIDE_TOOLBAR_QUERY = '(min-width: 1360px)'
+const WIDE_TOOLBAR_QUERY = '(min-width: 1280px)'
 
 export interface CalendarToolbarProps {
   view: CalendarViewMode
@@ -62,7 +62,7 @@ function shortOffset(timeZone: string, date: Date): string {
   }
 }
 
-/** Period shown, e.g. `December 2026` or `Tue, December 22, 2026`. */
+/** Period shown, e.g. `December 2026` or `Tue, Dec 22, 2026`. */
 function periodLabel(
   view: CalendarViewMode,
   date: Date,
@@ -75,7 +75,12 @@ function periodLabel(
       locale,
       compact
         ? { day: 'numeric', month }
-        : { weekday: 'short', day: 'numeric', month, year: 'numeric' }
+        : {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }
     ).format(date)
   }
   if (view === Views.AGENDA) {

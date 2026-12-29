@@ -101,10 +101,13 @@ function TimeGridEvent({ event, isAllDay }: GridEventProps) {
     const startSuffix = `, ${timeFormat.format(event.start)}`
     return (
       <WithLabels categories={event.categories}>
-        <span className="block truncate text-xs leading-4">
-          {title}
-          <span className="opacity-80">{startSuffix}</span>
-          {hiddenState}
+        {/* One line: the time wraps out of sight rather than being cut. */}
+        <span className="relative flex h-4 flex-wrap overflow-hidden text-xs leading-4">
+          <span className="max-w-full truncate">
+            {title}
+            {hiddenState}
+          </span>
+          <span className="shrink-0 opacity-80">{startSuffix}</span>
         </span>
       </WithLabels>
     )
@@ -135,7 +138,10 @@ function TimeGridEvent({ event, isAllDay }: GridEventProps) {
   )
 }
 
-/** Line of a month cell: start time then title. */
+/**
+ * Line of a month cell: start time then title. In a narrow cell only the
+ * title shows; the time stays for screen readers.
+ */
 function MonthEvent({ event }: GridEventProps) {
   const timeFormat = useTimeFormat()
   const stateLabel = useStateLabel(event.displayState)
@@ -143,19 +149,21 @@ function MonthEvent({ event }: GridEventProps) {
   const struck = event.displayState && isEventStruck(event.displayState)
 
   return (
-    <WithLabels categories={event.categories}>
-      <span className="block truncate text-xs leading-5">
-        {!event.allDay && (
-          <span className="mr-1 tabular-nums opacity-80">
-            {timeFormat.format(event.start)}
+    <span className="@container block">
+      <WithLabels categories={event.categories}>
+        <span className="relative block truncate text-xs leading-5">
+          {!event.allDay && (
+            <span className="tabular-nums opacity-80 @max-[6.5rem]:sr-only">
+              {timeFormat.format(event.start)}
+            </span>
+          )}{' '}
+          <span className={cn('font-medium', struck && 'line-through')}>
+            {event.title}
           </span>
-        )}
-        <span className={cn('font-medium', struck && 'line-through')}>
-          {event.title}
+          {stateLabel && <span className="sr-only">{spokenState}</span>}
         </span>
-        {stateLabel && <span className="sr-only">{spokenState}</span>}
-      </span>
-    </WithLabels>
+      </WithLabels>
+    </span>
   )
 }
 

@@ -279,6 +279,37 @@ describe('useCalendarState', () => {
       })
     })
 
+    it('saves nothing when the event is dropped where it was', async () => {
+      mockUseGetEventsQuery.mockReturnValue({
+        currentData: [
+          {
+            id: 'e1',
+            key: 'e1',
+            calendar_id: 'k1',
+            title: 'E',
+            all_day: false,
+            date_start: '2020-01-10T10:00:00.000Z',
+            date_end: '2020-01-10T11:00:00.000Z',
+          },
+        ],
+        isLoading: false,
+      })
+      const { result } = renderHook(() => useCalendarState())
+      await waitFor(() => expect(result.current.events).toHaveLength(1))
+      mockUpdateCalendarEvent.mockClear()
+
+      const [event] = result.current.events
+      act(() => {
+        result.current.handleEventDrop({
+          event,
+          start: event.start,
+          end: event.end,
+          isAllDay: false,
+        } as Parameters<typeof result.current.handleEventDrop>[0])
+      })
+      expect(mockUpdateCalendarEvent).not.toHaveBeenCalled()
+    })
+
     it('rolls the event back when the server refuses the move', async () => {
       mockUpdateCalendarEvent.mockImplementationOnce(() => ({
         unwrap: () => Promise.reject(new Error('refused')),

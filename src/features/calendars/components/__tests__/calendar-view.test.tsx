@@ -19,6 +19,7 @@ jest.mock('@/components/calendar', () => {
       resizableAccessor,
       onSelectSlot,
       onSelectEvent,
+      onKeyPressEvent,
       onEventDrop,
       onEventResize,
       onView,
@@ -114,6 +115,10 @@ jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
     labels: [],
     isFetching: false,
   }),
+}))
+
+jest.mock('@/features/calendars/hooks/use-working-hours', () => ({
+  useWorkdaySpan: () => ({ from: 9 * 60, to: 17 * 60 + 30 }),
 }))
 
 describe('CalendarView Component', () => {
@@ -423,10 +428,13 @@ describe('CalendarView Component', () => {
     it('hatches the slots of read-only columns', () => {
       render(<CalendarView {...byCalendarProps} />)
 
-      expect(lastCalendarProps.slotPropGetter(mockDate, 'team')).toEqual({
+      const atNoon = new Date(2025, 0, 1, 12)
+      expect(lastCalendarProps.slotPropGetter(atNoon, 'team')).toEqual({
         className: 'sogo-read-only-slot',
       })
-      expect(lastCalendarProps.slotPropGetter(mockDate, 'personal')).toEqual({})
+      expect(lastCalendarProps.slotPropGetter(atNoon, 'personal')).toEqual({
+        className: '',
+      })
     })
 
     it('does not group by calendar in the regular day view', () => {
@@ -434,7 +442,6 @@ describe('CalendarView Component', () => {
 
       expect(lastCalendarProps.view).toBe(Views.DAY)
       expect(lastCalendarProps.resources).toBeUndefined()
-      expect(lastCalendarProps.slotPropGetter).toBeUndefined()
     })
 
     it('shows a message instead of the grid when no calendar is displayed', () => {
@@ -476,5 +483,36 @@ describe('CalendarView Component', () => {
 
       expect(screen.getByTestId('mobile-calendar-view')).toBeInTheDocument()
     })
+  })
+
+  it.each(['Enter', ' '])('opens the focused event with "%s"', (key) => {
+    const onSelectEvent = jest.fn()
+    render(<CalendarView {...defaultProps} onSelectEvent={onSelectEvent} />)
+    const preventDefault = jest.fn()
+    lastCalendarProps.onKeyPressEvent(mockEvent, {
+      key,
+      currentTarget: document.createElement('div'),
+      preventDefault,
+    })
+    expect(onSelectEvent).toHaveBeenCalledWith(mockEvent, expect.anything())
+    expect(preventDefault).toHaveBeenCalled()
+  })
+
+  it('leaves the other keys alone', () => {
+    const onSelectEvent = jest.fn()
+    render(<CalendarView {...defaultProps} onSelectEvent={onSelectEvent} />)
+    lastCalendarProps.onKeyPressEvent(mockEvent, { key: 'Tab' })
+    expect(onSelectEvent).not.toHaveBeenCalled()
+  })
+
+  it('shades the slots outside the working hours', () => {
+    render(<CalendarView {...defaultProps} view={Views.WEEK} />)
+    const classAt = (hours: number, minutes: number) =>
+      lastCalendarProps.slotPropGetter(new Date(2025, 0, 1, hours, minutes))
+        .className
+    expect(classAt(8, 30)).toBe('sogo-off-hours')
+    expect(classAt(9, 0)).toBe('')
+    expect(classAt(17, 0)).toBe('')
+    expect(classAt(17, 30)).toBe('sogo-off-hours')
   })
 })

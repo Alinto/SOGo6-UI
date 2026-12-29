@@ -836,8 +836,13 @@ button.rbc-input::-moz-focus-inner {
 }
 
 /* A single-day view is always "today" or not: no tint over the whole grid. */
-.rbc-time-content > .rbc-time-gutter + .rbc-day-slot.rbc-today:last-child {
+.sogo-calendar-single-day .rbc-today.rbc-today {
   background-color: transparent;
+}
+
+/* Outside the working hours of the user's preferences. */
+.sogo-calendar-wrapper .rbc-day-slot .sogo-off-hours {
+  background-color: hsl(var(--muted-foreground) / 0.07);
 }
 
 /* Events: calendar color as a tint and a left bar, text in the page color, so

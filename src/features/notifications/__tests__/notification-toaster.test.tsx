@@ -6,6 +6,9 @@ jest.mock('sonner', () => ({
   Toaster: jest.fn(() => <div data-testid="sonner-toaster" />),
 }))
 
+const mockPathname = jest.fn(() => '/en/mail')
+jest.mock('next/navigation', () => ({ usePathname: () => mockPathname() }))
+
 describe('NotificationToaster', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -38,6 +41,17 @@ describe('NotificationToaster', () => {
     render(<NotificationToaster />)
     const callArgs = (Toaster as unknown as jest.Mock).mock.calls[0][0]
     expect(callArgs.position).toBe('top-right')
+  })
+
+  it.each([
+    ['/en/calendars', 'bottom-right'],
+    ['/calendars', 'bottom-right'],
+    ['/en/user_settings/calendars', 'top-right'],
+  ])('keeps the view switcher free on %s', (path, position) => {
+    mockPathname.mockReturnValueOnce(path)
+    render(<NotificationToaster />)
+    const callArgs = (Toaster as unknown as jest.Mock).mock.calls[0][0]
+    expect(callArgs.position).toBe(position)
   })
 
   it('enables richColors', () => {
