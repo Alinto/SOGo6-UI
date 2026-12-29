@@ -428,4 +428,25 @@ describe('LoginAuthForm with a blocked login', () => {
       await screen.findByText('error.too_many_failed_logins.string')
     ).toBeInTheDocument()
   })
+
+  it('never shows the raw browser error when the server is unreachable', async () => {
+    mockLogin.mockReturnValue({
+      unwrap: () =>
+        Promise.reject({
+          status: 'FETCH_ERROR',
+          error: 'TypeError: Failed to fetch',
+        }),
+    })
+    renderWithProvider(<LoginAuthForm />)
+
+    fireEvent.change(screen.getByLabelText(/password.label.string/i), {
+      target: { value: 'secret' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /login.string/i }))
+
+    expect(
+      await screen.findByText('error.system_timeout.string')
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument()
+  })
 })
