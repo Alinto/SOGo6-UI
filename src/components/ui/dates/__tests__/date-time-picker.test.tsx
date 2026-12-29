@@ -53,7 +53,7 @@ describe('DateTimePicker', () => {
         data-testid="dp"
       />
     )
-    expect(screen.getByTestId('dp')).toHaveTextContent('December 14th, 2026')
+    expect(screen.getByTestId('dp')).toHaveTextContent('Dec 14, 2026')
     expect(screen.getByTestId('dp')).toHaveAttribute(
       'data-value',
       '2026-12-14T09:30'
@@ -63,7 +63,12 @@ describe('DateTimePicker', () => {
   it('clears the value', async () => {
     const onChange = jest.fn()
     render(
-      <DateTimePicker value="2026-12-14" mode="date" onChange={onChange} data-testid="dp" />
+      <DateTimePicker
+        value="2026-12-14"
+        mode="date"
+        onChange={onChange}
+        data-testid="dp"
+      />
     )
     await userEvent.click(screen.getByTestId('dp-clear'))
     expect(onChange).toHaveBeenCalledWith('')

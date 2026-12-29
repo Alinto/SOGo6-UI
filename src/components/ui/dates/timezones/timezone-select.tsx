@@ -23,6 +23,7 @@ export function TimezoneSelect({
   placeholder = 'Select timezone...',
   className,
   disabled = false,
+  triggerLabel,
   'aria-label': ariaLabel,
 }: TimezoneSelectProps) {
   const locale = useLocale()
@@ -108,7 +109,7 @@ export function TimezoneSelect({
     >
       <SelectTrigger className={className} aria-label={ariaLabel}>
         <SelectValue placeholder={placeholder}>
-          {selectedTimezoneLabel}
+          {triggerLabel ?? selectedTimezoneLabel}
         </SelectValue>
       </SelectTrigger>
       <SelectContent className="max-h-[400px] p-0">
