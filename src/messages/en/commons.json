@@ -26,6 +26,16 @@
       "rail_more_badge": {
         "string": "+{count}",
         "context": "Short label of the collapsed sidebar entry standing for the entries that do not fit"
+      },
+      "labels": {
+        "show_more": {
+          "string": "Show {count} more",
+          "context": "Last row of a long label list in the sidebar, unfolding it; count is the number of labels not shown (at least 2)"
+        },
+        "show_less": {
+          "string": "Show less",
+          "context": "Last row of an unfolded label list in the sidebar, folding it back"
+        }
       }
     },
     "command_palette": {
