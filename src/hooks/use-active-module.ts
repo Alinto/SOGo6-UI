@@ -8,8 +8,8 @@ export type AppModule = 'mail' | 'address_books' | 'calendars' | 'tasks'
 
 export const APP_MODULES: readonly AppModule[] = [
   'mail',
-  'address_books',
   'calendars',
+  'address_books',
   'tasks',
 ]
 

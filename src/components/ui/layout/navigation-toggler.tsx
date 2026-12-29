@@ -36,20 +36,20 @@ const NavigationToggler: React.FC<NavigationTogglerProps> = ({
           <ModuleNavIcon.Mail.icon className="h-6 w-6" />
         </TabsTrigger>
         <TabsTrigger
-          value="address_books"
-          aria-label={t('address_book.string')}
-          title={t('address_book.string')}
-          className={MODULE_TAB_TRIGGER_CLASS}
-        >
-          <ModuleNavIcon.AddressBook.icon className="h-6 w-6" />
-        </TabsTrigger>
-        <TabsTrigger
           value="calendars"
           aria-label={t('calendar.string')}
           title={t('calendar.string')}
           className={MODULE_TAB_TRIGGER_CLASS}
         >
           <ModuleNavIcon.Calendar.icon className="h-6 w-6" />
+        </TabsTrigger>
+        <TabsTrigger
+          value="address_books"
+          aria-label={t('address_book.string')}
+          title={t('address_book.string')}
+          className={MODULE_TAB_TRIGGER_CLASS}
+        >
+          <ModuleNavIcon.AddressBook.icon className="h-6 w-6" />
         </TabsTrigger>
         <TabsTrigger
           value="tasks"
