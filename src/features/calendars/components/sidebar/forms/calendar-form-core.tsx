@@ -1,6 +1,7 @@
 'use client'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { ColorPicker } from '@/components/ui/color-picker'
 import {
   Form,
   FormControl,
@@ -17,8 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { CALENDAR_COLORS } from '@/features/calendars/calendar-constants'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
-import { cn } from '@/lib/utils'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React from 'react'
@@ -42,6 +43,16 @@ function placeCaretAtEndOnFocus(
   requestAnimationFrame(() => {
     input.setSelectionRange(len, len)
   })
+}
+
+const EVENT_DURATIONS = [15, 30, 45, 60, 90, 120]
+
+/** Durations offered, with the stored one when it is not a usual one. */
+function durationChoices(current: string): number[] {
+  const minutes = Number(current)
+  return minutes > 0 && !EVENT_DURATIONS.includes(minutes)
+    ? [...EVENT_DURATIONS, minutes].sort((a, b) => a - b)
+    : EVENT_DURATIONS
 }
 
 interface CalendarFormCoreProps {
@@ -131,13 +142,11 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                     {t(`forms.${formPrefix}.colorLabel.string`)}
                   </FormLabel>
                   <FormControl>
-                    <input
-                      type="color"
+                    <ColorPicker
                       value={field.value || DEFAULT_CALENDAR_COLOR}
-                      onChange={(e) => field.onChange(e.target.value)}
-                      className={cn(
-                        'border-input bg-background h-9 w-9 cursor-pointer rounded border p-0.5'
-                      )}
+                      onChange={field.onChange}
+                      colors={CALENDAR_COLORS}
+                      label={t(`forms.${formPrefix}.colorLabel.string`)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -174,68 +183,38 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
               <FormField
                 control={form.control}
                 name="eventDuration"
-                render={({ field }) => {
-                  const defaultValue = t(
-                    `forms.${formPrefix}.durationOptions.thirtyMinutes.string`
-                  )
-                  const currentValue = field.value || defaultValue
-                  return (
-                    <FormItem className="space-y-2">
-                      <FormLabel>
-                        {t(`forms.${formPrefix}.eventDuration.string`)}
-                      </FormLabel>
-                      <Select
-                        value={currentValue}
-                        onValueChange={field.onChange}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder={defaultValue} />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem
-                            value={t(
-                              `forms.${formPrefix}.durationOptions.thirtyMinutes.string`
-                            )}
-                          >
-                            {t(
-                              `forms.${formPrefix}.durationOptions.thirtyMinutes.string`
-                            )}
+                render={({ field }) => (
+                  <FormItem className="space-y-2">
+                    <FormLabel>
+                      {t('forms.editCalendar.eventDuration.string')}
+                    </FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {durationChoices(field.value).map((minutes) => (
+                          <SelectItem key={minutes} value={String(minutes)}>
+                            {minutes % 60 === 0
+                              ? t(
+                                  'forms.editCalendar.durationOptions.hours.string',
+                                  {
+                                    count: minutes / 60,
+                                  }
+                                )
+                              : t(
+                                  'forms.editCalendar.durationOptions.minutes.string',
+                                  { count: minutes }
+                                )}
                           </SelectItem>
-                          <SelectItem
-                            value={t(
-                              `forms.${formPrefix}.durationOptions.oneHour.string`
-                            )}
-                          >
-                            {t(
-                              `forms.${formPrefix}.durationOptions.oneHour.string`
-                            )}
-                          </SelectItem>
-                          <SelectItem
-                            value={t(
-                              `forms.${formPrefix}.durationOptions.twoHours.string`
-                            )}
-                          >
-                            {t(
-                              `forms.${formPrefix}.durationOptions.twoHours.string`
-                            )}
-                          </SelectItem>
-                          <SelectItem
-                            value={t(
-                              `forms.${formPrefix}.durationOptions.allDay.string`
-                            )}
-                          >
-                            {t(
-                              `forms.${formPrefix}.durationOptions.allDay.string`
-                            )}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )
-                }}
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
 
               {/* Event Notifications Section */}

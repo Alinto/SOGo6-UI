@@ -210,6 +210,8 @@ export type Calendar = {
   owner_uid?: string
   url?: string // For subscription / external ICS calendars
   event_duration?: number // in minutes
+  /** Length of a new event of this calendar, null when not set. */
+  default_event_duration_min?: number | null
   event_notifications?: EventReminder[]
   all_day_notifications?: EventReminder[]
   show_as_busy?: boolean
@@ -292,6 +294,7 @@ export type CalendarUpdateBody = {
   description?: string | null
   timezone?: string
   is_default?: boolean
+  default_event_duration_min?: number | null
 }
 
 export type ApiCalendarsResponse = {

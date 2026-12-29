@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { ColorPicker } from '@/components/ui/color-picker'
 import {
   Dialog,
   DialogContent,
@@ -25,9 +26,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { SidebarGroupAction } from '@/components/ui/sidebar'
+import { CALENDAR_COLORS } from '@/features/calendars/calendar-constants'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
 import { useCreateExternalCalendarMutation } from '@/features/calendars/store/calendars-api'
-import { cn } from '@/lib/utils'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -143,13 +144,11 @@ const AddExternalCalendar: React.FC = () => {
                 <FormItem>
                   <FormLabel>{t('external.color_label.string')}</FormLabel>
                   <FormControl>
-                    <input
-                      type="color"
+                    <ColorPicker
                       value={field.value || DEFAULT_CALENDAR_COLOR}
-                      onChange={(e) => field.onChange(e.target.value)}
-                      className={cn(
-                        'border-input bg-background h-9 w-9 cursor-pointer rounded border p-0.5'
-                      )}
+                      onChange={field.onChange}
+                      colors={CALENDAR_COLORS}
+                      label={t('external.color_label.string')}
                     />
                   </FormControl>
                   <FormMessage />
