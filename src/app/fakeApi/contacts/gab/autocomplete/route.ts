@@ -32,26 +32,75 @@ const DIRECTORY_USERS: ApiContactSuggestion[] = [
     name: 'Sophie Robert',
     address_book: DIRECTORY,
   },
+  // Owners of the fake shared calendars / address books (uid = email), so
+  // the subscribe dialogs find them.
+  ...(
+    [
+      ['team-lead@example.com', 'Team Lead'],
+      ['admin@example.com', 'Administrator'],
+      ['otter-fan@example.org', 'Otter Fan'],
+    ] as const
+  ).map(
+    ([email, name]): ApiContactSuggestion => ({
+      type: 'contact',
+      contact_key: email,
+      email,
+      name,
+      address_book: DIRECTORY,
+    })
+  ),
 ]
 
+/** Resources (rooms, equipment...) of the directory, with their details. */
+const DIRECTORY_RESOURCES: ApiContactSuggestion[] = (
+  [
+    ['room-a', 'Room A', '2nd floor, 12 seats', 'location', 1],
+    ['room-b', 'Room B', 'Ground floor, 40 seats', 'location', -1],
+    ['projector', 'Projector', '', 'equipment', 0],
+  ] as const
+).map(
+  ([uid, name, description, kind, maxBookings]): ApiContactSuggestion => ({
+    type: 'contact',
+    contact_key: uid,
+    email: `${uid}@example.org`,
+    name,
+    address_book: DIRECTORY,
+    resource: { description, kind, max_bookings: maxBookings },
+  })
+)
+
 /**
- * GET /fakeApi/contacts/gab/autocomplete?q=
- * Directory users only (no personal contacts, no distribution lists).
+ * GET /fakeApi/contacts/gab/autocomplete?q=&type=
+ * Directory entries only (no personal contacts, no distribution lists).
+ * `type`: 'user' the users only, 'resource' the resources only (with their
+ * `resource` details), omitted both (the resources without details).
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const q = (searchParams.get('q') ?? '').toLowerCase().trim()
+  const type = searchParams.get('type')
 
   await new Promise((r) => setTimeout(r, 200))
 
+  const entries =
+    type === 'resource'
+      ? DIRECTORY_RESOURCES
+      : type === 'user'
+        ? DIRECTORY_USERS
+        : [
+            ...DIRECTORY_USERS,
+            ...DIRECTORY_RESOURCES.map(
+              ({ resource: _resource, ...rest }) => rest
+            ),
+          ]
   const suggestions =
     q.length < 2
       ? []
-      : DIRECTORY_USERS.filter(
-          (user) =>
-            user.name?.toLowerCase().includes(q) ||
-            user.email?.toLowerCase().includes(q) ||
-            user.contact_key?.toLowerCase().includes(q)
+      : entries.filter(
+          (entry) =>
+            entry.name?.toLowerCase().includes(q) ||
+            entry.email?.toLowerCase().includes(q) ||
+            entry.contact_key?.toLowerCase().includes(q)
         )
 
   return NextResponse.json({

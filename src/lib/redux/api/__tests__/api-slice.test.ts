@@ -43,7 +43,6 @@ describe('API Slice', () => {
           'address_books_settings',
           'general_settings',
           'mail_filters_settings',
-          'mail_labels_settings',
           'mail_general_settings',
           'mail_notifications_settings',
           'mail_vacation_settings',
@@ -103,7 +102,6 @@ describe('API Slice', () => {
         'address_books_settings',
         'general_settings',
         'mail_filters_settings',
-        'mail_labels_settings',
         'mail_general_settings',
         'mail_notifications_settings',
         'mail_vacation_settings',
@@ -136,7 +134,7 @@ describe('API Slice', () => {
       const createApiCall = (mockCreateApi.mock.calls as any)[0]?.[0]
       const tagTypes = createApiCall?.tagTypes
 
-      expect(tagTypes).toHaveLength(46)
+      expect(tagTypes).toHaveLength(45)
     })
 
     it('should use readonly tag types array', async () => {
@@ -261,7 +259,6 @@ describe('API Slice', () => {
         'address_books_settings',
         'general_settings',
         'mail_filters_settings',
-        'mail_labels_settings',
         'mail_general_settings',
         'mail_notifications_settings',
         'mail_vacation_settings',

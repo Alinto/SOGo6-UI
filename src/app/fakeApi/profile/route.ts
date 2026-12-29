@@ -159,6 +159,7 @@ const data = {
       USER_SECURITY: {},
     },
     ui: {
+      HAS_RESOURCES: true,
       SOGO_D_ALLOW_EXT_MAIL_ACCOUNT: true,
       SOGO_D_AUTOCOMPLETION_MIN_LEN: 2,
       SOGO_D_CALDAV_ENABLED: true,

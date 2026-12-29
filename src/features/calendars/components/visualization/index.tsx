@@ -7,6 +7,7 @@ import {
   Bell,
   Calendar,
   Clock,
+  DoorOpen,
   ExternalLink,
   FileText,
   MapPin,
@@ -32,6 +33,7 @@ import {
   formatEventDateLabel,
   formatEventTimeLabel,
 } from '../../utils/format-event-range'
+import { isResourceAttendee } from '../../utils/resource-booking'
 
 interface VisualizationProps {
   data: CalendarEvent
@@ -189,9 +191,12 @@ const Visualization: React.FC<VisualizationProps> = ({
   const organizer = data.organizer
   const otherAttendees = (data.attendees ?? []).filter(
     (attendee) =>
-      !organizer ||
-      attendee.email.toLowerCase() !== organizer.email.toLowerCase()
+      !isResourceAttendee(attendee) &&
+      (!organizer ||
+        attendee.email.toLowerCase() !== organizer.email.toLowerCase())
   )
+  // Booked resources (rooms, equipment...) are listed apart from the people.
+  const resources = (data.attendees ?? []).filter(isResourceAttendee)
   // An event with only its organizer is not a meeting: no attendee list.
   const showAttendeesSection = otherAttendees.length > 0
 
@@ -265,6 +270,38 @@ const Visualization: React.FC<VisualizationProps> = ({
                 </div>
                 {attendee.status && (
                   <AttendeeParticipationStatus status={attendee.status} t={t} />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    ),
+    resources.length > 0 && (
+      <div key="resources" className="flex items-start gap-3">
+        <DoorOpen className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
+        <div className="flex-1">
+          <h3 className="mb-2 font-semibold">
+            {t('visualization.resources.string')}
+          </h3>
+          <div className="space-y-2">
+            {resources.map((resource) => (
+              <div
+                key={resource.email}
+                className="flex items-center justify-between"
+              >
+                <div>
+                  <p className="font-medium">
+                    {resource.name || resource.email}
+                  </p>
+                  {resource.name && (
+                    <p className="text-muted-foreground text-sm">
+                      {resource.email}
+                    </p>
+                  )}
+                </div>
+                {resource.status && (
+                  <AttendeeParticipationStatus status={resource.status} t={t} />
                 )}
               </div>
             ))}

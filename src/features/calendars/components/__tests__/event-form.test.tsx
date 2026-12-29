@@ -33,6 +33,25 @@ jest.mock('@/features/calendars/store/calendars-api', () => ({
   })),
 }))
 
+const mockResources = [
+  {
+    type: 'contact',
+    contactKey: 'room-a',
+    name: 'Room A',
+    email: 'room-a@example.org',
+    resource: { description: '12 seats', kind: 'location', maxBookings: 1 },
+  },
+]
+const mockGabAutocomplete = jest.fn()
+jest.mock('@/features/address_books/store/address-books-api', () => ({
+  useSearchGabAutocompleteQuery: (...args: unknown[]) =>
+    mockGabAutocomplete(...args),
+}))
+const mockProfile = { hasResources: false }
+jest.mock('@/features/user-profile', () => ({
+  useProfile: () => mockProfile,
+}))
+
 jest.mock('@/features/address_books/hooks/use-recipient-suggestions', () => ({
   useRecipientSuggestions: jest.fn(() => ({
     suggestions: [],
@@ -99,6 +118,11 @@ describe('EventForm', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    // The directory search answers once a search is sent (skipToken otherwise)
+    mockGabAutocomplete.mockImplementation((arg: unknown) => ({
+      data: typeof arg === 'object' ? mockResources : undefined,
+      isFetching: false,
+    }))
   })
 
   describe('basic rendering', () => {
@@ -366,7 +390,11 @@ describe('EventForm', () => {
 
         it('sends the new calendar and reports the moved event', async () => {
           const user = userEvent.setup()
-          const moved = { ...mockEvent, key: 'event-new', calendar_key: 'cal-2' }
+          const moved = {
+            ...mockEvent,
+            key: 'event-new',
+            calendar_key: 'cal-2',
+          }
           mockUpdate.mockImplementationOnce(() => ({
             unwrap: () => Promise.resolve(moved),
           }))
@@ -1577,6 +1605,197 @@ describe('EventForm', () => {
       expect(
         screen.getByDisplayValue('https://example.com')
       ).toBeInTheDocument()
+    })
+  })
+
+  describe('resources', () => {
+    const bookedEvent: CalendarEvent = {
+      ...mockEvent,
+      attendees: [
+        { email: 'bob@example.org', name: 'Bob', status: 'needs-action' },
+        {
+          email: 'room-a@example.org',
+          name: 'Room A',
+          status: 'accepted',
+          cutype: 'resource',
+        },
+      ],
+    }
+    const busyRefusal = (forceable: boolean) => ({
+      unwrap: () =>
+        Promise.reject({
+          status: 409,
+          data: {
+            error_code: forceable ? 'S000646' : 'S000647',
+            conflicts: [
+              {
+                resource_email: 'room-a@example.org',
+                resource_name: 'Room A',
+                date_start: '2024-07-15T10:00:00+00:00',
+                date_end: '2024-07-15T11:00:00+00:00',
+                forceable,
+              },
+            ],
+          },
+        }),
+    })
+
+    afterEach(() => {
+      mockProfile.hasResources = false
+    })
+
+    it('searches the people without the resources', () => {
+      render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
+      const { useRecipientSuggestions } = jest.requireMock(
+        '@/features/address_books/hooks/use-recipient-suggestions'
+      ) as { useRecipientSuggestions: jest.Mock }
+      expect(useRecipientSuggestions).toHaveBeenCalledWith(
+        expect.any(String),
+        false,
+        expect.any(Number),
+        'user'
+      )
+    })
+
+    it('hides the resource field when the domain has no resources', () => {
+      render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
+      expect(
+        screen.queryByText('eventForm.resources.title.string')
+      ).not.toBeInTheDocument()
+    })
+
+    it('lists the resources apart from the people', () => {
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          event={bookedEvent}
+          calendars={mockCalendars}
+          onCancel={onCancel}
+        />
+      )
+      expect(
+        screen.getByText('eventForm.resources.title.string')
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', {
+          name: 'eventForm.resources.remove.string',
+        })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', {
+          name: 'eventForm.attendees.remove.string',
+        })
+      ).toBeInTheDocument()
+    })
+
+    it('invites the picked resource as a resource attendee', async () => {
+      mockProfile.hasResources = true
+      const user = userEvent.setup()
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          calendars={mockCalendars}
+          onCancel={onCancel}
+        />
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: 'eventForm.title.label.string' }),
+        'Meeting'
+      )
+      const resourceField = screen.getByRole('combobox', {
+        name: 'eventForm.resources.search_placeholder.string',
+      })
+      await user.click(resourceField)
+      expect(
+        screen.getByText('eventForm.resources.search_hint.string')
+      ).toBeInTheDocument()
+      await user.type(resourceField, 'roo')
+      await waitFor(() =>
+        expect(mockGabAutocomplete).toHaveBeenLastCalledWith({
+          q: 'roo',
+          type: 'resource',
+        })
+      )
+      await user.click(await screen.findByRole('option', { name: /Room A/ }))
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.create.string' })
+      )
+
+      await waitFor(() =>
+        expect(mockCreate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            body: expect.objectContaining({
+              attendees: [
+                {
+                  email: 'room-a@example.org',
+                  name: 'Room A',
+                  cutype: 'resource',
+                },
+              ],
+            }),
+          })
+        )
+      )
+    })
+
+    it('shows the conflicts and saves again with force when allowed', async () => {
+      const user = userEvent.setup()
+      mockUpdate.mockImplementationOnce(() => busyRefusal(true) as never)
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          event={bookedEvent}
+          calendars={mockCalendars}
+          onCancel={onCancel}
+        />
+      )
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.update.string' })
+      )
+
+      const dialog = await screen.findByRole('alertdialog')
+      expect(within(dialog).getByText('Room A')).toBeInTheDocument()
+      expect(onCancel).not.toHaveBeenCalled()
+
+      await user.click(
+        within(dialog).getByRole('button', {
+          name: 'resourceConflict.force.string',
+        })
+      )
+
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(2))
+      expect(mockUpdate).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          body: expect.objectContaining({ force: true }),
+        })
+      )
+      await waitFor(() => expect(onCancel).toHaveBeenCalled())
+    })
+
+    it('does not offer to force a resource that reached its limit', async () => {
+      const user = userEvent.setup()
+      mockUpdate.mockImplementationOnce(() => busyRefusal(false) as never)
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          event={bookedEvent}
+          calendars={mockCalendars}
+          onCancel={onCancel}
+        />
+      )
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.update.string' })
+      )
+
+      const dialog = await screen.findByRole('alertdialog')
+      expect(
+        within(dialog).getByText('resourceConflict.not_forceable.string')
+      ).toBeInTheDocument()
+      expect(
+        within(dialog).queryByRole('button', {
+          name: 'resourceConflict.force.string',
+        })
+      ).not.toBeInTheDocument()
     })
   })
 })

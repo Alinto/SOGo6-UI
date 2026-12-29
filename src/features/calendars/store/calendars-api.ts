@@ -1,8 +1,4 @@
 import {
-  type ParsedPagination,
-  parseXPaginationFromMeta,
-} from '@/features/address_books/utils/parse-x-pagination'
-import {
   ANY_AUTHENTICATED_UID,
   defaultCalendarShareRights,
 } from '@/features/calendars/utils/calendar-permission-mapping'
@@ -29,7 +25,6 @@ import type {
   ApiCalendarResponse,
   ApiCalendarsResponse,
   ApiDataResponse,
-  ApiSharedCalendarUsersResponse,
   AttendanceStatus,
   Calendar,
   CalendarCreateBody,
@@ -56,12 +51,13 @@ import type {
   FreeBusyRequest,
   SharedCalendar,
   SharedCalendarSubscriptionArg,
-  SharedCalendarUser,
-  SharedCalendarUsersQueryArg,
-  SharedCalendarUsersResponse,
   SharedCalendarsResponse,
 } from '../calendars-types'
 import { DEFAULT_CALENDAR_COLOR } from '../calendars-types'
+import {
+  parseResourceBookingError,
+  resourceRefusalMessage,
+} from '../utils/resource-booking'
 import { patchEventInCachedTimeRangeQueries } from './calendars-events-cache'
 
 /** Server error when the event was revised after the client read it (HTTP 409). */
@@ -219,10 +215,6 @@ const sharedCalendarUrl = (keyOrOwner: string) =>
   `${SHARED_CALENDARS_URL}/${encodeURIComponent(keyOrOwner)}`
 
 /** Cache entries of the shared calendars dialog. */
-const SHARED_CALENDAR_USERS_TAG = {
-  type: SHARED_CALENDARS_SLICE,
-  id: 'USERS',
-} as const
 const SHARED_OWNER_CALENDARS_TAG = {
   type: SHARED_CALENDARS_SLICE,
   id: 'OWNER_CALENDARS',
@@ -350,22 +342,6 @@ const notifyUnsubscribeSharedCalendar = createCalendarNotifyMutation({
   errorMessage: 'shared_calendar_unsubscribe.error.message.string',
 })
 
-export const getSharedCalendarUsersQuery = ({
-  page,
-  page_size,
-  search,
-}: SharedCalendarUsersQueryArg) => {
-  const trimmedSearch = search?.trim()
-  return {
-    url: `${SHARED_CALENDARS_URL}/users`,
-    params: {
-      page,
-      page_size,
-      ...(trimmedSearch ? { search: trimmedSearch } : {}),
-    },
-  }
-}
-
 export const getSharedCalendarsByOwnerQuery = (owner: string) =>
   sharedCalendarUrl(owner)
 
@@ -391,6 +367,42 @@ const notifyUpdateCalendarEvent = createCalendarNotifyMutation({
   errorTitle: 'calendar_event_update.error.title.string',
   errorMessage: 'calendar_event_update.error.message.string',
 })
+
+/**
+ * A refused resource booking is shown by the event form (conflicts, force),
+ * not by an error toast. A resource refused for access or being booked by
+ * another request gets its own toast instead of the generic save error.
+ */
+const unlessBookingRefused =
+  (notify: ReturnType<typeof createCalendarNotifyMutation>) =>
+  async (
+    dispatch: Parameters<typeof notify>[0],
+    queryFulfilled: Promise<unknown>
+  ) => {
+    try {
+      await queryFulfilled
+    } catch (rejection) {
+      if (parseResourceBookingError(rejection)) return
+      const refusal = resourceRefusalMessage(rejection)
+      if (refusal) {
+        dispatch(
+          addNotification({
+            type: 'error',
+            title: 'calendar_event_resource.error.title.string',
+            message: refusal,
+            duration: 8000,
+          })
+        )
+        return
+      }
+    }
+    await notify(dispatch, queryFulfilled)
+  }
+
+const notifySaveNewCalendarEvent = unlessBookingRefused(
+  notifyCreateCalendarEvent
+)
+const notifySaveCalendarEvent = unlessBookingRefused(notifyUpdateCalendarEvent)
 
 const notifyDeleteCalendarEvent = createCalendarNotifyMutation({
   successTitle: 'calendar_event_delete.success.title.string',
@@ -562,35 +574,6 @@ function normalizeCalendarsResponse(
     ...response.shared,
     ...response.subscriptions,
   ].map(normalizeCalendar)
-}
-
-/**
- * Normalizes GET /shared-calendars/users: the email comes as `mail` (or
- * `owner`) and users without one are dropped. The totals come from the
- * `X-Pagination` header, or from the body's `total_count`; they are left out
- * when neither is sent.
- */
-export function normalizeSharedCalendarUsersResponse(
-  response:
-    | ApiDataResponse<ApiSharedCalendarUsersResponse>
-    | ApiSharedCalendarUsersResponse,
-  pagination?: ParsedPagination | null
-): SharedCalendarUsersResponse {
-  const data = unwrapApiData(response)
-  const users = (data?.users ?? []).flatMap((user): SharedCalendarUser[] => {
-    const owner = user.mail || user.owner
-    return owner ? [{ owner, username: user.username || owner }] : []
-  })
-  if (pagination) {
-    return {
-      users,
-      total_count: pagination.total,
-      total_pages: pagination.totalPages,
-    }
-  }
-  return typeof data?.total_count === 'number'
-    ? { users, total_count: data.total_count }
-    : { users }
 }
 
 /**
@@ -848,23 +831,6 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       },
     }),
 
-    getSharedCalendarUsers: builder.query<
-      SharedCalendarUsersResponse,
-      SharedCalendarUsersQueryArg
-    >({
-      query: getSharedCalendarUsersQuery,
-      transformResponse: (
-        response:
-          | ApiDataResponse<ApiSharedCalendarUsersResponse>
-          | ApiSharedCalendarUsersResponse,
-        meta
-      ) =>
-        normalizeSharedCalendarUsersResponse(
-          response,
-          parseXPaginationFromMeta(meta)
-        ),
-      providesTags: [SHARED_CALENDAR_USERS_TAG],
-    }),
     getSharedCalendarsByOwner: builder.query<SharedCalendar[], string>({
       query: getSharedCalendarsByOwnerQuery,
       transformResponse: (
@@ -883,8 +849,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
     >({
       query: updateSharedCalendarSubscriptionQuery,
       transformResponse: () => undefined,
-      // Only the owners' calendar lists show the subscription state; the
-      // paginated list of users does not change.
+      // Only the owners' calendar lists show the subscription state.
       invalidatesTags: [
         CALENDARS_SLICE,
         SHARED_OWNER_CALENDARS_TAG,
@@ -1008,7 +973,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         normalizeCalendarEvent('data' in response ? response.data : response),
       invalidatesTags: [CALENDAR_EVENTS_SLICE],
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
-        await notifyCreateCalendarEvent(dispatch, queryFulfilled)
+        await notifySaveNewCalendarEvent(dispatch, queryFulfilled)
       },
     }),
     updateCalendarEvent: builder.mutation<
@@ -1060,7 +1025,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
           await notifyMoveCalendarEvent(dispatch, queryFulfilled)
           return
         }
-        await notifyUpdateCalendarEvent(dispatch, queryFulfilled)
+        await notifySaveCalendarEvent(dispatch, queryFulfilled)
       },
     }),
     deleteCalendarEvent: builder.mutation<
@@ -1415,7 +1380,6 @@ export const {
   useGetCalendarShareQuery,
   useLazyGetCalendarShareQuery,
   useSetCalendarShareMutation,
-  useGetSharedCalendarUsersQuery,
   useGetSharedCalendarsByOwnerQuery,
   useUpdateSharedCalendarSubscriptionMutation,
   useGetEventsQuery,

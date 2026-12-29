@@ -4,6 +4,9 @@ import { useProfile } from '@/features/user-profile'
 import { useMemo } from 'react'
 import { useSearchGabAutocompleteQuery } from '../store/address-books-api'
 
+/** Characters typed before the directory is searched. */
+export const SHARE_USER_SEARCH_MIN_LENGTH = 2
+
 export type ShareUserSuggestion = {
   uid: string
   email: string
@@ -12,16 +15,17 @@ export type ShareUserSuggestion = {
 
 export function useShareUserSuggestions(query: string, skip = false) {
   const trimmed = query.trim()
-  const enabled = !skip && trimmed.length >= 2
+  const enabled = !skip && trimmed.length >= SHARE_USER_SEARCH_MIN_LENGTH
   const { user, allMailboxes } = useProfile()
   const identityMails = allMailboxes
     .flatMap((mailbox) => mailbox.identities.map((identity) => identity.mail))
     .join('\0')
 
-  const { data: contacts = [], isFetching } = useSearchGabAutocompleteQuery(
-    { q: trimmed },
-    { skip: !enabled }
-  )
+  const {
+    data: contacts = [],
+    isFetching,
+    isError,
+  } = useSearchGabAutocompleteQuery({ q: trimmed }, { skip: !enabled })
 
   const suggestions = useMemo(() => {
     const self = new Set(
@@ -56,5 +60,9 @@ export function useShareUserSuggestions(query: string, skip = false) {
     return merged
   }, [contacts, identityMails, user?.email, user?.uid])
 
-  return { suggestions, isFetching: enabled && isFetching }
+  return {
+    suggestions,
+    isFetching: enabled && isFetching,
+    isError: enabled && isError,
+  }
 }

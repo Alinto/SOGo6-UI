@@ -1,8 +1,8 @@
 import type {
   ApiAutocompleteData,
   ApiDataResponse,
+  ContactSuggestion,
 } from '../address-books-api-types'
-import type { ContactSuggestion } from '../address-books-api-types'
 import { unwrapApiData } from './unwrap-api-data'
 
 export function normalizeContactSuggestion(
@@ -18,11 +18,23 @@ export function normalizeContactSuggestion(
     members: raw.members ?? undefined,
     addressBookKey: raw.address_book?.key ?? undefined,
     addressBookName: raw.address_book?.name ?? undefined,
+    ...(raw.resource
+      ? {
+          resource: {
+            description: raw.resource.description ?? undefined,
+            kind: raw.resource.kind ?? undefined,
+            maxBookings: raw.resource.max_bookings ?? undefined,
+          },
+        }
+      : {}),
   }
 }
 
 export function normalizeAutocompleteResponse(
-  response: ApiDataResponse<ApiAutocompleteData> | ApiAutocompleteData | ContactSuggestion[]
+  response:
+    | ApiDataResponse<ApiAutocompleteData>
+    | ApiAutocompleteData
+    | ContactSuggestion[]
 ): ContactSuggestion[] {
   if (Array.isArray(response)) return response
 

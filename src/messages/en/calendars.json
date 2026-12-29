@@ -42,6 +42,26 @@
         "string": "Failed to update your attendance"
       }
     },
+    "resourceConflict": {
+      "title": {
+        "string": "Resource already booked"
+      },
+      "forceable": {
+        "string": "Nothing was saved: a resource is already booked at this time. You can book it anyway."
+      },
+      "not_forceable": {
+        "string": "Nothing was saved: a resource is already booked at this time. Choose another time or remove the resource."
+      },
+      "list": {
+        "string": "Bookings in the way"
+      },
+      "cancel": {
+        "string": "Back"
+      },
+      "force": {
+        "string": "Book anyway"
+      }
+    },
     "recurrenceScope": {
       "editTitle": {
         "string": "Edit recurring event"
@@ -186,13 +206,16 @@
         "string": "Subscribe to a shared calendar"
       },
       "description": {
-        "string": "Calendars other users have shared with you."
+        "string": "Search for a person, then subscribe to the calendars they share with you."
+      },
+      "search_hint": {
+        "string": "Type at least {minLength} characters to search."
       },
       "search_label": {
-        "string": "Search by owner"
+        "string": "Search for a person"
       },
       "search_placeholder": {
-        "string": "Owner name or email…"
+        "string": "Name or email…"
       },
       "subscribe": {
         "string": "Subscribe"
@@ -201,37 +224,23 @@
         "string": "Subscribed"
       },
       "empty": {
-        "string": "No users share calendars with you."
+        "string": "No one found."
       },
       "error": {
-        "string": "Unable to load shared calendars."
+        "string": "Unable to search people."
       },
       "loading": {
-        "string": "Loading shared calendars…"
+        "string": "Searching…"
       },
       "owner_items": {
         "loading": {
-          "string": "Loading this user's calendars…"
+          "string": "Loading this person's calendars…"
         },
         "error": {
-          "string": "Unable to load this user's calendars."
+          "string": "Unable to load this person's calendars."
         },
         "empty": {
-          "string": "This user shares no calendars."
-        }
-      },
-      "pagination": {
-        "previous": {
-          "string": "Previous page"
-        },
-        "next": {
-          "string": "Next page"
-        },
-        "page": {
-          "string": "Page {page} of {total}"
-        },
-        "current": {
-          "string": "Page {page}"
+          "string": "This person shares no calendars with you."
         }
       }
     },
@@ -533,6 +542,9 @@
       "attendees": {
         "string": "Attendees"
       },
+      "resources": {
+        "string": "Resources"
+      },
       "conference": {
         "string": "Video Conference"
       },
@@ -817,6 +829,32 @@
         },
         "remove": {
           "string": "Remove {label}"
+        }
+      },
+      "resources": {
+        "title": {
+          "string": "Resources"
+        },
+        "search_placeholder": {
+          "string": "Search a room or equipment"
+        },
+        "remove": {
+          "string": "Remove {name}"
+        },
+        "no_results": {
+          "string": "No resource found"
+        },
+        "search_hint": {
+          "string": "Type at least {minLength} characters to search resources."
+        },
+        "unlimited": {
+          "string": "No booking limit"
+        },
+        "single_forceable": {
+          "string": "One booking"
+        },
+        "max_bookings": {
+          "string": "{count, plural, one {# booking} other {# bookings}} at a time"
         }
       },
       "attendees": {

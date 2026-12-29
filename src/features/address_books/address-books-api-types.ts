@@ -134,7 +134,19 @@ export interface ApiContactSuggestion {
   member_count?: number | null
   members?: ApiSuggestionMember[] | null
   address_book?: { key?: string | null; name?: string | null } | null
+  /** Resource details, with `type=resource` only. */
+  resource?: {
+    description?: string | null
+    kind?: string | null
+    max_bookings?: number | null
+  } | null
 }
+
+/** `type` query parameter of the autocompletion endpoints: users only, or resources only. */
+export type AutocompleteEntryType = 'user' | 'resource'
+
+/** Autocompletion query: the typed text, and optionally users or resources only. */
+export type AutocompleteArg = { q: string; type?: AutocompleteEntryType }
 
 export interface ApiAutocompleteData {
   suggestions: ApiContactSuggestion[]
@@ -219,4 +231,10 @@ export interface ContactSuggestion {
   members?: ApiSuggestionMember[]
   addressBookKey?: string
   addressBookName?: string
+  /** Resource details (description, kind, max bookings), with `type=resource` only. */
+  resource?: {
+    description?: string
+    kind?: string
+    maxBookings?: number
+  }
 }

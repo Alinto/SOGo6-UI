@@ -1,16 +1,12 @@
-import { skipToken } from '@reduxjs/toolkit/query'
 import '@testing-library/jest-dom'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React from 'react'
-import SharedSubscribeDialog, {
-  SHARED_USERS_PAGE_SIZE,
-} from '../shared-subscribe-dialog'
+import SharedSubscribeDialog from '../shared-subscribe-dialog'
 import type {
   SharedSubscribeItem,
   SharedSubscribeLabels,
   SharedSubscribeUser,
-  SharedSubscribeUsersPage,
   SharedSubscribeUsersResult,
 } from '../types'
 
@@ -28,38 +24,27 @@ jest.mock('@/components/ui/sidebar', () => {
 
 const LABELS: SharedSubscribeLabels = {
   addTitle: 'Add shared',
-  description: 'Shared with you',
-  searchLabel: 'Search by owner',
-  searchPlaceholder: 'Owner…',
-  loading: 'Loading users',
-  error: 'Users error',
-  empty: 'Nobody shares',
+  description: 'Search someone',
+  searchLabel: 'Search for a person',
+  searchPlaceholder: 'Name…',
+  searchHint: (minLength) => `Type ${minLength} characters`,
+  loading: 'Searching',
+  error: 'Search error',
+  empty: 'No one found',
   subscribe: 'Subscribe',
   subscribed: 'Subscribed',
   ownerItemsLoading: 'Loading items',
   ownerItemsError: 'Items error',
   ownerItemsEmpty: 'No items',
-  previousPage: 'Previous page',
-  nextPage: 'Next page',
-  page: (page, total) => `Page ${page} of ${total}`,
-  currentPage: (page) => `Page ${page}`,
 }
 
-const OWNER_1 = 'sogo-tests1@example.org'
+const OWNER_1 = 'sogo-tests1'
 const OWNER_2 = 'sogo-tests2@example.org'
 
 const USERS: SharedSubscribeUser[] = [
-  { owner: OWNER_1, username: 'Sogo test1' },
-  { owner: OWNER_2, username: 'Sogo test2' },
+  { owner: OWNER_1, email: 'sogo-tests1@example.org', name: 'Sogo test1' },
+  { owner: OWNER_2, email: 'sogo-tests2@example.org', name: 'Sogo test2' },
 ]
-
-const FULL_PAGE: SharedSubscribeUser[] = Array.from(
-  { length: SHARED_USERS_PAGE_SIZE },
-  (_, index) => ({
-    owner: `user-${index}@example.org`,
-    username: `User ${index}`,
-  })
-)
 
 const ITEMS_BY_OWNER: Record<string, SharedSubscribeItem[]> = {
   [OWNER_1]: [
@@ -69,33 +54,32 @@ const ITEMS_BY_OWNER: Record<string, SharedSubscribeItem[]> = {
   [OWNER_2]: [{ key: 'item-3', name: 'Item 3', subscribed: false }],
 }
 
+const MIN_LENGTH = 2
+
 const mockUseUsers = jest.fn()
 const mockUseOwnerItems = jest.fn()
 const mockOnSubscribe = jest.fn()
 
-/** Every page answers `response`, unless `pages` maps a page to its own. */
+/** Answers `users` once the search is long enough, like the directory search. */
 const mockUsers = (
-  response: SharedSubscribeUsersPage = { users: USERS, total_pages: 1 },
-  overrides: Partial<SharedSubscribeUsersResult> = {},
-  pages: Record<number, SharedSubscribeUsersPage> = {}
+  users: SharedSubscribeUser[] = USERS,
+  overrides: Partial<SharedSubscribeUsersResult> = {}
 ) => {
   mockUseUsers.mockImplementation(
-    (arg: unknown): SharedSubscribeUsersResult => {
-      if (arg === skipToken) return { isFetching: false, isError: false }
-      const page = pages[(arg as { page: number }).page] ?? response
+    (search: string, skip: boolean): SharedSubscribeUsersResult => {
+      const enabled = !skip && search.length >= MIN_LENGTH
       return {
-        data: page,
-        currentData: page,
+        users: enabled ? users : [],
         isFetching: false,
         isError: false,
-        ...overrides,
+        minLength: MIN_LENGTH,
+        ...(enabled ? overrides : {}),
       }
     }
   )
 }
 
-const openDialog = async () => {
-  const user = userEvent.setup()
+const renderDialog = () =>
   render(
     <SharedSubscribeDialog
       labels={LABELS}
@@ -105,15 +89,22 @@ const openDialog = async () => {
       renderItemIcon={(item) => <span data-testid={`icon-${item.key}`} />}
     />
   )
+
+/** Opens the dialog and, unless `search` is empty, searches for it. */
+const openDialog = async (search = 'sogo') => {
+  const user = userEvent.setup()
+  renderDialog()
   await user.click(screen.getByRole('button', { name: 'Add shared' }))
+  if (search) {
+    await user.type(screen.getByLabelText('Search for a person'), search)
+  }
+  if (search.trim().length >= MIN_LENGTH) {
+    await waitFor(() =>
+      expect(mockUseUsers).toHaveBeenLastCalledWith(search.trim(), false)
+    )
+  }
   return user
 }
-
-const usersArgs = () => mockUseUsers.mock.calls.map(([arg]) => arg)
-const lastUsersArg = () => usersArgs().at(-1)
-
-const pageButton = (name: 'Previous page' | 'Next page') =>
-  screen.queryByRole('button', { name })
 
 describe('SharedSubscribeDialog', () => {
   beforeEach(() => {
@@ -126,124 +117,75 @@ describe('SharedSubscribeDialog', () => {
     }))
   })
 
-  describe('users', () => {
-    it('does not fetch users until the dialog is opened', () => {
-      render(
-        <SharedSubscribeDialog
-          labels={LABELS}
-          useUsers={mockUseUsers}
-          useOwnerItems={mockUseOwnerItems}
-          onSubscribe={mockOnSubscribe}
-          renderItemIcon={() => null}
-        />
-      )
+  describe('people search', () => {
+    it('does not search while the dialog is closed', () => {
+      renderDialog()
 
-      expect(lastUsersArg()).toBe(skipToken)
-    })
-
-    it('fetches the first page when the dialog opens', async () => {
-      await openDialog()
-
-      expect(lastUsersArg()).toEqual({
-        page: 1,
-        page_size: SHARED_USERS_PAGE_SIZE,
-        search: '',
-      })
-    })
-
-    it('refetches the users each time the dialog opens', async () => {
-      const firstPage = {
-        page: 1,
-        page_size: SHARED_USERS_PAGE_SIZE,
-        search: '',
+      expect(mockUseUsers).toHaveBeenCalled()
+      for (const [, skip] of mockUseUsers.mock.calls) {
+        expect(skip).toBe(true)
       }
-      const user = await openDialog()
-
-      expect(mockUseUsers).toHaveBeenLastCalledWith(firstPage, {
-        refetchOnMountOrArgChange: true,
-      })
-
-      await user.keyboard('{Escape}')
-      await waitFor(() => expect(lastUsersArg()).toBe(skipToken))
-
-      mockUseUsers.mockClear()
-      await user.click(screen.getByRole('button', { name: 'Add shared' }))
-
-      expect(mockUseUsers).toHaveBeenLastCalledWith(firstPage, {
-        refetchOnMountOrArgChange: true,
-      })
     })
 
-    it('shows each user with an avatar, the username and the email', async () => {
+    it('asks for enough characters before searching', async () => {
+      await openDialog('s')
+
+      expect(screen.getByText('Type 2 characters')).toBeInTheDocument()
+      expect(screen.queryByText('Sogo test1')).not.toBeInTheDocument()
+    })
+
+    it('searches the directory with the trimmed text', async () => {
+      await openDialog('  sogo ')
+
+      await waitFor(() =>
+        expect(mockUseUsers).toHaveBeenLastCalledWith('sogo', false)
+      )
+    })
+
+    it('shows each person with the name and the email', async () => {
       await openDialog()
 
       expect(screen.getByText('Sogo test1')).toBeInTheDocument()
-      expect(screen.getByText(OWNER_1)).toBeInTheDocument()
-      expect(screen.getByText('Sogo test2')).toBeInTheDocument()
-      expect(screen.getByText(OWNER_2)).toBeInTheDocument()
-      expect(screen.getAllByText('ST')).toHaveLength(2)
+      expect(screen.getByText('sogo-tests1@example.org')).toBeInTheDocument()
     })
 
-    it('shows the email once when the username is the email', async () => {
-      mockUsers({
-        users: [{ owner: 'solo@example.org', username: 'solo@example.org' }],
-      })
+    it('shows the email alone when the person has no name', async () => {
+      mockUsers([{ owner: OWNER_2, email: 'sogo-tests2@example.org' }])
       await openDialog()
 
-      expect(screen.getAllByText('solo@example.org')).toHaveLength(1)
+      expect(screen.getAllByText('sogo-tests2@example.org')).toHaveLength(1)
     })
 
-    it('searches from the first page in a single request', async () => {
-      mockUsers({ users: FULL_PAGE, total_pages: 3 })
-      const user = await openDialog()
-      await user.click(pageButton('Next page')!)
-      const isFirstPageWithoutSearch = (arg: unknown) =>
-        (arg as { page?: number })?.page === 1 &&
-        (arg as { search?: string }).search === ''
-      const before = usersArgs().filter(isFirstPageWithoutSearch).length
-
-      await user.type(screen.getByLabelText('Search by owner'), ' sogo ')
-
-      await waitFor(() =>
-        expect(lastUsersArg()).toEqual({
-          page: 1,
-          page_size: SHARED_USERS_PAGE_SIZE,
-          search: 'sogo',
-        })
-      )
-      expect(usersArgs().filter(isFirstPageWithoutSearch)).toHaveLength(before)
-    })
-
-    it('shows a loading state before the first page arrives', async () => {
-      mockUsers(undefined, {
-        data: undefined,
-        currentData: undefined,
-        isFetching: true,
-      })
+    it('shows a loading state before the first results', async () => {
+      mockUsers([], { isFetching: true })
       await openDialog()
 
       expect(
-        screen.getByRole('status', { name: 'Loading users' })
+        screen.getByRole('status', { name: 'Searching' })
       ).toBeInTheDocument()
     })
 
-    it('shows an error when the users cannot be loaded', async () => {
-      mockUsers(undefined, {
-        data: undefined,
-        currentData: undefined,
-        isError: true,
-      })
+    it('shows an error when the search fails', async () => {
+      mockUsers([], { isError: true })
       await openDialog()
 
-      expect(screen.getByRole('alert')).toHaveTextContent('Users error')
+      expect(screen.getByRole('alert')).toHaveTextContent('Search error')
     })
 
-    it('shows an empty state when nobody shares anything', async () => {
-      mockUsers({ users: [], total_count: 0, total_pages: 0 })
+    it('tells when nobody matches', async () => {
+      mockUsers([])
       await openDialog()
 
-      expect(screen.getByText('Nobody shares')).toBeInTheDocument()
-      expect(pageButton('Next page')).not.toBeInTheDocument()
+      expect(screen.getByText('No one found')).toBeInTheDocument()
+    })
+
+    it('starts again from an empty search when reopened', async () => {
+      const user = await openDialog()
+      await user.keyboard('{Escape}')
+      await user.click(screen.getByRole('button', { name: 'Add shared' }))
+
+      expect(screen.getByLabelText('Search for a person')).toHaveValue('')
+      expect(screen.getByText('Type 2 characters')).toBeInTheDocument()
     })
   })
 
@@ -324,77 +266,6 @@ describe('SharedSubscribeDialog', () => {
       await user.click(screen.getByRole('button', { name: /Sogo test1/ }))
 
       expect(screen.getByText('No items')).toBeInTheDocument()
-    })
-  })
-
-  describe('pagination from X-Pagination', () => {
-    it('shows no second page with exactly one full page', async () => {
-      mockUsers({
-        users: FULL_PAGE,
-        total_count: SHARED_USERS_PAGE_SIZE,
-        total_pages: 1,
-      })
-      await openDialog()
-
-      expect(pageButton('Next page')).not.toBeInTheDocument()
-      expect(pageButton('Previous page')).not.toBeInTheDocument()
-    })
-
-    it('pages through the users with the total', async () => {
-      mockUsers({ users: FULL_PAGE, total_count: 25, total_pages: 2 })
-      const user = await openDialog()
-
-      expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
-      expect(pageButton('Previous page')).toBeDisabled()
-
-      await user.click(pageButton('Next page')!)
-
-      expect(lastUsersArg()).toMatchObject({ page: 2 })
-      expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
-      expect(pageButton('Next page')).toBeDisabled()
-
-      await user.click(pageButton('Previous page')!)
-
-      expect(lastUsersArg()).toMatchObject({ page: 1 })
-    })
-
-    it('derives the pages from total_count alone', async () => {
-      mockUsers({ users: FULL_PAGE, total_count: SHARED_USERS_PAGE_SIZE + 1 })
-      await openDialog()
-
-      expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
-      expect(pageButton('Next page')).toBeEnabled()
-    })
-
-    it('disables the page buttons while a page is loading', async () => {
-      mockUsers({ users: FULL_PAGE, total_pages: 2 }, { isFetching: true })
-      await openDialog()
-
-      expect(pageButton('Next page')).toBeDisabled()
-    })
-  })
-
-  describe('pagination without any total', () => {
-    it('offers the next page while pages are full', async () => {
-      mockUsers({ users: FULL_PAGE }, {}, { 2: { users: USERS } })
-      const user = await openDialog()
-
-      expect(screen.getByText('Page 1')).toBeInTheDocument()
-      expect(pageButton('Next page')).toBeEnabled()
-
-      await user.click(pageButton('Next page')!)
-
-      expect(lastUsersArg()).toMatchObject({ page: 2 })
-      expect(screen.getByText('Sogo test1')).toBeInTheDocument()
-      expect(pageButton('Previous page')).toBeEnabled()
-      expect(pageButton('Next page')).toBeDisabled()
-    })
-
-    it('hides the pagination on a partial first page', async () => {
-      mockUsers({ users: USERS })
-      await openDialog()
-
-      expect(pageButton('Next page')).not.toBeInTheDocument()
     })
   })
 })
