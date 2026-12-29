@@ -33,6 +33,7 @@ const mockMailSearchState: {
     bcc?: string[]
     folders?: string[]
     labels?: string[]
+    labels_operator?: 'AND' | 'OR'
     is_read?: boolean
     operator?: 'AND' | 'OR'
   } | null
@@ -433,6 +434,28 @@ describe('MailsSearch', () => {
     // The advanced modal's own "folder" field should stay at its default
     // (inbox), not the simple bar's current-folder scope.
     expect(screen.getByTestId('search-folders')).toHaveTextContent('INBOX')
+  })
+
+  it('follows a search changed from outside the bar, keeping what is being typed otherwise', async () => {
+    mockMailSearchState.isActive = true
+    mockMailSearchState.accountId = '0'
+    mockMailSearchState.params = { labels: ['Work'] }
+    const user = userEvent.setup()
+    const { rerender } = render(<MailsSearch />)
+    const input = screen.getByRole('textbox')
+    expect(input).toHaveValue('label:Work')
+
+    await user.type(input, ' is:unread')
+    rerender(<MailsSearch />)
+    expect(input).toHaveValue('label:Work is:unread')
+
+    // A second label checked in the sidebar.
+    mockMailSearchState.params = {
+      labels: ['Work', 'Home'],
+      labels_operator: 'OR',
+    }
+    rerender(<MailsSearch />)
+    expect(input).toHaveValue('labels:any label:Work label:Home')
   })
 
   describe('advanced search route', () => {

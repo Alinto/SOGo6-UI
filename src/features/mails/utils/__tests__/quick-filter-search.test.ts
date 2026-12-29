@@ -8,6 +8,7 @@ import {
   applyQuickFilterToSearch,
   quickFilterToSearchParams,
   searchParamsToQuickFilter,
+  searchToLabelFilter,
   toMatchAll,
   toQuickFilterSearchBody,
   toQuickFilterSearchParams,
@@ -241,6 +242,48 @@ describe('applyQuickFilterToSearch', () => {
   })
 })
 
+describe('a search of any of several labels', () => {
+  const search = {
+    labels: ['Work', 'Personal'],
+    labels_operator: 'OR' as const,
+    folders: ['all'],
+  }
+
+  it('keeps them next to a status filter', () => {
+    expect(applyQuickFilterToSearch(search, 'unread', [])).toEqual({
+      params: { ...search, is_read: false },
+      clientLabels: [],
+      applied: true,
+    })
+  })
+
+  it('only searches a chosen label that is one of them', () => {
+    expect(applyQuickFilterToSearch(search, undefined, ['work'])).toEqual({
+      params: { labels: ['Work'], folders: ['all'] },
+      clientLabels: [],
+      applied: true,
+    })
+    expect(
+      applyQuickFilterToSearch(search, undefined, ['Work', 'Important']).params
+    ).toEqual({ labels: ['Work', 'Important'], folders: ['all'] })
+  })
+
+  it('leaves another chosen label to the client', () => {
+    expect(applyQuickFilterToSearch(search, undefined, ['Important'])).toEqual({
+      params: search,
+      clientLabels: ['Important'],
+      applied: false,
+    })
+  })
+
+  it('requires none of them: no label filter is checked', () => {
+    expect(searchToLabelFilter(search)).toEqual([])
+    expect(searchToLabelFilter({ ...search, labels: ['Work'] })).toEqual([
+      'Work',
+    ])
+  })
+})
+
 describe('searchParamsToQuickFilter', () => {
   const parse = (text: string, folder = 'INBOX') =>
     buildMailSearchParams(
@@ -269,6 +312,7 @@ describe('searchParamsToQuickFilter', () => {
     ['a field criterion', 'from:jane has:attachment'],
     ['several status filters', 'is:read has:attachment'],
     ['labels to match any of', 'match:any label:Work label:Home'],
+    ['any of several labels', 'labels:any label:Work label:Home'],
     ['another folder', 'is:read in:Archives'],
     ['subfolders', 'is:read subfolders:true'],
     ['a date', 'is:read after:2026-01-01'],

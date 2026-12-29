@@ -3,7 +3,13 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 jest.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: { calendar?: string }) =>
+    values?.calendar ? `${key}:${values.calendar}` : key,
+}))
+
+jest.mock('@/hooks/use-is-other-owner', () => ({
+  useIsOtherOwner: () => (owner?: string | null) =>
+    Boolean(owner) && owner !== 'me@example.org',
 }))
 
 import type { Calendar } from '@/features/calendars/calendars-types'
@@ -74,6 +80,27 @@ describe('TaskQuickAdd', () => {
       'CAL_MEETING',
       'Home',
     ])
+  })
+
+  it('says which calendar the task goes to', () => {
+    setup()
+    expect(
+      screen.getByTestId('tasks-quick-add-input')
+    ).toHaveAccessibleDescription('quick_add.calendar.string:Personal')
+  })
+
+  it.each([
+    ['me@example.org', 'Team'],
+    ['jane@example.org', 'Team - jane@example.org'],
+  ])('names the calendar of %s "%s"', (owner, name) => {
+    setup({ calendar: { key: 'team', name: 'Team', owner } as Calendar })
+    expect(screen.getByTestId('tasks-quick-add-calendar')).toHaveTextContent(
+      name
+    )
+    expect(screen.getByTestId('tasks-quick-add-calendar')).toHaveAttribute(
+      'title',
+      `quick_add.calendar.string:${name}`
+    )
   })
 
   it('ignores blank titles', async () => {

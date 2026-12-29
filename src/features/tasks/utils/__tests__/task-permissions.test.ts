@@ -1,5 +1,5 @@
 import type { Calendar } from '@/features/calendars/calendars-types'
-import { getTaskPermissions } from '../task-permissions'
+import { canAddTaskTo, getTaskPermissions } from '../task-permissions'
 
 const shared = (
   level: 'view-all' | 'modify',
@@ -70,5 +70,13 @@ describe('getTaskPermissions', () => {
       canModify: false,
       canDelete: false,
     })
+  })
+})
+
+describe('canAddTaskTo', () => {
+  it('follows the right to create in the calendar', () => {
+    expect(canAddTaskTo(shared('modify', false))).toBe(true)
+    expect(canAddTaskTo(shared('view-all', false))).toBe(false)
+    expect(canAddTaskTo(undefined)).toBe(true)
   })
 })

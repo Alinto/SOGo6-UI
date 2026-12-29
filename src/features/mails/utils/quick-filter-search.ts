@@ -55,10 +55,20 @@ export function searchParamsToQuickFilter(
   const statusFilters = getStatusFilters(params)
   if (statusFilters.length > 1) return null
 
-  const labels = params.labels ?? []
-  if (labels.length > 1 && params.operator === 'OR') return null
+  if (matchesAnyLabel(params)) return null
 
-  return { filter: statusFilters[0], labels }
+  return { filter: statusFilters[0], labels: params.labels ?? [] }
+}
+
+/**
+ * Whether a mail needs only one of the labels of the search: several labels
+ * combined by `labels_operator`, else by `operator`.
+ */
+function matchesAnyLabel(params: MailSearchParams): boolean {
+  return (
+    (params.labels?.length ?? 0) > 1 &&
+    (params.labels_operator ?? params.operator) === 'OR'
+  )
 }
 
 /** Status quick filters a search asks for (`is:read`, `has:attachment`…). */
@@ -88,16 +98,19 @@ export function searchToStatusFilter(
 
 /**
  * Labels of the quick label filter matching a `match:all` search, where
- * every label is required (none for a `match:any` search).
+ * every label is required (none for a `match:any` search, or when any of the
+ * labels is enough).
  */
 export function searchToLabelFilter(params: MailSearchParams): string[] {
-  return params.operator === 'OR' ? [] : (params.labels ?? [])
+  if (params.operator === 'OR' || matchesAnyLabel(params)) return []
+  return params.labels ?? []
 }
 
 /**
  * The search as a `match:all` one (no operator: the API defaults to AND).
  * A quick filter chosen during a `match:any` search turns it into this one
- * for good, so its criteria and labels all become required.
+ * for good, so its criteria and labels all become required. Labels any of which
+ * is enough (`labels_operator`) stay so: they are a single criterion.
  */
 export function toMatchAll(params: MailSearchParams): MailSearchParams {
   if (params.operator !== 'OR') return params
@@ -152,6 +165,10 @@ function hasMatchCriteria(params: MailSearchParams): boolean {
  * are required. Choosing a quick filter already turns the stored search into
  * a `match:all` one (see `toMatchAll`); this also covers a URL combining
  * both, such as a shared link.
+ *
+ * With a search of any of several labels (`labels_operator`), requiring one of
+ * them is enough: the others no longer matter. The API cannot require another
+ * label next to them, so it is left to the client.
  */
 export function applyQuickFilterToSearch(
   search: MailSearchParams,
@@ -168,13 +185,30 @@ export function applyQuickFilterToSearch(
     ...(search.operator === 'OR' ? { operator: 'AND' as const } : {}),
   }
 
+  const isChosen = (label: string) =>
+    labels.some((chosen) => chosen.toLowerCase() === label.toLowerCase())
+  let searchLabels = search.labels ?? []
+  if (
+    labels.length > 0 &&
+    searchLabels.length > 1 &&
+    params.labels_operator === 'OR'
+  ) {
+    const required = searchLabels.filter(isChosen)
+    if (required.length === 0) {
+      const applied = JSON.stringify(params) !== JSON.stringify(search)
+      return { params, clientLabels: labels, applied }
+    }
+    searchLabels = required
+    params = { ...params, labels: required }
+  }
+
   // Labels the search already has are required by now.
-  const searchLabels = search.labels ?? []
   const present = new Set(searchLabels.map((label) => label.toLowerCase()))
   const missing = labels.filter((label) => !present.has(label.toLowerCase()))
   if (missing.length > 0) {
     params = { ...params, labels: [...searchLabels, ...missing] }
   }
+  if (labels.length > 0) delete params.labels_operator
 
   const applied = JSON.stringify(params) !== JSON.stringify(search)
   return { params, clientLabels: [], applied }

@@ -1,7 +1,12 @@
 'use client'
 
-import type { Task } from '../tasks-types'
-import { useUpdateTaskMutation, useDeleteTaskMutation } from '../store/tasks-api'
+import type { Calendar } from '@/features/calendars/calendars-types'
+import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
+import { useCallback, useMemo } from 'react'
+import {
+  useDeleteTaskMutation,
+  useUpdateTaskMutation,
+} from '../store/tasks-api'
 import {
   enterSelectionMode,
   exitSelectionMode,
@@ -9,16 +14,23 @@ import {
   setSelectedTaskKeys,
   toggleTaskSelection,
 } from '../store/tasks-ui-slice'
-import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
-import { useCallback, useMemo } from 'react'
+import type { Task } from '../tasks-types'
+import { getTaskPermissionsIn } from '../utils/task-permissions'
 
 function getTaskKey(task: Task): string {
   return task.key ?? task.id ?? ''
 }
 
-export function useTaskSelection(tasks: Task[]) {
+/**
+ * Selection of the task list and its bulk actions. Only the tasks still in the
+ * list count as selected: one hidden since it was checked (search, calendar
+ * unchecked) is neither counted nor changed. Each action applies to the
+ * selected tasks the calendar rights allow it on.
+ */
+export function useTaskSelection(tasks: Task[], calendars: Calendar[]) {
   const dispatch = useAppDispatch()
-  const { selectionMode, selectedTaskKeys } = useAppSelector(selectTasksUi)
+  const { selectionMode, selectedTaskKeys: checkedTaskKeys } =
+    useAppSelector(selectTasksUi)
 
   const [updateTask] = useUpdateTaskMutation()
   const [deleteTask] = useDeleteTaskMutation()
@@ -29,26 +41,40 @@ export function useTaskSelection(tasks: Task[]) {
   )
 
   const selectedTasks = useMemo(
+    () => tasks.filter((task) => checkedTaskKeys.includes(getTaskKey(task))),
+    [tasks, checkedTaskKeys]
+  )
+  const selectedTaskKeys = useMemo(
+    () => selectedTasks.map(getTaskKey).filter(Boolean),
+    [selectedTasks]
+  )
+  const modifiableTasks = useMemo(
     () =>
-      tasks.filter((task) => selectedTaskKeys.includes(getTaskKey(task))),
-    [tasks, selectedTaskKeys]
+      selectedTasks.filter(
+        (task) => getTaskPermissionsIn(task, calendars).canModify
+      ),
+    [calendars, selectedTasks]
+  )
+  const deletableTasks = useMemo(
+    () =>
+      selectedTasks.filter(
+        (task) => getTaskPermissionsIn(task, calendars).canDelete
+      ),
+    [calendars, selectedTasks]
   )
 
   const allSelected =
     visibleTaskKeys.length > 0 &&
-    visibleTaskKeys.every((key) => selectedTaskKeys.includes(key))
+    selectedTaskKeys.length === visibleTaskKeys.length
 
-  const someSelected =
-    selectedTaskKeys.length > 0 &&
-    visibleTaskKeys.some((key) => selectedTaskKeys.includes(key)) &&
-    !allSelected
+  const someSelected = selectedTaskKeys.length > 0 && !allSelected
 
   const bulkActionIsReopen = useMemo(() => {
     return (
-      selectedTasks.length > 0 &&
-      selectedTasks.every((task) => task.status === 'completed')
+      modifiableTasks.length > 0 &&
+      modifiableTasks.every((task) => task.status === 'completed')
     )
-  }, [selectedTasks])
+  }, [modifiableTasks])
 
   const handleEnterSelectionMode = useCallback(() => {
     dispatch(enterSelectionMode())
@@ -77,18 +103,14 @@ export function useTaskSelection(tasks: Task[]) {
   )
 
   const handleBulkComplete = useCallback(async () => {
-    if (selectedTasks.length === 0) return
-
-    const allCompleted = selectedTasks.every(
-      (task) => task.status === 'completed'
-    )
+    if (modifiableTasks.length === 0) return
 
     await Promise.all(
-      selectedTasks.map((task) => {
+      modifiableTasks.map((task) => {
         const taskKey = getTaskKey(task)
         if (!taskKey) return Promise.resolve()
 
-        if (allCompleted) {
+        if (bulkActionIsReopen) {
           return updateTask({
             taskKey,
             body: {
@@ -117,17 +139,17 @@ export function useTaskSelection(tasks: Task[]) {
     )
 
     dispatch(exitSelectionMode())
-  }, [dispatch, selectedTasks, updateTask])
+  }, [bulkActionIsReopen, dispatch, modifiableTasks, updateTask])
 
   const handleBulkDelete = useCallback(async () => {
-    if (selectedTaskKeys.length === 0) return
+    if (deletableTasks.length === 0) return
 
     await Promise.all(
-      selectedTaskKeys.map((taskKey) => deleteTask(taskKey).unwrap())
+      deletableTasks.map((task) => deleteTask(getTaskKey(task)).unwrap())
     )
 
     dispatch(exitSelectionMode())
-  }, [deleteTask, dispatch, selectedTaskKeys])
+  }, [deletableTasks, deleteTask, dispatch])
 
   return {
     selectionMode,
@@ -135,6 +157,10 @@ export function useTaskSelection(tasks: Task[]) {
     allSelected,
     someSelected,
     bulkActionIsReopen,
+    /** Selected tasks the user may complete or reopen. */
+    modifiableCount: modifiableTasks.length,
+    /** Selected tasks the user may delete. */
+    deletableCount: deletableTasks.length,
     handleEnterSelectionMode,
     handleExitSelectionMode,
     handleToggleTaskSelection,

@@ -1,7 +1,6 @@
 'use client'
 
 import { useGetCalendarsQuery } from '@/features/calendars'
-import { useCalendarVisibility } from '@/features/calendars/hooks/useCalendarVisibility'
 import { isCalendarWritable } from '@/features/calendars/utils/is-calendar-writable'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { useTranslations } from 'next-intl'
@@ -28,7 +27,6 @@ import type {
   TaskListFilter,
   TaskUpdateBody,
 } from '../tasks-types'
-import { pickTaskCalendar } from '../utils/task-calendar'
 import { groupTasks, sortTasks } from '../utils/task-grouping'
 import { taskHasAnyLabel } from '../utils/task-labels'
 import {
@@ -42,6 +40,7 @@ import {
   getSubtaskProgressMap,
   hideNestedSubtasks,
 } from '../utils/task-relations'
+import { useDefaultTaskCalendar } from './use-default-task-calendar'
 import { useTasksSource } from './use-tasks-source'
 
 /** Would this closed task match the view if it were still open? */
@@ -78,12 +77,7 @@ export function useTaskState() {
     [calendars]
   )
 
-  // Calendar of a new task: a checked one, so the task stays in the list.
-  const { isCalendarVisible } = useCalendarVisibility()
-  const defaultTaskCalendar = useMemo(
-    () => pickTaskCalendar(writableCalendars, isCalendarVisible),
-    [isCalendarVisible, writableCalendars]
-  )
+  const defaultTaskCalendar = useDefaultTaskCalendar(writableCalendars)
 
   const [createTask] = useCreateTaskMutation()
   const [updateTask] = useUpdateTaskMutation()
