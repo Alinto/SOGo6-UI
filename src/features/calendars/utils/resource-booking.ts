@@ -65,3 +65,22 @@ export function parseResourceBookingError(
       conflicts.every((conflict) => conflict.forceable),
   }
 }
+
+/** Server refusals of an event save because of a resource, and what to tell the user. */
+const RESOURCE_REFUSAL_MESSAGES: Record<string, string> = {
+  // The user cannot see the calendar of one of the resources, so cannot book it (HTTP 403).
+  S000645: 'calendar_event_resource.error.access_denied.string',
+  // Another request is booking one of the resources: saving again shortly works (HTTP 409).
+  S000650: 'calendar_event_resource.error.locked.string',
+}
+
+/**
+ * Message key of a save refused because of a resource without conflicts to
+ * show (no access to it, or being booked by another request), from the
+ * `onQueryStarted` rejection. Null for any other error.
+ */
+export function resourceRefusalMessage(rejection: unknown): string | null {
+  const code = (rejection as { error?: { data?: { error_code?: unknown } } })
+    ?.error?.data?.error_code
+  return typeof code === 'string' ? RESOURCE_REFUSAL_MESSAGES[code] ?? null : null
+}

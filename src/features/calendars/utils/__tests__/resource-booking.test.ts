@@ -1,6 +1,7 @@
 import {
   isResourceAttendee,
   parseResourceBookingError,
+  resourceRefusalMessage,
 } from '../resource-booking'
 
 const conflict = (forceable: boolean) => ({
@@ -82,5 +83,27 @@ describe('parseResourceBookingError', () => {
     null,
   ])('ignores other errors (%p)', (rejection) => {
     expect(parseResourceBookingError(rejection)).toBeNull()
+  })
+})
+
+describe('resourceRefusalMessage', () => {
+  const rejection = (code: string) => ({
+    error: { status: 409, data: { error_code: code } },
+  })
+
+  it.each([
+    ['S000645', 'calendar_event_resource.error.access_denied.string'],
+    ['S000650', 'calendar_event_resource.error.locked.string'],
+  ])('gives a dedicated message for %s', (code, message) => {
+    expect(resourceRefusalMessage(rejection(code))).toBe(message)
+  })
+
+  it.each([
+    rejection('S000646'), // conflicts: shown by the event form
+    rejection('S000629'), // revision obsolete, same HTTP status
+    { error: { status: 500 } },
+    null,
+  ])('ignores other errors (%p)', (other) => {
+    expect(resourceRefusalMessage(other)).toBeNull()
   })
 })

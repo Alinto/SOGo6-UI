@@ -54,7 +54,10 @@ import type {
   SharedCalendarsResponse,
 } from '../calendars-types'
 import { DEFAULT_CALENDAR_COLOR } from '../calendars-types'
-import { parseResourceBookingError } from '../utils/resource-booking'
+import {
+  parseResourceBookingError,
+  resourceRefusalMessage,
+} from '../utils/resource-booking'
 import { patchEventInCachedTimeRangeQueries } from './calendars-events-cache'
 
 /** Server error when the event was revised after the client read it (HTTP 409). */
@@ -367,7 +370,8 @@ const notifyUpdateCalendarEvent = createCalendarNotifyMutation({
 
 /**
  * A refused resource booking is shown by the event form (conflicts, force),
- * not by an error toast.
+ * not by an error toast. A resource refused for access or being booked by
+ * another request gets its own toast instead of the generic save error.
  */
 const unlessBookingRefused =
   (notify: ReturnType<typeof createCalendarNotifyMutation>) =>
@@ -379,6 +383,18 @@ const unlessBookingRefused =
       await queryFulfilled
     } catch (rejection) {
       if (parseResourceBookingError(rejection)) return
+      const refusal = resourceRefusalMessage(rejection)
+      if (refusal) {
+        dispatch(
+          addNotification({
+            type: 'error',
+            title: 'calendar_event_resource.error.title.string',
+            message: refusal,
+            duration: 8000,
+          })
+        )
+        return
+      }
     }
     await notify(dispatch, queryFulfilled)
   }
