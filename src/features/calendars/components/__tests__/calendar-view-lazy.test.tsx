@@ -29,6 +29,7 @@ describe('calendar-view-lazy', () => {
           calendarColorMap={{}}
           defaultColor="#3174ad"
           calendars={[]}
+          timeZone="UTC"
           onViewChange={jest.fn()}
           onNavigate={jest.fn()}
           onSelectSlot={jest.fn()}
@@ -52,6 +53,7 @@ describe('calendar-view-lazy', () => {
         calendarColorMap: {},
         defaultColor: '#3174ad',
         calendars: [],
+        timeZone: 'UTC',
         onViewChange: jest.fn(),
         onNavigate: jest.fn(),
         onSelectSlot: jest.fn(),

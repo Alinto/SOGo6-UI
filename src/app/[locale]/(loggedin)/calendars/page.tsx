@@ -9,7 +9,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -18,8 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import LoadingRegion from '@/components/ui/skeletons/loading-region'
-import SkeletonDetail from '@/components/ui/skeletons/skeleton-detail'
+import Spinner from '@/components/ui/spinner'
 import {
   useDeleteCalendarEventMutation,
   useGetCalendarEventByIdQuery,
@@ -28,9 +26,13 @@ import {
 } from '@/features/calendars'
 import { registerCalendarEventSelection } from '@/features/calendars/calendar-event-selection-bridge'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
+import AnchoredPanel, {
+  type PanelAnchor,
+} from '@/features/calendars/components/anchored-panel'
 import CalendarLoadError from '@/features/calendars/components/calendar-load-error'
 import { CalendarToolbar } from '@/features/calendars/components/calendar-toolbar'
 import { LazyCalendarView } from '@/features/calendars/components/calendar-view-lazy'
+import DiscardChangesDialog from '@/features/calendars/components/discard-changes-dialog'
 import { LazyEventForm } from '@/features/calendars/components/event-form-lazy'
 import {
   eventNeedsRecurrenceScope,
@@ -38,13 +40,21 @@ import {
   type RecurrenceScope,
 } from '@/features/calendars/components/recurrence-scope-dialog'
 import Visualization from '@/features/calendars/components/visualization'
+import { useCalendarShortcuts } from '@/features/calendars/hooks/use-calendar-shortcuts'
+import { useDiscardGuard } from '@/features/calendars/hooks/use-discard-guard'
 import { useCalendarState } from '@/features/calendars/hooks/useCalendarState'
 import { useCalendarVisibility } from '@/features/calendars/hooks/useCalendarVisibility'
+import { requestCreateEvent } from '@/features/calendars/store/calendar-ui-slice'
 import {
   getCalendarColumns,
   isDropInOtherCalendar,
 } from '@/features/calendars/utils/calendar-columns'
+import {
+  readShortcutsEnabled,
+  storeShortcutsEnabled,
+} from '@/features/calendars/utils/calendar-storage'
 import { DAY_BY_CALENDAR_VIEW } from '@/features/calendars/utils/calendar-view-mode'
+import type { EventDisplayState } from '@/features/calendars/utils/event-appearance'
 import {
   findCalendarByRef,
   getEventPermissions,
@@ -58,13 +68,14 @@ import {
 import { planRecurringDelete } from '@/features/calendars/utils/recurring-event-delete'
 import { useNotification } from '@/features/notifications/useNotification'
 import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
+import { useAppDispatch } from '@/lib/redux/hooks'
 import { cn } from '@/lib/utils'
 import {
   formDialogContentClassName,
   formDialogHeaderClassName,
   formDialogTitleClassName,
 } from '@/lib/utils/form-dialog-layout'
-import { Pencil } from 'lucide-react'
+import { Pencil, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
@@ -75,6 +86,7 @@ type CalendarGridEvent = CalendarEvent & {
   start: Date
   end: Date
   allDay: boolean
+  displayState?: EventDisplayState
 }
 
 const CalendarPage = () => {
@@ -88,7 +100,13 @@ const CalendarPage = () => {
   const notification = useNotification()
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
   const [dialogMode, setDialogMode] = useState<'view' | 'edit'>('view')
-  const [deleteScopeDialogOpen, setDeleteScopeDialogOpen] = useState(false)
+  const [eventAnchor, setEventAnchor] = useState<PanelAnchor | null>(null)
+  /** Question asked before a deletion: one dialog, whatever the event. */
+  const [deleteQuestion, setDeleteQuestion] = useState<
+    'confirm' | 'scope' | null
+  >(null)
+  const dispatch = useAppDispatch()
+  const [shortcutsEnabled, setShortcutsEnabled] = useState(true)
   const [deleteCalendarEvent] = useDeleteCalendarEventMutation()
   const [updateCalendarEvent] = useUpdateCalendarEventMutation()
 
@@ -110,13 +128,39 @@ const CalendarPage = () => {
       { skip: !deepLinkEventKey }
     )
 
-  const handleSelectEvent = useCallback((event: CalendarEvent) => {
+  const handleSelectEvent = useCallback(
+    (event: CalendarEvent, anchor?: PanelAnchor) => {
+      setDialogMode('view')
+      setEventAnchor(anchor ?? null)
+      setSelectedEvent(event)
+    },
+    []
+  )
+
+  const closeEvent = useCallback(() => {
+    setSelectedEvent(null)
     setDialogMode('view')
-    setSelectedEvent(event)
+  }, [])
+  const editGuard = useDiscardGuard(closeEvent)
+
+  // Read after mount: the server does not know this device's choice.
+  useEffect(() => {
+    queueMicrotask(() => setShortcutsEnabled(readShortcutsEnabled()))
   }, [])
 
+  useCalendarShortcuts(
+    {
+      onCreate: () => dispatch(requestCreateEvent()),
+      onToday: calendarState.navigateToToday,
+      onPrevious: calendarState.navigateToPrevious,
+      onNext: calendarState.navigateToNext,
+      onViewChange: calendarState.handleViewChange,
+    },
+    shortcutsEnabled
+  )
+
   useEffect(() => {
-    return registerCalendarEventSelection(handleSelectEvent)
+    return registerCalendarEventSelection((event) => handleSelectEvent(event))
   }, [handleSelectEvent])
 
   useEffect(() => {
@@ -280,18 +324,22 @@ const CalendarPage = () => {
   }
 
   const handleDeleteWithScope = async (scope: RecurrenceScope) => {
-    setDeleteScopeDialogOpen(false)
     await handleDeleteSelectedEvent(scope)
+    setDeleteQuestion(null)
   }
 
-  const handleConfirmDeleteClick = () => {
-    if (!selectedEvent) return
-    if (eventNeedsRecurrenceScope(selectedEvent)) {
-      setDeleteScopeDialogOpen(true)
-      return
-    }
-    void handleDeleteSelectedEvent()
+  const handleDeleteClick = () => {
+    if (!displayEvent) return
+    setDeleteQuestion(
+      eventNeedsRecurrenceScope(displayEvent) ? 'scope' : 'confirm'
+    )
   }
+
+  const isDetailLoading = isDetailFetching && eventKeyForQuery !== null
+  const eventLabel =
+    eventPermissions?.canViewDetails === false
+      ? t('visualization.restricted.title.string')
+      : (selectedEvent?.title ?? '')
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
@@ -306,6 +354,11 @@ const CalendarPage = () => {
           onNavigateDate={calendarState.handleNavigate}
           timezone={calendarState.timezone}
           onTimezoneChange={calendarState.setTimezone}
+          shortcutsEnabled={shortcutsEnabled}
+          onShortcutsEnabledChange={(enabled) => {
+            setShortcutsEnabled(enabled)
+            storeShortcutsEnabled(enabled)
+          }}
           isLoading={calendarState.isEventsFetching}
         />
       </div>
@@ -330,6 +383,8 @@ const CalendarPage = () => {
             calendarState.defaultCalendar?.key ??
             calendarState.defaultCalendar?.id
           }
+          timeZone={calendarState.timezone}
+          selectedEventId={selectedEvent?.id ?? null}
           onViewChange={calendarState.handleViewChange}
           onNavigate={calendarState.handleNavigate}
           onSelectSlot={handleSelectSlot}
@@ -340,106 +395,82 @@ const CalendarPage = () => {
           onEventResize={calendarState.handleEventResize}
         />
       </div>
+      <AnchoredPanel
+        open={
+          selectedEvent !== null &&
+          dialogMode === 'view' &&
+          deleteQuestion === null
+        }
+        anchor={eventAnchor}
+        label={eventLabel}
+        onClose={closeEvent}
+      >
+        {selectedEvent && displayEvent && (
+          <>
+            <div className="flex shrink-0 items-center justify-end gap-1 px-2 pt-2">
+              {isDetailLoading && (
+                <Spinner size="xs" className="text-muted-foreground mr-1" />
+              )}
+              {eventPermissions?.canModify && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-9"
+                  disabled={isDetailLoading}
+                  onClick={() => setDialogMode('edit')}
+                  aria-label={t('forms.editEvent.string')}
+                  title={t('forms.editEvent.string')}
+                >
+                  <Pencil className="size-4" />
+                </Button>
+              )}
+              {eventPermissions?.canDelete && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-9"
+                  disabled={isDetailLoading}
+                  onClick={handleDeleteClick}
+                  aria-label={t('forms.deleteEvent.confirm.button.string')}
+                  title={t('forms.deleteEvent.confirm.button.string')}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9"
+                onClick={closeEvent}
+                aria-label={t('common.close.string')}
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">
+              <Visualization
+                data={displayEvent}
+                accentColor={
+                  selectedEventCalendar?.color ?? DEFAULT_CALENDAR_COLOR
+                }
+                calendarName={selectedEventCalendar?.name}
+                permissions={eventPermissions ?? undefined}
+                timeZone={calendarState.timezone}
+              />
+            </div>
+          </>
+        )}
+      </AnchoredPanel>
       <Dialog
-        open={selectedEvent !== null}
+        open={selectedEvent !== null && dialogMode === 'edit'}
         onOpenChange={(open) => {
-          if (!open) {
-            setSelectedEvent(null)
-            setDialogMode('view')
-          }
+          if (!open) editGuard.requestClose()
         }}
       >
-        <DialogContent
-          className={cn(
-            dialogMode === 'edit'
-              ? formDialogContentClassName('2xl')
-              : 'max-h-[90vh] overflow-y-auto sm:max-w-2xl'
-          )}
-        >
-          {selectedEvent && displayEvent && dialogMode === 'view' && (
-            <>
-              {isDetailFetching && eventKeyForQuery !== null ? (
-                <div className={cn('flex flex-col gap-3 p-4')}>
-                  {/* Visualization shows the visible title once loaded. */}
-                  <DialogTitle className={cn('sr-only')}>
-                    {eventPermissions?.canViewDetails === false
-                      ? t('visualization.restricted.title.string')
-                      : selectedEvent.title}
-                  </DialogTitle>
-                  <LoadingRegion>
-                    <SkeletonDetail sections={[1, 2]} className="p-0" />
-                  </LoadingRegion>
-                </div>
-              ) : (
-                <Visualization
-                  data={displayEvent}
-                  accentColor={
-                    selectedEventCalendar?.color ?? DEFAULT_CALENDAR_COLOR
-                  }
-                  permissions={eventPermissions ?? undefined}
-                  timeZone={calendarState.timezone}
-                />
-              )}
-              <div
-                className={cn(
-                  'mt-4 flex flex-wrap items-center justify-between gap-2'
-                )}
-              >
-                {eventPermissions?.canModify && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={isDetailFetching && eventKeyForQuery !== null}
-                    onClick={() => setDialogMode('edit')}
-                  >
-                    <Pencil className={cn('mr-2 h-4 w-4')} />
-                    {t('forms.editEvent.string')}
-                  </Button>
-                )}
-                {eventPermissions?.canDelete && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        variant="destructive"
-                        className={cn('ml-auto')}
-                        disabled={isDetailFetching && eventKeyForQuery !== null}
-                      >
-                        {t('forms.deleteEvent.confirm.button.string')}
-                      </Button>
-                    </AlertDialogTrigger>
-                    {/* The detail dialog already dims the page: a full
-                        second backdrop would turn it almost black. */}
-                    <AlertDialogContent overlayClassName={cn('bg-black/20')}>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>
-                          {t('forms.deleteEvent.confirm.title.string')}
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                          {selectedEvent.title
-                            ? t(
-                                'forms.deleteEvent.confirm.descriptionNamed.string',
-                                { title: selectedEvent.title }
-                              )
-                            : t('forms.deleteEvent.confirm.description.string')}
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>
-                          {t('common.cancel.string')}
-                        </AlertDialogCancel>
-                        <AlertDialogAction
-                          className={buttonVariants({ variant: 'destructive' })}
-                          onClick={handleConfirmDeleteClick}
-                        >
-                          {t('forms.deleteEvent.confirm.button.string')}
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )}
-              </div>
-            </>
-          )}
+        <DialogContent className={formDialogContentClassName('4xl')}>
           {selectedEvent && displayEvent && dialogMode === 'edit' && (
             <>
               <DialogHeader className={formDialogHeaderClassName}>
@@ -455,7 +486,11 @@ const CalendarPage = () => {
                   event={displayEvent}
                   calendarKey={eventCalendarKey}
                   calendars={calendarState.calendarsData ?? []}
-                  onCancel={() => setDialogMode('view')}
+                  onDirtyChange={editGuard.setDirty}
+                  onCancel={() => {
+                    editGuard.setDirty(false)
+                    setDialogMode('view')
+                  }}
                   onUpdated={(updated) => {
                     // A calendar change gives the event a new key: follow it,
                     // the old one no longer exists.
@@ -471,11 +506,42 @@ const CalendarPage = () => {
           )}
         </DialogContent>
       </Dialog>
+      <DiscardChangesDialog {...editGuard.dialogProps} />
+      <AlertDialog
+        open={deleteQuestion === 'confirm'}
+        onOpenChange={(open) => {
+          if (!open) setDeleteQuestion(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t('forms.deleteEvent.confirm.title.string')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {selectedEvent?.title
+                ? t('forms.deleteEvent.confirm.descriptionNamed.string', {
+                    title: selectedEvent.title,
+                  })
+                : t('forms.deleteEvent.confirm.description.string')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel.string')}</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: 'destructive' })}
+              onClick={() => void handleDeleteSelectedEvent()}
+            >
+              {t('forms.deleteEvent.confirm.button.string')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <RecurrenceScopeDialog
-        open={deleteScopeDialogOpen}
+        open={deleteQuestion === 'scope'}
         mode="delete"
         onSelect={handleDeleteWithScope}
-        onCancel={() => setDeleteScopeDialogOpen(false)}
+        onCancel={() => setDeleteQuestion(null)}
       />
     </div>
   )

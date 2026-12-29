@@ -1,182 +1,72 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
-import { type CalendarEvent } from '@/features/calendars'
 import { eventOverlapsDay } from '@/features/calendars/utils/all-day-range'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
-import { cn } from '@/lib/utils'
 import {
-  addMonths,
   eachDayOfInterval,
   endOfMonth,
   endOfWeek,
-  format,
-  isSameDay,
   isSameMonth,
   startOfMonth,
   startOfWeek,
-  subMonths,
 } from 'date-fns'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocale } from 'next-intl'
-import { useMemo } from 'react'
-
-type CalendarEventWithDate = CalendarEvent & {
-  start: Date
-  end: Date
-}
+import type { ListedEvent } from './event-row'
+import MobileDayCell from './mobile-day-cell'
 
 interface MobileMonthViewProps {
   date: Date
-  events: CalendarEventWithDate[]
+  events: ListedEvent[]
+  calendarColorMap: Record<string, string | undefined>
+  defaultColor: string
   onDateSelect: (date: Date) => void
-  onNavigate: (date: Date) => void
 }
 
+/** Month grid with event dots; the toolbar arrows change the month. */
 export function MobileMonthView({
   date,
   events,
+  calendarColorMap,
+  defaultColor,
   onDateSelect,
-  onNavigate,
 }: MobileMonthViewProps) {
   const locale = useLocale()
-  const dateFnsLocale = useMemo(() => getDateFnsLocale(locale), [locale])
+  const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'narrow' })
 
-  // Get all days to display in the calendar (including padding days)
-  const calendarDays = useMemo(() => {
-    const monthStart = startOfMonth(date)
-    const monthEnd = endOfMonth(date)
-    const calendarStart = startOfWeek(monthStart, {
-      weekStartsOn: 1,
-      locale: dateFnsLocale,
-    })
-    const calendarEnd = endOfWeek(monthEnd, {
-      weekStartsOn: 1,
-      locale: dateFnsLocale,
-    })
-
-    return eachDayOfInterval({ start: calendarStart, end: calendarEnd })
-  }, [date, dateFnsLocale])
-
-  // Get weekday headers (Mo, Tu, We, etc.)
-  const weekDayHeaders = useMemo(() => {
-    const firstWeek = calendarDays.slice(0, 7)
-    return firstWeek.map((day) =>
-      format(day, 'EEEEEE', { locale: dateFnsLocale })
-    )
-  }, [calendarDays, dateFnsLocale])
-
-  // Check if a day has events
-  const hasEventsOnDay = (day: Date) => {
-    return events.some((event) => eventOverlapsDay(event, day))
-  }
-
-  // Handle day click - navigate to month if clicking on a day from another month
-  const handleDayClick = (day: Date) => {
-    const isCurrentMonth = isSameMonth(day, date)
-    if (!isCurrentMonth) {
-      // Navigate to the month of the clicked day
-      onNavigate(day)
-    }
-    // Always select the clicked day
-    onDateSelect(day)
-  }
-
-  // Navigation handlers
-  const handlePreviousMonth = () => {
-    onNavigate(subMonths(date, 1))
-  }
-
-  const handleNextMonth = () => {
-    onNavigate(addMonths(date, 1))
-  }
+  // Same first day as the desktop grid: the one of the locale.
+  const options = { locale: getDateFnsLocale(locale) }
+  const days = eachDayOfInterval({
+    start: startOfWeek(startOfMonth(date), options),
+    end: endOfWeek(endOfMonth(date), options),
+  })
 
   return (
-    <div className="bg-background flex shrink-0 flex-col gap-3 overflow-hidden border-b p-4">
-      {/* Header with month navigation */}
-      <div className="flex min-w-0 items-center justify-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={handlePreviousMonth}
-          className="h-8 w-8 shrink-0"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={handleNextMonth}
-          className="h-8 w-8 shrink-0"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
-
-      {/* Calendar grid */}
-      <div className="grid grid-cols-7 gap-1 overflow-hidden">
-        {/* Weekday headers */}
-        {weekDayHeaders.map((dayName, index) => (
-          <div
-            key={`header-${index}`}
-            className="text-muted-foreground flex h-8 min-w-0 items-center justify-center truncate text-xs font-medium"
+    <div className="bg-background shrink-0 border-b px-2 py-1">
+      <div className="grid grid-cols-7">
+        {days.slice(0, 7).map((day) => (
+          <span
+            key={day.toDateString()}
+            aria-hidden="true"
+            className="text-muted-foreground py-1 text-center text-xs"
           >
-            {dayName}
-          </div>
+            {weekdayFormat.format(day)}
+          </span>
         ))}
-
-        {/* Calendar days */}
-        {calendarDays.map((day, index) => {
-          const isToday = isSameDay(day, new Date())
-          const isSelected = isSameDay(day, date)
-          const isCurrentMonth = isSameMonth(day, date)
-          const hasEvents = hasEventsOnDay(day)
-
-          return (
-            <button
-              key={`day-${index}`}
-              onClick={() => handleDayClick(day)}
-              className={cn(
-                'relative flex h-10 w-full min-w-0 flex-col items-center justify-center rounded-md text-sm transition-colors',
-                // Current month vs other months
-                isCurrentMonth
-                  ? 'text-foreground'
-                  : 'text-muted-foreground opacity-40',
-                // Today highlight
-                isToday && 'bg-primary text-primary-foreground font-bold',
-                // Selected day
-                isSelected &&
-                  !isToday &&
-                  'bg-accent text-accent-foreground font-semibold',
-                // Hover state - allow hover even for other months
-                'hover:bg-accent/50 cursor-pointer'
+        {days.map((day) => (
+          <MobileDayCell
+            key={day.toDateString()}
+            day={day}
+            selectedDate={date}
+            outside={!isSameMonth(day, date)}
+            colors={events
+              .filter((event) => eventOverlapsDay(event, day))
+              .map(
+                (event) =>
+                  calendarColorMap[event.calendar_id ?? ''] || defaultColor
               )}
-              aria-label={format(day, 'EEEE, MMMM d, yyyy', {
-                locale: dateFnsLocale,
-              })}
-            >
-              <span className="w-full truncate text-center">
-                {format(day, 'd')}
-              </span>
-
-              {/* Event indicator dot - show for all months */}
-              {hasEvents && (
-                <div
-                  className={cn(
-                    'absolute bottom-1 h-1 w-1 shrink-0 rounded-full',
-                    isToday
-                      ? 'bg-primary-foreground'
-                      : isSelected
-                        ? 'bg-accent-foreground'
-                        : 'bg-primary'
-                  )}
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-          )
-        })}
+            onSelect={onDateSelect}
+          />
+        ))}
       </div>
     </div>
   )

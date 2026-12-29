@@ -13,10 +13,16 @@ import {
 } from '@/features/calendars'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
 import {
+  resetShownDate,
+  setShownDate,
+} from '@/features/calendars/store/calendar-ui-slice'
+import {
   DAY_BY_CALENDAR_VIEW,
   isSingleDayView,
   type CalendarViewMode,
 } from '@/features/calendars/utils/calendar-view-mode'
+import type { EventDisplayState } from '@/features/calendars/utils/event-appearance'
+import { getEventDisplayState } from '@/features/calendars/utils/event-appearance'
 import {
   findCalendarByRef,
   getEventPermissions,
@@ -28,6 +34,7 @@ import {
   localDateToAllDayIso,
   toWallClock,
 } from '@/features/calendars/utils/timezone-wall-clock'
+import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import {
   addDays,
   addMonths,
@@ -36,13 +43,19 @@ import {
   startOfDay,
   startOfMonth,
 } from 'date-fns'
+import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
 import type { SlotInfo } from 'react-big-calendar'
 import { Views } from 'react-big-calendar'
 import type { EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
+import { toast } from 'sonner'
+import { useCalendarViewMode } from './use-calendar-view-mode'
 
 /** Days listed by the schedule view, from the selected day. */
 const SCHEDULE_DAYS = 30
+
+/** One toast at a time: only the last move can be undone. */
+const MOVE_TOAST_ID = 'calendar-event-move'
 
 /** Which request failed: the calendars list, or the events of the shown range. */
 export type CalendarLoadError = 'calendars' | 'events' | null
@@ -51,6 +64,7 @@ type RBCEvent = CalendarEvent & {
   start: Date
   end: Date
   allDay: boolean
+  displayState?: EventDisplayState
 }
 
 interface UseCalendarStateReturn {
@@ -95,8 +109,26 @@ interface UseCalendarStateReturn {
 }
 
 export function useCalendarState(): UseCalendarStateReturn {
-  const [view, setView] = useState<CalendarViewMode>(Views.WEEK)
-  const [date, setDate] = useState(new Date())
+  const t = useTranslations('CALENDARS')
+  const dispatch = useAppDispatch()
+  const userEmail = useAppSelector((state) => state.auth.user?.email)
+  const [view, setView] = useCalendarViewMode()
+  // In the store: the sidebar month and "Create event" follow this day.
+  const shownDate = useAppSelector((state) => state.calendarUi.shownDate)
+  const [openedAt] = useState(() => Date.now())
+  const date = useMemo(
+    () => new Date(shownDate ?? openedAt),
+    [openedAt, shownDate]
+  )
+  const setDate = (next: Date) => {
+    dispatch(setShownDate(next.getTime()))
+  }
+  // Each visit starts on today.
+  useEffect(() => {
+    return () => {
+      dispatch(resetShownDate())
+    }
+  }, [dispatch])
   const [events, setEvents] = useState<RBCEvent[]>([])
   const [selectedSlot, setSelectedSlot] = useState<SlotInfo | null>(null)
   const [timezone, setTimezone] = useState<string>(
@@ -208,6 +240,7 @@ export function useCalendarState(): UseCalendarStateReturn {
               ? allDayToLocalDate(endDate)
               : toWallClock(endDate, timezone),
             allDay: event.all_day ?? false,
+            displayState: getEventDisplayState(event, userEmail),
           },
         ]
       })
@@ -216,7 +249,7 @@ export function useCalendarState(): UseCalendarStateReturn {
       // Never leave the events of another range on screen.
       setEvents([])
     }
-  }, [currentData, isEventsError, timezone])
+  }, [currentData, isEventsError, timezone, userEmail])
 
   const loadError: CalendarLoadError =
     isCalendarsError && !calendarsData
@@ -314,6 +347,35 @@ export function useCalendarState(): UseCalendarStateReturn {
     )
   }
 
+  /** Put back the event as it was before a move or a resize. */
+  const undoMove = (event: RBCEvent, eventKey: string) => {
+    const replaceEvent = (replacement: (current: RBCEvent) => RBCEvent) =>
+      setEvents((currentEvents) =>
+        currentEvents.map((current) =>
+          current.id === event.id ? replacement(current) : current
+        )
+      )
+    let moved: RBCEvent | undefined
+    replaceEvent((current) => {
+      moved = current
+      return event
+    })
+    updateCalendarEvent({
+      eventKey,
+      body: {
+        date_start: event.date_start,
+        date_end: event.date_end,
+        all_day: event.all_day ?? false,
+      },
+      silentSuccess: true,
+    })
+      .unwrap()
+      .catch(() => {
+        // The error is notified by RTK Query: show where the event still is.
+        replaceEvent((current) => moved ?? current)
+      })
+  }
+
   const handleEventMove = (args: EventInteractionArgs<RBCEvent>) => {
     const { event, start, end } = args
     const calendarRef = event.calendar_id ?? event.calendar_key ?? ''
@@ -367,6 +429,18 @@ export function useCalendarState(): UseCalendarStateReturn {
       silentSuccess: !isRecurringOccurrence,
     })
       .unwrap()
+      .then(() => {
+        // A moved occurrence becomes an exception of its series: putting its
+        // dates back would not undo that, so nothing is offered for it.
+        if (isRecurringOccurrence) return
+        toast.success(t('move.done.string', { title: event.title }), {
+          id: MOVE_TOAST_ID,
+          action: {
+            label: t('move.undo.string'),
+            onClick: () => undoMove(event, eventKey),
+          },
+        })
+      })
       .catch(() => {
         // Put back this event only: other moves may have succeeded since.
         setEvents((currentEvents) =>

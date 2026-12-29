@@ -427,7 +427,7 @@ button.rbc-input::-moz-focus-inner {
 }
 .rbc-timeslot-group {
   border-bottom: 1px solid hsl(var(--border));
-  min-height: 40px;
+  min-height: 48px;
   display: -webkit-flex;
   display: -ms-flexbox;
   font-size: 14px;
@@ -452,7 +452,8 @@ button.rbc-input::-moz-focus-inner {
   bottom: 0;
   left: 0;
   position: absolute;
-  right: 10px;
+  /* Room left to click next to an event. */
+  right: 6px;
   top: 0;
 }
 .rbc-day-slot .rbc-events-container.rbc-is-rtl {
@@ -703,31 +704,38 @@ button.rbc-input::-moz-focus-inner {
 }
 
 /* SOGo desktop calendar (wrapper in calendar-view): block pointer events on
-   date headers so DnD ghost does not show over non-droppable areas. Scoped to
-   wrapper only. Descendants included because pointer-events is not inherited. */
+   date headers during a drag, so the ghost does not show over non-droppable
+   areas. Scoped to wrapper only. */
 .sogo-calendar-wrapper .rbc-time-header.rbc-overflowing {
-  border-right: 1px solid hsl(var(--border));
+  border-right: none;
 }
 
-.sogo-calendar-wrapper .rbc-time-content {
+/* Header and grid reserve the same scrollbar gutter, so days stay aligned.
+   The library adds the width of a classic scrollbar as an inline margin. */
+.sogo-calendar-wrapper .rbc-time-content,
+.sogo-calendar-wrapper .rbc-time-header {
   scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+.sogo-calendar-wrapper .rbc-time-header {
+  overflow: hidden;
+  margin-right: 0 !important;
 }
 
-.sogo-calendar-wrapper .rbc-time-header .rbc-header,
-.sogo-calendar-wrapper .rbc-time-header .rbc-header * {
-  pointer-events: none;
-  user-select: none;
+/* Day view: the toolbar already names the day. */
+.sogo-calendar-wrapper .rbc-time-header-cell-single-day {
+  display: none;
 }
 
-.sogo-calendar-wrapper .rbc-month-header .rbc-header,
-.sogo-calendar-wrapper .rbc-month-header .rbc-header * {
-  pointer-events: none;
-  user-select: none;
-}
-
+/* Headers can be clicked (they open the day), except during a drag. */
+.sogo-calendar-wrapper .rbc-header,
 .sogo-calendar-wrapper .sogo-month-date-header {
-  pointer-events: none;
   user-select: none;
+}
+.sogo-calendar-wrapper .rbc-addons-dnd-is-dragging .rbc-header,
+.sogo-calendar-wrapper .rbc-addons-dnd-is-dragging .rbc-header *,
+.sogo-calendar-wrapper .rbc-addons-dnd-is-dragging .sogo-month-date-header {
+  pointer-events: none;
 }
 
 /* Day-by-calendar view: one column per displayed calendar (react-big-calendar
@@ -752,6 +760,24 @@ button.rbc-input::-moz-focus-inner {
   border-right: 1px solid hsl(var(--border));
 }
 
+/* Same column width as the grid below, whatever the all-day titles. */
+.sogo-calendar-by-calendar .rbc-time-view-resources .rbc-time-header-content {
+  flex: 1 0 0;
+  min-width: var(--sogo-calendar-column-min-width);
+  max-width: none;
+}
+.sogo-calendar-by-calendar .rbc-time-view-resources .rbc-time-header-cell,
+.sogo-calendar-by-calendar .rbc-time-view-resources .rbc-allday-cell {
+  min-width: 0;
+}
+.sogo-calendar-by-calendar .rbc-time-view-resources .rbc-allday-cell {
+  width: 100%;
+  padding-top: 4px;
+}
+
+.sogo-calendar-by-calendar .rbc-row-resource {
+  border-bottom-color: hsl(var(--border));
+}
 .sogo-calendar-by-calendar .rbc-row-resource .rbc-header {
   font-weight: 600;
   padding: 0.375rem 0.25rem;
@@ -808,18 +834,173 @@ button.rbc-input::-moz-focus-inner {
 .rbc-day-bg.rbc-today {
   background-color: hsl(var(--primary) / 0.06);
 }
-.rbc-date-cell.rbc-now > * {
-  display: inline-flex;
-  min-width: 1.5rem;
-  height: 1.5rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background-color: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-}
 
 /* A single-day view is always "today" or not: no tint over the whole grid. */
 .rbc-time-content > .rbc-time-gutter + .rbc-day-slot.rbc-today:last-child {
   background-color: transparent;
+}
+
+/* Events: calendar color as a tint and a left bar, text in the page color, so
+   every color stays readable in both themes. One look per state. Not scoped to
+   the wrapper: the "+N more" list is drawn in <body>. */
+:root {
+  --sogo-tint: 22%;
+  --sogo-tint-hover: 32%;
+}
+.dark {
+  --sogo-tint: 38%;
+  --sogo-tint-hover: 50%;
+}
+.rbc-event.sogo-event.sogo-event {
+  --sogo-event-tint: var(--sogo-tint);
+  background-color: color-mix(
+    in srgb,
+    var(--sogo-event-color) var(--sogo-event-tint),
+    hsl(var(--background))
+  );
+  color: hsl(var(--foreground));
+  border: none;
+  border-radius: 6px;
+  padding: 2px 6px 2px 9px;
+  box-shadow: inset 3px 0 0 var(--sogo-event-color);
+  outline: 1px solid hsl(var(--background));
+  opacity: 1;
+  transition: background-color 120ms;
+}
+.rbc-event.sogo-event.sogo-event:hover {
+  --sogo-event-tint: var(--sogo-tint-hover);
+  filter: none;
+}
+.rbc-event.sogo-event.sogo-event:focus-visible,
+.rbc-event.sogo-event.sogo-event.rbc-selected {
+  outline: 2px solid hsl(var(--foreground));
+  outline-offset: 0;
+  z-index: 5;
+}
+/* The time is written after the title by the event component. */
+.rbc-event.sogo-event.sogo-event .rbc-event-label {
+  display: none;
+}
+.sogo-calendar-wrapper .rbc-day-slot .rbc-event.sogo-event .rbc-event-content {
+  line-height: inherit;
+  min-height: 0;
+}
+
+/* Tentative: stripes of the calendar color. */
+.rbc-event.sogo-event.sogo-event.sogo-event-tentative {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--sogo-event-color) 22%, transparent) 0 5px,
+    transparent 5px 10px
+  );
+}
+/* Unanswered invitation: outline only, waiting to be filled. */
+.rbc-event.sogo-event.sogo-event.sogo-event-unanswered {
+  --sogo-event-tint: 4%;
+  box-shadow: none;
+  border: 1.5px dashed var(--sogo-event-color);
+}
+/* Cancelled or declined: no fill, muted text; the title is struck. */
+.rbc-event.sogo-event.sogo-event.sogo-event-cancelled,
+.rbc-event.sogo-event.sogo-event.sogo-event-declined {
+  --sogo-event-tint: 5%;
+  color: hsl(var(--muted-foreground));
+  box-shadow: inset 3px 0 0
+    color-mix(in srgb, var(--sogo-event-color) 50%, transparent);
+}
+/* Slot being filled in by the creation card. */
+.rbc-event.sogo-event.sogo-event.sogo-event-draft {
+  --sogo-event-tint: 45%;
+  z-index: 6;
+}
+
+.sogo-calendar-wrapper .rbc-row-segment .rbc-event.sogo-event {
+  padding-block: 0;
+}
+
+.sogo-calendar-wrapper .rbc-slot-selection {
+  background-color: color-mix(in srgb, var(--sogo-slot-color) 45%, transparent);
+  color: hsl(var(--foreground));
+  border-radius: 6px;
+}
+
+.sogo-calendar-wrapper .rbc-header {
+  padding: 0;
+}
+.sogo-calendar-wrapper .rbc-header > button {
+  width: 100%;
+  cursor: pointer;
+}
+.sogo-calendar-wrapper .rbc-header > button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+.sogo-calendar-wrapper .rbc-header > button:hover .size-8:not(.bg-primary) {
+  background-color: hsl(var(--accent));
+}
+.sogo-calendar-wrapper .rbc-date-cell {
+  padding: 3px 4px 2px;
+}
+
+/* One line kept for all-day events, so the grid does not jump between weeks. */
+.sogo-calendar-wrapper .rbc-allday-cell .rbc-row-content {
+  min-height: 28px;
+}
+.sogo-calendar-wrapper .rbc-time-header-cell,
+.sogo-calendar-wrapper .rbc-allday-cell {
+  flex: none;
+  height: auto;
+}
+.sogo-calendar-wrapper .rbc-day-slot .rbc-events-container {
+  margin-right: 0;
+}
+.sogo-calendar-wrapper .rbc-time-content {
+  border-top-width: 1px;
+}
+.sogo-calendar-wrapper .rbc-time-gutter .rbc-label {
+  font-size: 0.75rem;
+}
+/* Half-hour lines are lighter than the hours. */
+.sogo-calendar-wrapper .rbc-day-slot .rbc-time-slot + .rbc-time-slot {
+  border-top-color: hsl(var(--border) / 0.4);
+}
+
+.sogo-calendar-wrapper .rbc-show-more {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: 4px;
+  padding: 0 6px;
+  background-color: transparent;
+  color: hsl(var(--foreground));
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+.sogo-calendar-wrapper .rbc-show-more:hover {
+  background-color: hsl(var(--accent));
+}
+.rbc-overlay.rbc-overlay {
+  z-index: 30;
+  min-width: 15rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background-color: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+}
+.rbc-overlay.rbc-overlay > * + * {
+  margin-top: 4px;
+}
+.rbc-overlay.rbc-overlay-header {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  border: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rbc-event.sogo-event.sogo-event {
+    transition: none;
+  }
 }

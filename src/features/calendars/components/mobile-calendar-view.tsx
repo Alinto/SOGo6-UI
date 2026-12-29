@@ -4,24 +4,20 @@ import type { CalendarEvent } from '@/features/calendars'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import type { View } from 'react-big-calendar'
 import { Views } from 'react-big-calendar'
+import type { ListedEvent } from './event-row'
 import { MobileDayView } from './mobile-day-view'
 import { MobileMonthView } from './mobile-month-view'
 import { MobileWeekView } from './mobile-week-view'
 
-type CalendarEventWithDate = CalendarEvent & {
-  start: Date
-  end: Date
-}
-
 interface MobileCalendarViewProps {
   view: View
   date: Date
-  events: CalendarEventWithDate[]
+  events: ListedEvent[]
   calendarColorMap: Record<string, string | undefined>
   defaultColor: string
   onNavigate: (date: Date) => void
   onViewChange: (view: View) => void
-  onEventClick?: (event: CalendarEventWithDate) => void
+  onEventClick?: (event: CalendarEvent) => void
 }
 
 export function MobileCalendarView({
@@ -47,8 +43,9 @@ export function MobileCalendarView({
             <MobileMonthView
               date={date}
               events={events}
+              calendarColorMap={calendarColorMap}
+              defaultColor={defaultColor}
               onDateSelect={onNavigate}
-              onNavigate={onNavigate}
             />
           </div>
 
@@ -69,7 +66,7 @@ export function MobileCalendarView({
       {/* Week view: week selector + selected day details */}
       {view === Views.WEEK && (
         <div className="flex h-full flex-col">
-          {/* Week selector (horizontal scroll) */}
+          {/* Week selector */}
           <div className="shrink-0">
             <MobileWeekView
               date={date}
