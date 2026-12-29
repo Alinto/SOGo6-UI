@@ -13,8 +13,11 @@ jest.mock('@/features/calendars', () => ({
   useGetCalendarsQuery: jest.fn(),
 }))
 
-jest.mock('@/features/calendars/utils/calendar-source-type', () => ({
-  isPersonalCalendar: () => true,
+let mockHiddenCalendars = new Set<string>()
+jest.mock('@/features/calendars/hooks/useCalendarVisibility', () => ({
+  useCalendarVisibility: () => ({
+    isCalendarVisible: (ref: string) => !mockHiddenCalendars.has(ref),
+  }),
 }))
 
 jest.mock('../use-tasks-source', () => ({
@@ -42,7 +45,7 @@ describe('useTaskState', () => {
     mockUseAppSelector.mockReturnValue({
       statusFilter: 'all',
       searchQuery: '',
-      selectedCalendarKey: null,
+      labelFilter: [],
       isFormOpen: false,
       editingTaskKey: null,
     })
@@ -68,12 +71,104 @@ describe('useTaskState', () => {
     mockUpdateTask.mockReturnValue({ unwrap: jest.fn().mockResolvedValue({}) })
   })
 
+  describe('default calendar of a new task', () => {
+    const calendarsData = [
+      { key: 'cal-1', id: 'cal-1', name: 'Personal', is_default: false },
+      { key: 'cal-2', id: 'cal-2', name: 'Work', is_default: true },
+    ]
+
+    afterEach(() => {
+      mockHiddenCalendars = new Set()
+    })
+
+    it('is the default calendar when it is checked', () => {
+      mockUseGetCalendarsQuery.mockReturnValue({
+        data: calendarsData,
+        isLoading: false,
+      })
+      const { result } = renderHook(() => useTaskState())
+      expect(result.current.defaultTaskCalendar?.key).toBe('cal-2')
+    })
+
+    it('is another checked calendar when the default one is unchecked', () => {
+      mockHiddenCalendars = new Set(['cal-2'])
+      mockUseGetCalendarsQuery.mockReturnValue({
+        data: calendarsData,
+        isLoading: false,
+      })
+      const { result } = renderHook(() => useTaskState())
+      expect(result.current.defaultTaskCalendar?.key).toBe('cal-1')
+    })
+
+    it('is none when no calendar is checked', () => {
+      mockHiddenCalendars = new Set(['cal-1', 'cal-2'])
+      mockUseGetCalendarsQuery.mockReturnValue({
+        data: calendarsData,
+        isLoading: false,
+      })
+      const { result } = renderHook(() => useTaskState())
+      expect(result.current.defaultTaskCalendar).toBeNull()
+    })
+  })
+
+  describe('label filter', () => {
+    const labelled = [
+      {
+        id: 't1',
+        title: 'Meeting',
+        status: 'needs_action',
+        categories: ['CAL_MEETING'],
+      },
+      {
+        id: 't2',
+        title: 'Summer',
+        status: 'needs_action',
+        categories: [' Été '],
+      },
+      { id: 't3', title: 'None', status: 'needs_action' },
+    ]
+
+    const withFilter = (labelFilter: string[]) => {
+      mockUseAppSelector.mockReturnValue({
+        statusFilter: 'all',
+        searchQuery: '',
+        labelFilter,
+        isFormOpen: false,
+        editingTaskKey: null,
+      })
+      mockUseTasksSource.mockReturnValue({
+        tasks: labelled,
+        isLoading: false,
+        isFetching: false,
+      })
+      return renderHook(() => useTaskState()).result.current
+    }
+
+    it('keeps every task without a label filter', () => {
+      expect(withFilter([]).tasks).toHaveLength(3)
+    })
+
+    it('keeps the tasks having any checked label, without case or accents', () => {
+      const state = withFilter(['cal_meeting', 'ete'])
+      expect(state.tasks.map((task) => task.title).sort()).toEqual([
+        'Meeting',
+        'Summer',
+      ])
+    })
+
+    it('tells the list is filtered when nothing matches', () => {
+      const state = withFilter(['Unknown'])
+      expect(state.tasks).toEqual([])
+      expect(state.emptyVariant).toBe('filtered')
+    })
+  })
+
   describe('initial state', () => {
     it('filters tasks by status filter', () => {
       mockUseAppSelector.mockReturnValue({
         statusFilter: 'completed',
         searchQuery: '',
-        selectedCalendarKey: null,
+        labelFilter: [],
         isFormOpen: false,
         editingTaskKey: null,
       })
@@ -87,7 +182,7 @@ describe('useTaskState', () => {
         statusFilter: 'all',
         viewMode: 'board',
         searchQuery: '',
-        selectedCalendarKey: null,
+        labelFilter: [],
         isFormOpen: false,
         editingTaskKey: null,
       })
@@ -123,7 +218,7 @@ describe('useTaskState', () => {
         statusFilter: 'cancelled',
         viewMode: 'board',
         searchQuery: '',
-        selectedCalendarKey: null,
+        labelFilter: [],
         isFormOpen: false,
         editingTaskKey: null,
       })
@@ -141,6 +236,39 @@ describe('useTaskState', () => {
         'Dropped',
       ])
       expect(result.current.emptyVariant).toBe('cancelled')
+    })
+
+    it('offers shared calendars only with the right to create in them', () => {
+      mockUseGetCalendarsQuery.mockReturnValue({
+        data: [
+          { key: 'mine', id: 'mine', name: 'Mine', source_type: 'personal' },
+          {
+            key: 'shared-rw',
+            id: 'shared-rw',
+            name: 'Shared editable',
+            source_type: 'shared',
+            rights: { can_create_objects: true },
+          },
+          {
+            key: 'shared-ro',
+            id: 'shared-ro',
+            name: 'Shared read-only',
+            source_type: 'shared',
+            rights: { can_create_objects: false },
+          },
+          {
+            key: 'sub',
+            id: 'sub',
+            name: 'Subscription',
+            source_type: 'subscription',
+          },
+        ],
+        isLoading: false,
+      })
+      const { result } = renderHook(() => useTaskState())
+      expect(
+        result.current.writableCalendars.map((calendar) => calendar.key)
+      ).toEqual(['mine', 'shared-rw'])
     })
 
     it('exposes writable calendars', () => {

@@ -33,10 +33,11 @@ describe('TasksSidebarSkeleton', () => {
   })
 
   describe('basic rendering', () => {
-    it('renders smart views and calendars section labels', () => {
+    it('renders smart views and the calendar sections of the sidebar', () => {
       render(<TasksSidebarSkeleton />)
       expect(screen.getByText('sidebar.smart_views.title.string')).toBeInTheDocument()
-      expect(screen.getByText('sidebar.calendars.title.string')).toBeInTheDocument()
+      expect(screen.getByText('sidebar.personals.string')).toBeInTheDocument()
+      expect(screen.getByText('sidebar.shared.string')).toBeInTheDocument()
     })
   })
 

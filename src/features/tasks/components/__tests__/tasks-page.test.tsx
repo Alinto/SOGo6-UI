@@ -71,6 +71,10 @@ jest.mock('next-intl', () => ({
 
 jest.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => true }))
 
+jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
+  useCalendarLabelOptions: () => ({ labels: [], isLoaded: true }),
+}))
+
 jest.mock('../tasks-toolbar', () => ({
   __esModule: true,
   default: ({ title }: { title: string }) => (
@@ -110,11 +114,11 @@ describe('TasksPage', () => {
       emptyVariant: 'all',
       isLoading: false,
       calendars: [],
-      writableCalendars: [],
+      defaultTaskCalendar: null,
       ui: {
         statusFilter: 'all',
         selectedTaskKey: null,
-        selectedCategory: null,
+        labelFilter: [],
         sortBy: 'due',
         groupBy: 'date',
         viewMode: 'list',
@@ -123,7 +127,6 @@ describe('TasksPage', () => {
         searchQuery: '',
         isFormOpen: false,
         editingTaskKey: null,
-        selectedCalendarKey: null,
         selectionMode: false,
         selectedTaskKeys: [],
       },

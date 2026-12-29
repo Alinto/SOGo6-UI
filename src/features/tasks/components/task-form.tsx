@@ -36,7 +36,7 @@ import {
 } from '@/features/calendars/calendar-constants'
 import type { Calendar } from '@/features/calendars/calendars-types'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
-import TaskLabelsInput from '@/features/tasks/components/task-labels-input'
+import TaskLabelPicker from '@/features/tasks/components/labels/task-label-picker'
 import { getPriorityFlagClassName } from '@/features/tasks/components/task-priority-flag'
 import TaskProgressField from '@/features/tasks/components/task-progress-field'
 import type {
@@ -122,8 +122,6 @@ type TaskFormProps = {
   defaultCalendarKey?: string | null
   /** Prefill for a new task (quick actions, create from mail, subtask). */
   draft?: TaskDraft | null
-  /** Labels used by other tasks, offered while typing. */
-  labelSuggestions?: string[]
   onClose: () => void
   onSubmit: (values: {
     calendarKey: string
@@ -162,7 +160,6 @@ function TaskForm({
   task,
   defaultCalendarKey,
   draft,
-  labelSuggestions = [],
   onClose,
   onSubmit,
 }: TaskFormProps) {
@@ -505,15 +502,11 @@ function TaskForm({
                 name="categories"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('form.labels.string')}</FormLabel>
-                    <FormControl>
-                      <TaskLabelsInput
-                        value={field.value ?? []}
-                        onChange={field.onChange}
-                        suggestions={labelSuggestions}
-                        className="border-input rounded-md border px-2 py-1"
-                      />
-                    </FormControl>
+                    <TaskLabelPicker
+                      value={field.value ?? []}
+                      onChange={field.onChange}
+                      title={<FormLabel>{t('form.labels.string')}</FormLabel>}
+                    />
                   </FormItem>
                 )}
               />

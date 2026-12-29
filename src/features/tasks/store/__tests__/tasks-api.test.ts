@@ -10,7 +10,6 @@ describe('tasks-api', () => {
   describe('injected RTK Query hooks', () => {
     it('exports task list queries', () => {
       expect(typeof TasksApi.useGetTasksQuery).toBe('function')
-      expect(typeof TasksApi.useGetCalendarTasksQuery).toBe('function')
       expect(typeof TasksApi.useGetTaskByIdQuery).toBe('function')
     })
 

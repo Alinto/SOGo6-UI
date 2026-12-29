@@ -1,7 +1,8 @@
 'use client'
 
 import { useGetCalendarsQuery } from '@/features/calendars'
-import { isPersonalCalendar } from '@/features/calendars/utils/calendar-source-type'
+import { useCalendarVisibility } from '@/features/calendars/hooks/useCalendarVisibility'
+import { isCalendarWritable } from '@/features/calendars/utils/is-calendar-writable'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { useTranslations } from 'next-intl'
 import { useCallback, useMemo } from 'react'
@@ -17,7 +18,6 @@ import {
   openCreateForm,
   openEditForm,
   selectTasksUi,
-  setCalendarFilter,
   setSearchQuery,
   setSelectedTask,
   setStatusFilter,
@@ -28,7 +28,9 @@ import type {
   TaskListFilter,
   TaskUpdateBody,
 } from '../tasks-types'
+import { pickTaskCalendar } from '../utils/task-calendar'
 import { groupTasks, sortTasks } from '../utils/task-grouping'
+import { taskHasAnyLabel } from '../utils/task-labels'
 import {
   isActiveTask,
   isClosedStatusView,
@@ -72,8 +74,15 @@ export function useTaskState() {
     useGetCalendarsQuery()
 
   const writableCalendars = useMemo(
-    () => calendars.filter(isPersonalCalendar),
+    () => calendars.filter(isCalendarWritable),
     [calendars]
+  )
+
+  // Calendar of a new task: a checked one, so the task stays in the list.
+  const { isCalendarVisible } = useCalendarVisibility()
+  const defaultTaskCalendar = useMemo(
+    () => pickTaskCalendar(writableCalendars, isCalendarVisible),
+    [isCalendarVisible, writableCalendars]
   )
 
   const [createTask] = useCreateTaskMutation()
@@ -83,11 +92,9 @@ export function useTaskState() {
   const allTasks = useMemo(() => tasksSource ?? [], [tasksSource])
 
   const byCategory = useMemo(() => {
-    if (!ui.selectedCategory) return allTasks
-    return allTasks.filter((task) =>
-      (task.categories ?? []).includes(ui.selectedCategory as string)
-    )
-  }, [allTasks, ui.selectedCategory])
+    if (ui.labelFilter.length === 0) return allTasks
+    return allTasks.filter((task) => taskHasAnyLabel(task, ui.labelFilter))
+  }, [allTasks, ui.labelFilter])
 
   const filteredTasks = useMemo(() => {
     const matching = byCategory.filter((task) =>
@@ -130,19 +137,12 @@ export function useTaskState() {
 
   const emptyVariant: TaskEmptyVariant = useMemo(() => {
     if (ui.searchQuery.trim().length >= 2) return 'search'
-    if (ui.selectedCategory || (ui.selectedCalendarKey && allTasks.length > 0))
-      return 'filtered'
+    if (ui.labelFilter.length > 0) return 'filtered'
     if (ui.statusFilter === 'all') {
       return allTasks.length > 0 ? 'all_done' : 'all'
     }
     return ui.statusFilter
-  }, [
-    allTasks.length,
-    ui.searchQuery,
-    ui.selectedCalendarKey,
-    ui.selectedCategory,
-    ui.statusFilter,
-  ])
+  }, [allTasks.length, ui.searchQuery, ui.labelFilter.length, ui.statusFilter])
 
   const handleToggleComplete = useCallback(
     async (task: Task) => {
@@ -195,6 +195,7 @@ export function useTaskState() {
     refetch,
     calendars,
     writableCalendars,
+    defaultTaskCalendar,
     calendarsLoading,
     ui,
     handleToggleComplete,
@@ -207,6 +208,5 @@ export function useTaskState() {
     closeForm: () => dispatch(closeForm()),
     setStatusFilter: (f: TaskListFilter) => dispatch(setStatusFilter(f)),
     setSearch: (q: string) => dispatch(setSearchQuery(q)),
-    setCalendar: (k: string | null) => dispatch(setCalendarFilter(k)),
   }
 }

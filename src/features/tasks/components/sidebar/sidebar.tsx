@@ -10,9 +10,11 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { useGetCalendarsQuery } from '@/features/calendars'
-import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
-import { isPersonalCalendar } from '@/features/calendars/utils/calendar-source-type'
+import type { Calendar } from '@/features/calendars/calendars-types'
+import SidebarItem from '@/features/calendars/components/sidebar/sidebar-item'
+import { groupCalendarsBySection } from '@/features/calendars/utils/calendar-columns'
 import { useIsIconRail } from '@/hooks/use-is-icon-rail'
+import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { cn } from '@/lib/utils'
 import {
@@ -23,20 +25,15 @@ import {
   CircleDot,
   Clock,
   ListTodo,
-  Tag,
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useMemo } from 'react'
 import { useTasksSource } from '../../hooks/use-tasks-source'
-import {
-  selectTasksUi,
-  setCalendarFilter,
-  setCategoryFilter,
-  setStatusFilter,
-} from '../../store/tasks-ui-slice'
+import { selectTasksUi, setStatusFilter } from '../../store/tasks-ui-slice'
 import type { TaskListFilter } from '../../tasks-types'
 import { taskMatchesListFilter } from '../../utils/task-list-filter'
+import TaskLabelsFilter from '../labels/task-labels-filter'
 import TaskOverdueCountBadge from '../task-overdue-count-badge'
 import CollapsibleSection from './collapsible-section'
 import CreateTaskOpener from './create-task-opener'
@@ -77,34 +74,35 @@ function ViewCount({
 function TasksSidebar() {
   const t = useTranslations('TASKS')
   const dispatch = useAppDispatch()
-  const { statusFilter, selectedCalendarKey, selectedCategory } =
-    useAppSelector(selectTasksUi)
+  const tc = useTranslations('CALENDARS')
+  const { statusFilter } = useAppSelector(selectTasksUi)
   const { tasks, isLoading: tasksLoading } = useTasksSource()
-  const { data: allCalendars = [], isLoading: calendarsLoading } =
+  const { data: allCalendars, isLoading: calendarsLoading } =
     useGetCalendarsQuery()
-  // Calendars that can hold tasks (writable), or already hold some.
-  const calendars = useMemo(() => {
-    const withTasks = new Set(
-      (tasks ?? []).map((task) => task.calendar_key ?? task.calendar_id)
+  const isOtherOwner = useIsOtherOwner()
+  // All the calendars, in the sections of the calendar view. Their checkbox
+  // is the display setting shared with it: the server only returns the tasks
+  // of the checked calendars.
+  const calendarSections = useMemo(() => {
+    const { personals, shared, subscriptions } = groupCalendarsBySection(
+      allCalendars,
+      isOtherOwner
     )
-    return allCalendars.filter(
-      (calendar) =>
-        isPersonalCalendar(calendar) ||
-        withTasks.has(calendar.key ?? calendar.id)
-    )
-  }, [allCalendars, tasks])
+    return [
+      {
+        id: 'personals',
+        title: tc('sidebar.personals.string'),
+        calendars: personals,
+      },
+      { id: 'shared', title: tc('sidebar.shared.string'), calendars: shared },
+      {
+        id: 'subscriptions',
+        title: tc('sidebar.subscriptions.string'),
+        calendars: subscriptions,
+      },
+    ].filter((section) => section.calendars.length > 0)
+  }, [allCalendars, isOtherOwner, tc])
 
-  /** Labels in use, with the number of open tasks carrying each. */
-  const labels = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const task of tasks ?? []) {
-      const open = taskMatchesListFilter(task, 'all')
-      for (const label of task.categories ?? []) {
-        counts.set(label, (counts.get(label) ?? 0) + (open ? 1 : 0))
-      }
-    }
-    return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b))
-  }, [tasks])
   // Icon rail (desktop, collapsed): views and calendars, split by a line.
   const isIconRail = useIsIconRail()
 
@@ -217,59 +215,26 @@ function TasksSidebar() {
   const smartViewItems = smartViews.map(renderView)
   const statusViewItems = statusViews.map(renderView)
 
-  const calendarItems = calendars.map((calendar) => {
-    const key = calendar.key ?? calendar.id ?? ''
-    const isSelected = selectedCalendarKey === key
-    return (
-      <SidebarMenuItem key={key}>
-        <SidebarMenuButton
-          className={tasksSidebarMenuButtonClassName}
-          isActive={isSelected}
-          onClick={() => dispatch(setCalendarFilter(isSelected ? null : key))}
-          tooltip={calendar.name}
-          title={calendar.name}
-          aria-pressed={isSelected}
-        >
-          <span
-            className="h-2.5 w-2.5 shrink-0 rounded-full"
-            style={{
-              backgroundColor: calendar.color ?? DEFAULT_CALENDAR_COLOR,
-            }}
-            aria-hidden
-          />
-          <div className={tasksSidebarMenuLabelRowClassName}>
-            <span className="min-w-0 shrink truncate text-sm leading-none">
-              {calendar.name}
-            </span>
-          </div>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    )
-  })
-
-  const labelItems = labels.map(([label, count]) => {
-    const isSelected = selectedCategory === label
-    return (
-      <SidebarMenuItem key={`label-${label}`}>
-        <SidebarMenuButton
-          className={tasksSidebarMenuButtonClassName}
-          isActive={isSelected}
-          onClick={() => dispatch(setCategoryFilter(isSelected ? null : label))}
-          tooltip={label}
-          title={label}
-          aria-pressed={isSelected}
-        >
-          <Tag className={tasksSidebarMenuIconClassName} />
-          <div className={tasksSidebarMenuLabelRowClassName}>
-            <span className="min-w-0 shrink truncate text-sm leading-none">
-              {label}
-            </span>
-            <ViewCount count={count} />
-          </div>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    )
-  })
+  const renderCalendar = (calendar: Calendar, section: string) => (
+    <SidebarItem
+      key={calendar.key ?? calendar.id}
+      icon="calendar"
+      id={calendar.key ?? calendar.id ?? ''}
+      calendarKey={calendar.key ?? calendar.id}
+      sourceType={calendar.source_type}
+      name={calendar.name}
+      color={calendar.color}
+      description={calendar.description}
+      owner={section === 'shared' ? calendar.owner : undefined}
+      isShared={section === 'shared' ? true : undefined}
+      // Managing the calendars stays in the calendar view.
+      disableActions
+      onClick={() => {}}
+    />
+  )
+  const calendarItems = calendarSections.flatMap((section) =>
+    section.calendars.map((calendar) => renderCalendar(calendar, section.id))
+  )
 
   const createTaskGroup = (
     <SidebarGroup className="sticky top-0 z-10 ml-0 px-2 pt-2 pb-1 group-data-[collapsible=icon]:p-0">
@@ -286,12 +251,9 @@ function TasksSidebar() {
       <>
         {createTaskGroup}
         <IconRail
-          sections={[
-            smartViewItems,
-            statusViewItems,
-            calendarItems,
-            labelItems,
-          ].filter((section) => section.length > 0)}
+          sections={[smartViewItems, statusViewItems, calendarItems].filter(
+            (section) => section.length > 0
+          )}
           moreLabel={(count) => t('sidebar.railMore.string', { count })}
         />
       </>
@@ -302,39 +264,41 @@ function TasksSidebar() {
     <>
       {createTaskGroup}
 
-      <SidebarGroup className="scrollbar-thin-gray min-h-0 flex-1 overflow-y-auto pb-4 [scrollbar-gutter:auto]! group-data-[collapsible=icon]:p-0">
-        <SidebarGroupLabel>
-          {t('sidebar.smart_views.title.string')}
-        </SidebarGroupLabel>
-        <SidebarGroupContent>
-          <SidebarMenu>{smartViewItems}</SidebarMenu>
-        </SidebarGroupContent>
+      {/* Views and calendars, then the label filter (its own group, as in the
+          calendar and contacts), scrolling together. */}
+      <div className="scrollbar-thin-gray min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:auto]!">
+        <SidebarGroup className="group-data-[collapsible=icon]:p-0">
+          <SidebarGroupLabel>
+            {t('sidebar.smart_views.title.string')}
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>{smartViewItems}</SidebarMenu>
+          </SidebarGroupContent>
 
-        <SidebarGroupLabel className="mt-2">
-          {t('sidebar.status_views.title.string')}
-        </SidebarGroupLabel>
-        <SidebarGroupContent>
-          <SidebarMenu>{statusViewItems}</SidebarMenu>
-        </SidebarGroupContent>
+          <SidebarGroupLabel className="mt-2">
+            {t('sidebar.status_views.title.string')}
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>{statusViewItems}</SidebarMenu>
+          </SidebarGroupContent>
 
-        {calendarItems.length > 0 && (
-          <CollapsibleSection
-            title={t('sidebar.calendars.title.string')}
-            className="mt-2"
-          >
-            <SidebarMenu>{calendarItems}</SidebarMenu>
-          </CollapsibleSection>
-        )}
+          {calendarSections.map((section) => (
+            <CollapsibleSection
+              key={section.id}
+              title={section.title}
+              className="mt-2"
+            >
+              <SidebarMenu>
+                {section.calendars.map((calendar) =>
+                  renderCalendar(calendar, section.id)
+                )}
+              </SidebarMenu>
+            </CollapsibleSection>
+          ))}
+        </SidebarGroup>
 
-        {labelItems.length > 0 && (
-          <CollapsibleSection
-            title={t('sidebar.labels.title.string')}
-            className="mt-2"
-          >
-            <SidebarMenu>{labelItems}</SidebarMenu>
-          </CollapsibleSection>
-        )}
-      </SidebarGroup>
+        <TaskLabelsFilter />
+      </div>
     </>
   )
 }
