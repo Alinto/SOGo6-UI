@@ -187,6 +187,23 @@ describe('useMailListLabelFilter', () => {
     })
   })
 
+  describe('search of any of several labels', () => {
+    const anyLabel = { labels: ['Work', 'Home'], labels_operator: 'OR' }
+
+    it('shows none of its labels as checked', () => {
+      activateSearch(anyLabel)
+      expect(render().current.labels).toEqual([])
+    })
+
+    it('adds a checked label to the URL, the search being kept', () => {
+      activateSearch(anyLabel)
+      const result = render()
+      act(() => result.current.toggle('Work', true))
+      expect(mockDispatch).not.toHaveBeenCalled()
+      expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX?label=Work')
+    })
+  })
+
   describe('select', () => {
     it('goes to the given path with the label checked', () => {
       mockPathname = '/u/0/INBOX/42'

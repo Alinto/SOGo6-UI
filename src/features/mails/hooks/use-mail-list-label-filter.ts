@@ -18,8 +18,8 @@ const sameLabel = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
  *
  * Checking a label adds it to the URL; during a `match:any` search, it also
  * turns the search into a `match:all` one for good, its own labels then
- * shown as checked. Unchecking a label of the search removes it from the
- * search.
+ * shown as checked (unless any of them is enough, `labels_operator`).
+ * Unchecking a label of the search removes it from the search.
  */
 export function useMailListLabelFilter(): {
   labels: string[]
@@ -70,8 +70,12 @@ export function useMailListLabelFilter(): {
   const withSearchLabels = (next: string[]): MailSearchParams | null => {
     if (!search || next.length === searchLabels.length) return search
     const rest = { ...search }
-    if (next.length > 0) rest.labels = next
-    else delete rest.labels
+    if (next.length > 0) {
+      rest.labels = next
+    } else {
+      delete rest.labels
+      delete rest.labels_operator
+    }
     return rest
   }
 

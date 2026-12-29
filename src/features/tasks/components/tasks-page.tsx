@@ -16,7 +16,7 @@ import { useCalendarLabelDisplayName } from '@/features/calendars/hooks/use-cale
 import { useCalendarLabelOptions } from '@/features/calendars/hooks/use-calendar-label-options'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTranslations } from 'next-intl'
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTaskSelection } from '../hooks/use-task-selection'
 import { useTaskShortcuts } from '../hooks/use-task-shortcuts'
 import { useTaskState } from '../hooks/use-task-state'
@@ -27,6 +27,7 @@ import type {
   TaskUpdateBody,
 } from '../tasks-types'
 import { isMixedStatusView } from '../utils/task-list-filter'
+import { getTaskPermissionsIn } from '../utils/task-permissions'
 import { statusChangeBody } from '../utils/task-status'
 import TaskBoard from './task-board'
 import TaskDetailPanel from './task-detail-panel'
@@ -49,6 +50,7 @@ function TasksPage() {
     openCount,
     emptyVariant,
     isLoading,
+    isFetching,
     isError,
     refetch,
     calendars,
@@ -71,13 +73,15 @@ function TasksPage() {
     allSelected,
     someSelected,
     bulkActionIsReopen,
+    modifiableCount,
+    deletableCount,
     handleEnterSelectionMode,
     handleExitSelectionMode,
     handleToggleTaskSelection,
     handleSelectAll,
     handleBulkComplete,
     handleBulkDelete,
-  } = useTaskSelection(tasks)
+  } = useTaskSelection(tasks, calendars)
 
   const [deleteKey, setDeleteKey] = useState<string | null>(null)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
@@ -162,6 +166,22 @@ function TasksPage() {
     [allTasks, openTaskKey]
   )
 
+  // The open task left the list (calendar unchecked, search, deleted
+  // elsewhere): close its panel rather than say it no longer exists.
+  const isOpenTaskGone =
+    Boolean(openTaskKey) &&
+    !openTaskData &&
+    !isLoading &&
+    !isFetching &&
+    !isError
+  useEffect(() => {
+    if (isOpenTaskGone) closePanel()
+  }, [closePanel, isOpenTaskGone])
+
+  const canToggleOpenTask =
+    openTaskData !== null &&
+    getTaskPermissionsIn(openTaskData, calendars).canModify
+
   useTaskShortcuts({
     onNew: focusQuickAdd,
     onSearch: () => {
@@ -170,7 +190,7 @@ function TasksPage() {
       )
       search?.focus()
     },
-    onToggleOpenTask: openTaskData
+    onToggleOpenTask: canToggleOpenTask
       ? () => void handleToggleComplete(openTaskData)
       : undefined,
     onEscape: () => {
@@ -215,6 +235,8 @@ function TasksPage() {
               <TaskSelectionToolbar
                 selectionMode
                 selectedCount={selectedTaskKeys.length}
+                modifiableCount={modifiableCount}
+                deletableCount={deletableCount}
                 allSelected={allSelected}
                 someSelected={someSelected}
                 bulkActionIsReopen={bulkActionIsReopen}
@@ -328,7 +350,7 @@ function TasksPage() {
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {t('selection.delete_dialog.description.string', {
-                  count: selectedTaskKeys.length,
+                  count: deletableCount,
                 })}
               </AlertDialogDescription>
             </AlertDialogHeader>

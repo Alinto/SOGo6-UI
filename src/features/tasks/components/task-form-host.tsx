@@ -1,18 +1,17 @@
 'use client'
 
 import { useGetCalendarsQuery } from '@/features/calendars'
-import { useCalendarVisibility } from '@/features/calendars/hooks/useCalendarVisibility'
 import { isCalendarWritable } from '@/features/calendars/utils/is-calendar-writable'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { memo, useCallback, useMemo } from 'react'
+import { useDefaultTaskCalendar } from '../hooks/use-default-task-calendar'
 import {
   useCreateTaskMutation,
   useGetTaskByIdQuery,
   useUpdateTaskMutation,
 } from '../store/tasks-api'
 import { closeForm, selectTasksUi } from '../store/tasks-ui-slice'
-import { pickTaskCalendar } from '../utils/task-calendar'
 import TaskForm from './task-form'
 
 function TaskFormHost() {
@@ -23,12 +22,7 @@ function TaskFormHost() {
     () => calendars.filter(isCalendarWritable),
     [calendars]
   )
-  // A new task goes by default to a checked calendar, so it stays in the list.
-  const { isCalendarVisible } = useCalendarVisibility()
-  const defaultCalendar = useMemo(
-    () => pickTaskCalendar(writableCalendars, isCalendarVisible),
-    [isCalendarVisible, writableCalendars]
-  )
+  const defaultCalendar = useDefaultTaskCalendar(writableCalendars)
   const [createTask] = useCreateTaskMutation()
   const [updateTask] = useUpdateTaskMutation()
 

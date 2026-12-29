@@ -100,6 +100,26 @@ describe('useTaskState', () => {
       expect(result.current.defaultTaskCalendar?.key).toBe('cal-1')
     })
 
+    it('is one of the user calendars before a shared one', () => {
+      const shared = {
+        key: 'shared',
+        id: 'shared',
+        name: 'Theirs',
+        source_type: 'shared',
+        is_default: true,
+      }
+      mockUseGetCalendarsQuery.mockReturnValue({
+        data: [shared, ...calendarsData],
+        isLoading: false,
+      })
+      const { result, rerender } = renderHook(() => useTaskState())
+      expect(result.current.defaultTaskCalendar?.key).toBe('cal-2')
+
+      mockHiddenCalendars = new Set(['cal-1', 'cal-2'])
+      rerender()
+      expect(result.current.defaultTaskCalendar?.key).toBe('shared')
+    })
+
     it('is none when no calendar is checked', () => {
       mockHiddenCalendars = new Set(['cal-1', 'cal-2'])
       mockUseGetCalendarsQuery.mockReturnValue({

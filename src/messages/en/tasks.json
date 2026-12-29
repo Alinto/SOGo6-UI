@@ -448,6 +448,9 @@
       },
       "hint": {
         "string": "Press Enter to add"
+      },
+      "calendar": {
+        "string": "Added to {calendar}"
       }
     },
     "detail": {

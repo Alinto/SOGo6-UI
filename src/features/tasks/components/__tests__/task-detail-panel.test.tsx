@@ -9,7 +9,10 @@ jest.mock('next-intl', () => ({
 
 jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
   useCalendarLabelOptions: () => ({
-    labels: [{ name: 'CAL_MEETING', color: '#7367f0', is_default: true }],
+    labels: [
+      { name: 'CAL_MEETING', color: '#7367f0', is_default: true },
+      { name: 'Home', color: '#00f', is_default: false },
+    ],
     isLoaded: true,
   }),
 }))
@@ -154,6 +157,21 @@ describe('TaskDetailPanel', () => {
     expect(onUpdate).toHaveBeenCalledWith('t1', { categories: ['CAL_MEETING'] })
   })
 
+  it('keeps every label checked in a row, before the server answers', async () => {
+    const onUpdate = jest.fn().mockResolvedValue(undefined)
+    setup({ onUpdate })
+    await userEvent.click(
+      screen.getByRole('button', { name: 'labels.choose.string' })
+    )
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'labels.CAL_MEETING' })
+    )
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Home' }))
+    expect(onUpdate).toHaveBeenLastCalledWith('t1', {
+      categories: ['CAL_MEETING', 'Home'],
+    })
+  })
+
   it('changes the status with its implied progress', async () => {
     const { onUpdate } = setup()
     await userEvent.click(
@@ -233,10 +251,13 @@ describe('TaskDetailPanel', () => {
   })
 
   it('is editable in a shared calendar with the modify right, without delete when erasing is not granted', () => {
-    setup({ allTasks: [{ ...task, calendar_key: 'cal-rw' }] })
+    setup({ allTasks: [{ ...task, calendar_key: 'cal-rw' }, subtask] })
     expect(screen.getByTestId('task-detail-title')).not.toHaveAttribute(
       'readonly'
     )
+    expect(
+      screen.queryByRole('button', { name: 'actions.delete.string' })
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'detail.more_actions.string' })
     ).not.toBeInTheDocument()

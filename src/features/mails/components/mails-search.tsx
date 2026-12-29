@@ -89,9 +89,18 @@ function isTypingTarget(target: EventTarget | null): boolean {
 // from when several scopes are selected at once.
 const READ_PRIORITY: SimpleSearchField[] = ['subject', 'from', 'to', 'text']
 
-/** Identifies the quick filters of the list (URL `filter=` and `label=`). */
-function toQuickFilterKey(filter: string | undefined, labels: string[]) {
-  return `${filter ?? ''}|${labels.join('\n')}`
+/**
+ * Identifies what the bar shows during a search: the search itself and the
+ * quick filters of the list (URL `filter=` and `label=`).
+ */
+function toPrefillKey(
+  params: MailSearchParams,
+  filter: string | undefined,
+  labels: string[]
+) {
+  return [mailSearchParamsToQueryText(params), filter ?? '', ...labels].join(
+    '\n'
+  )
 }
 
 export function MailsSearch() {
@@ -163,7 +172,6 @@ export function MailsSearch() {
     currentFolderPath === ADVANCED_SEARCH_ROUTE_SEGMENT
   const quickFilter = toMailListApiFilter(searchParams.get('filter'))
   const quickFilterLabels = useMailListLabels()
-  const quickFilterKey = toQuickFilterKey(quickFilter, quickFilterLabels)
   const quickFilterText = useMemo(() => {
     if (isOnAdvancedSearchRoute) return ''
     const params = quickFilterToSearchParams(quickFilter, quickFilterLabels)
@@ -203,7 +211,6 @@ export function MailsSearch() {
   // "to:") directly into the simple bar.
   const [barMode, setBarMode] = useState<'simple' | 'advanced'>('simple')
   const [advancedQueryText, setAdvancedQueryText] = useState('')
-  const simplePrefilledRef = useRef(false)
   const queryInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -225,9 +232,10 @@ export function MailsSearch() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [])
   const advancedPrefilledRef = useRef(false)
-  // Quick filters the bar was last prefilled with during a search: the bar
-  // is prefilled again when they change.
-  const prefilledQuickKeyRef = useRef<string | null>(null)
+  // Search and quick filters the bar was last prefilled with (null: none): the
+  // bar is prefilled again when they change from outside it, such as a label
+  // checked in the sidebar.
+  const prefilledKeyRef = useRef<string | null>(null)
 
   // The simple search bar and the advanced search modal are deliberately
   // decoupled: each owns its own form and can set the active mail search on
@@ -243,13 +251,9 @@ export function MailsSearch() {
 
   useEffect(() => {
     if (!isSearchActiveForAccount) return
-    if (
-      simplePrefilledRef.current &&
-      prefilledQuickKeyRef.current === quickFilterKey
-    ) {
-      return
-    }
     const params = mailSearch.params ?? {}
+    const prefillKey = toPrefillKey(params, quickFilter, quickFilterLabels)
+    if (prefilledKeyRef.current === prefillKey) return
     if (!quickFilteredSearch.applied && isSimpleBarCompatible(params)) {
       setBarMode('simple')
       simpleForm.reset(mailSearchParamsToFormValues(params))
@@ -259,13 +263,13 @@ export function MailsSearch() {
         mailSearchParamsToQueryText(quickFilteredSearch.params)
       )
     }
-    simplePrefilledRef.current = true
-    prefilledQuickKeyRef.current = quickFilterKey
+    prefilledKeyRef.current = prefillKey
   }, [
     isSearchActiveForAccount,
     mailSearch.params,
     quickFilteredSearch,
-    quickFilterKey,
+    quickFilter,
+    quickFilterLabels,
     simpleForm,
   ])
 
@@ -331,9 +335,8 @@ export function MailsSearch() {
       // forms here too so the bar's query/scope don't linger stale.
       simpleForm.reset(defaultSearchFormValues)
       advancedForm.reset(defaultSearchFormValues)
-      simplePrefilledRef.current = false
       advancedPrefilledRef.current = false
-      prefilledQuickKeyRef.current = null
+      prefilledKeyRef.current = null
       // Re-run on each quick filter change, so the bar follows the buttons.
       setBarMode(quickFilterText ? 'advanced' : 'simple')
       setAdvancedQueryText(quickFilterText)
@@ -518,10 +521,9 @@ export function MailsSearch() {
     // them in the URL would filter its results again, even once removed from
     // the query.
     const dropQuickFilters = isSearchActiveForAccount || showsQuickFilter
-    simplePrefilledRef.current = true
-    prefilledQuickKeyRef.current = dropQuickFilters
-      ? toQuickFilterKey(undefined, keptQuickLabels)
-      : quickFilterKey
+    prefilledKeyRef.current = dropQuickFilters
+      ? toPrefillKey(params, undefined, keptQuickLabels)
+      : toPrefillKey(params, quickFilter, quickFilterLabels)
     setAdvancedQueryText(mailSearchParamsToQueryText(params))
     dispatch(
       setMailSearch({
@@ -564,10 +566,9 @@ export function MailsSearch() {
   // a reload and can be shared as a link.
   const handleAdvancedSubmit = (values: SearchFormValues) => {
     const params = buildMailSearchParams(values)
-    simplePrefilledRef.current = true
     // The modal was prefilled with the quick filters (see above): the new
     // URL only keeps the labels the search could not express.
-    prefilledQuickKeyRef.current = toQuickFilterKey(undefined, keptQuickLabels)
+    prefilledKeyRef.current = toPrefillKey(params, undefined, keptQuickLabels)
     setBarMode('advanced')
     setAdvancedQueryText(mailSearchParamsToQueryText(params))
     dispatch(
@@ -585,9 +586,8 @@ export function MailsSearch() {
     simpleForm.reset(defaultSearchFormValues)
     advancedForm.reset(defaultSearchFormValues)
     dispatch(clearMailSearch())
-    simplePrefilledRef.current = false
     advancedPrefilledRef.current = false
-    prefilledQuickKeyRef.current = null
+    prefilledKeyRef.current = null
     setBarMode('simple')
     setAdvancedQueryText('')
     // Clearing from the advanced-search route has nowhere else to fall back

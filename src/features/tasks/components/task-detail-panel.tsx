@@ -24,7 +24,10 @@ import {
 } from '@/features/calendars/calendar-constants'
 import type { Calendar } from '@/features/calendars/calendars-types'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
-import { getTaskPermissions } from '@/features/tasks/utils/task-permissions'
+import {
+  canAddTaskTo,
+  getTaskPermissions,
+} from '@/features/tasks/utils/task-permissions'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { formatDistanceToNow, parseISO } from 'date-fns'
@@ -38,6 +41,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useTaskLabelsDraft } from '../hooks/use-task-labels-draft'
 import type {
   Task,
   TaskCreateBody,
@@ -67,6 +71,8 @@ const STATUSES: TaskStatus[] = [
 ]
 
 const PROGRESS_SAVE_DELAY_MS = 400
+
+const NO_LABELS: string[] = []
 
 const PRIORITY_VALUES = ['0', '1', '5', '9'] as const
 type PriorityValue = (typeof PRIORITY_VALUES)[number]
@@ -197,6 +203,16 @@ function TaskDetailPanel({
   const save = useCallback(
     (body: TaskUpdateBody) => onUpdate(taskKey, body),
     [onUpdate, taskKey]
+  )
+
+  const saveLabels = useCallback(
+    (key: string, categories: string[]) => onUpdate(key, { categories }),
+    [onUpdate]
+  )
+  const { labels, setLabels } = useTaskLabelsDraft(
+    taskKey,
+    task?.categories ?? NO_LABELS,
+    saveLabels
   )
 
   // The slider moves continuously: save once it settles.
@@ -546,10 +562,7 @@ function TaskDetailPanel({
             {readOnly ? (
               <TaskLabelBadges categories={task.categories} />
             ) : (
-              <TaskLabelPicker
-                value={task.categories ?? []}
-                onChange={(categories) => void save({ categories })}
-              />
+              <TaskLabelPicker value={labels} onChange={setLabels} />
             )}
           </PropertyRow>
         </div>
@@ -570,11 +583,12 @@ function TaskDetailPanel({
         {!parent && (
           <TaskSubtasks
             subtasks={subtasks}
+            calendar={calendar}
             onToggleComplete={onToggleComplete}
             onAdd={handleAddSubtask}
             onOpen={onOpenTask}
             onDelete={onDelete}
-            disabled={readOnly}
+            canAdd={canModify && canAddTaskTo(calendar)}
           />
         )}
       </div>

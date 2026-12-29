@@ -1,5 +1,9 @@
 import type { Calendar } from '@/features/calendars/calendars-types'
-import { getEventPermissions } from '@/features/calendars/utils/event-permissions'
+import {
+  findCalendarByRef,
+  getEventPermissions,
+} from '@/features/calendars/utils/event-permissions'
+import { isCalendarWritable } from '@/features/calendars/utils/is-calendar-writable'
 import type { Task } from '../tasks-types'
 
 export interface TaskPermissions {
@@ -26,4 +30,23 @@ export function getTaskPermissions(
     calendar
   )
   return { canModify, canDelete }
+}
+
+/** Same as `getTaskPermissions`, the calendar being looked up in `calendars`. */
+export function getTaskPermissionsIn(
+  task: Task,
+  calendars: Calendar[]
+): TaskPermissions {
+  return getTaskPermissions(
+    task,
+    findCalendarByRef(calendars, task.calendar_key ?? task.calendar_id)
+  )
+}
+
+/**
+ * Whether tasks can be added to a calendar (`can_create_objects`). As above,
+ * a calendar not known (yet) allows it.
+ */
+export function canAddTaskTo(calendar: Calendar | undefined): boolean {
+  return !calendar || isCalendarWritable(calendar)
 }
