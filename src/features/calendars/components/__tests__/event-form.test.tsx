@@ -51,11 +51,16 @@ jest.mock('@/lib/redux/hooks', () => ({
     select({ auth: { user: { email: 'me@example.com' } } }),
 }))
 
+jest.mock('@/features/calendars/hooks/use-working-hours', () => ({
+  useWorkingHours: () => ({ start: 8, end: 17 }),
+}))
+
 jest.mock('@/hooks/use-is-other-owner', () => ({
   useIsOtherOwner: () => (owner?: string | null) =>
     Boolean(owner) && owner !== 'me@example.com',
 }))
 
+import { useGetFreeBusyQuery } from '@/features/calendars/store/calendars-api'
 import type { Calendar, CalendarEvent } from '@/features/calendars/types'
 import { EventForm } from '../event-form'
 
@@ -366,7 +371,11 @@ describe('EventForm', () => {
 
         it('sends the new calendar and reports the moved event', async () => {
           const user = userEvent.setup()
-          const moved = { ...mockEvent, key: 'event-new', calendar_key: 'cal-2' }
+          const moved = {
+            ...mockEvent,
+            key: 'event-new',
+            calendar_key: 'cal-2',
+          }
           mockUpdate.mockImplementationOnce(() => ({
             unwrap: () => Promise.resolve(moved),
           }))
@@ -1265,6 +1274,63 @@ describe('EventForm', () => {
       expect(screen.getByText('Hewill')).toBeInTheDocument()
     })
 
+    it('moves the event to the next time everyone is free, same duration', async () => {
+      const user = userEvent.setup()
+      // Friday 4 January 2069, busy until 11:30.
+      jest.mocked(useGetFreeBusyQuery).mockReturnValue({
+        data: {
+          data: {
+            start: '20681231T000000Z',
+            end: '20690114T000000Z',
+            attendees: {
+              'guest@example.com': {
+                periods: [
+                  {
+                    start: '20690104T090000Z',
+                    end: '20690104T113000Z',
+                    type: 'busy',
+                  },
+                ],
+              },
+            },
+          },
+        },
+        isFetching: false,
+      } as unknown as ReturnType<typeof useGetFreeBusyQuery>)
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          calendars={mockCalendars}
+          event={{
+            ...mockEvent,
+            date_start: '2069-01-04T10:00:00Z',
+            date_end: '2069-01-04T10:45:00Z',
+            attendees: [
+              { email: 'guest@example.com', status: 'accepted' },
+            ] as CalendarEvent['attendees'],
+          }}
+          onCancel={onCancel}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'next_free.string' }))
+      expect(screen.getByText('all_free.string')).toBeInTheDocument()
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.update.string' })
+      )
+
+      await waitFor(() => {
+        expect(mockUpdate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            body: expect.objectContaining({
+              date_start: '2069-01-04T11:30:00.000Z',
+              date_end: '2069-01-04T12:15:00.000Z',
+            }),
+          })
+        )
+      })
+    })
+
     it('keeps existing attendees when adding another', async () => {
       const user = userEvent.setup()
       render(
@@ -1506,13 +1572,25 @@ describe('EventForm', () => {
       ).toBeInTheDocument()
     })
 
+    const timezoneField = () =>
+      screen.getByRole('combobox', { name: 'eventForm.timezone.label.string' })
+
+    it('uses the timezone of the grid for a new event', () => {
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          timeZone="Asia/Tokyo"
+          onCancel={onCancel}
+        />
+      )
+      expect(timezoneField()).toHaveTextContent('Asia/Tokyo')
+    })
+
     it('sets default timezone to browser timezone', () => {
       render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
-
-      const timezoneDescription = screen.getByText(
-        'eventForm.timezone.description.string'
+      expect(timezoneField()).toHaveTextContent(
+        Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ')
       )
-      expect(timezoneDescription).toBeInTheDocument()
     })
 
     it('uses provided timezone from event', () => {

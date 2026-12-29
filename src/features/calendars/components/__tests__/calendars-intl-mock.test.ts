@@ -21,25 +21,23 @@ describe('calendarsMessagesT', () => {
   describe('interpolation', () => {
     it('replaces placeholders with provided values', () => {
       expect(
-        calendarsMessagesT('eventForm.attendees.timeline_hour.string', {
-          hour: 14,
+        calendarsMessagesT('grid.openDay.string', {
+          day: 'Monday',
         })
-      ).toBe('14h')
+      ).toBe('Open Monday')
     })
 
     it('returns the raw message when no values are passed', () => {
-      expect(
-        calendarsMessagesT('eventForm.attendees.timeline_hour.string')
-      ).toBe('{hour}h')
+      expect(calendarsMessagesT('grid.openDay.string')).toBe('Open {day}')
     })
 
     it('replaces multiple placeholders in one message', () => {
       expect(
-        calendarsMessagesT('eventForm.attendees.tooltip_slot_free.string', {
-          name: 'Alice',
-          time: '10:00',
+        calendarsMessagesT('shared_subscribe.pagination.page.string', {
+          page: 2,
+          total: 5,
         })
-      ).toBe('Alice · free · 10:00')
+      ).toBe('Page 2 of 5')
     })
   })
 })

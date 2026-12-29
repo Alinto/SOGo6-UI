@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server'
 
 function fmtCompactUtc(d: Date): string {
-  return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
+  return d
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}Z$/, 'Z')
 }
 
 /** `base` = UTC midnight of a calendar day; sets wall-clock time in UTC. */
@@ -23,12 +26,18 @@ export async function POST(request: Request) {
   const start = body.start_date_time ?? body.start
   const end = body.end_date_time ?? body.end
 
-  if (!start || !end || !Array.isArray(target_uids) || target_uids.length === 0) {
+  if (
+    !start ||
+    !end ||
+    !Array.isArray(target_uids) ||
+    target_uids.length === 0
+  ) {
     return NextResponse.json(
       {
         data: null,
         error_code: 'INVALID_REQUEST',
-        error_msg: 'target_uids, start_date_time and end_date_time are required',
+        error_msg:
+          'target_uids, start_date_time and end_date_time are required',
       },
       { status: 400 }
     )
@@ -49,98 +58,54 @@ export async function POST(request: Request) {
       { status: 400 }
     )
   }
-  // Midpoint of the free/busy range ≈ event day (aligned with UTC timeline).
-  const centerInstant = new Date(
-    (rangeStart.getTime() + rangeEnd.getTime()) / 2
-  )
+  type Period = {
+    start: string
+    end: string
+    type: string
+    title: string | null
+  }
+  /** Hours taken by the 1st, 2nd and other attendees, on odd and even days. */
+  const patterns: [number, number, string][][][] = [
+    [
+      [
+        [9, 11.5, 'busy'],
+        [14, 16, 'tentative'],
+      ],
+      [[16, 18, 'busy']],
+    ],
+    [
+      [
+        [10, 13, 'busy'],
+        [15, 17.5, 'busy'],
+      ],
+      [[13, 14, 'busy']],
+    ],
+    [
+      [
+        [8.5, 10, 'tentative'],
+        [13, 14, 'busy'],
+      ],
+      [[9, 12, 'busy']],
+    ],
+  ]
 
-  const dayJ = new Date(
-    Date.UTC(
-      centerInstant.getUTCFullYear(),
-      centerInstant.getUTCMonth(),
-      centerInstant.getUTCDate(),
-      0,
-      0,
-      0,
-      0
-    )
-  )
-  const MS_PER_DAY = 24 * 60 * 60 * 1000
-  const dayJPlus1 = new Date(dayJ.getTime() + MS_PER_DAY)
-
-  const attendees: Record<
-    string,
-    {
-      periods: {
-        start: string
-        end: string
-        type: string
-        title: string | null
-      }[]
-    }
-  > = {}
-
+  const attendees: Record<string, { periods: Period[] }> = {}
   target_uids.forEach((uid, index) => {
-    const periods: {
-      start: string
-      end: string
-      type: string
-      title: string | null
-    }[] = []
-
-    if (index === 0) {
-      periods.push({
-        start: fmtCompactUtc(makeHour(dayJ, 9)),
-        end: fmtCompactUtc(makeHour(dayJ, 11, 30)),
-        type: 'busy',
-        title: null,
-      })
-      periods.push({
-        start: fmtCompactUtc(makeHour(dayJ, 14)),
-        end: fmtCompactUtc(makeHour(dayJ, 16)),
-        type: 'tentative',
-        title: 'Team sync',
-      })
-      periods.push({
-        start: fmtCompactUtc(makeHour(dayJPlus1, 16)),
-        end: fmtCompactUtc(makeHour(dayJPlus1, 18)),
-        type: 'busy',
-        title: null,
-      })
-    } else if (index === 1) {
-      periods.push({
-        start: fmtCompactUtc(makeHour(dayJ, 10)),
-        end: fmtCompactUtc(makeHour(dayJ, 13)),
-        type: 'busy',
-        title: '1:1 Manager',
-      })
-      periods.push({
-        start: fmtCompactUtc(makeHour(dayJ, 15)),
-        end: fmtCompactUtc(makeHour(dayJ, 17, 30)),
-        type: 'busy',
-        title: null,
-      })
-    } else {
-      periods.push({
-        start: fmtCompactUtc(makeHour(dayJ, 8, 30)),
-        end: fmtCompactUtc(makeHour(dayJ, 10)),
-        type: 'tentative',
-        title: 'Standup',
-      })
-      periods.push({
-        start: fmtCompactUtc(makeHour(dayJ, 13)),
-        end: fmtCompactUtc(makeHour(dayJ, 14)),
-        type: 'busy',
-        title: null,
-      })
-      periods.push({
-        start: fmtCompactUtc(makeHour(dayJPlus1, 9)),
-        end: fmtCompactUtc(makeHour(dayJPlus1, 12)),
-        type: 'busy',
-        title: null,
-      })
+    const pattern = patterns[Math.min(index, patterns.length - 1)]
+    const periods: Period[] = []
+    const day = new Date(rangeStart)
+    day.setUTCHours(0, 0, 0, 0)
+    for (; day < rangeEnd; day.setUTCDate(day.getUTCDate() + 1)) {
+      if (day.getUTCDay() === 0 || day.getUTCDay() === 6) continue
+      for (const [from, to, type] of pattern[(day.getUTCDate() + 1) % 2]) {
+        periods.push({
+          start: fmtCompactUtc(makeHour(day, 0, from * 60)),
+          end: fmtCompactUtc(makeHour(day, 0, to * 60)),
+          type,
+          title: null,
+        })
+      }
     }
-
     attendees[uid] = { periods }
   })
 

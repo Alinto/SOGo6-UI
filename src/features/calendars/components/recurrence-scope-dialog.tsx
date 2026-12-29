@@ -56,7 +56,9 @@ export function RecurrenceScopeDialog({
               : t('recurrenceScope.deleteTitle.string')}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {t('recurrenceScope.description.string')}
+            {mode === 'edit'
+              ? t('recurrenceScope.description.string')
+              : t('recurrenceScope.deleteDescription.string')}
             {notice ? ` ${notice}` : null}
           </AlertDialogDescription>
         </AlertDialogHeader>
