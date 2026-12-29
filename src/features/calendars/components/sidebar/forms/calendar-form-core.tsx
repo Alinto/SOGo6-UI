@@ -1,4 +1,5 @@
 'use client'
+import AddButton from '@/components/add-button'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ColorPicker } from '@/components/ui/color-picker'
@@ -20,7 +21,7 @@ import {
 } from '@/components/ui/select'
 import { CALENDAR_COLORS } from '@/features/calendars/calendar-constants'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
-import { Plus, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React from 'react'
 import { UseFormReturn } from 'react-hook-form'
@@ -104,13 +105,13 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <div className="max-h-[60vh] space-y-4 overflow-y-auto px-1 py-4">
           {/* Name and Color Row */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-start gap-4">
             <FormField
               control={form.control}
               name="name"
               render={({ field }) => (
                 <FormItem className="flex-1 space-y-2">
-                  <FormLabel>
+                  <FormLabel className="block">
                     {t(`forms.${formPrefix}.nameLabel.string`)}
                   </FormLabel>
                   <FormControl>
@@ -138,7 +139,7 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
               name="color"
               render={({ field }) => (
                 <FormItem className="space-y-2">
-                  <FormLabel className="block text-sm font-medium">
+                  <FormLabel className="block">
                     {t(`forms.${formPrefix}.colorLabel.string`)}
                   </FormLabel>
                   <FormControl>
@@ -219,9 +220,24 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
 
               {/* Event Notifications Section */}
               <div className="space-y-2">
-                <FormLabel>
-                  {t(`forms.${formPrefix}.eventNotifications.string`)}
-                </FormLabel>
+                <div className="flex items-center justify-between gap-2">
+                  <FormLabel>
+                    {t(`forms.${formPrefix}.eventNotifications.string`)}
+                  </FormLabel>
+                  <AddButton
+                    label={t(`forms.${formPrefix}.addNotification.string`)}
+                    onClick={() => {
+                      const updated = [
+                        ...eventNotifications,
+                        { type: 'notification' as const, timing: 'at_time' },
+                      ]
+                      setEventNotifications(updated)
+                      form.setValue('eventNotifications', updated, {
+                        shouldDirty: true,
+                      })
+                    }}
+                  />
+                </div>
                 <div className="space-y-2">
                   {eventNotifications.map((notification, index) => (
                     <div
@@ -316,31 +332,32 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                     </div>
                   ))}
                 </div>
-                <Button
-                  variant="ghost"
-                  type="button"
-                  className="text-primary hover:text-primary/80 h-auto p-0 text-sm hover:bg-transparent"
-                  onClick={() => {
-                    const updated = [
-                      ...eventNotifications,
-                      { type: 'notification' as const, timing: 'at_time' },
-                    ]
-                    setEventNotifications(updated)
-                    form.setValue('eventNotifications', updated, {
-                      shouldDirty: true,
-                    })
-                  }}
-                >
-                  <Plus className="mr-1.5 h-4 w-4" />
-                  {t(`forms.${formPrefix}.addNotification.string`)}
-                </Button>
               </div>
 
               {/* All Day Notifications Section */}
               <div className="space-y-2">
-                <FormLabel>
-                  {t(`forms.${formPrefix}.allDayNotifications.string`)}
-                </FormLabel>
+                <div className="flex items-center justify-between gap-2">
+                  <FormLabel>
+                    {t(`forms.${formPrefix}.allDayNotifications.string`)}
+                  </FormLabel>
+                  <AddButton
+                    label={t(`forms.${formPrefix}.addNotification.string`)}
+                    onClick={() => {
+                      const updated = [
+                        ...allDayNotifications,
+                        {
+                          type: 'notification' as const,
+                          daysBefore: 1,
+                          time: '09:00',
+                        },
+                      ]
+                      setAllDayNotifications(updated)
+                      form.setValue('allDayNotifications', updated, {
+                        shouldDirty: true,
+                      })
+                    }}
+                  />
+                </div>
                 <div className="space-y-2">
                   {allDayNotifications.map((notification, index) => (
                     <div
@@ -434,28 +451,6 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                     </div>
                   ))}
                 </div>
-                <Button
-                  variant="ghost"
-                  type="button"
-                  className="text-primary hover:text-primary/80 h-auto p-0 text-sm hover:bg-transparent"
-                  onClick={() => {
-                    const updated = [
-                      ...allDayNotifications,
-                      {
-                        type: 'notification' as const,
-                        daysBefore: 1,
-                        time: '09:00',
-                      },
-                    ]
-                    setAllDayNotifications(updated)
-                    form.setValue('allDayNotifications', updated, {
-                      shouldDirty: true,
-                    })
-                  }}
-                >
-                  <Plus className="mr-1.5 h-4 w-4" />
-                  {t(`forms.${formPrefix}.addNotification.string`)}
-                </Button>
               </div>
 
               {/* Show Busy Status Checkbox */}

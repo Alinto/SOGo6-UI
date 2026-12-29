@@ -133,7 +133,7 @@
           "string": "Day"
         },
         "dayByCalendar": {
-          "string": "Day by calendar"
+          "string": "By calendar"
         },
         "schedule": {
           "string": "Schedule"
@@ -242,8 +242,14 @@
       "name_label": {
         "string": "Name"
       },
+      "name_placeholder": {
+        "string": "Team holidays"
+      },
       "url_label": {
         "string": "Calendar URL (.ics)"
+      },
+      "url_placeholder": {
+        "string": "https://example.com/calendar.ics"
       },
       "url_error": {
         "string": "Please enter a valid URL"
@@ -428,6 +434,12 @@
         },
         "file": {
           "string": "ICS file"
+        },
+        "choose": {
+          "string": "Choose a file"
+        },
+        "noFile": {
+          "string": "No file chosen"
         },
         "submit": {
           "string": "Start import"
@@ -1357,6 +1369,15 @@
       "unknown": {
         "string": "{label} is not one of your labels",
         "context": "Tooltip of a label of an event that the user's labels do not define"
+      }
+    },
+    "labelFilter": {
+      "active": {
+        "string": "Only showing events labeled",
+        "context": "Reminder over the calendar that a label filter is on; followed by the label names"
+      },
+      "clear": {
+        "string": "Clear filter"
       }
     }
   }
