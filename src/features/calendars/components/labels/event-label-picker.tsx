@@ -4,7 +4,7 @@ import LabelPicker, {
   type LabelPickerTexts,
 } from '@/components/labels/label-picker'
 import { useTranslations } from 'next-intl'
-import { memo, useMemo } from 'react'
+import { memo, useMemo, type ReactNode } from 'react'
 import type { CalendarTag } from '../../calendars-types'
 import { useCalendarLabelDisplayName } from '../../hooks/use-calendar-label-display-name'
 
@@ -15,6 +15,8 @@ type EventLabelPickerProps = {
   /** Labels of the user preferences, the ones that can be chosen. */
   labels: CalendarTag[]
   disabled?: boolean
+  /** Heading of the field, above the labels and the "Add label" button. */
+  title: ReactNode
 }
 
 /**
@@ -28,6 +30,7 @@ function EventLabelPicker({
   onChange,
   labels,
   disabled = false,
+  title,
 }: EventLabelPickerProps) {
   const t = useTranslations('CALENDARS')
   const displayName = useCalendarLabelDisplayName()
@@ -50,6 +53,7 @@ function EventLabelPicker({
       displayName={displayName}
       texts={texts}
       disabled={disabled}
+      title={title}
     />
   )
 }
