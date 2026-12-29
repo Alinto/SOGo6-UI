@@ -353,5 +353,69 @@ describe('API Slice', () => {
       await pending
       expect(logoutCalls(dispatch)).toBe(0)
     })
+
+    describe('during a password change', () => {
+      const calls = (rawQuery: jest.Mock) =>
+        rawQuery.mock.calls.map(([args]) => args)
+      const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+      it('sends a 401 again once after the change', async () => {
+        const { baseQuery, dispatch, api } = await setup()
+        let refusals = 1
+        const rawQuery = jest.fn(async (args: string) =>
+          args === 'folders' && refusals-- > 0
+            ? { error: { status: 401 } }
+            : { data: 'ok' }
+        )
+        mockFetchBaseQuery.mockReturnValue(rawQuery)
+
+        await baseQuery('password', { ...api, endpoint: 'changePassword' }, {})
+        await expect(baseQuery('folders', api, {})).resolves.toEqual({
+          data: 'ok',
+        })
+        expect(calls(rawQuery)).toEqual(['password', 'folders', 'folders'])
+        expect(logoutCalls(dispatch)).toBe(0)
+      })
+
+      it('ends the session when the second answer is a 401 too', async () => {
+        const { baseQuery, dispatch, api } = await setup()
+        const rawQuery = jest.fn(async (args: string) =>
+          args === 'folders' ? { error: { status: 401 } } : { data: 'ok' }
+        )
+        mockFetchBaseQuery.mockReturnValue(rawQuery)
+
+        await baseQuery('password', { ...api, endpoint: 'changePassword' }, {})
+        await baseQuery('folders', api, {})
+        expect(calls(rawQuery)).toEqual(['password', 'folders', 'folders'])
+        expect(logoutCalls(dispatch)).toBe(1)
+      })
+
+      it('holds the other requests until the change is answered', async () => {
+        const { baseQuery, api } = await setup()
+        let finish: () => void = () => undefined
+        const rawQuery = jest.fn((args: string) =>
+          args === 'password'
+            ? new Promise((resolve) => {
+                finish = () => resolve({ data: 'ok' })
+              })
+            : Promise.resolve({ data: 'ok' })
+        )
+        mockFetchBaseQuery.mockReturnValue(rawQuery)
+
+        const change = baseQuery(
+          'password',
+          { ...api, endpoint: 'changePassword' },
+          {}
+        )
+        await flush()
+        const other = baseQuery('folders', api, {})
+        await flush()
+        expect(calls(rawQuery)).toEqual(['password'])
+
+        finish()
+        await Promise.all([change, other])
+        expect(calls(rawQuery)).toEqual(['password', 'folders'])
+      })
+    })
   })
 })

@@ -486,7 +486,7 @@
             "data_type": "bool",
             "default": false,
             "depends": "US_CAN_AUTH%%%equal%%%True",
-            "name": "US_PWD_POLICY",
+            "name": "US_DB_PWD_POLICY",
             "required": false
           },
           {
@@ -495,8 +495,8 @@
             },
             "data_type": "number",
             "default": 4,
-            "depends": "US_PWD_POLICY%%%equal%%%True",
-            "name": "US_PWD_LEN_MIN",
+            "depends": "US_DB_PWD_POLICY%%%equal%%%True",
+            "name": "US_DB_PWD_LEN_MIN",
             "required": false
           },
           {
@@ -505,8 +505,8 @@
             },
             "data_type": "number",
             "default": 0,
-            "depends": "US_PWD_POLICY%%%equal%%%True",
-            "name": "US_PWD_LEN_MAX",
+            "depends": "US_DB_PWD_POLICY%%%equal%%%True",
+            "name": "US_DB_PWD_LEN_MAX",
             "required": false
           },
           {
@@ -515,8 +515,8 @@
             },
             "data_type": "number",
             "default": 0,
-            "depends": "US_PWD_POLICY%%%equal%%%True",
-            "name": "US_PWD_UPPERCASE_MIN",
+            "depends": "US_DB_PWD_POLICY%%%equal%%%True",
+            "name": "US_DB_PWD_UPPERCASE_MIN",
             "required": false
           },
           {
@@ -525,8 +525,8 @@
             },
             "data_type": "number",
             "default": 0,
-            "depends": "US_PWD_POLICY%%%equal%%%True",
-            "name": "US_PWD_LOWERCASE_MIN",
+            "depends": "US_DB_PWD_POLICY%%%equal%%%True",
+            "name": "US_DB_PWD_LOWERCASE_MIN",
             "required": false
           },
           {
@@ -535,8 +535,8 @@
             },
             "data_type": "number",
             "default": 0,
-            "depends": "US_PWD_POLICY%%%equal%%%True",
-            "name": "US_PWD_DIGITS_MIN",
+            "depends": "US_DB_PWD_POLICY%%%equal%%%True",
+            "name": "US_DB_PWD_DIGITS_MIN",
             "required": false
           },
           {
@@ -545,16 +545,16 @@
             },
             "data_type": "number",
             "default": 0,
-            "depends": "US_PWD_POLICY%%%equal%%%True",
-            "name": "US_PWD_SPECIAL_MIN",
+            "depends": "US_DB_PWD_POLICY%%%equal%%%True",
+            "name": "US_DB_PWD_SPECIAL_MIN",
             "required": false
           },
           {
             "constraints": null,
             "data_type": "str",
             "default": "%$&*(){}[]!?\\/@#.,:;+=<>-_",
-            "depends": "US_PWD_POLICY%%%equal%%%True",
-            "name": "US_PWD_SPECIAL_ALLOWED",
+            "depends": "US_DB_PWD_POLICY%%%equal%%%True",
+            "name": "US_DB_PWD_SPECIAL_ALLOWED",
             "required": false
           },
           {

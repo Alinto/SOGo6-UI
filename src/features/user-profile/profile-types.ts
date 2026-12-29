@@ -158,15 +158,15 @@ export interface DomainUISettings {
   /** A user source of the domain holds resources (rooms, equipment...) to book. */
   HAS_RESOURCES?: boolean
 
-  // Password policy
-  US_PWD_POLICY?: boolean
-  US_PWD_LEN_MIN?: number
-  US_PWD_LEN_MAX?: number
-  US_PWD_UPPERCASE_MIN?: number
-  US_PWD_LOWERCASE_MIN?: number
-  US_PWD_DIGITS_MIN?: number
-  US_PWD_SPECIAL_MIN?: number
-  US_PWD_SPECIAL_ALLOWED?: string
+  // Password policy of a SQL user source (off for LDAP, which has its own)
+  US_DB_PWD_POLICY?: boolean
+  US_DB_PWD_LEN_MIN?: number
+  US_DB_PWD_LEN_MAX?: number
+  US_DB_PWD_UPPERCASE_MIN?: number
+  US_DB_PWD_LOWERCASE_MIN?: number
+  US_DB_PWD_DIGITS_MIN?: number
+  US_DB_PWD_SPECIAL_MIN?: number
+  US_DB_PWD_SPECIAL_ALLOWED?: string
   US_AUTO_SEARCH?: boolean
 }
 

@@ -10,6 +10,12 @@ import type { BaseQueryFn } from '@reduxjs/toolkit/query'
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import { pickAuthToken } from './auth-token'
 import { withApiFetchSemaphore } from './fetch-semaphore'
+import {
+  CHANGE_PASSWORD_ENDPOINT,
+  isPasswordJustChanged,
+  runPasswordChange,
+  waitForPasswordChange,
+} from './password-change-guard'
 import { shouldEndSession } from './session-expired'
 
 export const ADDRESS_BOOKS_SETTINGS_SLICE = 'address_books_settings'
@@ -132,6 +138,12 @@ function navigateToLogin(href: string) {
   window.location.assign(`/${locale}${href}`)
 }
 
+function errorStatus(result: unknown): unknown {
+  return result && typeof result === 'object' && 'error' in result
+    ? (result.error as { status?: unknown } | undefined)?.status
+    : undefined
+}
+
 const dynamicBaseQuery: BaseQueryFn = async (args, api, extraOptions) => {
   const requestToken =
     (api?.getState?.() as RootState | undefined)?.auth?.token ?? null
@@ -195,14 +207,24 @@ const dynamicBaseQuery: BaseQueryFn = async (args, api, extraOptions) => {
     },
   })
 
-  const result = await withApiFetchSemaphore(() =>
-    baseQuery(args, api, extraOptions)
-  )
+  const send = () =>
+    withApiFetchSemaphore(async () => baseQuery(args, api, extraOptions))
 
-  const status =
-    result && typeof result === 'object' && 'error' in result
-      ? (result.error as { status?: unknown } | undefined)?.status
-      : undefined
+  let result: Awaited<ReturnType<typeof send>>
+  if (api.endpoint === CHANGE_PASSWORD_ENDPOINT) {
+    result = await runPasswordChange(send)
+  } else {
+    await waitForPasswordChange()
+    result = await send()
+    if (shouldEndSession(api.endpoint, errorStatus(result))) {
+      // May be a request handled with the old password: a 401 is answered
+      // before anything is done, so it is safe to send it again
+      await waitForPasswordChange()
+      if (isPasswordJustChanged()) result = await send()
+    }
+  }
+
+  const status = errorStatus(result)
 
   // A late 401 for a request sent with a previous session's token must not
   // end the session opened since.

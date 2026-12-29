@@ -581,7 +581,7 @@
         },
         "developer_comment": ""
       },
-      "US_PWD_POLICY": {
+      "US_DB_PWD_POLICY": {
         "name": {
           "string": "User Password Policy"
         },
@@ -590,7 +590,7 @@
         },
         "developer_comment": ""
       },
-      "US_PWD_LEN_MIN": {
+      "US_DB_PWD_LEN_MIN": {
         "name": {
           "string": "User Password Minimun Length"
         },
@@ -599,7 +599,7 @@
         },
         "developer_comment": ""
       },
-      "US_PWD_LEN_MAX": {
+      "US_DB_PWD_LEN_MAX": {
         "name": {
           "string": "User Password Maximum Length"
         },
@@ -608,34 +608,34 @@
         },
         "developer_comment": ""
       },
-      "US_PWD_UPPERCASE_MIN": {
+      "US_DB_PWD_UPPERCASE_MIN": {
         "name": {
           "string": "User Password Uppercase Min"
         },
         "description": {
-          "string": "Minimum occurence of uppercase letter. 0 means no limit"
+          "string": "Minimum occurrence of uppercase letter. 0 forbids them, -1 means no rule"
         },
         "developer_comment": ""
       },
-      "US_PWD_LOWERCASE_MIN": {
+      "US_DB_PWD_LOWERCASE_MIN": {
         "name": {
           "string": "User Password Lowercase Min"
         },
         "description": {
-          "string": "Minimum occurence of lowercase letter. 0 means no limit"
+          "string": "Minimum occurrence of lowercase letter. 0 forbids them, -1 means no rule"
         },
         "developer_comment": ""
       },
-      "US_PWD_DIGITS_MIN": {
+      "US_DB_PWD_DIGITS_MIN": {
         "name": {
           "string": "User Password Digits Min"
         },
         "description": {
-          "string": "Minimum occurence of digits. 0 means no limit"
+          "string": "Minimum occurrence of digits. 0 forbids them, -1 means no rule"
         },
         "developer_comment": ""
       },
-      "US_PWD_SPECIAL_ALLOWED": {
+      "US_DB_PWD_SPECIAL_ALLOWED": {
         "name": {
           "string": "User Password Special Allowed"
         },
@@ -644,12 +644,12 @@
         },
         "developer_comment": ""
       },
-      "US_PWD_SPECIAL_MIN": {
+      "US_DB_PWD_SPECIAL_MIN": {
         "name": {
           "string": "User Password Special Min"
         },
         "description": {
-          "string": "Minimum occurence of special characters. 0 means no limit"
+          "string": "Minimum occurrence of special characters. 0 forbids them, -1 means no rule"
         },
         "developer_comment": ""
       },
