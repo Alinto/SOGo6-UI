@@ -415,7 +415,7 @@
     },
     "label_picker": {
       "choose": {
-        "string": "Choose labels",
+        "string": "Add label",
         "context": "Button opening the list of labels of a contact"
       },
       "empty": {

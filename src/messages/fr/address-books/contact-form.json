@@ -414,7 +414,7 @@
     },
     "label_picker": {
       "choose": {
-        "string": "Choisir des libellés",
+        "string": "Ajouter un libellé",
         "context": "Button opening the list of labels of a contact"
       },
       "empty": {

@@ -839,7 +839,7 @@
           "string": "Labels"
         },
         "choose": {
-          "string": "Choose labels",
+          "string": "Add label",
           "context": "Button opening the list of labels of an event"
         },
         "empty": {

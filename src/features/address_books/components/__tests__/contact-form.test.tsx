@@ -59,6 +59,18 @@ describe('ContactForm', () => {
       expect(screen.getByText('new_contact.string')).toBeInTheDocument()
     })
 
+    it('puts each "Add …" button facing the title of its fields', () => {
+      render(<ContactForm open onClose={jest.fn()} onSubmit={jest.fn()} />)
+      for (const [title, add] of [
+        ['emails.string', 'add_email.string'],
+        ['phone_numbers.string', 'add_phone.string'],
+      ]) {
+        expect(screen.getByText(title).parentElement).toContainElement(
+          screen.getByRole('button', { name: add })
+        )
+      }
+    })
+
     it('shows the address book field when creating', () => {
       render(
         <ContactForm
@@ -189,7 +201,7 @@ describe('ContactForm', () => {
     const follows = (a: HTMLElement, b: HTMLElement) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-    it('shows the labels right after the address book when creating', () => {
+    it('shows the labels right after the organization when creating', () => {
       render(
         <ContactForm
           open
@@ -202,24 +214,27 @@ describe('ContactForm', () => {
       const choose = screen.getByRole('button', {
         name: 'label_picker.choose.string',
       })
-      expect(follows(screen.getByTestId('contact-book-select'), choose)).toBe(
-        true
-      )
+      expect(
+        follows(
+          screen.getByRole('textbox', { name: 'fields.organization.string' }),
+          choose
+        )
+      ).toBe(true)
       expect(
         follows(
           choose,
-          screen.getByRole('textbox', { name: 'fields.organization.string' })
+          screen.getByRole('button', { name: 'more_details.string' })
         )
       ).toBe(true)
     })
 
-    it('opens the labels from a + button next to the field label', () => {
+    it('opens the labels from an "Add label" button facing the field label', () => {
       render(<ContactForm open onClose={jest.fn()} onSubmit={jest.fn()} />)
       const choose = screen.getByRole('button', {
         name: 'label_picker.choose.string',
       })
-      expect(choose).toHaveTextContent('')
-      expect(choose.parentElement).toHaveTextContent('labels.string')
+      expect(choose).toHaveTextContent('label_picker.choose.string')
+      expect(follows(screen.getByText('labels.string'), choose)).toBe(true)
     })
 
     it('shows the labels right after the organization when editing', () => {

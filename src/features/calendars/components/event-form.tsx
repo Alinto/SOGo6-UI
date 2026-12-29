@@ -1,5 +1,6 @@
 'use client'
 
+import AddButton from '@/components/add-button'
 import { Button } from '@/components/ui/button'
 import DateTimePicker from '@/components/ui/dates/date-time-picker'
 import { TimezoneSelect } from '@/components/ui/dates/timezones'
@@ -30,6 +31,8 @@ import {
   type CalendarEventCreateBody,
 } from '@/features/calendars'
 import { useProfile } from '@/features/user-profile'
+import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
+import { useAppSelector } from '@/lib/redux/hooks'
 import { cn } from '@/lib/utils'
 import {
   formDialogBodyClassName,
@@ -37,7 +40,7 @@ import {
 } from '@/lib/utils/form-dialog-layout'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { skipToken } from '@reduxjs/toolkit/query'
-import { Link, Lock, MapPin, Plus, Trash2 } from 'lucide-react'
+import { Link, Lock, MapPin, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -62,8 +65,6 @@ import {
   type FreeBusyRequest,
   type ResourceBookingError,
 } from '../calendars-types'
-import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
-import { useAppSelector } from '@/lib/redux/hooks'
 import { useCalendarLabelOptions } from '../hooks/use-calendar-label-options'
 import { useGetFreeBusyQuery } from '../store/calendars-api'
 import {
@@ -1350,17 +1351,12 @@ export function EventForm({
               <span className={cn('text-sm font-medium')}>
                 {t('eventForm.reminders.label.string')}
               </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
+              <AddButton
+                label={t('eventForm.reminders.add.string')}
                 onClick={() =>
                   appendReminder({ method: 'popup', minutes_before: 15 })
                 }
-              >
-                <Plus className={cn('mr-1 h-3 w-3')} />
-                {t('eventForm.reminders.add.string')}
-              </Button>
+              />
             </div>
 
             {reminderFields.map((field, index) => (
@@ -1419,14 +1415,14 @@ export function EventForm({
             name="categories"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('eventForm.labels.label.string')}</FormLabel>
-                <FormControl>
-                  <EventLabelPicker
-                    value={field.value}
-                    onChange={field.onChange}
-                    labels={preferenceLabels}
-                  />
-                </FormControl>
+                <EventLabelPicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  labels={preferenceLabels}
+                  title={
+                    <FormLabel>{t('eventForm.labels.label.string')}</FormLabel>
+                  }
+                />
               </FormItem>
             )}
           />

@@ -1,14 +1,14 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
+import AddButton from '@/components/add-button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { cn, tagDismissButtonClassName } from '@/lib/utils'
-import { Plus, X } from 'lucide-react'
+import { tagDismissButtonClassName } from '@/lib/utils'
+import { X } from 'lucide-react'
 import { memo, useMemo, type ReactNode } from 'react'
 import LabelBadges from './label-badges'
 import {
@@ -42,11 +42,10 @@ type LabelPickerProps = {
   texts: LabelPickerTexts
   disabled?: boolean
   /**
-   * Heading of the field (e.g. its form label). When given, the list opens
-   * from a small + button on the right of the heading instead of a wide
-   * button under the labels.
+   * Heading of the field (its form label), with the "Add …" button that
+   * opens the list on its right and the chosen labels below.
    */
-  title?: ReactNode
+  title: ReactNode
 }
 
 /**
@@ -99,66 +98,34 @@ function LabelPicker({
     />
   )
 
-  const trigger = title ? (
+  const trigger = (
     <PopoverTrigger asChild>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="size-7"
-        disabled={disabled}
-        aria-label={texts.choose}
-        title={texts.choose}
-      >
-        <Plus className="h-4 w-4" />
-      </Button>
-    </PopoverTrigger>
-  ) : (
-    <PopoverTrigger asChild>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="w-fit gap-1"
-        disabled={disabled}
-      >
-        <Plus className="h-4 w-4" />
-        {texts.choose}
-      </Button>
+      <AddButton label={texts.choose} className="ml-auto" disabled={disabled} />
     </PopoverTrigger>
   )
 
   return (
     <Popover>
-      <div
-        className={cn(
-          'flex flex-col',
-          (title || selected.length > 0) && 'gap-2'
-        )}
-      >
-        {title ? (
-          <>
-            <div className="flex items-center gap-1">
-              {title}
-              {trigger}
-            </div>
-            {badges}
-          </>
-        ) : (
-          <>
-            {badges}
-            {trigger}
-          </>
-        )}
+      <div className="flex flex-col gap-2">
+        {/* The heading with the button facing it, the chosen labels below. */}
+        <div className="flex items-center justify-between gap-2">
+          {title}
+          {trigger}
+        </div>
+        {badges}
       </div>
-      <PopoverContent align="start" className="w-64 p-2">
+      <PopoverContent align="end" className="w-64 p-2">
         {labels.length === 0 ? (
           <p className="text-muted-foreground p-2 text-sm">{texts.empty}</p>
         ) : (
+          // The list is portaled out of the form dialog, whose scroll lock
+          // blocks the wheel and touch scroll outside it: they stop here.
           <div
             className="flex max-h-64 flex-col overflow-y-auto"
             role="group"
             aria-label={texts.group}
+            onWheel={(event) => event.stopPropagation()}
+            onTouchMove={(event) => event.stopPropagation()}
           >
             {labels.map((label) => (
               <label

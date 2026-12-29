@@ -14,7 +14,7 @@ type ContactLabelPickerProps = {
   onChange: (value: string[]) => void
   disabled?: boolean
   /** Heading of the field: the list then opens from a + button on its right. */
-  title?: ReactNode
+  title: ReactNode
 }
 
 /**
