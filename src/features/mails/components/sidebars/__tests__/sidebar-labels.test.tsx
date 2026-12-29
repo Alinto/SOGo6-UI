@@ -116,6 +116,44 @@ describe('SidebarLabels', () => {
     )
   })
 
+  it('folds a long list, keeping the checked labels shown', () => {
+    mockUseGetUserPreferencesQuery.mockReturnValue(
+      preferences(
+        Array.from({ length: 9 }, (_, index) => ({
+          name: `Label ${index + 1}`,
+          color: '#f00',
+          is_default: false,
+        }))
+      )
+    )
+    mockUseParams.mockReturnValue({ account: '0', folder: 'advanced-search' })
+    mockMailSearch = {
+      isActive: true,
+      accountId: '0',
+      params: { labels: ['Label 8'] },
+    }
+    render(<SidebarLabels />)
+    const shown = () =>
+      screen
+        .getAllByRole('button', { name: /^Label \d/ })
+        .map((button) => button.textContent)
+    expect(shown()).toEqual([
+      'Label 1',
+      'Label 2',
+      'Label 3',
+      'Label 4',
+      'Label 5',
+      'Label 8',
+    ])
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'COMMONS.sidebar.labels.show_more.string',
+      })
+    )
+    expect(shown()).toHaveLength(9)
+  })
+
   it('links to the label settings', () => {
     render(<SidebarLabels />)
 

@@ -12,6 +12,8 @@ import { Link } from '@/lib/i18n/navigation'
 import { Settings2, X } from 'lucide-react'
 import { memo, useId } from 'react'
 import { labelColor, type PreferenceLabel } from './label-utils'
+import LabelsToggleItem from './labels-toggle-item'
+import { useCollapsedLabels } from './use-collapsed-labels'
 
 export type LabelsFilterTexts = {
   title: string
@@ -39,8 +41,8 @@ type LabelsFilterGroupProps = {
 
 /**
  * Sidebar section filtering a list by label: the user's labels, several can
- * be checked (an item having any of them is shown). Hidden when the user has
- * no label and in the icon rail.
+ * be checked (an item having any of them is shown). A long list is folded.
+ * Hidden when the user has no label and in the icon rail.
  */
 function LabelsFilterGroup({
   labels,
@@ -54,6 +56,10 @@ function LabelsFilterGroup({
 }: LabelsFilterGroupProps) {
   const titleId = useId()
   const active = new Set(selected.map((name) => name.toLowerCase()))
+  const isChecked = (label: PreferenceLabel) =>
+    active.has(label.name.toLowerCase())
+  const { visibleLabels, hiddenCount, isExpanded, canFold, toggleExpanded } =
+    useCollapsedLabels(labels, isChecked)
 
   if (labels.length === 0) return null
 
@@ -79,9 +85,9 @@ function LabelsFilterGroup({
         </SidebarGroupAction>
       )}
       <SidebarMenu>
-        {labels.map((label) => {
+        {visibleLabels.map((label) => {
           const name = displayName(label)
-          const isActive = active.has(label.name.toLowerCase())
+          const isActive = isChecked(label)
           return (
             <SidebarMenuItem key={label.name}>
               <SidebarMenuButton
@@ -102,6 +108,14 @@ function LabelsFilterGroup({
             </SidebarMenuItem>
           )
         })}
+        {canFold && (
+          <LabelsToggleItem
+            className="h-8"
+            isExpanded={isExpanded}
+            hiddenCount={hiddenCount}
+            onToggle={toggleExpanded}
+          />
+        )}
       </SidebarMenu>
     </SidebarGroup>
   )

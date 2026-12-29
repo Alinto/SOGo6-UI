@@ -1,11 +1,13 @@
 'use client'
 
-import { useMailTagDisplayName } from '@/features/mails/hooks/use-mail-tag-display-name'
+import LabelsToggleItem from '@/components/labels/labels-toggle-item'
+import { useCollapsedLabels } from '@/components/labels/use-collapsed-labels'
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
+import { useMailTagDisplayName } from '@/features/mails/hooks/use-mail-tag-display-name'
 import { settingsSectionHref } from '@/features/user-settings/settings-groups'
 import { useGetUserPreferencesQuery } from '@/features/user-settings/store/user-preferences-api'
 import { Link, useRouter } from '@/lib/i18n/navigation'
@@ -76,7 +78,7 @@ function toggleLabel(labels: string[], name: string): string[] {
  * opens the search of the mails having at least one of them, in every folder
  * of the account (advanced search route, so the result can be reloaded and
  * shared like any search). Unchecking the last one, or clearing, goes back to
- * the inbox, like clearing the search bar.
+ * the inbox, like clearing the search bar. A long list is folded.
  */
 function SidebarLabels() {
   const t = useTranslations('MAILS_COMMONS')
@@ -102,10 +104,14 @@ function SidebarLabels() {
     [data]
   )
 
-  if (categories.length === 0) return null
-
   const checked = labelSearchLabels(activeSearch)
   const checkedFolded = new Set(checked.map((label) => label.toLowerCase()))
+  const isChecked = (category: { name: string }) =>
+    checkedFolded.has(category.name.toLowerCase())
+  const { visibleLabels, hiddenCount, isExpanded, canFold, toggleExpanded } =
+    useCollapsedLabels(categories, isChecked)
+
+  if (categories.length === 0) return null
 
   const showLabels = (labels: string[]) => {
     if (labels.length > 0) {
@@ -148,9 +154,9 @@ function SidebarLabels() {
         }
       />
       <SidebarMenu>
-        {categories.map((category) => {
+        {visibleLabels.map((category) => {
           const displayName = tagDisplayName(category)
-          const isActive = checkedFolded.has(category.name.toLowerCase())
+          const isActive = isChecked(category)
           return (
             <SidebarMenuItem key={category.name}>
               <SidebarMenuButton
@@ -171,6 +177,14 @@ function SidebarLabels() {
             </SidebarMenuItem>
           )
         })}
+        {canFold && (
+          <LabelsToggleItem
+            className="h-9"
+            isExpanded={isExpanded}
+            hiddenCount={hiddenCount}
+            onToggle={toggleExpanded}
+          />
+        )}
       </SidebarMenu>
     </section>
   )
