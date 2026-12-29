@@ -625,3 +625,53 @@ describe('splitQueryTokens', () => {
     expect(splitQueryTokens('')).toEqual([])
   })
 })
+
+describe('labels_operator (any of the labels)', () => {
+  const anyLabel: MailSearchParams = {
+    labels: ['Work', 'Perso'],
+    labels_operator: 'OR',
+  }
+
+  it('goes from the form to the params only with labels', () => {
+    expect(
+      buildMailSearchParams({
+        ...defaultSearchFormValues,
+        labels: ['Work', 'Perso'],
+        labelsOperator: 'OR',
+      }).labels_operator
+    ).toBe('OR')
+    expect(
+      buildMailSearchParams({
+        ...defaultSearchFormValues,
+        labelsOperator: 'OR',
+      })
+    ).not.toHaveProperty('labels_operator')
+  })
+
+  it('comes back from the params into the form', () => {
+    expect(mailSearchParamsToFormValues(anyLabel).labelsOperator).toBe('OR')
+    expect(
+      mailSearchParamsToFormValues({ labels: ['Work'] }).labelsOperator
+    ).toBe('AND')
+  })
+
+  it('shows as labels:any in the bar and is read back', () => {
+    const text = mailSearchParamsToQueryText({ ...anyLabel, is_read: false })
+    expect(text).toBe('is:unread labels:any label:Work label:Perso')
+    const values = queryTextToSearchFormValues(text, defaultSearchFormValues)
+    expect(values.labelsOperator).toBe('OR')
+    expect(values.labels).toEqual(['Work', 'Perso'])
+    // The global operator stays AND: is:unread still narrows the result.
+    expect(values.operator).toBe('AND')
+  })
+
+  it('makes the bar an advanced query', () => {
+    expect(ADVANCED_QUERY_TOKEN_RE.test('labels:any')).toBe(true)
+  })
+
+  it('round-trips through the URL', () => {
+    const urlParams = mailSearchParamsToUrlSearchParams(anyLabel)
+    expect(urlParams.get('labels_operator')).toBe('OR')
+    expect(urlSearchParamsToMailSearchParams(urlParams)).toMatchObject(anyLabel)
+  })
+})

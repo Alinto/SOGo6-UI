@@ -3,6 +3,8 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { CALENDAR_EVENT_TITLE_MAX_LENGTH } from '@/features/calendars/calendar-constants'
+import type { Calendar } from '@/features/calendars/calendars-types'
+import { getTaskPermissions } from '@/features/tasks/utils/task-permissions'
 import { cn } from '@/lib/utils'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -12,20 +14,24 @@ import TaskCompleteCheckbox from './task-complete-checkbox'
 
 type TaskSubtasksProps = {
   subtasks: Task[]
+  /** Calendar of the subtasks: its rights allow to complete or delete each. */
+  calendar: Calendar | undefined
   onToggleComplete: (task: Task) => Promise<void>
   onAdd: (title: string) => Promise<unknown>
   onOpen: (taskKey: string) => void
   onDelete: (taskKey: string) => void
-  disabled?: boolean
+  /** Show the field adding a subtask. */
+  canAdd: boolean
 }
 
 function TaskSubtasks({
   subtasks,
+  calendar,
   onToggleComplete,
   onAdd,
   onOpen,
   onDelete,
-  disabled = false,
+  canAdd,
 }: TaskSubtasksProps) {
   const t = useTranslations('TASKS')
   const [title, setTitle] = useState('')
@@ -63,6 +69,10 @@ function TaskSubtasks({
           {subtasks.map((subtask) => {
             const key = subtask.key ?? subtask.id ?? ''
             const isDone = subtask.status === 'completed'
+            const { canModify, canDelete } = getTaskPermissions(
+              subtask,
+              calendar
+            )
             return (
               <li
                 key={key}
@@ -72,7 +82,7 @@ function TaskSubtasks({
                   completed={isDone}
                   label={subtask.title}
                   onToggle={() => onToggleComplete(subtask)}
-                  disabled={disabled}
+                  disabled={!canModify}
                 />
                 <button
                   type="button"
@@ -84,7 +94,7 @@ function TaskSubtasks({
                 >
                   {subtask.title}
                 </button>
-                {!disabled && (
+                {canDelete && (
                   <Button
                     type="button"
                     variant="ghost"
@@ -102,9 +112,15 @@ function TaskSubtasks({
         </ul>
       )}
 
-      {!disabled && (
-        <form onSubmit={handleSubmit} className="flex items-center gap-2 px-1.5">
-          <Plus className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
+      {canAdd && (
+        <form
+          onSubmit={handleSubmit}
+          className="flex items-center gap-2 px-1.5"
+        >
+          <Plus
+            className="text-muted-foreground h-4 w-4 shrink-0"
+            aria-hidden
+          />
           <Input
             value={title}
             onChange={(event) => setTitle(event.target.value)}

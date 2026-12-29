@@ -24,7 +24,10 @@ import {
 } from '@/features/calendars/calendar-constants'
 import type { Calendar } from '@/features/calendars/calendars-types'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
-import { isPersonalCalendar } from '@/features/calendars/utils/calendar-source-type'
+import {
+  canAddTaskTo,
+  getTaskPermissions,
+} from '@/features/tasks/utils/task-permissions'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { formatDistanceToNow, parseISO } from 'date-fns'
@@ -38,6 +41,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useTaskLabelsDraft } from '../hooks/use-task-labels-draft'
 import type {
   Task,
   TaskCreateBody,
@@ -52,8 +56,9 @@ import {
   getTaskUid,
 } from '../utils/task-relations'
 import { progressChangeBody, statusChangeBody } from '../utils/task-status'
+import TaskLabelBadges from './labels/task-label-badges'
+import TaskLabelPicker from './labels/task-label-picker'
 import TaskCompleteCheckbox from './task-complete-checkbox'
-import TaskLabelsInput from './task-labels-input'
 import { getPriorityFlagClassName } from './task-priority-flag'
 import TaskProgressField from './task-progress-field'
 import TaskSubtasks from './task-subtasks'
@@ -66,6 +71,8 @@ const STATUSES: TaskStatus[] = [
 ]
 
 const PROGRESS_SAVE_DELAY_MS = 400
+
+const NO_LABELS: string[] = []
 
 const PRIORITY_VALUES = ['0', '1', '5', '9'] as const
 type PriorityValue = (typeof PRIORITY_VALUES)[number]
@@ -177,7 +184,11 @@ function TaskDetailPanel({
       ),
     [calendars, task?.calendar_key, task?.calendar_id]
   )
-  const readOnly = calendar ? !isPersonalCalendar(calendar) : false
+  const { canModify, canDelete } = getTaskPermissions(
+    { visibility: task?.visibility },
+    calendar
+  )
+  const readOnly = !canModify
 
   const subtasks = useMemo(
     () => (task ? getSubtasks(allTasks, task) : []),
@@ -189,15 +200,19 @@ function TaskDetailPanel({
     return allTasks.find((item) => getTaskUid(item) === parentUid) ?? null
   }, [allTasks, task])
 
-  const labelSuggestions = useMemo(() => {
-    const set = new Set<string>()
-    allTasks.forEach((item) => item.categories?.forEach((c) => set.add(c)))
-    return [...set].sort((a, b) => a.localeCompare(b))
-  }, [allTasks])
-
   const save = useCallback(
     (body: TaskUpdateBody) => onUpdate(taskKey, body),
     [onUpdate, taskKey]
+  )
+
+  const saveLabels = useCallback(
+    (key: string, categories: string[]) => onUpdate(key, { categories }),
+    [onUpdate]
+  )
+  const { labels, setLabels } = useTaskLabelsDraft(
+    taskKey,
+    task?.categories ?? NO_LABELS,
+    saveLabels
   )
 
   // The slider moves continuously: save once it settles.
@@ -309,7 +324,7 @@ function TaskDetailPanel({
       aria-label={task.title}
     >
       <div className="flex items-center justify-end gap-1 px-3 pt-3">
-        {!readOnly && (
+        {canDelete && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -545,15 +560,9 @@ function TaskDetailPanel({
 
           <PropertyRow label={t('detail.properties.labels.string')}>
             {readOnly ? (
-              <span className="text-sm">
-                {(task.categories ?? []).join(', ')}
-              </span>
+              <TaskLabelBadges categories={task.categories} />
             ) : (
-              <TaskLabelsInput
-                value={task.categories ?? []}
-                suggestions={labelSuggestions}
-                onChange={(categories) => void save({ categories })}
-              />
+              <TaskLabelPicker value={labels} onChange={setLabels} />
             )}
           </PropertyRow>
         </div>
@@ -574,11 +583,12 @@ function TaskDetailPanel({
         {!parent && (
           <TaskSubtasks
             subtasks={subtasks}
+            calendar={calendar}
             onToggleComplete={onToggleComplete}
             onAdd={handleAddSubtask}
             onOpen={onOpenTask}
             onDelete={onDelete}
-            disabled={readOnly}
+            canAdd={canModify && canAddTaskTo(calendar)}
           />
         )}
       </div>

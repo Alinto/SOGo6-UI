@@ -6,6 +6,14 @@ export type AttendeeParticipationStatus =
   | 'tentative'
   | 'delegated'
 
+/** RFC 5545 CUTYPE values the server sends (CalUserType). */
+export type AttendeeUserType =
+  | 'individual'
+  | 'group'
+  | 'resource'
+  | 'room'
+  | 'unknown'
+
 // Event attendee/participant
 export interface EventAttendee {
   email: string
@@ -13,6 +21,8 @@ export interface EventAttendee {
   role?: 'required' | 'optional' | 'chair' | 'non-participant'
   status?: AttendeeParticipationStatus
   rsvp?: boolean
+  /** 'resource' / 'room' for a booked resource (room, equipment...). */
+  cutype?: AttendeeUserType
 }
 
 // Recurrence rule (RRULE)
@@ -124,6 +134,20 @@ export type CalendarEventQueryArgs = {
   start_date_time?: string
   end_date_time?: string
   search?: string
+  /** Labels to filter on: an event is kept when it has at least one. */
+  categories?: string[]
+}
+
+/**
+ * A calendar label of the user preferences
+ * (`USER_CALENDAR_CATEGORY.SOGO_U_CALENDAR_CATEGORIES`). An event stores
+ * `name`: the untranslated key of a built-in label (`CAL_MEETING`), or the
+ * label text.
+ */
+export type CalendarTag = {
+  name: string
+  color?: string | null
+  is_default: boolean
 }
 
 export type CalendarEventCreateBody = {
@@ -152,6 +176,8 @@ export type CalendarEventCreateBody = {
     by_month?: number[]
     week_start?: string
   } | null
+  /** Book the resources even if already booked, when they allow it. */
+  force?: boolean
 }
 
 export type CalendarEventUpdateBody = Omit<
@@ -231,42 +257,6 @@ export type SharedCalendar = Calendar & {
   owner: string
   name_owner?: string | null
   subscribed: boolean
-}
-
-/** User sharing at least one calendar, normalized from GET /shared-calendars/users */
-export type SharedCalendarUser = {
-  /** Owner email, also the `{email}` segment of GET /shared-calendars/{email} */
-  owner: string
-  username: string
-}
-
-/** GET /shared-calendars/users item as sent by the backend */
-export type ApiSharedCalendarUser = {
-  mail?: string
-  /** Older payloads name the email `owner`. */
-  owner?: string
-  username?: string | null
-}
-
-/** GET /shared-calendars/users `data` payload as sent by the backend */
-export interface ApiSharedCalendarUsersResponse {
-  users?: ApiSharedCalendarUser[]
-  total_count?: number
-}
-
-/** Normalized GET /shared-calendars/users payload */
-export interface SharedCalendarUsersResponse {
-  users: SharedCalendarUser[]
-  /** From the `X-Pagination` header; absent when the backend does not send it. */
-  total_count?: number
-  total_pages?: number
-}
-
-/** GET /shared-calendars/users query params */
-export type SharedCalendarUsersQueryArg = {
-  page: number
-  page_size: number
-  search?: string
 }
 
 /** GET /shared-calendars/{owner} `data` payload (not paginated) */
@@ -364,6 +354,44 @@ export interface AttendeeInputItem {
   email: string
   name?: string
   status?: AttendeeParticipationStatus
+}
+
+// ─── Resources ───────────────────────────────────────────────────────────────
+
+/**
+ * Resource (room, equipment...) that can be invited to an event, from
+ * the directory autocompletion with `type=resource` (shown when the profile
+ * `ui.HAS_RESOURCES`).
+ */
+export interface CalendarResource {
+  uid: string
+  name: string
+  /** Address to invite. */
+  email: string
+  /** Extra information (US_RESOURCE_EXTRA_INFO), empty if not set. */
+  description?: string
+  /** Kind of resource (US_FIELD_KIND), empty if not set. */
+  kind?: string
+  /** Simultaneous bookings: 0 no limit, N at most N, -1 one but it can be forced. */
+  max_bookings?: number
+}
+
+/** A booking preventing a resource from accepting the event (HTTP 409). */
+export interface ResourceConflict {
+  resource_email: string
+  resource_name: string
+  date_start: string
+  date_end: string
+  /** True when saving again with `force: true` books the resource anyway. */
+  forceable: boolean
+}
+
+/** Refused booking: the error and the bookings in the way. Nothing was saved. */
+export interface ResourceBookingError {
+  error_code: string
+  conflicts: ResourceConflict[]
+  /** Saving again with `force: true` would book every resource. */
+  forceable: boolean
 }
 
 export type AttendanceStatus =

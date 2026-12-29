@@ -20,6 +20,7 @@ import CreateEventOpener from './create-event-opener'
 import AddCalendar from './forms/add'
 import AddExternalCalendar from './forms/add-external'
 import SubscribeSharedCalendar from './forms/subscribe-shared'
+import LabelsFilter from './labels-filter'
 import MiniCalendar from './mini-calendar'
 import SidebarItem from './sidebar-item'
 import SidebarSkeleton from './skeleton'
@@ -143,6 +144,8 @@ const Sidebar: React.FC = () => {
           )}
         </SidebarMenu>
       </SidebarGroup>
+
+      <LabelsFilter />
     </>
   )
 }

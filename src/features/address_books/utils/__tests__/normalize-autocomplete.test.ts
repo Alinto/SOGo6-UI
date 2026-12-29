@@ -28,6 +28,24 @@ describe('normalizeContactSuggestion', () => {
       addressBookName: 'Personal',
     })
   })
+
+  it('keeps the resource details of a resource suggestion', () => {
+    const resource = normalizeContactSuggestion({
+      type: 'contact',
+      name: 'Room A',
+      email: 'room-a@example.org',
+      contact_key: 'room-a',
+      resource: { description: '12 seats', kind: null, max_bookings: -1 },
+    })
+    expect(resource.resource).toEqual({
+      description: '12 seats',
+      kind: undefined,
+      maxBookings: -1,
+    })
+    expect(
+      normalizeContactSuggestion({ type: 'contact', email: 'a@x.org' })
+    ).not.toHaveProperty('resource')
+  })
 })
 
 describe('normalizeAutocompleteResponse', () => {
@@ -45,7 +63,9 @@ describe('normalizeAutocompleteResponse', () => {
             name: 'Team',
             list_key: 'l1',
             member_count: 2,
-            members: [{ contact_key: 'c1', name: 'Bob', email: 'bob@example.com' }],
+            members: [
+              { contact_key: 'c1', name: 'Bob', email: 'bob@example.com' },
+            ],
           },
         ],
       },

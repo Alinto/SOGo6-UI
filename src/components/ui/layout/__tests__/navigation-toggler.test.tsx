@@ -114,6 +114,18 @@ describe('NavigationToggler', () => {
       expect(screen.getByTestId('tab-trigger-tasks')).toBeInTheDocument()
     })
 
+    it('puts the calendar before the contacts, as the app rail does', () => {
+      mockUsePathname.mockReturnValue('/u/0/INBOX')
+
+      render(<NavigationToggler />)
+
+      expect(
+        screen
+          .getAllByTestId(/^tab-trigger-/)
+          .map((tab) => tab.getAttribute('data-value'))
+      ).toEqual(['mail', 'calendars', 'address_books', 'tasks'])
+    })
+
     it('should render all icons', () => {
       mockUsePathname.mockReturnValue('/u/0/INBOX')
 

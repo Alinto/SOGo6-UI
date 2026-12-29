@@ -8,19 +8,27 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Calendar } from '@/features/calendars/calendars-types'
-import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
+import TaskLabelBadges from '@/features/tasks/components/labels/task-label-badges'
+import TaskCalendarDot from '@/features/tasks/components/task-calendar-dot'
 import TaskCompleteCheckbox from '@/features/tasks/components/task-complete-checkbox'
 import TaskDueChip from '@/features/tasks/components/task-due-chip'
 import TaskPriorityFlag from '@/features/tasks/components/task-priority-flag'
 import TaskProgressRing from '@/features/tasks/components/task-progress-ring'
 import TaskSelectCheckbox from '@/features/tasks/components/task-select-checkbox'
 import type { Task } from '@/features/tasks/tasks-types'
+import { getTaskPermissions } from '@/features/tasks/utils/task-permissions'
 import { getDisplayTaskProgress } from '@/features/tasks/utils/task-progress'
 import type { SubtaskProgress } from '@/features/tasks/utils/task-relations'
 import { cn } from '@/lib/utils'
-import { ListChecks, MoreHorizontal, Pencil, Tag, Trash2 } from 'lucide-react'
+import { ListChecks, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { memo, useCallback, useMemo, type KeyboardEvent, type MouseEvent } from 'react'
+import {
+  memo,
+  useCallback,
+  useMemo,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react'
 
 type TaskItemProps = {
   task: Task
@@ -63,12 +71,12 @@ function TaskItem({
   }, [calendars, task.calendar_key, task.calendar_id])
   const calendarName =
     calendar?.name ?? task.calendar_key ?? task.calendar_id ?? ''
+  const { canModify, canDelete } = getTaskPermissions(task, calendar)
 
   const isCompleted = task.status === 'completed'
   const isCancelled = task.status === 'cancelled'
   const isDone = isCompleted || isCancelled
   const progressPercent = useMemo(() => getDisplayTaskProgress(task), [task])
-  const labels = task.categories ?? []
   const description = task.description?.trim()
 
   const handleToggle = useCallback(
@@ -142,12 +150,16 @@ function TaskItem({
               completed={isCompleted}
               label={task.title}
               onToggle={handleToggle}
+              disabled={!canModify}
             />
           )}
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
+            {!hideCalendar && calendarName && (
+              <TaskCalendarDot name={calendarName} color={calendar?.color} />
+            )}
             <TaskPriorityFlag priority={task.priority} className="shrink-0" />
             <p
               className={cn(
@@ -198,35 +210,11 @@ function TaskItem({
               </span>
             )}
 
-            {labels.slice(0, MAX_VISIBLE_LABELS).map((label) => (
-              <span
-                key={label}
-                className="bg-muted text-foreground/80 inline-flex max-w-32 items-center gap-1 rounded px-1.5 py-0.5"
-              >
-                <Tag className="h-3 w-3 shrink-0" aria-hidden />
-                <span className="truncate">{label}</span>
-              </span>
-            ))}
-            {labels.length > MAX_VISIBLE_LABELS && (
-              <span>
-                {t('labels.more.string', {
-                  count: labels.length - MAX_VISIBLE_LABELS,
-                })}
-              </span>
-            )}
-
-            {!hideCalendar && calendarName && (
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{
-                    backgroundColor: calendar?.color ?? DEFAULT_CALENDAR_COLOR,
-                  }}
-                  aria-hidden
-                />
-                <span className="truncate">{calendarName}</span>
-              </span>
-            )}
+            <TaskLabelBadges
+              categories={task.categories}
+              max={MAX_VISIBLE_LABELS}
+              className="flex-nowrap"
+            />
           </div>
         </div>
 
@@ -245,7 +233,7 @@ function TaskItem({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 opacity-100 transition-opacity md:opacity-0 md:group-focus-within/task:opacity-100 md:group-hover/task:opacity-100 data-[state=open]:opacity-100"
+                    className="h-7 w-7 opacity-100 transition-opacity data-[state=open]:opacity-100 md:opacity-0 md:group-focus-within/task:opacity-100 md:group-hover/task:opacity-100"
                     aria-label={t('detail.more_actions.string')}
                     data-testid="task-item-menu"
                   >
@@ -257,13 +245,15 @@ function TaskItem({
                     <Pencil className="mr-2 h-4 w-4" aria-hidden />
                     {t('actions.edit.string')}
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="text-destructive focus:text-destructive"
-                    onSelect={() => taskKey && onDelete(taskKey)}
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" aria-hidden />
-                    {t('actions.delete.string')}
-                  </DropdownMenuItem>
+                  {canDelete && (
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      onSelect={() => taskKey && onDelete(taskKey)}
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" aria-hidden />
+                      {t('actions.delete.string')}
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

@@ -25,26 +25,42 @@ jest.mock('next-intl', () => ({
 
 jest.mock('sonner', () => ({ toast: { success: jest.fn() } }))
 
+const mockPreferenceLabels = [
+  { name: 'CAL_MEETING', color: '#7367f0', is_default: true },
+]
+let mockLabelsLoaded = true
+jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
+  useCalendarLabelOptions: () => ({
+    labels: mockPreferenceLabels,
+    isFetching: false,
+    isLoaded: mockLabelsLoaded,
+  }),
+}))
+
 import { useGetCalendarsQuery, useGetEventsQuery } from '@/features/calendars'
-import calendarUiReducer from '@/features/calendars/store/calendar-ui-slice'
+import calendarUiReducer, {
+  toggleLabelFilter,
+} from '@/features/calendars/store/calendar-ui-slice'
 import { configureStore } from '@reduxjs/toolkit'
 import { createElement, type ReactNode } from 'react'
 import { Provider } from 'react-redux'
 import { toast } from 'sonner'
 import { useCalendarState } from '../useCalendarState'
 
-/** The view and the shown day live in the store. */
-function renderHook<T>(callback: () => T) {
+/** The view, the shown day and the label filter live in the store. */
+function renderHook<T>(callback: () => T, labelFilter: string[] = []) {
   const store = configureStore({
     reducer: {
       calendarUi: calendarUiReducer,
       auth: () => ({ user: { email: 'me@example.com' } }),
     },
   })
-  return renderHookBase(callback, {
+  labelFilter.forEach((name) => store.dispatch(toggleLabelFilter(name)))
+  const rendered = renderHookBase(callback, {
     wrapper: ({ children }: { children: ReactNode }) =>
       createElement(Provider, { store, children }),
   })
+  return { ...rendered, store }
 }
 
 const mockUseGetCalendarsQuery = useGetCalendarsQuery as jest.Mock
@@ -54,6 +70,7 @@ describe('useCalendarState', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     window.localStorage.clear()
+    mockLabelsLoaded = true
     mockUseGetCalendarsQuery.mockReturnValue({
       data: [{ id: 'k1', key: 'k1', name: 'A', description: null }],
     })
@@ -77,6 +94,34 @@ describe('useCalendarState', () => {
         result.current.handleNavigate(next)
       })
       expect(result.current.date.getTime()).toBe(next.getTime())
+    })
+  })
+
+  describe('label filter', () => {
+    it('sends no categories without a filter', () => {
+      renderHook(() => useCalendarState())
+      const args = mockUseGetEventsQuery.mock.calls[0][0]
+      expect(args).not.toHaveProperty('categories')
+    })
+
+    it('sends the filtered labels', () => {
+      renderHook(() => useCalendarState(), ['CAL_MEETING', 'Perso'])
+      const args = mockUseGetEventsQuery.mock.calls[0][0]
+      expect(args.categories).toEqual(['CAL_MEETING', 'Perso'])
+    })
+
+    it('keeps in the filter only the labels of the preferences', () => {
+      const { store } = renderHook(
+        () => useCalendarState(),
+        ['CAL_MEETING', 'Perso']
+      )
+      expect(store.getState().calendarUi.labelFilter).toEqual(['CAL_MEETING'])
+    })
+
+    it('leaves the filter alone until the preferences are loaded', () => {
+      mockLabelsLoaded = false
+      const { store } = renderHook(() => useCalendarState(), ['Perso'])
+      expect(store.getState().calendarUi.labelFilter).toEqual(['Perso'])
     })
   })
 

@@ -11,9 +11,12 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { CalendarLabelsProvider } from '@/features/calendars/components/labels/calendar-labels-context'
+import { useCalendarLabelDisplayName } from '@/features/calendars/hooks/use-calendar-label-display-name'
+import { useCalendarLabelOptions } from '@/features/calendars/hooks/use-calendar-label-options'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTranslations } from 'next-intl'
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTaskSelection } from '../hooks/use-task-selection'
 import { useTaskShortcuts } from '../hooks/use-task-shortcuts'
 import { useTaskState } from '../hooks/use-task-state'
@@ -24,6 +27,7 @@ import type {
   TaskUpdateBody,
 } from '../tasks-types'
 import { isMixedStatusView } from '../utils/task-list-filter'
+import { getTaskPermissionsIn } from '../utils/task-permissions'
 import { statusChangeBody } from '../utils/task-status'
 import TaskBoard from './task-board'
 import TaskDetailPanel from './task-detail-panel'
@@ -46,10 +50,11 @@ function TasksPage() {
     openCount,
     emptyVariant,
     isLoading,
+    isFetching,
     isError,
     refetch,
     calendars,
-    writableCalendars,
+    defaultTaskCalendar,
     ui,
     handleToggleComplete,
     createTask,
@@ -58,6 +63,9 @@ function TasksPage() {
     openCreateForm,
     openTask,
   } = useTaskState()
+  // Tasks share the calendar labels: one read of the preferences for the view.
+  const { labels: preferenceLabels } = useCalendarLabelOptions()
+  const labelDisplayName = useCalendarLabelDisplayName()
 
   const {
     selectionMode,
@@ -65,13 +73,15 @@ function TasksPage() {
     allSelected,
     someSelected,
     bulkActionIsReopen,
+    modifiableCount,
+    deletableCount,
     handleEnterSelectionMode,
     handleExitSelectionMode,
     handleToggleTaskSelection,
     handleSelectAll,
     handleBulkComplete,
     handleBulkDelete,
-  } = useTaskSelection(tasks)
+  } = useTaskSelection(tasks, calendars)
 
   const [deleteKey, setDeleteKey] = useState<string | null>(null)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
@@ -100,19 +110,18 @@ function TasksPage() {
       count = t('toolbar.cancelled_count.string', { count: tasks.length })
     }
     const parts = [count]
-    const calendar = calendars.find(
-      (c) => (c.key ?? c.id) === ui.selectedCalendarKey
-    )
-    if (calendar) parts.push(calendar.name)
-    if (ui.selectedCategory) parts.push(ui.selectedCategory)
+    if (ui.labelFilter.length > 0) {
+      parts.push(
+        ui.labelFilter.map((name) => labelDisplayName({ name })).join(', ')
+      )
+    }
     return parts.join(' · ')
   }, [
-    calendars,
+    labelDisplayName,
     openCount,
     t,
     tasks.length,
-    ui.selectedCalendarKey,
-    ui.selectedCategory,
+    ui.labelFilter,
     ui.statusFilter,
   ])
 
@@ -157,6 +166,22 @@ function TasksPage() {
     [allTasks, openTaskKey]
   )
 
+  // The open task left the list (calendar unchecked, search, deleted
+  // elsewhere): close its panel rather than say it no longer exists.
+  const isOpenTaskGone =
+    Boolean(openTaskKey) &&
+    !openTaskData &&
+    !isLoading &&
+    !isFetching &&
+    !isError
+  useEffect(() => {
+    if (isOpenTaskGone) closePanel()
+  }, [closePanel, isOpenTaskGone])
+
+  const canToggleOpenTask =
+    openTaskData !== null &&
+    getTaskPermissionsIn(openTaskData, calendars).canModify
+
   useTaskShortcuts({
     onNew: focusQuickAdd,
     onSearch: () => {
@@ -165,7 +190,7 @@ function TasksPage() {
       )
       search?.focus()
     },
-    onToggleOpenTask: openTaskData
+    onToggleOpenTask: canToggleOpenTask
       ? () => void handleToggleComplete(openTaskData)
       : undefined,
     onEscape: () => {
@@ -201,144 +226,146 @@ function TasksPage() {
   ) : null
 
   return (
-    <div className="flex h-full min-h-0" data-testid="tasks-page">
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Same width in list and board views, so the view switch stays put. */}
-        <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col gap-4 p-4 md:p-6">
-          {selectionMode ? (
-            <TaskSelectionToolbar
-              selectionMode
-              selectedCount={selectedTaskKeys.length}
-              allSelected={allSelected}
-              someSelected={someSelected}
-              bulkActionIsReopen={bulkActionIsReopen}
-              canSelect={!isLoading && tasks.length > 0}
-              onEnterSelectionMode={handleEnterSelectionMode}
-              onExitSelectionMode={handleExitSelectionMode}
-              onSelectAll={handleSelectAll}
-              onBulkComplete={handleBulkComplete}
-              onBulkDelete={() => setBulkDeleteOpen(true)}
-            />
-          ) : (
-            <TasksToolbar
-              title={viewTitle}
-              subtitle={subtitle}
-              canSelect={!isLoading && tasks.length > 0}
-              onEnterSelectionMode={handleEnterSelectionMode}
-            />
-          )}
-
-          {!selectionMode && !isLoading && !isError && (
-            <TaskQuickAdd
-              calendars={writableCalendars}
-              statusFilter={ui.statusFilter}
-              selectedCalendarKey={ui.selectedCalendarKey}
-              selectedCategory={ui.selectedCategory}
-              onCreate={handleCreate}
-            />
-          )}
-
-          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-            {isBoard && !isLoading && !isError && tasks.length > 0 ? (
-              <TaskBoard
-                tasks={tasks}
-                calendars={calendars}
-                subtaskProgress={subtaskProgress}
-                activeTaskKey={openTaskKey}
-                onOpen={openTask}
-                onChangeStatus={handleChangeStatus}
+    <CalendarLabelsProvider labels={preferenceLabels}>
+      <div className="flex h-full min-h-0" data-testid="tasks-page">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Same width in list and board views, so the view switch stays put. */}
+          <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col gap-4 p-4 md:p-6">
+            {selectionMode ? (
+              <TaskSelectionToolbar
+                selectionMode
+                selectedCount={selectedTaskKeys.length}
+                modifiableCount={modifiableCount}
+                deletableCount={deletableCount}
+                allSelected={allSelected}
+                someSelected={someSelected}
+                bulkActionIsReopen={bulkActionIsReopen}
+                canSelect={!isLoading && tasks.length > 0}
+                onEnterSelectionMode={handleEnterSelectionMode}
+                onExitSelectionMode={handleExitSelectionMode}
+                onSelectAll={handleSelectAll}
+                onBulkComplete={handleBulkComplete}
+                onBulkDelete={() => setBulkDeleteOpen(true)}
               />
             ) : (
-              <TaskList
-                groups={groups}
-                calendars={calendars}
-                isLoading={isLoading}
-                isError={isError}
-                onRetry={refetch}
-                onToggleComplete={handleToggleComplete}
-                onEdit={openTask}
-                onDelete={setDeleteKey}
-                onCreateClick={focusQuickAdd}
-                emptyVariant={emptyVariant}
-                activeTaskKey={openTaskKey}
-                subtaskProgress={subtaskProgress}
-                hideCalendar={Boolean(ui.selectedCalendarKey)}
-                selectionMode={selectionMode}
-                selectedTaskKeys={selectedTaskKeys}
-                onToggleSelection={handleToggleTaskSelection}
+              <TasksToolbar
+                title={viewTitle}
+                subtitle={subtitle}
+                canSelect={!isLoading && tasks.length > 0}
+                onEnterSelectionMode={handleEnterSelectionMode}
               />
             )}
+
+            {!selectionMode && !isLoading && !isError && (
+              <TaskQuickAdd
+                calendar={defaultTaskCalendar}
+                statusFilter={ui.statusFilter}
+                labelFilter={ui.labelFilter}
+                onCreate={handleCreate}
+              />
+            )}
+
+            <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+              {isBoard && !isLoading && !isError && tasks.length > 0 ? (
+                <TaskBoard
+                  tasks={tasks}
+                  calendars={calendars}
+                  subtaskProgress={subtaskProgress}
+                  activeTaskKey={openTaskKey}
+                  onOpen={openTask}
+                  onChangeStatus={handleChangeStatus}
+                />
+              ) : (
+                <TaskList
+                  groups={groups}
+                  calendars={calendars}
+                  isLoading={isLoading}
+                  isError={isError}
+                  onRetry={refetch}
+                  onToggleComplete={handleToggleComplete}
+                  onEdit={openTask}
+                  onDelete={setDeleteKey}
+                  onCreateClick={focusQuickAdd}
+                  emptyVariant={emptyVariant}
+                  activeTaskKey={openTaskKey}
+                  subtaskProgress={subtaskProgress}
+                  selectionMode={selectionMode}
+                  selectedTaskKeys={selectedTaskKeys}
+                  onToggleSelection={handleToggleTaskSelection}
+                />
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      {hasRoomForPanel && detailPanel && (
-        <div className="bg-background w-[420px] shrink-0 border-l 2xl:w-[460px]">
-          {detailPanel}
-        </div>
-      )}
-
-      {!hasRoomForPanel && (
-        <Sheet
-          open={Boolean(openTaskKey)}
-          onOpenChange={(open) => !open && closePanel()}
-        >
-          <SheetContent side="right" className="w-full p-0 sm:max-w-md">
-            <SheetTitle className="sr-only">
-              {openTaskData?.title ?? viewTitle}
-            </SheetTitle>
+        {hasRoomForPanel && detailPanel && (
+          <div className="bg-background w-[420px] shrink-0 border-l 2xl:w-[460px]">
             {detailPanel}
-          </SheetContent>
-        </Sheet>
-      )}
+          </div>
+        )}
 
-      <AlertDialog
-        open={deleteKey !== null}
-        onOpenChange={(open) => !open && setDeleteKey(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('delete_dialog.title.string')}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('delete_dialog.description.string')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {t('delete_dialog.cancel.string')}
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDelete}>
-              {t('delete_dialog.confirm.string')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        {!hasRoomForPanel && (
+          <Sheet
+            open={Boolean(openTaskKey)}
+            onOpenChange={(open) => !open && closePanel()}
+          >
+            <SheetContent side="right" className="w-full p-0 sm:max-w-md">
+              <SheetTitle className="sr-only">
+                {openTaskData?.title ?? viewTitle}
+              </SheetTitle>
+              {detailPanel}
+            </SheetContent>
+          </Sheet>
+        )}
 
-      <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('selection.delete_dialog.title.string')}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('selection.delete_dialog.description.string', {
-                count: selectedTaskKeys.length,
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {t('selection.delete_dialog.cancel.string')}
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmBulkDelete}>
-              {t('selection.delete_dialog.confirm.string')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+        <AlertDialog
+          open={deleteKey !== null}
+          onOpenChange={(open) => !open && setDeleteKey(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t('delete_dialog.title.string')}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t('delete_dialog.description.string')}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>
+                {t('delete_dialog.cancel.string')}
+              </AlertDialogCancel>
+              <AlertDialogAction onClick={handleConfirmDelete}>
+                {t('delete_dialog.confirm.string')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t('selection.delete_dialog.title.string')}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t('selection.delete_dialog.description.string', {
+                  count: deletableCount,
+                })}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>
+                {t('selection.delete_dialog.cancel.string')}
+              </AlertDialogCancel>
+              <AlertDialogAction onClick={handleConfirmBulkDelete}>
+                {t('selection.delete_dialog.confirm.string')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </CalendarLabelsProvider>
   )
 }
 

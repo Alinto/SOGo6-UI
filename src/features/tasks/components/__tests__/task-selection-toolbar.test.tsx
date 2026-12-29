@@ -17,6 +17,8 @@ describe('TaskSelectionToolbar', () => {
   const defaultProps = {
     selectionMode: false,
     selectedCount: 0,
+    modifiableCount: 0,
+    deletableCount: 0,
     allSelected: false,
     someSelected: false,
     bulkActionIsReopen: false,
@@ -58,6 +60,8 @@ describe('TaskSelectionToolbar', () => {
         {...defaultProps}
         selectionMode
         selectedCount={2}
+        modifiableCount={2}
+        deletableCount={2}
       />
     )
 
@@ -70,6 +74,19 @@ describe('TaskSelectionToolbar', () => {
     render(<TaskSelectionToolbar {...defaultProps} selectionMode />)
 
     expect(screen.getByTestId('tasks-bulk-complete')).toBeDisabled()
+    expect(screen.getByTestId('tasks-bulk-delete')).toBeDisabled()
+  })
+
+  it('disables an action no selected task allows', () => {
+    render(
+      <TaskSelectionToolbar
+        {...defaultProps}
+        selectionMode
+        selectedCount={1}
+        modifiableCount={1}
+      />
+    )
+    expect(screen.getByTestId('tasks-bulk-complete')).toBeEnabled()
     expect(screen.getByTestId('tasks-bulk-delete')).toBeDisabled()
   })
 })

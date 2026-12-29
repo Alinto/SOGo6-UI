@@ -7,7 +7,6 @@ const mockUseGetTaskByIdQuery = jest.fn()
 
 jest.mock('../../store/tasks-api', () => ({
   useGetTaskByIdQuery: (...args: unknown[]) => mockUseGetTaskByIdQuery(...args),
-  useGetTasksQuery: () => ({ data: [] }),
   useCreateTaskMutation: () => [jest.fn()],
   useUpdateTaskMutation: () => [jest.fn()],
 }))
@@ -17,6 +16,14 @@ jest.mock('@/features/calendars', () => ({
     data: [{ name: 'Personal', description: null, key: 'cal-1' }],
     isLoading: false,
   }),
+}))
+
+jest.mock('@/features/calendars/hooks/useCalendarVisibility', () => ({
+  useCalendarVisibility: () => ({ isCalendarVisible: () => true }),
+}))
+
+jest.mock('@/hooks/use-is-other-owner', () => ({
+  useIsOtherOwner: () => () => false,
 }))
 
 let lastTaskFormProps: {

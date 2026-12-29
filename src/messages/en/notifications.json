@@ -806,6 +806,19 @@
                 }
             }
         },
+        "calendar_event_resource": {
+            "error": {
+                "title": {
+                    "string": "Resource not booked"
+                },
+                "access_denied": {
+                    "string": "You cannot book one of the resources: you do not have access to its calendar. The event was not saved."
+                },
+                "locked": {
+                    "string": "One of the resources is being booked by someone else right now. Please save again in a few seconds."
+                }
+            }
+        },
         "calendar_event_delete": {
             "success": {
                 "title": {

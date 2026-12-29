@@ -32,12 +32,17 @@ describe('calendarsMessagesT', () => {
     })
 
     it('replaces multiple placeholders in one message', () => {
-      expect(
-        calendarsMessagesT('shared_subscribe.pagination.page.string', {
-          page: 2,
-          total: 5,
-        })
-      ).toBe('Page 2 of 5')
+      jest.isolateModules(() => {
+        jest.doMock('@/messages/en/calendars.json', () => ({
+          CALENDARS: { page: { string: 'Page {page} of {total}' } },
+        }))
+        const { calendarsMessagesT: translate } = jest.requireActual<
+          typeof import('../calendars-intl-mock')
+        >('../calendars-intl-mock')
+        expect(translate('page.string', { page: 2, total: 5 })).toBe(
+          'Page 2 of 5'
+        )
+      })
     })
   })
 })

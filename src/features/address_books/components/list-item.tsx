@@ -23,6 +23,7 @@ import {
   isDistributionList,
 } from '../utils/distribution-list'
 import { routeParam } from '../utils/route-param'
+import ContactLabelDots from './labels/contact-label-dots'
 
 interface ListItemProps {
   data: VCard
@@ -108,7 +109,10 @@ function ListItem({
         aria-current={isActive ? 'true' : undefined}
         className="flex min-w-0 flex-1 flex-col truncate"
       >
-        <span className="truncate text-sm">{displayName}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm">{displayName}</span>
+          {!isList && <ContactLabelDots categories={data.categories} />}
+        </span>
         {!allContactsView && email && email !== displayName && (
           <span className="text-muted-foreground truncate text-xs">
             {email}

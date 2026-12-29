@@ -1,11 +1,11 @@
-import type { SkipToken } from '@reduxjs/toolkit/query'
 import type { ReactNode } from 'react'
 
-/** User sharing at least one item (calendar, address book…) with us. */
+/** A person of the directory the user can see, owner of the items to subscribe to. */
 export type SharedSubscribeUser = {
-  /** Owner email, used to fetch the owner's items. */
+  /** Owner uid, used to fetch the owner's items. */
   owner: string
-  username: string
+  email: string
+  name?: string
 }
 
 /** One shared item of an owner, with its subscription state. */
@@ -16,30 +16,12 @@ export type SharedSubscribeItem = {
   color?: string | null
 }
 
-export type SharedSubscribeUsersArg = {
-  page: number
-  page_size: number
-  search: string
-}
-
-export type SharedSubscribeUsersPage = {
-  users: SharedSubscribeUser[]
-  /** From the `X-Pagination` header; absent when the backend does not send it. */
-  total_count?: number
-  total_pages?: number
-}
-
-/** Subset of the RTK Query hook options used by the dialog. */
-export type SharedSubscribeUsersOptions = {
-  refetchOnMountOrArgChange?: boolean | number
-}
-
-/** Subset of an RTK Query hook result used by the dialog. */
+/** Directory search: the people matching `search`, minLength characters typed. */
 export type SharedSubscribeUsersResult = {
-  data?: SharedSubscribeUsersPage
-  currentData?: SharedSubscribeUsersPage
+  users: SharedSubscribeUser[]
   isFetching: boolean
   isError: boolean
+  minLength: number
 }
 
 export type SharedSubscribeOwnerItemsResult = {
@@ -53,32 +35,26 @@ export type SharedSubscribeLabels = {
   description: string
   searchLabel: string
   searchPlaceholder: string
+  /** Shown until enough characters are typed. */
+  searchHint: (minLength: number) => string
   loading: string
   error: string
+  /** Nobody matches the search. */
   empty: string
   subscribe: string
   subscribed: string
   ownerItemsLoading: string
   ownerItemsError: string
+  /** The owner shares nothing with the user. */
   ownerItemsEmpty: string
-  previousPage: string
-  nextPage: string
-  /** "Page {page} of {total}" */
-  page: (page: number, total: number) => string
-  /** "Page {page}", when the total is unknown */
-  currentPage: (page: number) => string
 }
 
 export type SharedSubscribeDialogProps = {
   labels: SharedSubscribeLabels
-  /** Paginated list of users sharing items with us. */
-  useUsers: (
-    arg: SharedSubscribeUsersArg | SkipToken,
-    options?: SharedSubscribeUsersOptions
-  ) => SharedSubscribeUsersResult
+  /** People the user can see in the directory, matching the search. */
+  useUsers: (search: string, skip: boolean) => SharedSubscribeUsersResult
   /** Items of one owner; only called while the owner is expanded. */
   useOwnerItems: (owner: string) => SharedSubscribeOwnerItemsResult
   onSubscribe: (key: string) => Promise<unknown>
   renderItemIcon: (item: SharedSubscribeItem) => ReactNode
-  pageSize?: number
 }

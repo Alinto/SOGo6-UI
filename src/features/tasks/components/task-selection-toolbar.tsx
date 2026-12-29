@@ -12,6 +12,9 @@ import { memo } from 'react'
 type TaskSelectionToolbarProps = {
   selectionMode: boolean
   selectedCount: number
+  /** Selected tasks the calendar rights allow to complete, to delete. */
+  modifiableCount: number
+  deletableCount: number
   allSelected: boolean
   someSelected: boolean
   bulkActionIsReopen: boolean
@@ -29,6 +32,8 @@ const toolbarShellClassName =
 function TaskSelectionToolbar({
   selectionMode,
   selectedCount,
+  modifiableCount,
+  deletableCount,
   allSelected,
   someSelected,
   bulkActionIsReopen,
@@ -88,7 +93,7 @@ function TaskSelectionToolbar({
           type="button"
           variant="secondary"
           size="sm"
-          disabled={selectedCount === 0}
+          disabled={modifiableCount === 0}
           onClick={() => {
             void onBulkComplete()
           }}
@@ -104,7 +109,7 @@ function TaskSelectionToolbar({
           type="button"
           variant="destructive"
           size="sm"
-          disabled={selectedCount === 0}
+          disabled={deletableCount === 0}
           onClick={onBulkDelete}
           data-testid="tasks-bulk-delete"
         >

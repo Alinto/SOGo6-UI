@@ -65,7 +65,7 @@ function paginateSlice<T>(items: T[], page: number, pageSize: number): T[] {
 }
 
 /**
- * Applies list query parameters (search, sort, pagination) to a full in-memory
+ * Applies list query parameters (search, labels, sort, pagination) to a full in-memory
  * entry set. Used for legacy fakeApi responses so the UI can stay in serverSide
  * mode with the same contract as the real backend.
  */
@@ -78,10 +78,16 @@ export function applyBookEntriesQuery(
   const sortOrder = params?.sort_order ?? 'asc'
   const sortBy = (params?.sort_by ?? 'display_name') as ContactSortField
   const search = params?.search?.trim()
+  const categories = params?.categories?.length
+    ? new Set(params.categories)
+    : null
 
-  const filtered = search
-    ? items.filter((item) => matchesSearchQuery(item, search))
-    : items
+  const filtered = items.filter(
+    (item) =>
+      (!search || matchesSearchQuery(item, search)) &&
+      (!categories ||
+        (item.categories ?? []).some((name) => categories.has(name)))
+  )
 
   const lists = sortGroup(
     filtered.filter(isDistributionList),
@@ -136,6 +142,9 @@ export function parseBookEntriesQueryFromSearchParams(
   if (sortOrder === 'asc' || sortOrder === 'desc') {
     params.sort_order = sortOrder
   }
+
+  const categories = searchParams.getAll('categories').filter(Boolean)
+  if (categories.length) params.categories = categories
 
   return params
 }

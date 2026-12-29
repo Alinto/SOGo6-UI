@@ -12,8 +12,10 @@ import {
   type CalendarEventUpdateBody,
 } from '@/features/calendars'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
+import { useCalendarLabelOptions } from '@/features/calendars/hooks/use-calendar-label-options'
 import {
   resetShownDate,
+  retainLabelFilter,
   setShownDate,
 } from '@/features/calendars/store/calendar-ui-slice'
 import {
@@ -129,6 +131,15 @@ export function useCalendarState(): UseCalendarStateReturn {
       dispatch(resetShownDate())
     }
   }, [dispatch])
+  const labelFilter = useAppSelector((state) => state.calendarUi.labelFilter)
+  const { labels: preferenceLabels, isLoaded: labelsLoaded } =
+    useCalendarLabelOptions()
+  // A label removed from the preferences leaves the filter: it would keep
+  // filtering the events while no longer listed (so no way to uncheck it).
+  useEffect(() => {
+    if (!labelsLoaded) return
+    dispatch(retainLabelFilter(preferenceLabels.map((label) => label.name)))
+  }, [dispatch, labelsLoaded, preferenceLabels])
   const [events, setEvents] = useState<RBCEvent[]>([])
   const [selectedSlot, setSelectedSlot] = useState<SlotInfo | null>(null)
   const [timezone, setTimezone] = useState<string>(
@@ -208,6 +219,8 @@ export function useCalendarState(): UseCalendarStateReturn {
     {
       startDate: dateRange.startDate,
       endDate: dateRange.endDate,
+      // Absent rather than empty: keeps the cache key of an unfiltered view.
+      ...(labelFilter.length > 0 && { categories: labelFilter }),
     },
     {
       skip: !calendarsData?.length,

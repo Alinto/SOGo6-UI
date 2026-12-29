@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Check,
   CircleHelp,
+  DoorOpen,
   ExternalLink,
   Eye,
   MapPin,
@@ -36,6 +37,8 @@ import {
   formatEventDateLabel,
   formatEventTimeLabel,
 } from '../../utils/format-event-range'
+import { isResourceAttendee } from '../../utils/resource-booking'
+import EventDetailLabels from '../labels/event-detail-labels'
 
 interface VisualizationProps {
   data: CalendarEvent
@@ -237,9 +240,12 @@ const Visualization: React.FC<VisualizationProps> = ({
   const organizer = data.organizer
   const otherAttendees = (data.attendees ?? []).filter(
     (attendee) =>
-      !organizer ||
-      attendee.email.toLowerCase() !== organizer.email.toLowerCase()
+      !isResourceAttendee(attendee) &&
+      (!organizer ||
+        attendee.email.toLowerCase() !== organizer.email.toLowerCase())
   )
+  // Booked resources (rooms, equipment...) are listed apart from the people.
+  const resources = (data.attendees ?? []).filter(isResourceAttendee)
   const { canViewDetails } = permissions
   const struck = status === 'cancelled' || currentAttendeeStatus === 'declined'
 
@@ -391,6 +397,31 @@ const Visualization: React.FC<VisualizationProps> = ({
                 </ul>
               </DetailRow>
             )}
+            {resources.length > 0 && (
+              <DetailRow
+                icon={DoorOpen}
+                label={t('visualization.resources.string')}
+              >
+                <ul>
+                  {resources.map((resource) => (
+                    <li
+                      key={resource.email}
+                      className="flex items-center gap-2 py-0.5"
+                    >
+                      <span
+                        className="min-w-0 flex-1 truncate"
+                        title={resource.email}
+                      >
+                        {resource.name || resource.email}
+                      </span>
+                      {resource.status && (
+                        <AttendeeStatus status={resource.status} t={t} />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </DetailRow>
+            )}
             {data.description && (
               <DetailRow
                 icon={AlignLeft}
@@ -418,13 +449,7 @@ const Visualization: React.FC<VisualizationProps> = ({
             )}
             {data.categories && data.categories.length > 0 && (
               <DetailRow icon={Tag} label={t('visualization.labels.string')}>
-                <span className="flex flex-wrap gap-1">
-                  {data.categories.map((category) => (
-                    <Badge key={category} variant="secondary">
-                      {category}
-                    </Badge>
-                  ))}
-                </span>
+                <EventDetailLabels categories={data.categories} />
               </DetailRow>
             )}
           </>

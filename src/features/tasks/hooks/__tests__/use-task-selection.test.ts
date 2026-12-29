@@ -15,6 +15,7 @@ jest.mock('../../store/tasks-api', () => ({
   useDeleteTaskMutation: jest.fn(() => [mockDeleteTask]),
 }))
 
+import type { Calendar } from '@/features/calendars/calendars-types'
 import { useAppSelector } from '@/lib/redux/hooks'
 import { useTaskSelection } from '../use-task-selection'
 
@@ -24,6 +25,22 @@ const tasks = [
   { id: 't1', key: 't1', title: 'Open', status: 'needs_action' as const },
   { id: 't2', key: 't2', title: 'Done', status: 'completed' as const },
 ]
+
+const sharedCalendar = (canModify: boolean, canErase: boolean) =>
+  ({
+    key: 'shared',
+    id: 'shared',
+    name: 'Shared',
+    source_type: 'shared',
+    rights: {
+      public: canModify ? 'modify' : 'view-all',
+      confidential: 'view-all',
+      private: 'view-all',
+      can_create_objects: canModify,
+      can_erase_objects: canErase,
+    },
+  }) as unknown as Calendar
+const calendars: Calendar[] = []
 
 describe('useTaskSelection', () => {
   beforeEach(() => {
@@ -47,7 +64,7 @@ describe('useTaskSelection', () => {
         selectedTaskKeys: ['t1', 't2'],
       })
 
-      const { result } = renderHook(() => useTaskSelection(tasks))
+      const { result } = renderHook(() => useTaskSelection(tasks, calendars))
 
       expect(result.current.allSelected).toBe(true)
       expect(result.current.someSelected).toBe(false)
@@ -59,7 +76,7 @@ describe('useTaskSelection', () => {
         selectedTaskKeys: ['t1'],
       })
 
-      const { result } = renderHook(() => useTaskSelection(tasks))
+      const { result } = renderHook(() => useTaskSelection(tasks, calendars))
 
       expect(result.current.allSelected).toBe(false)
       expect(result.current.someSelected).toBe(true)
@@ -71,7 +88,7 @@ describe('useTaskSelection', () => {
         selectedTaskKeys: ['t2'],
       })
 
-      const { result } = renderHook(() => useTaskSelection(tasks))
+      const { result } = renderHook(() => useTaskSelection(tasks, calendars))
 
       expect(result.current.bulkActionIsReopen).toBe(true)
     })
@@ -79,25 +96,29 @@ describe('useTaskSelection', () => {
 
   describe('dispatch handlers', () => {
     it('enters and exits selection mode', () => {
-      const { result } = renderHook(() => useTaskSelection(tasks))
+      const { result } = renderHook(() => useTaskSelection(tasks, calendars))
 
       act(() => {
         result.current.handleEnterSelectionMode()
       })
       expect(mockDispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ type: expect.stringContaining('enterSelectionMode') })
+        expect.objectContaining({
+          type: expect.stringContaining('enterSelectionMode'),
+        })
       )
 
       act(() => {
         result.current.handleExitSelectionMode()
       })
       expect(mockDispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ type: expect.stringContaining('exitSelectionMode') })
+        expect.objectContaining({
+          type: expect.stringContaining('exitSelectionMode'),
+        })
       )
     })
 
     it('selects all visible tasks when checked', () => {
-      const { result } = renderHook(() => useTaskSelection(tasks))
+      const { result } = renderHook(() => useTaskSelection(tasks, calendars))
 
       act(() => {
         result.current.handleSelectAll(true)
@@ -112,7 +133,7 @@ describe('useTaskSelection', () => {
     })
 
     it('clears selection when select-all is unchecked', () => {
-      const { result } = renderHook(() => useTaskSelection(tasks))
+      const { result } = renderHook(() => useTaskSelection(tasks, calendars))
 
       act(() => {
         result.current.handleSelectAll(false)
@@ -127,7 +148,7 @@ describe('useTaskSelection', () => {
     })
 
     it('toggles a single task key', () => {
-      const { result } = renderHook(() => useTaskSelection(tasks))
+      const { result } = renderHook(() => useTaskSelection(tasks, calendars))
 
       act(() => {
         result.current.handleToggleTaskSelection('t1')
@@ -149,7 +170,7 @@ describe('useTaskSelection', () => {
         selectedTaskKeys: ['t1'],
       })
 
-      const { result } = renderHook(() => useTaskSelection(tasks))
+      const { result } = renderHook(() => useTaskSelection(tasks, calendars))
 
       await act(async () => {
         await result.current.handleBulkComplete()
@@ -163,7 +184,9 @@ describe('useTaskSelection', () => {
         })
       )
       expect(mockDispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ type: expect.stringContaining('exitSelectionMode') })
+        expect.objectContaining({
+          type: expect.stringContaining('exitSelectionMode'),
+        })
       )
     })
 
@@ -173,7 +196,7 @@ describe('useTaskSelection', () => {
         selectedTaskKeys: ['t2'],
       })
 
-      const { result } = renderHook(() => useTaskSelection(tasks))
+      const { result } = renderHook(() => useTaskSelection(tasks, calendars))
 
       await act(async () => {
         await result.current.handleBulkComplete()
@@ -194,7 +217,7 @@ describe('useTaskSelection', () => {
         selectedTaskKeys: ['t1', 't2'],
       })
 
-      const { result } = renderHook(() => useTaskSelection(tasks))
+      const { result } = renderHook(() => useTaskSelection(tasks, calendars))
 
       await act(async () => {
         await result.current.handleBulkDelete()
@@ -204,7 +227,60 @@ describe('useTaskSelection', () => {
       expect(mockDeleteTask).toHaveBeenCalledWith('t1')
       expect(mockDeleteTask).toHaveBeenCalledWith('t2')
       expect(mockDispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ type: expect.stringContaining('exitSelectionMode') })
+        expect.objectContaining({
+          type: expect.stringContaining('exitSelectionMode'),
+        })
+      )
+    })
+
+    it('neither counts nor deletes selected tasks no longer in the list', async () => {
+      mockUseAppSelector.mockReturnValue({
+        selectionMode: true,
+        selectedTaskKeys: ['t1', 't2', 'hidden'],
+      })
+
+      const { result } = renderHook(() =>
+        useTaskSelection([tasks[0]], calendars)
+      )
+      expect(result.current.selectedTaskKeys).toEqual(['t1'])
+      expect(result.current.deletableCount).toBe(1)
+
+      await act(async () => {
+        await result.current.handleBulkDelete()
+      })
+      expect(mockDeleteTask).toHaveBeenCalledTimes(1)
+      expect(mockDeleteTask).toHaveBeenCalledWith('t1')
+    })
+
+    it('applies each action to the tasks the calendar rights allow', async () => {
+      mockUseAppSelector.mockReturnValue({
+        selectionMode: true,
+        selectedTaskKeys: ['t1', 's1'],
+      })
+      const mixed = [
+        tasks[0],
+        { id: 's1', key: 's1', title: 'Theirs', calendar_key: 'shared' },
+      ]
+
+      const { result, rerender } = renderHook(
+        ({ shared }) => useTaskSelection(mixed, [shared]),
+        { initialProps: { shared: sharedCalendar(true, false) } }
+      )
+      expect(result.current.modifiableCount).toBe(2)
+      expect(result.current.deletableCount).toBe(1)
+      await act(async () => {
+        await result.current.handleBulkDelete()
+      })
+      expect(mockDeleteTask.mock.calls).toEqual([['t1']])
+
+      rerender({ shared: sharedCalendar(false, false) })
+      expect(result.current.modifiableCount).toBe(1)
+      await act(async () => {
+        await result.current.handleBulkComplete()
+      })
+      expect(mockUpdateTask).toHaveBeenCalledTimes(1)
+      expect(mockUpdateTask).toHaveBeenCalledWith(
+        expect.objectContaining({ taskKey: 't1' })
       )
     })
   })

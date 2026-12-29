@@ -6,7 +6,8 @@ import { isEventStruck } from '@/features/calendars/utils/event-appearance'
 import { cn } from '@/lib/utils'
 import { MapPin } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { memo } from 'react'
+import { memo, type ReactNode } from 'react'
+import EventLabelBars from './labels/event-label-bars'
 
 export type GridEventData = CalendarEvent & {
   start: Date
@@ -50,6 +51,22 @@ function useTimeFormat() {
   })
 }
 
+/** Text of an event, with the colors of its labels along its right edge. */
+function WithLabels({
+  categories,
+  children,
+}: {
+  categories?: string[]
+  children: ReactNode
+}) {
+  return (
+    <span className="flex min-w-0 items-stretch gap-1">
+      <span className="min-w-0 flex-1">{children}</span>
+      <EventLabelBars categories={categories} />
+    </span>
+  )
+}
+
 /** Block of the day and week grids: the title first, then the time. */
 function TimeGridEvent({ event, isAllDay }: GridEventProps) {
   const timeFormat = useTimeFormat()
@@ -67,10 +84,12 @@ function TimeGridEvent({ event, isAllDay }: GridEventProps) {
 
   if (isAllDay || event.allDay) {
     return (
-      <span className="block truncate text-xs leading-5">
-        {title}
-        {hiddenState}
-      </span>
+      <WithLabels categories={event.categories}>
+        <span className="block truncate text-xs leading-5">
+          {title}
+          {hiddenState}
+        </span>
+      </WithLabels>
     )
   }
 
@@ -81,34 +100,38 @@ function TimeGridEvent({ event, isAllDay }: GridEventProps) {
   if (minutes <= ONE_LINE_MINUTES) {
     const startSuffix = `, ${timeFormat.format(event.start)}`
     return (
-      <span className="block truncate text-xs leading-4">
-        {title}
-        <span className="opacity-80">{startSuffix}</span>
-        {hiddenState}
-      </span>
+      <WithLabels categories={event.categories}>
+        <span className="block truncate text-xs leading-4">
+          {title}
+          <span className="opacity-80">{startSuffix}</span>
+          {hiddenState}
+        </span>
+      </WithLabels>
     )
   }
 
   return (
-    <span className="flex min-w-0 flex-col text-xs leading-4">
-      <span
-        className={
-          minutes < LOCATION_MINUTES
-            ? 'truncate'
-            : 'line-clamp-2 break-words whitespace-normal'
-        }
-      >
-        {title}
-        {hiddenState}
-      </span>
-      <span className="truncate opacity-80">{range}</span>
-      {minutes >= LOCATION_MINUTES && event.location && (
-        <span className="flex min-w-0 items-center gap-1 opacity-80">
-          <MapPin aria-hidden="true" className="size-3 shrink-0" />
-          <span className="truncate">{event.location}</span>
+    <WithLabels categories={event.categories}>
+      <span className="flex min-w-0 flex-col text-xs leading-4">
+        <span
+          className={
+            minutes < LOCATION_MINUTES
+              ? 'truncate'
+              : 'line-clamp-2 break-words whitespace-normal'
+          }
+        >
+          {title}
+          {hiddenState}
         </span>
-      )}
-    </span>
+        <span className="truncate opacity-80">{range}</span>
+        {minutes >= LOCATION_MINUTES && event.location && (
+          <span className="flex min-w-0 items-center gap-1 opacity-80">
+            <MapPin aria-hidden="true" className="size-3 shrink-0" />
+            <span className="truncate">{event.location}</span>
+          </span>
+        )}
+      </span>
+    </WithLabels>
   )
 }
 
@@ -120,17 +143,19 @@ function MonthEvent({ event }: GridEventProps) {
   const struck = event.displayState && isEventStruck(event.displayState)
 
   return (
-    <span className="block truncate text-xs leading-5">
-      {!event.allDay && (
-        <span className="mr-1 tabular-nums opacity-80">
-          {timeFormat.format(event.start)}
+    <WithLabels categories={event.categories}>
+      <span className="block truncate text-xs leading-5">
+        {!event.allDay && (
+          <span className="mr-1 tabular-nums opacity-80">
+            {timeFormat.format(event.start)}
+          </span>
+        )}
+        <span className={cn('font-medium', struck && 'line-through')}>
+          {event.title}
         </span>
-      )}
-      <span className={cn('font-medium', struck && 'line-through')}>
-        {event.title}
+        {stateLabel && <span className="sr-only">{spokenState}</span>}
       </span>
-      {stateLabel && <span className="sr-only">{spokenState}</span>}
-    </span>
+    </WithLabels>
   )
 }
 

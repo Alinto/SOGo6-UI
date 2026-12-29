@@ -1,11 +1,13 @@
 import '@testing-library/jest-dom'
 import reducer, {
+  clearLabelFilter,
   enterSelectionMode,
   exitSelectionMode,
   openCreateForm,
-  setCalendarFilter,
+  retainLabelFilter,
   setSelectedTaskKeys,
   setStatusFilter,
+  toggleLabelFilter,
   toggleTaskSelection,
 } from '../tasks-ui-slice'
 
@@ -19,7 +21,6 @@ describe('tasksUiSlice', () => {
       const state = reducer(undefined, { type: '@@INIT' })
       expect(state.statusFilter).toBe('all')
       expect(state.isFormOpen).toBe(false)
-      expect(state.selectedCalendarKey).toBeNull()
       expect(state.searchQuery).toBe('')
       expect(state.selectionMode).toBe(false)
       expect(state.selectedTaskKeys).toEqual([])
@@ -41,18 +42,31 @@ describe('tasksUiSlice', () => {
     })
   })
 
-  describe('setCalendarFilter', () => {
-    it('sets selected calendar key', () => {
-      const state = reducer(undefined, setCalendarFilter('cal-1'))
-      expect(state.selectedCalendarKey).toBe('cal-1')
+  describe('label filter', () => {
+    it('starts empty and toggles labels', () => {
+      let state = reducer(undefined, { type: 'init' })
+      expect(state.labelFilter).toEqual([])
+      state = reducer(state, toggleLabelFilter('CAL_MEETING'))
+      state = reducer(state, toggleLabelFilter('Perso'))
+      expect(state.labelFilter).toEqual(['CAL_MEETING', 'Perso'])
+      state = reducer(state, toggleLabelFilter('CAL_MEETING'))
+      expect(state.labelFilter).toEqual(['Perso'])
     })
 
-    it('clears selection state', () => {
-      let state = reducer(undefined, enterSelectionMode())
+    it('clears the labels and the selection', () => {
+      let state = reducer(undefined, toggleLabelFilter('Perso'))
+      state = reducer(state, enterSelectionMode())
       state = reducer(state, setSelectedTaskKeys(['task-1']))
-      state = reducer(state, setCalendarFilter('cal-1'))
+      state = reducer(state, clearLabelFilter())
+      expect(state.labelFilter).toEqual([])
       expect(state.selectionMode).toBe(false)
-      expect(state.selectedTaskKeys).toEqual([])
+    })
+
+    it('keeps only the labels still in the preferences, without case', () => {
+      let state = reducer(undefined, toggleLabelFilter('perso'))
+      state = reducer(state, toggleLabelFilter('Removed'))
+      state = reducer(state, retainLabelFilter(['CAL_MEETING', 'Perso']))
+      expect(state.labelFilter).toEqual(['perso'])
     })
   })
 

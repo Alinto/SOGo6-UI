@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { MapPin } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo } from 'react'
+import EventRowLabels from './labels/event-row-labels'
 
 export type ListedEvent = CalendarEvent & {
   start: Date
@@ -99,6 +100,7 @@ function EventRow({
             {event.description}
           </p>
         )}
+        <EventRowLabels categories={event.categories} />
       </div>
       {stateLabel && (
         <span

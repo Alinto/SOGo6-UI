@@ -49,6 +49,7 @@ import withDragAndDrop, {
   type EventInteractionArgs,
 } from 'react-big-calendar/lib/addons/dragAndDrop'
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css'
+import { useCalendarLabelOptions } from '../hooks/use-calendar-label-options'
 import { anchorFromElement, type PanelAnchor } from './anchored-panel'
 import { MonthEventContent, TimeGridEventContent } from './grid-event'
 import {
@@ -57,6 +58,7 @@ import {
   MonthWeekdayHeader,
   WeekDayHeader,
 } from './grid-headers'
+import { CalendarLabelsProvider } from './labels/calendar-labels-context'
 import OffscreenEventsHint from './offscreen-events-hint'
 import SlotCreate from './slot-create'
 
@@ -154,6 +156,7 @@ function CalendarView({
   const isMobile = useIsMobile()
   const isDayByCalendar = view === DAY_BY_CALENDAR_VIEW
   const gridRef = useRef<HTMLDivElement>(null)
+  const { labels: preferenceLabels } = useCalendarLabelOptions()
   const isRealSlotSelection = useSlotSelectionGuard()
   useCloseMoreEventsOnEscape()
 
@@ -290,6 +293,39 @@ function CalendarView({
   // Mobile view rendering (the day-by-calendar view keeps the time grid)
   if (isMobile && !isDayByCalendar) {
     return (
+      <CalendarLabelsProvider labels={preferenceLabels}>
+        <div className="flex h-full flex-col">
+          {creation}
+
+          {view === Views.AGENDA ? (
+            <div className="flex-1 overflow-hidden">
+              <AgendaView
+                events={events}
+                date={date}
+                calendarColorMap={calendarColorMap}
+                onEventClick={handleListEventClick}
+              />
+            </div>
+          ) : (
+            <MobileCalendarView
+              view={toBigCalendarView(view)}
+              date={date}
+              events={events}
+              calendarColorMap={calendarColorMap}
+              defaultColor={defaultColor}
+              onNavigate={onNavigate}
+              onViewChange={onViewChange}
+              onEventClick={handleListEventClick}
+            />
+          )}
+        </div>
+      </CalendarLabelsProvider>
+    )
+  }
+
+  // Desktop view rendering
+  return (
+    <CalendarLabelsProvider labels={preferenceLabels}>
       <div className="flex h-full flex-col">
         {creation}
 
@@ -302,128 +338,99 @@ function CalendarView({
               onEventClick={handleListEventClick}
             />
           </div>
+        ) : isDayByCalendar && calendarColumns.length === 0 ? (
+          <div className="text-muted-foreground flex flex-1 items-center justify-center p-6 text-center text-sm">
+            {t('dayByCalendar.noCalendars.string')}
+          </div>
         ) : (
-          <MobileCalendarView
-            view={toBigCalendarView(view)}
-            date={date}
-            events={events}
-            calendarColorMap={calendarColorMap}
-            defaultColor={defaultColor}
-            onNavigate={onNavigate}
-            onViewChange={onViewChange}
-            onEventClick={handleListEventClick}
-          />
+          <div className="flex h-full flex-1 flex-col overflow-hidden">
+            <div
+              ref={gridRef}
+              className={cn(
+                'sogo-calendar-wrapper relative h-full min-h-0 w-full flex-1',
+                isDayByCalendar && 'sogo-calendar-by-calendar'
+              )}
+              style={{ '--sogo-slot-color': defaultColor } as CSSProperties}
+            >
+              <DnDCalendar
+                localizer={localizer}
+                style={{ height: '100%' }}
+                components={
+                  isDayByCalendar ? dayByCalendarComponents : gridComponents
+                }
+                messages={messages}
+                popup
+                dayLayoutAlgorithm="no-overlap"
+                selected={selectedGridEvent}
+                selectable
+                date={date}
+                onNavigate={onNavigate}
+                view={toBigCalendarView(view)}
+                onView={onViewChange}
+                resources={isDayByCalendar ? calendarColumns : undefined}
+                resourceIdAccessor={resourceIdAccessor}
+                resourceTitleAccessor={resourceTitleAccessor}
+                resourceAccessor={eventColumnAccessor}
+                slotPropGetter={isDayByCalendar ? slotPropGetter : undefined}
+                resizable={!isMobile}
+                draggableAccessor={isEventDraggable}
+                resizableAccessor={isEventDraggable}
+                events={gridEvents}
+                onSelectSlot={handleSelectSlot}
+                onSelectEvent={handleSelectEvent}
+                onEventDrop={onEventDrop}
+                onEventResize={onEventResize}
+                eventPropGetter={eventStyleGetter}
+                toolbar={false}
+                culture={locale}
+                scrollToTime={SCROLL_TO_TIME}
+                formats={{
+                  // Month cells: 1, 2… rather than the default 01, 02…
+                  dateFormat: 'd',
+                  // 'p' is the locale's short time: 2:30 PM in en, 14:30 in fr.
+                  timeGutterFormat: (
+                    date: Date,
+                    culture: string | undefined,
+                    localizer: DateLocalizer | undefined
+                  ) =>
+                    localizer
+                      ? localizer.format(
+                          date,
+                          usesTwelveHourClock(locale) ? 'h a' : 'HH:mm',
+                          culture
+                        )
+                      : '',
+                  eventTimeRangeFormat: (
+                    { start, end }: { start: Date; end: Date },
+                    culture: string | undefined,
+                    localizer: DateLocalizer | undefined
+                  ) =>
+                    localizer
+                      ? `${localizer.format(start, 'p', culture)} – ${localizer.format(end, 'p', culture)}`
+                      : '',
+                  agendaTimeRangeFormat: (
+                    { start, end }: { start: Date; end: Date },
+                    culture: string | undefined,
+                    localizer: DateLocalizer | undefined
+                  ) =>
+                    localizer
+                      ? `${localizer.format(start, 'p', culture)} – ${localizer.format(end, 'p', culture)}`
+                      : '',
+                }}
+              />
+              {view !== Views.MONTH && (
+                <OffscreenEventsHint
+                  gridRef={gridRef}
+                  contentKey={`${view}-${date.toDateString()}-${gridEvents
+                    .map((event) => `${event.id}${event.start.getTime()}`)
+                    .join()}`}
+                />
+              )}
+            </div>
+          </div>
         )}
       </div>
-    )
-  }
-
-  // Desktop view rendering
-  return (
-    <div className="flex h-full flex-col">
-      {creation}
-
-      {view === Views.AGENDA ? (
-        <div className="flex-1 overflow-hidden">
-          <AgendaView
-            events={events}
-            date={date}
-            calendarColorMap={calendarColorMap}
-            onEventClick={handleListEventClick}
-          />
-        </div>
-      ) : isDayByCalendar && calendarColumns.length === 0 ? (
-        <div className="text-muted-foreground flex flex-1 items-center justify-center p-6 text-center text-sm">
-          {t('dayByCalendar.noCalendars.string')}
-        </div>
-      ) : (
-        <div className="flex h-full flex-1 flex-col overflow-hidden">
-          <div
-            ref={gridRef}
-            className={cn(
-              'sogo-calendar-wrapper relative h-full min-h-0 w-full flex-1',
-              isDayByCalendar && 'sogo-calendar-by-calendar'
-            )}
-            style={{ '--sogo-slot-color': defaultColor } as CSSProperties}
-          >
-            <DnDCalendar
-              localizer={localizer}
-              style={{ height: '100%' }}
-              components={
-                isDayByCalendar ? dayByCalendarComponents : gridComponents
-              }
-              messages={messages}
-              popup
-              dayLayoutAlgorithm="no-overlap"
-              selected={selectedGridEvent}
-              selectable
-              date={date}
-              onNavigate={onNavigate}
-              view={toBigCalendarView(view)}
-              onView={onViewChange}
-              resources={isDayByCalendar ? calendarColumns : undefined}
-              resourceIdAccessor={resourceIdAccessor}
-              resourceTitleAccessor={resourceTitleAccessor}
-              resourceAccessor={eventColumnAccessor}
-              slotPropGetter={isDayByCalendar ? slotPropGetter : undefined}
-              resizable={!isMobile}
-              draggableAccessor={isEventDraggable}
-              resizableAccessor={isEventDraggable}
-              events={gridEvents}
-              onSelectSlot={handleSelectSlot}
-              onSelectEvent={handleSelectEvent}
-              onEventDrop={onEventDrop}
-              onEventResize={onEventResize}
-              eventPropGetter={eventStyleGetter}
-              toolbar={false}
-              culture={locale}
-              scrollToTime={SCROLL_TO_TIME}
-              formats={{
-                // Month cells: 1, 2… rather than the default 01, 02…
-                dateFormat: 'd',
-                // 'p' is the locale's short time: 2:30 PM in en, 14:30 in fr.
-                timeGutterFormat: (
-                  date: Date,
-                  culture: string | undefined,
-                  localizer: DateLocalizer | undefined
-                ) =>
-                  localizer
-                    ? localizer.format(
-                        date,
-                        usesTwelveHourClock(locale) ? 'h a' : 'HH:mm',
-                        culture
-                      )
-                    : '',
-                eventTimeRangeFormat: (
-                  { start, end }: { start: Date; end: Date },
-                  culture: string | undefined,
-                  localizer: DateLocalizer | undefined
-                ) =>
-                  localizer
-                    ? `${localizer.format(start, 'p', culture)} – ${localizer.format(end, 'p', culture)}`
-                    : '',
-                agendaTimeRangeFormat: (
-                  { start, end }: { start: Date; end: Date },
-                  culture: string | undefined,
-                  localizer: DateLocalizer | undefined
-                ) =>
-                  localizer
-                    ? `${localizer.format(start, 'p', culture)} – ${localizer.format(end, 'p', culture)}`
-                    : '',
-              }}
-            />
-            {view !== Views.MONTH && (
-              <OffscreenEventsHint
-                gridRef={gridRef}
-                contentKey={`${view}-${date.toDateString()}-${gridEvents
-                  .map((event) => `${event.id}${event.start.getTime()}`)
-                  .join()}`}
-              />
-            )}
-          </div>
-        </div>
-      )}
-    </div>
+    </CalendarLabelsProvider>
   )
 }
 

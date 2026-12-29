@@ -1,5 +1,6 @@
 'use client'
 
+import AddButton from '@/components/add-button'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,8 +49,6 @@ import type {
 } from '@/features/address_books/address-books-types'
 import { parseContactName } from '@/features/address_books/utils/contact-list'
 import { CONTACT_PHOTO_MAX_BYTES } from '@/features/address_books/utils/serialize-contact'
-import { mapApiToContactGeneralSettings } from '@/features/user-settings/address-books/store/address-books-utils'
-import { useGetUserPreferencesQuery } from '@/features/user-settings/store/user-preferences-api'
 import {
   formDialogBodyClassName,
   formDialogContentClassName,
@@ -58,7 +57,7 @@ import {
   formDialogTitleClassName,
 } from '@/lib/utils/form-dialog-layout'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronDown, Plus, Trash2, UserRound } from 'lucide-react'
+import { ChevronDown, Trash2, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   memo,
@@ -69,7 +68,7 @@ import {
   useState,
   type ChangeEvent,
 } from 'react'
-import { useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { useFieldArray, useForm } from 'react-hook-form'
 import * as z from 'zod'
 import {
   birthdayToFormValue,
@@ -78,6 +77,7 @@ import {
   isValidContactUrl,
   toFormFieldType,
 } from '../utils/serialize-contact'
+import ContactLabelPicker from './labels/contact-label-picker'
 
 /** undefined = unchanged, null = removed, string = new or replaced inline photo */
 type PhotoPayload = string | null | undefined
@@ -405,13 +405,6 @@ function ContactForm({
   const t = useTranslations('CONTACT_FORM')
   const tErrors = useTranslations('ADDRESS_BOOKS_ERRORS')
   const isEdit = isEditMode || Boolean(contact?.id)
-  const { data: preferences } = useGetUserPreferencesQuery()
-
-  const categoryOptions = useMemo(() => {
-    if (!preferences) return []
-    return mapApiToContactGeneralSettings(preferences).categories
-  }, [preferences])
-
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
     defaultValues: {
@@ -454,8 +447,6 @@ function ContactForm({
   })
   const urlFields = useFieldArray({ control: form.control, name: 'urls' })
   const imppFields = useFieldArray({ control: form.control, name: 'impp' })
-  const selectedCategories =
-    useWatch({ control: form.control, name: 'categories' }) ?? []
 
   const [photoPreviewSrc, setPhotoPreviewSrc] = useState<string | undefined>()
   const [photoError, setPhotoError] = useState<string | null>(null)
@@ -630,14 +621,6 @@ function ContactForm({
     setPhotoError(null)
   }
 
-  const handleCategoryToggle = (name: string, checked: boolean) => {
-    const current = form.getValues('categories')
-    form.setValue(
-      'categories',
-      checked ? [...current, name] : current.filter((item) => item !== name)
-    )
-  }
-
   const handleSubmit = form.handleSubmit(async (values) => {
     const photoPayload = photoPayloadRef.current
     const photoValues =
@@ -688,6 +671,24 @@ function ContactForm({
     }
     onClose()
   }
+
+  // Labels come right after the organization, outside the collapsed details.
+  const labelsField = (
+    <FormField
+      control={form.control}
+      name="categories"
+      render={({ field }) => (
+        <FormItem>
+          <ContactLabelPicker
+            value={field.value}
+            onChange={field.onChange}
+            title={<FormLabel>{t('labels.string')}</FormLabel>}
+          />
+          <ContactFormMessage />
+        </FormItem>
+      )}
+    />
+  )
 
   return (
     <>
@@ -769,7 +770,7 @@ function ContactForm({
                 className="flex min-h-0 flex-1 flex-col overflow-hidden"
               >
                 <div className={formDialogBodyClassName}>
-                  {!isEdit && addressBooks.length > 0 ? (
+                  {!isEdit && addressBooks.length > 0 && (
                     <FormField
                       control={form.control}
                       name="bookId"
@@ -800,7 +801,7 @@ function ContactForm({
                         </FormItem>
                       )}
                     />
-                  ) : null}
+                  )}
                   {submitError && (
                     <p
                       className="text-destructive text-sm"
@@ -882,7 +883,21 @@ function ContactForm({
                   )}
 
                   <div className="flex flex-col gap-2">
-                    <p className={groupLabelClassName}>{t('emails.string')}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className={groupLabelClassName}>
+                        {t('emails.string')}
+                      </p>
+                      <AddButton
+                        label={t('add_email.string')}
+                        onClick={() =>
+                          emailFields.append({
+                            value: '',
+                            type: '_none',
+                            pref: false,
+                          })
+                        }
+                      />
+                    </div>
                     {emailFields.fields.map((field, index) => (
                       <div key={field.id} className="flex items-start gap-2">
                         <FormField
@@ -968,28 +983,24 @@ function ContactForm({
                         )}
                       </div>
                     ))}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="self-start"
-                      onClick={() =>
-                        emailFields.append({
-                          value: '',
-                          type: '_none',
-                          pref: false,
-                        })
-                      }
-                    >
-                      <Plus className="mr-1 h-4 w-4" />
-                      {t('add_email.string')}
-                    </Button>
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <p className={groupLabelClassName}>
-                      {t('phone_numbers.string')}
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className={groupLabelClassName}>
+                        {t('phone_numbers.string')}
+                      </p>
+                      <AddButton
+                        label={t('add_phone.string')}
+                        onClick={() =>
+                          phoneFields.append({
+                            value: '',
+                            type: '_none',
+                            pref: false,
+                          })
+                        }
+                      />
+                    </div>
                     {phoneFields.fields.map((field, index) => (
                       <div key={field.id} className="flex items-start gap-2">
                         <FormField
@@ -1075,22 +1086,6 @@ function ContactForm({
                         )}
                       </div>
                     ))}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="self-start"
-                      onClick={() =>
-                        phoneFields.append({
-                          value: '',
-                          type: '_none',
-                          pref: false,
-                        })
-                      }
-                    >
-                      <Plus className="mr-1 h-4 w-4" />
-                      {t('add_phone.string')}
-                    </Button>
                   </div>
 
                   <FormField
@@ -1106,6 +1101,7 @@ function ContactForm({
                       </FormItem>
                     )}
                   />
+                  {labelsField}
 
                   <Collapsible
                     open={detailsOpen}
@@ -1234,9 +1230,17 @@ function ContactForm({
                       </div>
 
                       <div className="flex flex-col gap-2">
-                        <p className={groupLabelClassName}>
-                          {t('addresses.string')}
-                        </p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className={groupLabelClassName}>
+                            {t('addresses.string')}
+                          </p>
+                          <AddButton
+                            label={t('add_address.string')}
+                            onClick={() =>
+                              addressFields.append({ ...EMPTY_ADDRESS })
+                            }
+                          />
+                        </div>
                         {addressFields.fields.map((field, index) => (
                           <div
                             key={field.id}
@@ -1376,24 +1380,18 @@ function ContactForm({
                             </Button>
                           </div>
                         ))}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="self-start"
-                          onClick={() =>
-                            addressFields.append({ ...EMPTY_ADDRESS })
-                          }
-                        >
-                          <Plus className="mr-1 h-4 w-4" />
-                          {t('add_address.string')}
-                        </Button>
                       </div>
 
                       <div className="flex flex-col gap-2">
-                        <p className={groupLabelClassName}>
-                          {t('urls.string')}
-                        </p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className={groupLabelClassName}>
+                            {t('urls.string')}
+                          </p>
+                          <AddButton
+                            label={t('add_url.string')}
+                            onClick={() => urlFields.append({ value: '' })}
+                          />
+                        </div>
                         {urlFields.fields.map((field, index) => (
                           <div
                             key={field.id}
@@ -1428,22 +1426,18 @@ function ContactForm({
                             </Button>
                           </div>
                         ))}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="self-start"
-                          onClick={() => urlFields.append({ value: '' })}
-                        >
-                          <Plus className="mr-1 h-4 w-4" />
-                          {t('add_url.string')}
-                        </Button>
                       </div>
 
                       <div className="flex flex-col gap-2">
-                        <p className={groupLabelClassName}>
-                          {t('fields.impp.string')}
-                        </p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className={groupLabelClassName}>
+                            {t('fields.impp.string')}
+                          </p>
+                          <AddButton
+                            label={t('add_impp.string')}
+                            onClick={() => imppFields.append({ value: '' })}
+                          />
+                        </div>
                         {imppFields.fields.map((field, index) => (
                           <div
                             key={field.id}
@@ -1476,16 +1470,6 @@ function ContactForm({
                             </Button>
                           </div>
                         ))}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="self-start"
-                          onClick={() => imppFields.append({ value: '' })}
-                        >
-                          <Plus className="mr-1 h-4 w-4" />
-                          {t('add_impp.string')}
-                        </Button>
                       </div>
 
                       <FormField
@@ -1547,33 +1531,6 @@ function ContactForm({
                           </FormItem>
                         )}
                       />
-
-                      {categoryOptions.length > 0 && (
-                        <div className="space-y-2">
-                          <FormLabel>{t('labels.string')}</FormLabel>
-                          <div className="flex flex-wrap gap-3">
-                            {categoryOptions.map((category) => (
-                              <label
-                                key={category.name}
-                                className="flex items-center gap-2 text-sm"
-                              >
-                                <Checkbox
-                                  checked={selectedCategories.includes(
-                                    category.name
-                                  )}
-                                  onCheckedChange={(checked) =>
-                                    handleCategoryToggle(
-                                      category.name,
-                                      checked === true
-                                    )
-                                  }
-                                />
-                                <span>{category.name}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      )}
 
                       <FormField
                         control={form.control}

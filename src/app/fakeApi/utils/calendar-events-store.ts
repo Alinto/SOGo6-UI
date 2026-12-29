@@ -76,6 +76,23 @@ export function getAllEvents(
   )
 }
 
+/** Label comparison of the server: without case or accents. */
+function foldLabel(label: string): string {
+  return label.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+}
+
+/** Keeps the events having at least one of the labels (OR); no label: all. */
+export function filterEventsByCategories(
+  events: CalendarEvent[],
+  categories: string[]
+): CalendarEvent[] {
+  const wanted = new Set(categories.map(foldLabel).filter(Boolean))
+  if (wanted.size === 0) return events
+  return events.filter((event) =>
+    (event.categories ?? []).some((label) => wanted.has(foldLabel(label)))
+  )
+}
+
 /**
  * All events across all known calendars, merged with delta and filtered by range.
  */

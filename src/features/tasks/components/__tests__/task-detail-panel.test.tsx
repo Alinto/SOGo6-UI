@@ -7,6 +7,16 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en',
 }))
 
+jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
+  useCalendarLabelOptions: () => ({
+    labels: [
+      { name: 'CAL_MEETING', color: '#7367f0', is_default: true },
+      { name: 'Home', color: '#00f', is_default: false },
+    ],
+    isLoaded: true,
+  }),
+}))
+
 jest.mock('@/components/ui/dates/date-time-picker', () => ({
   __esModule: true,
   default: ({
@@ -30,9 +40,30 @@ import type { Calendar } from '@/features/calendars/calendars-types'
 import type { Task } from '../../tasks-types'
 import TaskDetailPanel from '../task-detail-panel'
 
+const sharedRights = (level: 'view-all' | 'modify', erase: boolean) => ({
+  public: level,
+  confidential: level,
+  private: level,
+  can_create_objects: level === 'modify',
+  can_erase_objects: erase,
+})
+
 const calendars = [
   { key: 'cal-1', id: 'cal-1', name: 'Personal', color: '#f00' },
-  { key: 'cal-ro', id: 'cal-ro', name: 'Shared', source_type: 'shared' },
+  {
+    key: 'cal-ro',
+    id: 'cal-ro',
+    name: 'Shared',
+    source_type: 'shared',
+    rights: sharedRights('view-all', false),
+  },
+  {
+    key: 'cal-rw',
+    id: 'cal-rw',
+    name: 'Shared editable',
+    source_type: 'shared',
+    rights: sharedRights('modify', false),
+  },
 ] as unknown as Calendar[]
 
 const task: Task = {
@@ -54,7 +85,9 @@ const subtask: Task = {
   related_to: [{ uid: 'uid-1', relation_type: 'parent' }],
 }
 
-function setup(props: Partial<React.ComponentProps<typeof TaskDetailPanel>> = {}) {
+function setup(
+  props: Partial<React.ComponentProps<typeof TaskDetailPanel>> = {}
+) {
   const handlers = {
     onClose: jest.fn(),
     onOpenTask: jest.fn(),
@@ -79,7 +112,9 @@ describe('TaskDetailPanel', () => {
   it('shows the task and its subtasks', () => {
     setup()
     expect(screen.getByTestId('task-detail-title')).toHaveValue('Write report')
-    expect(screen.getByTestId('task-detail-description')).toHaveValue('Q4 numbers')
+    expect(screen.getByTestId('task-detail-description')).toHaveValue(
+      'Q4 numbers'
+    )
     expect(screen.getByText('Collect data')).toBeInTheDocument()
     expect(screen.getByText('Personal')).toBeInTheDocument()
   })
@@ -111,6 +146,32 @@ describe('TaskDetailPanel', () => {
     expect(onUpdate).toHaveBeenCalledWith('t1', { description: null })
   })
 
+  it('saves a calendar label chosen for the task', async () => {
+    const { onUpdate } = setup()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'labels.choose.string' })
+    )
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'labels.CAL_MEETING' })
+    )
+    expect(onUpdate).toHaveBeenCalledWith('t1', { categories: ['CAL_MEETING'] })
+  })
+
+  it('keeps every label checked in a row, before the server answers', async () => {
+    const onUpdate = jest.fn().mockResolvedValue(undefined)
+    setup({ onUpdate })
+    await userEvent.click(
+      screen.getByRole('button', { name: 'labels.choose.string' })
+    )
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'labels.CAL_MEETING' })
+    )
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Home' }))
+    expect(onUpdate).toHaveBeenLastCalledWith('t1', {
+      categories: ['CAL_MEETING', 'Home'],
+    })
+  })
+
   it('changes the status with its implied progress', async () => {
     const { onUpdate } = setup()
     await userEvent.click(
@@ -125,7 +186,9 @@ describe('TaskDetailPanel', () => {
   it('renders the real reminder picker outside any form', () => {
     setup()
     expect(
-      screen.getByRole('combobox', { name: 'detail.properties.reminder.string' })
+      screen.getByRole('combobox', {
+        name: 'detail.properties.reminder.string',
+      })
     ).toHaveTextContent('duration-picker.noReminder')
   })
 
@@ -136,7 +199,9 @@ describe('TaskDetailPanel', () => {
       ],
     })
     expect(
-      screen.getByRole('combobox', { name: 'detail.properties.reminder.string' })
+      screen.getByRole('combobox', {
+        name: 'detail.properties.reminder.string',
+      })
     ).toHaveTextContent('duration-picker.15min')
   })
 
@@ -148,7 +213,10 @@ describe('TaskDetailPanel', () => {
 
   it('adds a subtask linked to the task', async () => {
     const { onCreate } = setup()
-    await userEvent.type(screen.getByTestId('task-subtasks-add'), 'Draft{Enter}')
+    await userEvent.type(
+      screen.getByTestId('task-subtasks-add'),
+      'Draft{Enter}'
+    )
     await waitFor(() => expect(onCreate).toHaveBeenCalled())
     expect(onCreate).toHaveBeenCalledWith({
       calendarKey: 'cal-1',
@@ -170,12 +238,37 @@ describe('TaskDetailPanel', () => {
     setup({ allTasks: [{ ...task, calendar_key: 'cal-ro' }] })
     expect(screen.getByTestId('task-detail-title')).toHaveAttribute('readonly')
     expect(screen.queryByTestId('task-subtasks-add')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'detail.more_actions.string' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('offers the delete action in a personal calendar', () => {
+    setup()
+    expect(
+      screen.getByRole('button', { name: 'detail.more_actions.string' })
+    ).toBeInTheDocument()
+  })
+
+  it('is editable in a shared calendar with the modify right, without delete when erasing is not granted', () => {
+    setup({ allTasks: [{ ...task, calendar_key: 'cal-rw' }, subtask] })
+    expect(screen.getByTestId('task-detail-title')).not.toHaveAttribute(
+      'readonly'
+    )
+    expect(
+      screen.queryByRole('button', { name: 'actions.delete.string' })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'detail.more_actions.string' })
+    ).not.toBeInTheDocument()
   })
 
   it('says when the task is gone, and closes', async () => {
     const { onClose } = setup({ taskKey: 'missing' })
     expect(screen.getByText('detail.not_found.string')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'detail.close.string' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'detail.close.string' })
+    )
     expect(onClose).toHaveBeenCalled()
   })
 })

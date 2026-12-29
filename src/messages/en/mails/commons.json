@@ -746,6 +746,10 @@
                 "manage": {
                     "string": "Manage labels",
                     "description": "Button next to the labels heading of the mail sidebar, opening the label settings"
+                },
+                "clear": {
+                    "string": "Clear label filter",
+                    "description": "Button next to the labels heading of the mail sidebar, shown while labels are checked: unchecks them and goes back to the inbox"
                 }
             },
             "rail_more": {

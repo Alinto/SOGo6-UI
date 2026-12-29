@@ -1,6 +1,6 @@
 'use client'
 
-import { Badge } from '@/components/ui/badge'
+import AddButton from '@/components/add-button'
 import { Button } from '@/components/ui/button'
 import DateTimePicker from '@/components/ui/dates/date-time-picker'
 import { TimezoneSelect } from '@/components/ui/dates/timezones'
@@ -30,13 +30,14 @@ import {
   type CalendarEvent,
   type CalendarEventCreateBody,
 } from '@/features/calendars'
+import { useProfile } from '@/features/user-profile'
 import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
 import { useLatest } from '@/hooks/use-latest'
 import { useAppSelector } from '@/lib/redux/hooks'
-import { cn, tagDismissButtonClassName } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { formDialogFooterClassName } from '@/lib/utils/form-dialog-layout'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, Lock, MapPin, Plus, Trash2, X } from 'lucide-react'
+import { Link, Lock, MapPin, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -55,9 +56,12 @@ import {
   DEFAULT_CALENDAR_COLOR,
   type AttendeeInputItem,
   type CalendarEventUpdateBody,
+  type EventAttendee,
   type EventRecurrence,
   type EventReminder,
+  type ResourceBookingError,
 } from '../calendars-types'
+import { useCalendarLabelOptions } from '../hooks/use-calendar-label-options'
 import {
   exclusiveToInclusiveDay,
   inclusiveToExclusiveDay,
@@ -66,12 +70,18 @@ import { getEventPermissions } from '../utils/event-permissions'
 import { isCalendarWritable } from '../utils/is-calendar-writable'
 import { recurrenceScopeToMutationFields } from '../utils/recurrence-scope-mutation'
 import {
+  isResourceAttendee,
+  parseResourceBookingError,
+} from '../utils/resource-booking'
+import {
   allDayToLocalDate,
   fromWallClock,
   toWallClock,
 } from '../utils/timezone-wall-clock'
 import EventAvailability from './event-availability'
 import AttendeeInput from './event-form/attendee-input'
+import ResourceInput from './event-form/resource-input'
+import EventLabelPicker from './labels/event-label-picker'
 import {
   eventNeedsRecurrenceScope,
   RecurrenceScopeDialog,
@@ -81,6 +91,7 @@ import {
   RecurrenceSelector,
   type RecurrenceRuleValue,
 } from './recurrence-selector'
+import ResourceConflictDialog from './resource-conflict-dialog'
 
 const recurrenceFrequencies = [
   'daily',
@@ -129,6 +140,9 @@ const eventFormFieldsSchema = z.object({
           .enum(['required', 'optional', 'chair', 'non-participant'])
           .optional(),
         rsvp: z.boolean().optional(),
+        cutype: z
+          .enum(['individual', 'group', 'resource', 'room', 'unknown'])
+          .optional(),
       })
     )
     .default([]),
@@ -361,12 +375,19 @@ export function EventForm({
   const endDate = event
     ? new Date(event.date_end ?? end ?? startDate)
     : (end ?? new Date(startDate.getTime() + 60 * 60 * 1000))
-  const [categoryInput, setCategoryInput] = useState('')
+  const { labels: preferenceLabels } = useCalendarLabelOptions()
   const [scopeDialogOpen, setScopeDialogOpen] = useState(false)
   const [pendingFormValues, setPendingFormValues] =
     useState<EventFormValues | null>(null)
   // Not every field shows its own error: say why nothing was saved.
   const [hasInvalidSubmit, setHasInvalidSubmit] = useState(false)
+  // A resource refused the slot: kept to save again with force.
+  const [bookingRefusal, setBookingRefusal] = useState<{
+    values: EventFormValues
+    recurrenceScope?: RecurrenceScope
+    error: ResourceBookingError
+  } | null>(null)
+  const { hasResources } = useProfile()
 
   const schema = useMemo(() => createEventFormSchema(t), [t])
 
@@ -456,6 +477,7 @@ export function EventForm({
           status: attendee.status,
           role: attendee.role,
           rsvp: attendee.rsvp,
+          cutype: attendee.cutype,
         })) ?? [],
       recurrence_rule: initialRecurrence,
     },
@@ -485,9 +507,39 @@ export function EventForm({
   const rawAttendees = useWatch({
     control: form.control,
     name: 'attendees',
-  }) as AttendeeInputItem[] | undefined
+  }) as EventAttendee[] | undefined
   // Stable empty list: a new [] each render would recompute the memos below.
   const watchedAttendees = useMemo(() => rawAttendees ?? [], [rawAttendees])
+  // Resources are attendees too (booked by the server), edited apart.
+  const personAttendees = useMemo(
+    () => watchedAttendees.filter((a) => !isResourceAttendee(a)),
+    [watchedAttendees]
+  )
+  const resourceAttendees = useMemo(
+    () => watchedAttendees.filter(isResourceAttendee),
+    [watchedAttendees]
+  )
+  const showResources = hasResources || resourceAttendees.length > 0
+
+  const setPersonAttendees = (people: AttendeeInputItem[]) => {
+    const resourceEmails = new Set(
+      resourceAttendees.map((r) => r.email.toLowerCase())
+    )
+    form.setValue(
+      'attendees',
+      [
+        ...people.filter((p) => !resourceEmails.has(p.email.toLowerCase())),
+        ...resourceAttendees,
+      ],
+      { shouldDirty: true }
+    )
+  }
+
+  const setResourceAttendees = (resources: EventAttendee[]) => {
+    form.setValue('attendees', [...personAttendees, ...resources], {
+      shouldDirty: true,
+    })
+  }
 
   const ownerOf = useCallback(
     (cal: Calendar | undefined) =>
@@ -678,6 +730,7 @@ export function EventForm({
               ...(attendee.status ? { status: attendee.status } : {}),
               ...(attendee.role ? { role: attendee.role } : {}),
               ...(attendee.rsvp !== undefined ? { rsvp: attendee.rsvp } : {}),
+              ...(attendee.cutype ? { cutype: attendee.cutype } : {}),
             }))
         : undefined,
     recurrence_rule: values.recurrence_rule ?? undefined,
@@ -763,12 +816,14 @@ export function EventForm({
 
   const performSubmit = async (
     values: EventFormValues,
-    recurrenceScope?: RecurrenceScope
+    recurrenceScope?: RecurrenceScope,
+    force = false
   ) => {
     const targetCalendarKey = values.calendar_key
     if (!targetCalendarKey) return
 
     const body = buildEventBody(values)
+    if (force) body.force = true
 
     try {
       if (eventKey) {
@@ -794,9 +849,21 @@ export function EventForm({
         }).unwrap()
       }
       onCancel()
-    } catch {
-      // Notifications are handled by RTK Query onQueryStarted.
+    } catch (rejection) {
+      // A resource is already booked: nothing was saved, show the conflicts.
+      // Other notifications are handled by RTK Query onQueryStarted.
+      const bookingError = parseResourceBookingError(rejection)
+      if (bookingError) {
+        setBookingRefusal({ values, recurrenceScope, error: bookingError })
+      }
     }
+  }
+
+  const handleForceBooking = async () => {
+    const refusal = bookingRefusal
+    setBookingRefusal(null)
+    if (!refusal) return
+    await performSubmit(refusal.values, refusal.recurrenceScope, true)
   }
 
   const handleSubmit = async (values: EventFormValues) => {
@@ -1097,12 +1164,22 @@ export function EventForm({
             <FormItem>
               <FormLabel>{t('eventForm.attendees.title.string')}</FormLabel>
               <AttendeeInput
-                value={watchedAttendees ?? []}
-                onChange={(list) =>
-                  form.setValue('attendees', list, { shouldDirty: true })
-                }
+                value={personAttendees}
+                onChange={setPersonAttendees}
                 disabled={isSubmitting}
               />
+              {showResources && (
+                <div className="flex flex-col gap-2 pt-3">
+                  <p className="text-sm leading-none font-medium">
+                    {t('eventForm.resources.title.string')}
+                  </p>
+                  <ResourceInput
+                    value={resourceAttendees}
+                    onChange={setResourceAttendees}
+                    disabled={isSubmitting}
+                  />
+                </div>
+              )}
               {attendeesForAvailability.length > 0 && eventPeriod && (
                 <EventAvailability
                   attendees={attendeesForAvailability}
@@ -1199,17 +1276,12 @@ export function EventForm({
                 <span className={cn('text-sm font-medium')}>
                   {t('eventForm.reminders.label.string')}
                 </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
+                <AddButton
+                  label={t('eventForm.reminders.add.string')}
                   onClick={() =>
                     appendReminder({ method: 'popup', minutes_before: 15 })
                   }
-                >
-                  <Plus className={cn('mr-1 h-3 w-3')} />
-                  {t('eventForm.reminders.add.string')}
-                </Button>
+                />
               </div>
 
               {reminderFields.map((field, index) => (
@@ -1387,63 +1459,16 @@ export function EventForm({
               name="categories"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('eventForm.labels.label.string')}</FormLabel>
-                  <FormControl>
-                    <div
-                      className={cn(
-                        'flex flex-col',
-                        field.value.length > 0 && 'gap-2'
-                      )}
-                    >
-                      {field.value.length > 0 && (
-                        <div className={cn('flex flex-wrap gap-1')}>
-                          {field.value.map((category) => (
-                            <Badge
-                              key={category}
-                              variant="secondary"
-                              className={cn('gap-1')}
-                            >
-                              {category}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  field.onChange(
-                                    field.value.filter(
-                                      (item) => item !== category
-                                    )
-                                  )
-                                }
-                                className={tagDismissButtonClassName('p-0.5')}
-                                aria-label={t(
-                                  'eventForm.labels.remove.string',
-                                  {
-                                    label: category,
-                                  }
-                                )}
-                              >
-                                <X className={cn('h-3 w-3')} />
-                              </button>
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                      <Input
-                        value={categoryInput}
-                        onChange={(e) => setCategoryInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          const category = categoryInput.trim()
-                          if (e.key === 'Enter' && category) {
-                            e.preventDefault()
-                            if (!field.value.includes(category)) {
-                              field.onChange([...field.value, category])
-                            }
-                            setCategoryInput('')
-                          }
-                        }}
-                        placeholder={t('eventForm.labels.placeholder.string')}
-                      />
-                    </div>
-                  </FormControl>
+                  <EventLabelPicker
+                    value={field.value}
+                    onChange={field.onChange}
+                    labels={preferenceLabels}
+                    title={
+                      <FormLabel>
+                        {t('eventForm.labels.label.string')}
+                      </FormLabel>
+                    }
+                  />
                 </FormItem>
               )}
             />
@@ -1480,6 +1505,14 @@ export function EventForm({
         onSelect={handleScopeSelect}
         onCancel={handleScopeCancel}
       />
+      {bookingRefusal && (
+        <ResourceConflictDialog
+          error={bookingRefusal.error}
+          onForce={() => void handleForceBooking()}
+          onCancel={() => setBookingRefusal(null)}
+          isSubmitting={isSubmitting}
+        />
+      )}
     </Form>
   )
 }
