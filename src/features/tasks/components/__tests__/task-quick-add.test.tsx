@@ -17,7 +17,9 @@ const calendars = [
 describe('getQuickAddDue', () => {
   const now = new Date(2026, 11, 14, 15, 0)
   it('dates the task for the view it is added from', () => {
-    expect(getQuickAddDue('today', now)).toBe(new Date(2026, 11, 14).toISOString())
+    expect(getQuickAddDue('today', now)).toBe(
+      new Date(2026, 11, 14).toISOString()
+    )
     expect(getQuickAddDue('upcoming', now)).toBe(
       new Date(2026, 11, 15).toISOString()
     )
@@ -26,14 +28,15 @@ describe('getQuickAddDue', () => {
 })
 
 describe('TaskQuickAdd', () => {
-  const setup = (props: Partial<React.ComponentProps<typeof TaskQuickAdd>> = {}) => {
+  const setup = (
+    props: Partial<React.ComponentProps<typeof TaskQuickAdd>> = {}
+  ) => {
     const onCreate = jest.fn().mockResolvedValue(undefined)
     render(
       <TaskQuickAdd
-        calendars={calendars}
+        calendar={calendars[0]}
         statusFilter="all"
-        selectedCalendarKey={null}
-        selectedCategory={null}
+        labelFilter={[]}
         onCreate={onCreate}
         {...props}
       />
@@ -48,41 +51,55 @@ describe('TaskQuickAdd', () => {
     await waitFor(() => expect(input).toHaveValue(''))
     expect(onCreate).toHaveBeenCalledWith({
       calendarKey: 'cal-1',
-      body: expect.objectContaining({ title: 'Buy milk', due: null, categories: [] }),
+      body: expect.objectContaining({
+        title: 'Buy milk',
+        due: null,
+        categories: [],
+      }),
     })
   })
 
-  it('uses the filtered calendar and label', async () => {
-    const onCreate = setup({ selectedCalendarKey: 'cal-2', selectedCategory: 'Home' })
-    await userEvent.type(screen.getByTestId('tasks-quick-add-input'), 'X{Enter}')
+  it('uses the given calendar and the filtered labels', async () => {
+    const onCreate = setup({
+      calendar: calendars[1],
+      labelFilter: ['CAL_MEETING', 'Home'],
+    })
+    await userEvent.type(
+      screen.getByTestId('tasks-quick-add-input'),
+      'X{Enter}'
+    )
     await waitFor(() => expect(onCreate).toHaveBeenCalled())
     expect(onCreate.mock.calls[0][0].calendarKey).toBe('cal-2')
-    expect(onCreate.mock.calls[0][0].body.categories).toEqual(['Home'])
+    expect(onCreate.mock.calls[0][0].body.categories).toEqual([
+      'CAL_MEETING',
+      'Home',
+    ])
   })
 
   it('ignores blank titles', async () => {
     const onCreate = setup()
-    await userEvent.type(screen.getByTestId('tasks-quick-add-input'), '   {Enter}')
+    await userEvent.type(
+      screen.getByTestId('tasks-quick-add-input'),
+      '   {Enter}'
+    )
     expect(onCreate).not.toHaveBeenCalled()
   })
 
-  it('is hidden in the completed view and without a writable calendar', () => {
+  it('is hidden in the completed view and without a checked writable calendar', () => {
     const { rerender } = render(
       <TaskQuickAdd
-        calendars={calendars}
+        calendar={calendars[0]}
         statusFilter="completed"
-        selectedCalendarKey={null}
-        selectedCategory={null}
+        labelFilter={[]}
         onCreate={jest.fn()}
       />
     )
     expect(screen.queryByTestId('tasks-quick-add')).not.toBeInTheDocument()
     rerender(
       <TaskQuickAdd
-        calendars={[]}
+        calendar={null}
         statusFilter="all"
-        selectedCalendarKey={null}
-        selectedCategory={null}
+        labelFilter={[]}
         onCreate={jest.fn()}
       />
     )

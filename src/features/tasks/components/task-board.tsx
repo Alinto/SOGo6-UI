@@ -1,7 +1,6 @@
 'use client'
 
 import type { Calendar } from '@/features/calendars/calendars-types'
-import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
 import { cn } from '@/lib/utils'
 import {
   DndContext,
@@ -19,8 +18,11 @@ import { ListChecks } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useMemo, useState, type ReactNode } from 'react'
 import type { Task, TaskStatus } from '../tasks-types'
+import { getTaskPermissions } from '../utils/task-permissions'
 import { getDisplayTaskProgress } from '../utils/task-progress'
 import { getTaskUid, type SubtaskProgress } from '../utils/task-relations'
+import TaskLabelBadges from './labels/task-label-badges'
+import TaskCalendarDot from './task-calendar-dot'
 import TaskDueChip from './task-due-chip'
 import TaskPriorityFlag from './task-priority-flag'
 import TaskProgressBar from './task-progress-bar'
@@ -29,6 +31,9 @@ const COLUMNS: TaskStatus[] = ['needs_action', 'in_process', 'completed']
 
 /** Pixels the pointer must move before a press becomes a drag (keeps clicks). */
 const DRAG_ACTIVATION_DISTANCE = 6
+
+/** Most label badges on a card; the rest are counted (`+N`). */
+const MAX_CARD_LABELS = 3
 
 type TaskBoardProps = {
   tasks: Task[]
@@ -64,14 +69,16 @@ function BoardCard({
 }) {
   const t = useTranslations('TASKS')
   const taskKey = task.key ?? task.id ?? ''
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: taskKey,
-    data: { task },
-    disabled: isOverlay,
-  })
   const calendar = calendars.find(
     (c) => (c.key ?? c.id) === (task.calendar_key ?? task.calendar_id)
   )
+  // Moving a card changes the task status: only with the right to modify it.
+  const { canModify } = getTaskPermissions(task, calendar)
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: taskKey,
+    data: { task },
+    disabled: isOverlay || !canModify,
+  })
   const progress = getDisplayTaskProgress(task)
   const isDone = task.status === 'completed' || task.status === 'cancelled'
 
@@ -83,7 +90,8 @@ function BoardCard({
       onClick={() => taskKey && onOpen?.(taskKey)}
       data-testid={isOverlay ? undefined : `task-card-${taskKey}`}
       className={cn(
-        'bg-card border-border cursor-grab space-y-2 rounded-lg border p-3 text-left shadow-xs transition-shadow hover:shadow-md active:cursor-grabbing',
+        'bg-card border-border space-y-2 rounded-lg border p-3 text-left shadow-xs transition-shadow hover:shadow-md',
+        canModify ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
         'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
         isDragging && 'opacity-40',
         isOverlay && 'rotate-1 shadow-lg',
@@ -91,7 +99,17 @@ function BoardCard({
       )}
     >
       <div className="flex items-start gap-2">
-        <TaskPriorityFlag priority={task.priority} className="mt-0.5 shrink-0" />
+        {calendar && (
+          <TaskCalendarDot
+            name={calendar.name}
+            color={calendar.color}
+            className="mt-1"
+          />
+        )}
+        <TaskPriorityFlag
+          priority={task.priority}
+          className="mt-0.5 shrink-0"
+        />
         <p
           className={cn(
             'min-w-0 flex-1 text-sm font-medium break-words',
@@ -106,6 +124,8 @@ function BoardCard({
         <TaskProgressBar value={progress} />
       )}
 
+      <TaskLabelBadges categories={task.categories} max={MAX_CARD_LABELS} />
+
       <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
         <TaskDueChip due={task.due} isDone={isDone} />
         {subtaskProgress && subtaskProgress.total > 0 && (
@@ -115,16 +135,6 @@ function BoardCard({
               done: subtaskProgress.done,
               total: subtaskProgress.total,
             })}
-          </span>
-        )}
-        {calendar && (
-          <span className="inline-flex min-w-0 items-center gap-1.5">
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: calendar.color ?? DEFAULT_CALENDAR_COLOR }}
-              aria-hidden
-            />
-            <span className="truncate">{calendar.name}</span>
           </span>
         )}
       </div>

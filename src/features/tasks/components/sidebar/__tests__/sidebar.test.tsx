@@ -6,7 +6,6 @@ const mockDispatch = jest.fn()
 
 const mockTasksUiState = {
   statusFilter: 'all' as const,
-  selectedCalendarKey: null as string | null,
 }
 
 jest.mock('@/lib/redux/hooks', () => ({
@@ -19,6 +18,35 @@ jest.mock('@/features/calendars', () => ({
   useGetCalendarsQuery: jest.fn(),
 }))
 
+// The calendar view item (checkbox = display setting) has its own tests.
+jest.mock('@/features/calendars/components/sidebar/sidebar-item', () => ({
+  __esModule: true,
+  default: ({
+    name,
+    id,
+    owner,
+    disableActions,
+  }: {
+    name: string
+    id: string
+    owner?: string
+    disableActions?: boolean
+  }) => (
+    <li
+      data-testid={`calendar-item-${id}`}
+      data-owner={owner}
+      data-actions={disableActions ? 'off' : 'on'}
+    >
+      {name}
+    </li>
+  ),
+}))
+
+jest.mock('@/hooks/use-is-other-owner', () => ({
+  useIsOtherOwner: () => (owner?: string | null) =>
+    Boolean(owner) && owner !== 'me@example.com',
+}))
+
 jest.mock('../../../hooks/use-tasks-source', () => ({
   useTasksSource: jest.fn(),
 }))
@@ -26,6 +54,11 @@ jest.mock('../../../hooks/use-tasks-source', () => ({
 jest.mock('../create-task-opener', () => ({
   __esModule: true,
   default: () => <div data-testid="create-task-opener" />,
+}))
+
+jest.mock('../../labels/task-labels-filter', () => ({
+  __esModule: true,
+  default: () => <div data-testid="task-labels-filter" />,
 }))
 
 jest.mock('../skeleton', () => ({
@@ -97,10 +130,7 @@ import {
 import { useSidebar } from '@/components/ui/sidebar'
 import { useGetCalendarsQuery } from '@/features/calendars'
 import { useTasksSource } from '../../../hooks/use-tasks-source'
-import {
-  setCalendarFilter,
-  setStatusFilter,
-} from '../../../store/tasks-ui-slice'
+import { setStatusFilter } from '../../../store/tasks-ui-slice'
 import TasksSidebar from '../sidebar'
 
 const mockUseGetCalendarsQuery = useGetCalendarsQuery as jest.Mock
@@ -131,7 +161,6 @@ describe('TasksSidebar', () => {
       state: 'expanded',
     } as ReturnType<typeof useSidebar>)
     mockTasksUiState.statusFilter = 'all'
-    mockTasksUiState.selectedCalendarKey = null
     mockUseTasksSource.mockReturnValue({
       tasks: sampleTasks,
       isLoading: false,
@@ -160,14 +189,8 @@ describe('TasksSidebar', () => {
       expect(
         screen.getByText('sidebar.smart_views.all.string')
       ).toBeInTheDocument()
-      expect(
-        screen.getByText('sidebar.calendars.title.string')
-      ).toBeInTheDocument()
+      expect(screen.getByText('sidebar.personals.string')).toBeInTheDocument()
       expect(screen.getByText('Personal')).toBeInTheDocument()
-      // No "All calendars" entry: clicking the selected calendar clears the filter.
-      expect(
-        screen.queryByText('sidebar.calendars.all.string')
-      ).not.toBeInTheDocument()
     })
 
     it('splits the open-task views from the status views', () => {
@@ -194,22 +217,26 @@ describe('TasksSidebar', () => {
       ).toHaveTextContent('1')
     })
 
-    it('lists the labels used by tasks', () => {
+    it('shows the label filter', () => {
       mockUseTasksSource.mockReturnValue({
-        tasks: [{ ...sampleTasks[0], categories: ['Work'] }],
+        tasks: sampleTasks,
         isLoading: false,
       })
       render(<TasksSidebar />)
-      expect(
-        screen.getByText('sidebar.labels.title.string')
-      ).toBeInTheDocument()
-      expect(screen.getByText('Work')).toBeInTheDocument()
+      expect(screen.getByTestId('task-labels-filter')).toBeInTheDocument()
     })
 
-    it('hides read-only calendars that hold no task', () => {
+    it('lists every calendar in the sections of the calendar view', () => {
       mockUseGetCalendarsQuery.mockReturnValue({
         data: [
           { key: 'cal-1', id: 'cal-1', name: 'Personal', color: '#111' },
+          {
+            key: 'cal-shared',
+            id: 'cal-shared',
+            name: 'Team',
+            owner: 'alice@example.com',
+            source_type: 'shared',
+          },
           {
             key: 'cal-ics',
             id: 'cal-ics',
@@ -221,8 +248,23 @@ describe('TasksSidebar', () => {
         isLoading: false,
       })
       render(<TasksSidebar />)
-      expect(screen.getByText('Personal')).toBeInTheDocument()
-      expect(screen.queryByText('Weather')).not.toBeInTheDocument()
+      expect(screen.getByText('sidebar.personals.string')).toBeInTheDocument()
+      expect(screen.getByText('sidebar.shared.string')).toBeInTheDocument()
+      expect(
+        screen.getByText('sidebar.subscriptions.string')
+      ).toBeInTheDocument()
+      expect(screen.getByTestId('calendar-item-cal-ics')).toHaveTextContent(
+        'Weather'
+      )
+      // A shared calendar shows its owner; calendars are managed elsewhere.
+      expect(screen.getByTestId('calendar-item-cal-shared')).toHaveAttribute(
+        'data-owner',
+        'alice@example.com'
+      )
+      expect(screen.getByTestId('calendar-item-cal-1')).toHaveAttribute(
+        'data-actions',
+        'off'
+      )
     })
   })
 
@@ -241,29 +283,14 @@ describe('TasksSidebar', () => {
       expect(mockDispatch).toHaveBeenCalledWith(setStatusFilter('cancelled'))
     })
 
-    it('dispatches setCalendarFilter(key) when a calendar is clicked', async () => {
-      const user = userEvent.setup()
-      render(<TasksSidebar />)
-      await user.click(screen.getByText('Personal'))
-      expect(mockDispatch).toHaveBeenCalledWith(setCalendarFilter('cal-1'))
-    })
-
     it('folds the calendars section from its title', async () => {
       const user = userEvent.setup()
       render(<TasksSidebar />)
       expect(screen.getByText('Personal')).toBeInTheDocument()
-      await user.click(screen.getByText('sidebar.calendars.title.string'))
+      await user.click(screen.getByText('sidebar.personals.string'))
       expect(screen.queryByText('Personal')).not.toBeInTheDocument()
-      await user.click(screen.getByText('sidebar.calendars.title.string'))
+      await user.click(screen.getByText('sidebar.personals.string'))
       expect(screen.getByText('Personal')).toBeInTheDocument()
-    })
-
-    it('toggles calendar filter off when the same calendar is clicked again', async () => {
-      const user = userEvent.setup()
-      mockTasksUiState.selectedCalendarKey = 'cal-1'
-      render(<TasksSidebar />)
-      await user.click(screen.getByText('Personal'))
-      expect(mockDispatch).toHaveBeenCalledWith(setCalendarFilter(null))
     })
   })
   describe('icon rail (collapsed sidebar)', () => {

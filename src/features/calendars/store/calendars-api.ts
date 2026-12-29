@@ -15,6 +15,7 @@ import {
   CALENDAR_SYNC_SLICE,
   FOLDER_PREFERENCES_SLICE,
   SHARED_CALENDARS_SLICE,
+  TASKS_SLICE,
   apiSlice,
 } from '@/lib/redux/api/api-slice'
 import type { UnknownAction } from '@reduxjs/toolkit'
@@ -1334,10 +1335,10 @@ const injectedEndpoints = apiSlice.injectEndpoints({
         method: 'PATCH',
         body,
       }),
-      // GET /events only returns events of displayed calendars: refetch them
-      // so a calendar shown again gets its events back.
+      // GET /events and GET /tasks only return the items of displayed
+      // calendars: refetch them so a calendar shown again gets them back.
       invalidatesTags: (_result, error) =>
-        error ? [] : [CALENDAR_EVENTS_SLICE],
+        error ? [] : [CALENDAR_EVENTS_SLICE, TASKS_SLICE],
       // Optimistic: the checkbox reacts at once, rolled back if the PATCH fails.
       // The rollback restores only this PATCH's calendars: undoing the whole
       // cache change would also revert other toggles saved in the meantime.

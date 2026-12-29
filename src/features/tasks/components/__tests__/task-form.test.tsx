@@ -7,6 +7,16 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en',
 }))
 
+jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
+  useCalendarLabelOptions: () => ({
+    labels: [
+      { name: 'CAL_MEETING', color: '#7367f0', is_default: true },
+      { name: 'Work', color: '#22c55e', is_default: false },
+    ],
+    isLoaded: true,
+  }),
+}))
+
 // The picker is covered by its own tests; here it is a plain text field.
 jest.mock('@/components/ui/dates/date-time-picker', () => ({
   __esModule: true,
@@ -209,10 +219,13 @@ describe('TaskForm', () => {
     await user.type(screen.getByLabelText('form.title.string'), 'New task')
     await user.type(screen.getByTestId('task-form-due'), '2030-07-15T10:00')
     await user.selectOptions(screen.getByTestId('task-form-reminder'), '15')
-    await user.type(
-      screen.getByTestId('task-labels-input-field'),
-      'Work{Enter}'
+    await user.click(
+      screen.getByRole('button', { name: 'labels.choose.string' })
     )
+    await user.click(
+      screen.getByRole('checkbox', { name: 'labels.CAL_MEETING' })
+    )
+    await user.click(screen.getByRole('checkbox', { name: 'Work' }))
     await user.click(screen.getByRole('button', { name: 'form.save.string' }))
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())
@@ -221,7 +234,7 @@ describe('TaskForm', () => {
     expect(body).toEqual(
       expect.objectContaining({
         title: 'New task',
-        categories: ['Work'],
+        categories: ['CAL_MEETING', 'Work'],
         reminders: [{ method: 'popup', minutes_before: 15 }],
         due: new Date('2030-07-15T10:00').toISOString(),
       })

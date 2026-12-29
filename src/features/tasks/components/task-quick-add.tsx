@@ -16,10 +16,11 @@ import { statusChangeBody } from '../utils/task-status'
 export const TASK_QUICK_ADD_INPUT_ID = 'tasks-quick-add-input'
 
 type TaskQuickAddProps = {
-  calendars: Calendar[]
+  /** Calendar of the new task (a checked writable one); none hides the field. */
+  calendar: Calendar | null
   statusFilter: TaskListFilter
-  selectedCalendarKey: string | null
-  selectedCategory: string | null
+  /** Labels the list is filtered on: a new task gets them, so it stays shown. */
+  labelFilter: string[]
   onCreate: (values: {
     calendarKey: string
     body: TaskCreateBody
@@ -38,10 +39,9 @@ export function getQuickAddDue(
 }
 
 function TaskQuickAdd({
-  calendars,
+  calendar,
   statusFilter,
-  selectedCalendarKey,
-  selectedCategory,
+  labelFilter,
   onCreate,
   className,
 }: TaskQuickAddProps) {
@@ -49,11 +49,7 @@ function TaskQuickAdd({
   const [title, setTitle] = useState('')
   const [pending, setPending] = useState(false)
 
-  // The filtered calendar when it is writable, else the first writable one.
-  const target =
-    calendars.find((c) => (c.key ?? c.id) === selectedCalendarKey) ??
-    calendars[0]
-  const calendarKey = target ? (target.key ?? target.id ?? null) : null
+  const calendarKey = calendar ? (calendar.key ?? calendar.id ?? null) : null
 
   if (isClosedStatusView(statusFilter) || !calendarKey) return null
 
@@ -73,7 +69,7 @@ function TaskQuickAdd({
           ...(statusFilter === 'in_process'
             ? statusChangeBody('in_process', 0)
             : { status: 'needs_action' as const, percent_complete: 0 }),
-          categories: selectedCategory ? [selectedCategory] : [],
+          categories: labelFilter,
         },
       })
       setTitle('')
