@@ -14,18 +14,26 @@ import {
 } from '@dnd-kit/sortable'
 import React from 'react'
 import { type UseFieldArrayMove } from 'react-hook-form'
+import { useDndAccessibility } from './use-dnd-accessibility'
 
 interface SortableContainerProps {
   children: React.ReactNode
   items: string[]
   setItem: UseFieldArrayMove
+  /** Name of an item, read by screen readers while it moves. */
+  getName: (id: string) => string
 }
 
 function SortableContainer({
   children,
   items,
   setItem,
+  getName,
 }: SortableContainerProps) {
+  const accessibility = useDndAccessibility({
+    getName: (id) => getName(String(id)),
+    items,
+  })
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, {
@@ -36,6 +44,7 @@ function SortableContainer({
   return (
     <DndContext
       sensors={sensors}
+      accessibility={accessibility}
       collisionDetection={closestCenter}
       onDragEnd={handleDragEnd}
     >

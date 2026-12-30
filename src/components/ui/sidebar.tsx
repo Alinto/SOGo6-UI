@@ -9,7 +9,7 @@ import * as React from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
-import { Sheet, SheetContent } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Tooltip,
@@ -240,6 +240,7 @@ const Sidebar = React.forwardRef<
     },
     ref
   ) => {
+    const t = useTranslations('COMMONS')
     const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
 
     if (collapsible === 'none') {
@@ -271,6 +272,9 @@ const Sidebar = React.forwardRef<
             }
             side={side}
           >
+            <SheetTitle className="sr-only">
+              {t('sidebar.title.string')}
+            </SheetTitle>
             <div className="flex h-full w-full flex-col">{children}</div>
           </SheetContent>
         </Sheet>
@@ -314,6 +318,9 @@ const Sidebar = React.forwardRef<
         >
           <div
             data-sidebar="sidebar"
+            // Collapsed off canvas, it is only moved out of the screen: keep
+            // the keyboard and screen readers out of it.
+            inert={collapsible === 'offcanvas' && state === 'collapsed'}
             className="group-data-[variant=floating]:border-sidebar-border flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm"
           >
             {children}
@@ -674,6 +681,10 @@ const SidebarMenuButton = React.forwardRef<
         data-sidebar="menu-button"
         data-size={size}
         data-active={isActive}
+        // Entries used as toggles expose their state with aria-pressed.
+        aria-current={
+          isActive && props['aria-pressed'] === undefined ? 'page' : undefined
+        }
         className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
         {...props}
       />

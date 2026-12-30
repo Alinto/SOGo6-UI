@@ -9,7 +9,7 @@ function TaskOverdueCountBadge({ count }: { count: number }) {
   if (count <= 0) return null
 
   return (
-    <span className={tasksOverdueCountBadgeClassName} aria-hidden>
+    <span className={tasksOverdueCountBadgeClassName}>
       <span className={tasksOverdueCountBadgeLabelClassName}>{count}</span>
     </span>
   )

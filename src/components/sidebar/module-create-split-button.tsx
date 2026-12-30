@@ -87,6 +87,7 @@ function ModuleCreateSplitButton({
   if (state === 'collapsed') {
     return (
       <SidebarMenuButton
+        data-create-button
         onClick={primary.onClick}
         disabled={primary.disabled}
         tooltip={primary.label}
@@ -108,11 +109,11 @@ function ModuleCreateSplitButton({
     >
       <button
         type="button"
+        data-create-button
         disabled={primary.disabled}
         onClick={primary.onClick}
         className="hover:bg-sidebar-foreground/90 focus-visible:ring-sidebar-ring flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 px-2 outline-hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50"
       >
-        <span className="sr-only">{primary.label}</span>
         <Icon className="h-4 w-4 shrink-0 transition-transform" />
         <span className="truncate">{primary.label}</span>
       </button>

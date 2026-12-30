@@ -83,7 +83,7 @@ function ListSection({
       ) : (
         <ul>
           {items.map((item) => (
-            <li key={item.id}>
+            <li key={item.id} data-focus-item={item.id}>
               <ListItem
                 data={item}
                 onHandleCheckboxClick={onHandleCheckboxClick}

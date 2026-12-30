@@ -1,6 +1,7 @@
 'use client'
 
 import { Check, ChevronsUpDown } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -46,17 +47,30 @@ interface MultiSelectProps {
   className?: string
   /** Accessible name of the trigger (its text only lists the selection). */
   ariaLabel?: string
+  id?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: React.AriaAttributes['aria-invalid']
 }
 
-export function MultiSelect({
-  options,
-  selected,
-  onChange,
-  placeholder = 'Select options...',
-  emptyText = 'No options found.',
-  className,
-  ariaLabel,
-}: MultiSelectProps) {
+export const MultiSelect = React.forwardRef<
+  HTMLButtonElement,
+  MultiSelectProps
+>(function MultiSelect(
+  {
+    options,
+    selected,
+    onChange,
+    placeholder,
+    emptyText,
+    className,
+    ariaLabel,
+    id,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+  },
+  ref
+) {
+  const t = useTranslations('COMPONENTS.multi-select')
   const [open, setOpen] = React.useState(false)
 
   const handleSelect = React.useCallback(
@@ -82,14 +96,20 @@ export function MultiSelect({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          ref={ref}
+          id={id}
           variant="outline"
           role="combobox"
           aria-expanded={open}
           aria-label={ariaLabel}
+          aria-describedby={ariaDescribedBy}
+          aria-invalid={ariaInvalid}
           className={cn('w-full justify-between', className)}
         >
           {selected.length === 0 ? (
-            <span className="truncate">{placeholder}</span>
+            <span className="truncate">
+              {placeholder ?? t('options_placeholder')}
+            </span>
           ) : hasColors ? (
             <span className="flex min-w-0 items-center gap-2 overflow-hidden">
               {selectedOptions.map((option) => (
@@ -112,14 +132,18 @@ export function MultiSelect({
       </PopoverTrigger>
       <PopoverContent className="w-full p-0">
         <Command>
-          <CommandInput placeholder="Search options..." className="h-9" />
+          <CommandInput
+            placeholder={t('search')}
+            aria-label={t('search')}
+            className="h-9"
+          />
           {/* Radix Dialog's scroll lock (react-remove-scroll) blocks wheel
               events on elements outside its own portal subtree — this
               popover renders in a separate portal, so without stopping
               propagation here, scrolling this list is silently prevented
               whenever the select is opened from inside a Dialog. */}
           <CommandList onWheel={(e) => e.stopPropagation()}>
-            <CommandEmpty>{emptyText}</CommandEmpty>
+            <CommandEmpty>{emptyText ?? t('no_options')}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem
@@ -130,7 +154,12 @@ export function MultiSelect({
                 >
                   {option.color && <ColorDot color={option.color} />}
                   {option.label}
+                  {selected.includes(option.value) && (
+                    // cmdk uses aria-selected for the highlighted option.
+                    <span className="sr-only">{t('selected')}</span>
+                  )}
                   <Check
+                    aria-hidden="true"
                     className={cn(
                       'ml-auto h-4 w-4',
                       selected.includes(option.value)
@@ -146,4 +175,4 @@ export function MultiSelect({
       </PopoverContent>
     </Popover>
   )
-}
+})

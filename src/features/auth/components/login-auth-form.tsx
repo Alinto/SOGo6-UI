@@ -11,7 +11,9 @@ import {
   isSsoErrorCode,
   useSsoErrorMessage,
 } from '@/features/auth/sso-error-message'
+import { announceFieldError } from '@/features/auth/utils'
 import LoginOfflineBanner from '@/features/offline/components/login-offline-banner'
+import { focusIfLost } from '@/lib/a11y/focus'
 import { useEnvVars } from '@/lib/env-service'
 import { useRouter } from '@/lib/i18n/navigation'
 import {
@@ -84,6 +86,13 @@ export function LoginAuthForm({
   })
 
   const rememberMe = watch('rememberMe')
+
+  // The field is disabled while signing in, which loses the focus.
+  React.useEffect(() => {
+    if (serverError && !isLoading) {
+      return focusIfLost(() => document.getElementById('password'))
+    }
+  }, [isLoading, serverError])
 
   React.useEffect(() => {
     const pre = envVars?.LOGIN_PREFILL_PASSWORD
@@ -169,8 +178,11 @@ export function LoginAuthForm({
     <form
       className={cn('mx-auto flex w-full max-w-xs flex-col', className)}
       {...props}
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, ({ password }) =>
+        announceFieldError('password', password?.message)
+      )}
     >
+      <h1 className="sr-only">{t('login.string')}</h1>
       {isOffline && <LoginOfflineBanner />}
       {serverError && (
         <LoginErrorNotice className="mb-4">{serverError}</LoginErrorNotice>

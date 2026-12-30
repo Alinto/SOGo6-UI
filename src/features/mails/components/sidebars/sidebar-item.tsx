@@ -45,6 +45,8 @@ interface SidebarItemProps {
   disableActions?: boolean
   handleClick: () => void
   onExpandClick?: React.MouseEventHandler<HTMLDivElement>
+  /** Opens or closes the subfolders without opening the folder (arrow keys). */
+  onToggleExpand?: () => void
   collapsible?: boolean
   folderPath?: string
   folderName?: string
@@ -69,6 +71,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
   isDefault,
   handleClick,
   onExpandClick,
+  onToggleExpand,
   folderPath,
   folderName,
   accountId,
@@ -108,6 +111,18 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
 
   const closeAction = () => setActiveAction(null)
 
+  // As in a tree: right opens the subfolders, left closes them.
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!hasSubfolders || !onToggleExpand) return
+    if (
+      (e.key === 'ArrowRight' && !isOpen) ||
+      (e.key === 'ArrowLeft' && isOpen)
+    ) {
+      e.preventDefault()
+      onToggleExpand()
+    }
+  }
+
   const renderMenuItem = (action: (typeof folderActions)[number]) => (
     <DropdownMenuItem
       key={action.id}
@@ -139,6 +154,8 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
         tooltip={name}
         isActive={isActive}
         onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        aria-expanded={hasSubfolders ? !!isOpen : undefined}
         title={name}
       >
         {icon && (
@@ -167,6 +184,11 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
             {name}
           </span>
           {isVirtual ? (
+            <span className="sr-only">
+              {t('folders.virtual_folder.string')}
+            </span>
+          ) : null}
+          {isVirtual ? (
             <TooltipWrapper
               content={t('folders.virtual_folder.string')}
               side="top"
@@ -188,7 +210,13 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
             />
           ) : null}
           {showUnseenCount && (
+            <span className="sr-only">
+              {t('folders.unread_count.string', { count: unseenCount })}
+            </span>
+          )}
+          {showUnseenCount && (
             <span
+              aria-hidden
               className={cn(
                 'shrink-0 text-xs leading-none font-medium text-inherit tabular-nums',
                 hasMenu &&
@@ -207,6 +235,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
             <DropdownMenuTrigger asChild>
               <SidebarMenuAction
                 showOnHover
+                aria-label={t('folders.actions_menu.string', { name })}
                 className="md:pointer-events-none md:group-focus-within/menu-item:pointer-events-auto md:group-hover/menu-item:pointer-events-auto md:data-[state=open]:pointer-events-auto"
               >
                 <MoreVertical />

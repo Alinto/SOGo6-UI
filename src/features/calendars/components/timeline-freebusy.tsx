@@ -261,14 +261,14 @@ function TimelineFreeBusy({
                       </span>
                     )
                   )}
-                  {bars.length > 0 && (
+                  {!isUnknown && !isPending && (
                     <span className="sr-only">
                       {bars
                         .map(
                           ({ span, tentative }) =>
                             `${tentative ? t('legend_tentative.string') : t('legend_busy.string')} ${formatSpan(span)}`
                         )
-                        .join(', ')}
+                        .join(', ') || t('legend_free.string')}
                     </span>
                   )}
                 </div>

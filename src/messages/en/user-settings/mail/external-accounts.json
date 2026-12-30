@@ -276,7 +276,9 @@
       "required": "Required",
       "server-required": "Server address is required",
       "server-invalid": "Must be a valid hostname or IP address",
-      "port-required": "Port is required"
+      "port-required": "Port is required",
+      "port-invalid": "Port must be a whole number between 1 and 65535",
+      "password-min": "Password must be at least {min} characters"
     }
   }
 }

@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { memo } from 'react'
 
 type TaskCalendarDotProps = {
+  id?: string
   /** Calendar name: tooltip and accessible name of the dot. */
   name: string
   color?: string | null
@@ -12,9 +13,10 @@ type TaskCalendarDotProps = {
 }
 
 /** The calendar of a task as a round color dot, named by its tooltip. */
-function TaskCalendarDot({ name, color, className }: TaskCalendarDotProps) {
+function TaskCalendarDot({ id, name, color, className }: TaskCalendarDotProps) {
   return (
     <span
+      id={id}
       role="img"
       aria-label={name}
       title={name}

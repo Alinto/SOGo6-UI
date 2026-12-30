@@ -22,7 +22,7 @@ import { getFolderLabel } from '@/features/mails/utils/folder-path-from-params'
 import { cn } from '@/lib/utils'
 import { Check, ChevronsUpDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { memo, useMemo, useState } from 'react'
+import { memo, useMemo, useState, type AriaAttributes } from 'react'
 
 interface FlattenedFolder extends ImapFolder {
   level: number
@@ -65,6 +65,9 @@ interface FolderSelectFieldProps {
   disabled?: boolean
   accountId?: string
   className?: string
+  id?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: AriaAttributes['aria-invalid']
 }
 
 function FolderSelectField({
@@ -73,6 +76,9 @@ function FolderSelectField({
   disabled = false,
   accountId = '0',
   className,
+  id,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
 }: FolderSelectFieldProps) {
   const t = useTranslations('US_MAIL_FILTERS')
   const tMailsCommons = useTranslations('MAILS_COMMONS')
@@ -95,6 +101,7 @@ function FolderSelectField({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           type="button"
           variant="outline"
           role="combobox"
@@ -105,7 +112,10 @@ function FolderSelectField({
             !value && 'text-muted-foreground',
             className
           )}
-          aria-label={t('folder_select.aria_label.string')}
+          // Inside a form field, its <label> is the name.
+          aria-label={id ? undefined : t('folder_select.aria_label.string')}
+          aria-describedby={ariaDescribedBy}
+          aria-invalid={ariaInvalid}
         >
           <span className="truncate">{displayLabel}</span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -141,7 +151,13 @@ function FolderSelectField({
                       className="h-4 w-4 shrink-0 opacity-70"
                     />
                     <span className="truncate">{folder.label}</span>
+                    {isSelected && (
+                      <span className="sr-only">
+                        {t('folder_select.selected.string')}
+                      </span>
+                    )}
                     <Check
+                      aria-hidden="true"
                       className={cn(
                         'ml-auto h-4 w-4 shrink-0',
                         isSelected ? 'opacity-100' : 'opacity-0'

@@ -7,9 +7,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { getLastInput } from '@/lib/a11y/last-input'
+import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { CalendarIcon } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useState, type ReactNode } from 'react'
 
 export interface CalendarDayDatePickerProps {
@@ -26,6 +28,7 @@ export function CalendarDayDatePicker({
   label,
 }: CalendarDayDatePickerProps) {
   const t = useTranslations('CALENDARS.toolbar')
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
 
   return (
@@ -51,14 +54,16 @@ export function CalendarDayDatePicker({
         <PopoverContent className="w-auto p-0" align="start">
           <Calendar
             mode="single"
+            locale={getDateFnsLocale(locale)}
             selected={date}
-            onSelect={(selected) => {
+            onSelect={(selected: Date | undefined) => {
               if (!selected) return
               onDateSelect(selected)
               setOpen(false)
             }}
             defaultMonth={date}
-            initialFocus
+            // The focus shows on the day: only for those who use it.
+            autoFocus={getLastInput() === 'other'}
           />
         </PopoverContent>
       </Popover>

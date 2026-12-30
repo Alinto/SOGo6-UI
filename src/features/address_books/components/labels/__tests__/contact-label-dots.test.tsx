@@ -37,7 +37,7 @@ describe('ContactLabelDots', () => {
       'rgb(255, 0, 0)',
     ])
     expect(
-      screen.getByText('labels.string labels.CONTACT_FRIEND, Perso')
+      screen.getByText(', labels.string labels.CONTACT_FRIEND, Perso')
     ).toHaveClass('sr-only')
   })
 

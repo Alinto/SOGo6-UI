@@ -148,6 +148,7 @@ function MailVacationSettingsForm({
                     <DatePickerWithRangeForm
                       form={form}
                       name="constraints.dateRange"
+                      label={t('auto_reply.constraints.enable.range.string')}
                     />
                   </div>
                 ) : null}
@@ -176,10 +177,12 @@ function MailVacationSettingsForm({
                     name="constraints.weekdays"
                     render={() => (
                       <FormItem className="space-y-2 px-4 pb-4 sm:px-5">
-                        <VacationWeekdayToggle
-                          control={control}
-                          name="constraints.weekdays"
-                        />
+                        <FormControl>
+                          <VacationWeekdayToggle
+                            control={control}
+                            name="constraints.weekdays"
+                          />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}

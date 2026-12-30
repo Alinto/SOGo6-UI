@@ -140,14 +140,6 @@ describe('ComposeOpener Component', () => {
       expect(textElements.length).toBeGreaterThan(0)
     })
 
-    it('should have sr-only label for accessibility', () => {
-      renderWithProvider()
-
-      const srOnlyLabels = document.querySelectorAll('.sr-only')
-      expect(srOnlyLabels.length).toBeGreaterThan(0)
-      expect(srOnlyLabels[0].textContent).toBe('new_message.string')
-    })
-
     it('should have proper styling classes', () => {
       renderWithProvider()
 
@@ -374,12 +366,12 @@ describe('ComposeOpener Component', () => {
       expect(button).toBeInTheDocument()
     })
 
-    it('should have screen reader only label', () => {
+    it('says its label once', () => {
       renderWithProvider()
 
-      const srOnlyLabel = document.querySelector('.sr-only')
-      expect(srOnlyLabel).toBeInTheDocument()
-      expect(srOnlyLabel?.textContent).toBe('new_message.string')
+      expect(
+        screen.getByRole('button', { name: 'new_message.string' })
+      ).toBeInTheDocument()
     })
 
     it('should have visible text label for context', () => {

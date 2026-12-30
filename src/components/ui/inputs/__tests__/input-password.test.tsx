@@ -2,21 +2,33 @@ import { PasswordInput } from '@/components/ui/inputs/input-password'
 import '@testing-library/jest-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
 
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}))
+
 describe('PasswordInput component', () => {
+  it('names the visibility button after what it does', () => {
+    render(<PasswordInput />)
+    const toggleButton = screen.getByRole('button', {
+      name: 'show_password.string',
+    })
+    fireEvent.click(toggleButton)
+    expect(toggleButton).toHaveAccessibleName('hide_password.string')
+  })
+
   it('matches the snapshot', () => {
     const { asFragment } = render(<PasswordInput />)
     expect(asFragment()).toMatchSnapshot()
   })
 
   it('renders without crashing', () => {
-    render(<PasswordInput />)
-    const inputElement = screen.getByRole('textbox', { hidden: true })
-    expect(inputElement).toBeInTheDocument()
+    const { container } = render(<PasswordInput />)
+    expect(container.querySelector('input')).toBeInTheDocument()
   })
 
   it('toggles password visibility when button is clicked', () => {
-    render(<PasswordInput />)
-    const inputElement = screen.getByRole('textbox', { hidden: true })
+    const { container } = render(<PasswordInput />)
+    const inputElement = container.querySelector('input')
     const toggleButton = screen.getByRole('button')
 
     // Initially, the input type should be password
@@ -32,9 +44,8 @@ describe('PasswordInput component', () => {
   })
 
   it('applies additional class names to the input', () => {
-    render(<PasswordInput className="extra-class" />)
-    const inputElement = screen.getByRole('textbox')
-    expect(inputElement).toHaveClass('extra-class')
+    const { container } = render(<PasswordInput className="extra-class" />)
+    expect(container.querySelector('input')).toHaveClass('extra-class')
   })
 
   it('forwards props to the input element', () => {

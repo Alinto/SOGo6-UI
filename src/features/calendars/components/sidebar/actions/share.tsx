@@ -35,6 +35,8 @@ import {
   hasAnyCalendarRight,
 } from '@/features/calendars/utils/calendar-permission-mapping'
 import { useProfile } from '@/features/user-profile'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { Calendar, ChevronDown, Trash2, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React, { memo } from 'react'
@@ -126,7 +128,12 @@ const ShareCalendarAction: React.FC<ShareCalendarActionProps> = ({
     setExpandedUid(uid)
   }
 
+  const announceRemoved = useAnnounceRemoved()
+  const listRef = useListFocus<HTMLDivElement>()
+
   const handleRemoveUser = (uid: string): void => {
+    const removed = localUsers.find((u) => u.uid === uid)
+    announceRemoved(removed?.c_email ?? uid)
     setLocalUsers((prev) => prev.filter((u) => u.uid !== uid))
     setExpandedUid((prev) => (prev === uid ? null : prev))
   }
@@ -186,7 +193,7 @@ const ShareCalendarAction: React.FC<ShareCalendarActionProps> = ({
               </p>
             </div>
           ) : (
-            <div className="space-y-1">
+            <div ref={listRef} className="space-y-1">
               {sortedUsers.map((user) => {
                 const isCurrentUser =
                   currentUserEmail !== undefined &&
@@ -196,51 +203,58 @@ const ShareCalendarAction: React.FC<ShareCalendarActionProps> = ({
                 const isExpanded = expandedUid === user.uid
 
                 return (
-                  <div key={user.uid} className="border-b last:border-b-0">
-                    <button
-                      type="button"
-                      className="flex w-full items-center gap-3 py-2.5 text-left"
-                      onClick={() =>
-                        setExpandedUid((prev) =>
-                          prev === user.uid ? null : user.uid
-                        )
-                      }
-                    >
-                      <Avatar className="h-9 w-9 shrink-0">
-                        <AvatarFallback className="text-xs">
-                          {isAnyAuthenticated ? (
-                            <Users className="h-4 w-4" />
-                          ) : (
-                            getInitials(user.c_email ?? user.uid)
-                          )}
-                        </AvatarFallback>
-                      </Avatar>
+                  <div
+                    key={user.uid}
+                    data-focus-item={user.uid}
+                    className="border-b last:border-b-0"
+                  >
+                    <div className="flex w-full items-center gap-3">
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left"
+                        onClick={() =>
+                          setExpandedUid((prev) =>
+                            prev === user.uid ? null : user.uid
+                          )
+                        }
+                      >
+                        <Avatar className="h-9 w-9 shrink-0">
+                          <AvatarFallback className="text-xs">
+                            {isAnyAuthenticated ? (
+                              <Users className="h-4 w-4" />
+                            ) : (
+                              getInitials(user.c_email ?? user.uid)
+                            )}
+                          </AvatarFallback>
+                        </Avatar>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-sm leading-none font-medium">
-                            {isAnyAuthenticated
-                              ? t(
-                                  'sidebar.sharing.anyAuthenticatedUser.label.string'
-                                )
-                              : (user.c_email ?? user.uid)}
-                          </span>
-                          {isCurrentUser && (
-                            <Badge
-                              variant="secondary"
-                              className="shrink-0 text-xs"
-                            >
-                              {t('sidebar.sharing.badge.you.string')}
-                            </Badge>
-                          )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-sm leading-none font-medium">
+                              {isAnyAuthenticated
+                                ? t(
+                                    'sidebar.sharing.anyAuthenticatedUser.label.string'
+                                  )
+                                : (user.c_email ?? user.uid)}
+                            </span>
+                            {isCurrentUser && (
+                              <Badge
+                                variant="secondary"
+                                className="shrink-0 text-xs"
+                              >
+                                {t('sidebar.sharing.badge.you.string')}
+                              </Badge>
+                            )}
+                          </div>
                         </div>
-                      </div>
 
-                      <ChevronDown
-                        className={`text-muted-foreground h-4 w-4 shrink-0 transition-transform ${
-                          isExpanded ? 'rotate-180' : ''
-                        }`}
-                      />
+                        <ChevronDown
+                          className={`text-muted-foreground h-4 w-4 shrink-0 transition-transform ${
+                            isExpanded ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
 
                       {!isAnyAuthenticated && (
                         <Button
@@ -249,15 +263,18 @@ const ShareCalendarAction: React.FC<ShareCalendarActionProps> = ({
                           size="icon"
                           className="text-destructive hover:text-destructive h-8 w-8 shrink-0"
                           disabled={isCurrentUser}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleRemoveUser(user.uid)
-                          }}
+                          onClick={() => handleRemoveUser(user.uid)}
+                          aria-label={t(
+                            'sidebar.sharing.removeUser.label.string',
+                            {
+                              name: user.c_email ?? user.uid,
+                            }
+                          )}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       )}
-                    </button>
+                    </div>
 
                     {isExpanded && (
                       <div className="space-y-3 pt-1 pb-3 pl-1">
@@ -280,7 +297,10 @@ const ShareCalendarAction: React.FC<ShareCalendarActionProps> = ({
                                   })
                                 }
                               >
-                                <SelectTrigger className="h-8 w-[190px] shrink-0 text-xs">
+                                <SelectTrigger
+                                  aria-label={t(classification.labelKey)}
+                                  className="h-8 w-[190px] shrink-0 text-xs"
+                                >
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

@@ -27,6 +27,8 @@ function ContactLabelDots({ categories }: { categories?: string[] }) {
   const names = t('labels.string', {
     labels: resolved.map((label) => displayName(label)).join(', '),
   })
+  // Set apart from the name of the contact, read just before.
+  const spokenNames = `, ${names}`
   const hidden = resolved.length - MAX_CONTACT_LABEL_DOTS
 
   return (
@@ -48,7 +50,7 @@ function ContactLabelDots({ categories }: { categories?: string[] }) {
           +{hidden}
         </span>
       )}
-      <span className="sr-only">{names}</span>
+      <span className="sr-only">{spokenNames}</span>
     </span>
   )
 }

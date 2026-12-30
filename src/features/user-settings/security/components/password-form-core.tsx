@@ -8,12 +8,12 @@ import { SettingsFieldRow } from '@/features/user-settings/components/settings-f
 import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { defaultValues, schema } from './password-schema'
+import { createPasswordSchema, defaultValues } from './password-schema'
 
-type PasswordFormValues = z.infer<typeof schema>
+type PasswordFormValues = z.infer<ReturnType<typeof createPasswordSchema>>
 
 const FIELDS = [
   { name: 'password', label: 'current', autoComplete: 'current-password' },
@@ -27,6 +27,7 @@ const FIELDS = [
  */
 function PasswordForm() {
   const t = useTranslations('FORM_PASSWORD')
+  const schema = useMemo(() => createPasswordSchema(t), [t])
   const form = useForm<PasswordFormValues>({
     resolver: zodResolver(schema),
     defaultValues,

@@ -1,0 +1,19 @@
+{
+  "ADMIN_PANNEL_RULE": {
+    "open_menu": {
+      "string": "Ouvrir le menu"
+    },
+    "actions": {
+      "string": "Actions"
+    },
+    "copy_id": {
+      "string": "Copier l’ID de la règle"
+    },
+    "edit": {
+      "string": "Modifier"
+    },
+    "delete": {
+      "string": "Supprimer"
+    }
+  }
+}

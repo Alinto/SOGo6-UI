@@ -29,6 +29,7 @@ function MobileCreateFab() {
       <Button
         type="button"
         size="icon"
+        data-create-button
         data-testid="mobile-create-fab"
         aria-label={visibleAction.label}
         onClick={visibleAction.onClick}
@@ -47,6 +48,7 @@ function MobileCreateFab() {
       <Button
         type="button"
         size="icon"
+        data-create-button
         data-testid="mobile-create-fab"
         aria-label={visibleAction.label}
         onClick={visibleAction.onClick}

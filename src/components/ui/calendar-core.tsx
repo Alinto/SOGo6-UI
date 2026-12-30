@@ -1,5 +1,6 @@
 'use client'
 
+import { format, type Locale } from 'date-fns'
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -9,7 +10,9 @@ import * as React from 'react'
 import { DayButton, DayPicker, getDefaultClassNames } from 'react-day-picker'
 
 import { Button, buttonVariants } from '@/components/ui/button'
+import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
+import { useLocale, useTranslations } from 'next-intl'
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>['variant']
@@ -23,9 +26,15 @@ function Calendar({
   buttonVariant = 'ghost',
   formatters,
   components,
+  labels,
+  locale,
   ...props
 }: CalendarProps) {
   const defaultClassNames = getDefaultClassNames()
+  const t = useTranslations('COMPONENTS.calendar')
+  const appLocale = useLocale()
+  // The locales given here are always whole date-fns ones.
+  const dateLocale = (locale as Locale) ?? getDateFnsLocale(appLocale)
 
   return (
     <DayPicker
@@ -37,12 +46,31 @@ function Calendar({
         className
       )}
       captionLayout={captionLayout}
+      locale={dateLocale}
+      labels={{
+        labelPrevious: () => t('previous_month'),
+        labelNext: () => t('next_month'),
+        labelMonthDropdown: () => t('month_dropdown'),
+        labelYearDropdown: () => t('year_dropdown'),
+        labelWeekNumber: (number) => t('week_number', { number }),
+        labelWeekNumberHeader: () => t('week_number_header'),
+        labelDayButton: (day, modifiers) => {
+          const date = format(day, 'PPPP', { locale: dateLocale })
+          const label = modifiers.today ? t('today', { date }) : date
+          return modifiers.selected ? t('selected', { date: label }) : label
+        },
+        labelGridcell: (day, modifiers) => {
+          const date = format(day, 'PPPP', { locale: dateLocale })
+          return modifiers?.today ? t('today', { date }) : date
+        },
+        ...labels,
+      }}
       formatters={{
         // Follow the DayPicker locale, not the browser one.
         formatMonthDropdown: (date, dateLib) =>
           dateLib
             ? dateLib.format(date, 'LLL')
-            : date.toLocaleString(props.locale?.code ?? 'default', {
+            : date.toLocaleString(dateLocale.code ?? 'default', {
                 month: 'short',
               }),
         ...formatters,

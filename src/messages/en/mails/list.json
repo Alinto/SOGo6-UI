@@ -101,6 +101,9 @@
       }
     },
     "layout": {
+      "label": {
+        "string": "Message list layout"
+      },
       "full": {
         "string": "Full view"
       },
@@ -137,17 +140,14 @@
       "archive": {
         "string": "Archive"
       },
-      "select_mail": {
-        "string": "Select message"
-      },
-      "deselect_mail": {
-        "string": "Deselect message"
-      },
       "select_all": {
         "string": "Select all messages"
       },
       "deselect_all": {
         "string": "Deselect all messages"
+      },
+      "select_mail_named": {
+        "string": "Select message: {subject}"
       }
     },
     "row": {
@@ -174,6 +174,12 @@
       },
       "contact": {
         "string": "Contact"
+      },
+      "deleted": {
+        "string": "Deleted"
+      },
+      "selected": {
+        "string": "Selected"
       }
     },
     "time": {
@@ -213,6 +219,17 @@
       "read_only": {
         "string": "Read messages only"
       }
+    },
+    "list_label": {
+      "string": "Messages"
+    },
+    "list_region": {
+      "string": "Message list",
+      "context": "Accessible name of the area holding the message list."
+    },
+    "reading_pane": {
+      "string": "Reading pane",
+      "context": "Accessible name of the area showing the open message beside the list."
     }
   }
 }

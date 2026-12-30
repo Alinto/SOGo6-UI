@@ -8,8 +8,10 @@ import { MFA_ERROR, mfaErrorKey } from '@/features/auth/mfa/mfa-errors'
 import MfaPasswordForm from '@/features/auth/mfa/mfa-password-form'
 import MfaSetupStep from '@/features/auth/mfa/mfa-setup-step'
 import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
+import { announce } from '@/lib/a11y/announcer'
+import { firstFocusableIn, focusIfLost } from '@/lib/a11y/focus'
 import { getErrorCode } from '@/lib/redux/api/error-handlers'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import React from 'react'
 import {
   useBeginMfaSetupMutation,
@@ -38,6 +40,7 @@ type Step =
 /** Basic MFA screen, to validate the backend flow */
 export function MfaSettings() {
   const t = useTranslations('MFA')
+  const locale = useLocale()
   const { data, error: loadError, isLoading, refetch } = useGetMfaStatusQuery()
   const [beginSetup, { isLoading: isStarting }] = useBeginMfaSetupMutation()
   const [confirmSetup, { isLoading: isConfirming }] =
@@ -49,6 +52,25 @@ export function MfaSettings() {
   const [info, setInfo] = React.useState<string | null>(null)
 
   const status = data?.data
+
+  // The message comes with its text: a live region mounted with it would often
+  // not be read.
+  React.useEffect(() => {
+    if (info) announce(info)
+  }, [info])
+
+  // Each step replaces the button that led to it. The forms focus their field.
+  const sectionRef = React.useRef<HTMLDivElement>(null)
+  const isIdle = step.kind === 'idle'
+  const wasIdle = React.useRef(isIdle)
+  React.useEffect(() => {
+    if (wasIdle.current === isIdle) return
+    wasIdle.current = isIdle
+    if (!isIdle) return
+    return focusIfLost(() =>
+      sectionRef.current ? firstFocusableIn(sectionRef.current) : null
+    )
+  }, [isIdle])
 
   const reset = () => {
     setStep({ kind: 'idle' })
@@ -125,7 +147,7 @@ export function MfaSettings() {
   }
 
   const formatDate = (value: string | null) =>
-    value ? new Date(value).toLocaleString() : '-'
+    value ? new Date(value).toLocaleString(locale) : '-'
 
   let body: React.ReactNode
   if (isLoading) {
@@ -243,17 +265,13 @@ export function MfaSettings() {
 
   return (
     <SettingsSection title={t('settings.title.string')}>
-      <div className="space-y-3 px-4 py-4 sm:px-5">
+      <div ref={sectionRef} className="space-y-3 px-4 py-4 sm:px-5">
         {error && (
           <p role="alert" className="text-destructive text-sm">
             {error}
           </p>
         )}
-        {info && (
-          <p role="status" className="text-sm">
-            {info}
-          </p>
-        )}
+        {info && <p className="text-sm">{info}</p>}
         {body}
         {step.kind !== 'idle' && (
           <Button

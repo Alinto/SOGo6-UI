@@ -66,4 +66,19 @@ describe('MultiSelect', () => {
     fireEvent.click(screen.getByText('Travail'))
     expect(onChange).toHaveBeenCalledWith(['Work'])
   })
+
+  it('tells which options are selected', () => {
+    render(
+      <MultiSelect
+        options={coloredOptions}
+        selected={['Work']}
+        onChange={jest.fn()}
+      />
+    )
+    fireEvent.click(screen.getByRole('combobox'))
+    expect(
+      screen.getByRole('option', { name: 'Travail selected' })
+    ).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'toto' })).toBeInTheDocument()
+  })
 })

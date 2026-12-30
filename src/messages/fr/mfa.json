@@ -46,6 +46,10 @@
       "scan": {
         "string": "Scannez ce QR code avec votre application d'authentification."
       },
+      "qr_code": {
+        "string": "QR code pour votre application d'authentification",
+        "context": "Name of the QR code image, for screen readers"
+      },
       "manual": {
         "string": "Ou saisissez cette clé dans votre application d'authentification :"
       },

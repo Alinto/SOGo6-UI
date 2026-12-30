@@ -123,7 +123,9 @@ export function MoveFolderDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <Select value={parentPath} onValueChange={setParentPath}>
-          <SelectTrigger>
+          <SelectTrigger
+            aria-label={t('folders.actions.move_to_dialog.placeholder.string')}
+          >
             <SelectValue
               placeholder={t(
                 'folders.actions.move_to_dialog.placeholder.string'

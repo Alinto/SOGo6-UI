@@ -1,11 +1,12 @@
 'use client'
 
 import type { CalendarEvent } from '@/features/calendars/calendars-types'
+import { useSpokenEvent } from '@/features/calendars/hooks/use-spoken-event'
 import type { EventDisplayState } from '@/features/calendars/utils/event-appearance'
 import { isEventStruck } from '@/features/calendars/utils/event-appearance'
 import { cn } from '@/lib/utils'
 import { MapPin } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale } from 'next-intl'
 import { memo, type ReactNode } from 'react'
 import EventLabelBars from './labels/event-label-bars'
 
@@ -20,28 +21,14 @@ interface GridEventProps {
   event: GridEventData
   /** Set by react-big-calendar in month cells and the all-day row. */
   isAllDay?: boolean
+  /** Only given in month cells and the all-day row. */
+  slotStart?: Date
 }
 
 /** Under this length the block only has room for one line. */
 const ONE_LINE_MINUTES = 45
 /** From this length there is room for the location under the time. */
 const LOCATION_MINUTES = 90
-
-function useStateLabel(state: EventDisplayState | undefined): string | null {
-  const t = useTranslations('CALENDARS.eventState')
-  switch (state) {
-    case 'cancelled':
-      return t('cancelled.string')
-    case 'declined':
-      return t('declined.string')
-    case 'tentative':
-      return t('tentative.string')
-    case 'unanswered':
-      return t('unanswered.string')
-    default:
-      return null
-  }
-}
 
 function useTimeFormat() {
   const locale = useLocale()
@@ -67,29 +54,61 @@ function WithLabels({
   )
 }
 
+/**
+ * What follows the title for screen readers: the full date and time, the
+ * place, the calendar and the state, which the grid shows by position and
+ * color. The visible time and place are hidden from them, not to be read twice.
+ */
+function SpokenDetails({ event }: { event: GridEventData }) {
+  const { when, source, state } = useSpokenEvent()(event)
+  const text = ['', state, when, event.location, source]
+    .filter((part, index) => index === 0 || part)
+    .join(', ')
+  return <span className="sr-only">{text}</span>
+}
+
+/**
+ * Makes an event a control. The library only does it for the blocks of the
+ * time grid; month cells and the all-day row are plain elements.
+ */
+function EventControl({
+  isControl,
+  children,
+}: {
+  isControl: boolean
+  children: ReactNode
+}) {
+  if (!isControl) return children
+  return (
+    <button
+      type="button"
+      className="focus-visible:ring-ring block w-full cursor-[inherit] rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none"
+    >
+      {children}
+    </button>
+  )
+}
+
 /** Block of the day and week grids: the title first, then the time. */
-function TimeGridEvent({ event, isAllDay }: GridEventProps) {
+function TimeGridEvent({ event, isAllDay, slotStart }: GridEventProps) {
   const timeFormat = useTimeFormat()
-  const stateLabel = useStateLabel(event.displayState)
   const struck = event.displayState && isEventStruck(event.displayState)
   const title = (
     <span className={cn('font-semibold', struck && 'line-through')}>
       {event.title}
     </span>
   )
-  const spokenState = `, ${stateLabel}`
-  const hiddenState = stateLabel && (
-    <span className="sr-only">{spokenState}</span>
-  )
 
   if (isAllDay || event.allDay) {
     return (
-      <WithLabels categories={event.categories}>
-        <span className="block truncate text-xs leading-5">
-          {title}
-          {hiddenState}
-        </span>
-      </WithLabels>
+      <EventControl isControl={Boolean(slotStart)}>
+        <WithLabels categories={event.categories}>
+          <span className="relative block truncate text-xs leading-5">
+            {title}
+            <SpokenDetails event={event} />
+          </span>
+        </WithLabels>
+      </EventControl>
     )
   }
 
@@ -100,70 +119,84 @@ function TimeGridEvent({ event, isAllDay }: GridEventProps) {
   if (minutes <= ONE_LINE_MINUTES) {
     const startSuffix = `, ${timeFormat.format(event.start)}`
     return (
-      <WithLabels categories={event.categories}>
-        {/* One line: the time wraps out of sight rather than being cut. */}
-        <span className="relative flex h-4 flex-wrap overflow-hidden text-xs leading-4">
-          <span className="max-w-full truncate">
-            {title}
-            {hiddenState}
+      <EventControl isControl={Boolean(slotStart)}>
+        <WithLabels categories={event.categories}>
+          {/* One line: the time wraps out of sight rather than being cut. */}
+          <span className="relative flex h-4 flex-wrap overflow-hidden text-xs leading-4">
+            <span className="max-w-full truncate">
+              {title}
+              <SpokenDetails event={event} />
+            </span>
+            <span aria-hidden="true" className="shrink-0 opacity-80">
+              {startSuffix}
+            </span>
           </span>
-          <span className="shrink-0 opacity-80">{startSuffix}</span>
-        </span>
-      </WithLabels>
+        </WithLabels>
+      </EventControl>
     )
   }
 
   return (
-    <WithLabels categories={event.categories}>
-      <span className="flex min-w-0 flex-col text-xs leading-4">
-        <span
-          className={
-            minutes < LOCATION_MINUTES
-              ? 'truncate'
-              : 'line-clamp-2 break-words whitespace-normal'
-          }
-        >
-          {title}
-          {hiddenState}
-        </span>
-        <span className="truncate opacity-80">{range}</span>
-        {minutes >= LOCATION_MINUTES && event.location && (
-          <span className="flex min-w-0 items-center gap-1 opacity-80">
-            <MapPin aria-hidden="true" className="size-3 shrink-0" />
-            <span className="truncate">{event.location}</span>
+    <EventControl isControl={Boolean(slotStart)}>
+      <WithLabels categories={event.categories}>
+        <span className="relative flex min-w-0 flex-col text-xs leading-4">
+          <span
+            className={
+              minutes < LOCATION_MINUTES
+                ? 'truncate'
+                : 'line-clamp-2 break-words whitespace-normal'
+            }
+          >
+            {title}
+            <SpokenDetails event={event} />
           </span>
-        )}
-      </span>
-    </WithLabels>
+          <span aria-hidden="true" className="truncate opacity-80">
+            {range}
+          </span>
+          {minutes >= LOCATION_MINUTES && event.location && (
+            <span
+              aria-hidden="true"
+              className="flex min-w-0 items-center gap-1 opacity-80"
+            >
+              <MapPin className="size-3 shrink-0" />
+              <span className="truncate">{event.location}</span>
+            </span>
+          )}
+        </span>
+      </WithLabels>
+    </EventControl>
   )
 }
 
 /**
  * Line of a month cell: start time then title. In a narrow cell only the
- * title shows; the time stays for screen readers.
+ * title shows.
  */
-function MonthEvent({ event }: GridEventProps) {
+function MonthEvent({ event, slotStart }: GridEventProps) {
   const timeFormat = useTimeFormat()
-  const stateLabel = useStateLabel(event.displayState)
-  const spokenState = `, ${stateLabel}`
   const struck = event.displayState && isEventStruck(event.displayState)
 
   return (
-    <span className="@container block">
-      <WithLabels categories={event.categories}>
-        <span className="relative block truncate text-xs leading-5">
-          {!event.allDay && (
-            <span className="tabular-nums opacity-80 @max-[6.5rem]:sr-only">
-              {timeFormat.format(event.start)}
+    <EventControl isControl={Boolean(slotStart)}>
+      <span className="@container block">
+        <WithLabels categories={event.categories}>
+          <span className="relative block truncate text-xs leading-5">
+            {!event.allDay && (
+              <span
+                aria-hidden="true"
+                className="tabular-nums opacity-80 @max-[6.5rem]:hidden"
+              >
+                {timeFormat.format(event.start)}{' '}
+              </span>
+            )}
+            <span className={cn('font-medium', struck && 'line-through')}>
+              {event.title}
             </span>
-          )}{' '}
-          <span className={cn('font-medium', struck && 'line-through')}>
-            {event.title}
+            <SpokenDetails event={event} />
           </span>
-          {stateLabel && <span className="sr-only">{spokenState}</span>}
-        </span>
-      </WithLabels>
-    </span>
+        </WithLabels>
+      </span>
+    </EventControl>
   )
 }
 

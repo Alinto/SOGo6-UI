@@ -20,7 +20,11 @@ function VacationTimeRangeField({ control }: VacationTimeRangeFieldProps) {
   const t = useTranslations('US_MAIL_VACATIONS')
 
   return (
-    <div className="grid grid-cols-2 gap-4 sm:max-w-sm">
+    <div
+      role="group"
+      aria-label={t('auto_reply.constraints.enable.hours.string')}
+      className="grid grid-cols-2 gap-4 sm:max-w-sm"
+    >
       <FormField
         control={control}
         name="constraints.startTime"

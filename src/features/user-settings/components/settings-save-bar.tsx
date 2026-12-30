@@ -2,9 +2,11 @@
 
 import { Button } from '@/components/ui/button'
 import Spinner from '@/components/ui/spinner'
+import { announce } from '@/lib/a11y/announcer'
+import { focusIfLost } from '@/lib/a11y/focus'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
-import { memo } from 'react'
+import { memo, useEffect, useRef, type FocusEvent } from 'react'
 import {
   useSettingsSaveEntries,
   useSettingsSaveStore,
@@ -35,6 +37,30 @@ function SettingsSaveBar({ onShowSection }: SettingsSaveBarProps) {
       index
   )
 
+  const isShown = changed.length > 0
+  const message = t('unsaved_changes.string')
+  useEffect(() => {
+    if (isShown) announce(message)
+  }, [isShown, message])
+
+  // The bar goes away once saved: back to the field the user came from.
+  const cameFromRef = useRef<HTMLElement | null>(null)
+  const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
+    const from = event.relatedTarget
+    if (from instanceof HTMLElement && !event.currentTarget.contains(from)) {
+      cameFromRef.current = from
+    }
+  }
+  const wasShown = useRef(isShown)
+  useEffect(() => {
+    if (wasShown.current === isShown) return
+    wasShown.current = isShown
+    if (isShown) return
+    return focusIfLost(() =>
+      cameFromRef.current?.isConnected ? cameFromRef.current : null
+    )
+  }, [isShown])
+
   const save = () => {
     changed
       .filter((entry) => entry.canSubmit)
@@ -45,23 +71,24 @@ function SettingsSaveBar({ onShowSection }: SettingsSaveBarProps) {
     changed.forEach((entry) => entry.reset())
   }
 
-  if (changed.length === 0) return null
+  if (!isShown) return null
 
   return (
     <div
+      onFocus={handleFocus}
       className={cn(
         'bg-background/95 supports-[backdrop-filter]:bg-background/85 sticky bottom-4 z-20 rounded-xl border px-4 py-3 shadow-lg backdrop-blur',
         'animate-in fade-in slide-in-from-bottom-2 duration-200'
       )}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-1" role="status">
+        <div className="min-w-0 space-y-1">
           <p className="flex items-center gap-2 text-sm font-medium">
             <span
               className="bg-warning size-2 shrink-0 rounded-full"
               aria-hidden="true"
             />
-            {t('unsaved_changes.string')}
+            {message}
           </p>
           <ul className="flex flex-wrap gap-x-1 gap-y-0.5 pl-4">
             {sections.map((entry) => (

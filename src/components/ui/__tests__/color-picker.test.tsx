@@ -4,7 +4,8 @@ import { ColorPicker } from '../color-picker'
 
 // Mock next-intl
 jest.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: Record<string, string>) =>
+    values ? `${key}(${Object.values(values).join(', ')})` : key,
 }))
 
 // Mock Popover components – wrap the trigger child in a data-testid container
@@ -284,6 +285,19 @@ describe('ColorPicker', () => {
       allButtons.forEach((btn) => {
         expect(btn).toHaveAttribute('type', 'button')
       })
+    })
+
+    it('names the trigger after its label and the chosen colour', () => {
+      render(
+        <ColorPicker
+          aria-label="Color of Work"
+          value="#ef4444"
+          onChange={mockOnChange}
+        />
+      )
+      expect(getTriggerButton()).toHaveAccessibleName(
+        /^value\(Color of Work, .+\)$/
+      )
     })
   })
 })

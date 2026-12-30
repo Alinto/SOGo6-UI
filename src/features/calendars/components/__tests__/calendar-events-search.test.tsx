@@ -1,4 +1,5 @@
 import { selectCalendarEventFromSearch } from '@/features/calendars/calendar-event-selection-bridge'
+import { subscribeToAnnouncements } from '@/lib/a11y/announcer'
 import '@testing-library/jest-dom'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { CalendarEventsSearch } from '../calendar-events-search'
@@ -150,6 +151,38 @@ describe('CalendarEventsSearch', () => {
       screen.getByRole('combobox', { name: 'Search events' })
     ).toHaveAttribute('aria-expanded', 'false')
 
+    jest.useRealTimers()
+  })
+
+  it('announces that only the first results are listed', () => {
+    jest.useFakeTimers()
+    const listener = jest.fn()
+    const unsubscribe = subscribeToAnnouncements(listener)
+    mockSearchEventsQuery.mockReturnValue({
+      data: Array.from({ length: 9 }, (_, index) => ({
+        id: `e${index}`,
+        key: `e${index}`,
+        title: `Standup ${index}`,
+        calendar_id: 'cal-1',
+        date_start: '2024-06-23T09:00:00.000Z',
+      })),
+      isFetching: false,
+    })
+
+    render(<CalendarEventsSearch />)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search events' }), {
+      target: { value: 'stand' },
+    })
+    act(() => {
+      jest.advanceTimersByTime(300)
+    })
+
+    expect(screen.getAllByRole('option')).toHaveLength(8)
+    expect(listener).toHaveBeenCalledWith(
+      'search.results_limited.string',
+      'polite'
+    )
+    unsubscribe()
     jest.useRealTimers()
   })
 })

@@ -16,22 +16,38 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { CalendarDays } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 
 interface DatePickerWithRangeFormProps {
   form: object
   name: string
+  /** Accessible name: the field has no visible label of its own. */
+  label?: string
   mode?: 'range' | 'single' | 'multiple' | 'default'
 }
 
 export function DatePickerWithRangeForm({
   form,
   name,
+  label,
   mode = 'range',
 }: DatePickerWithRangeFormProps) {
   const t = useTranslations('CALENDAR')
+  const locale = useLocale()
+  const formatDay = (date: Date) =>
+    format(date, 'LLL dd, y', { locale: getDateFnsLocale(locale) })
+  const formatRange = (range?: { from?: Date; to?: Date }) => {
+    if (!range?.from) {
+      return mode === 'range' ? t('pick.range.string') : t('pick.single.string')
+    }
+    return range.to
+      ? `${formatDay(range.from)} - ${formatDay(range.to)}`
+      : formatDay(range.from)
+  }
+
   return (
     <FormField
       control={form.control}
@@ -42,28 +58,19 @@ export function DatePickerWithRangeForm({
             <PopoverTrigger asChild>
               <FormControl>
                 <Button
-                  id="date"
                   variant={'outline'}
+                  aria-label={
+                    label ? `${label}: ${formatRange(field.value)}` : undefined
+                  }
                   className={cn(
                     'w-full justify-between text-left font-normal',
                     !field.value && 'text-muted-foreground'
                   )}
                 >
                   {field.value?.from ? (
-                    field.value.to ? (
-                      <>
-                        {format(field.value.from, 'LLL dd, y')} -{' '}
-                        {format(field.value.to, 'LLL dd, y')}
-                      </>
-                    ) : (
-                      format(field.value.from, 'LLL dd, y')
-                    )
+                    formatRange(field.value)
                   ) : (
-                    <span>
-                      {mode === 'range'
-                        ? t('pick.range.string')
-                        : t('pick.single.string')}
-                    </span>
+                    <span>{formatRange()}</span>
                   )}
                   <CalendarDays className="ml-auto h-4 w-4 opacity-50" />
                 </Button>

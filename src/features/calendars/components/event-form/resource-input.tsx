@@ -4,6 +4,9 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import type { ContactSuggestion } from '@/features/address_books/address-books-api-types'
 import { useSearchGabAutocompleteQuery } from '@/features/address_books/store/address-books-api'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useAnnounceSuggestions } from '@/hooks/use-announce-suggestions'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { cn, tagDismissButtonClassName } from '@/lib/utils'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { DoorOpen, Loader2, Plus, X } from 'lucide-react'
@@ -123,6 +126,12 @@ function ResourceInput({
   const effectiveHighlight =
     suggestions.length === 0 ? 0 : Math.min(highlighted, suggestions.length - 1)
 
+  const announceAdded = useAnnounceSuggestions({
+    query: searchTooShort ? '' : debouncedQ,
+    count: suggestions.length,
+    isReady: isOpen && !isFetching,
+  })
+
   const addResource = useCallback(
     (resource: CalendarResource) => {
       onChange([
@@ -133,17 +142,25 @@ function ResourceInput({
           cutype: 'resource',
         },
       ])
+      announceAdded(resource.name || resource.email)
       setInputValue('')
       setDebouncedQ('')
       setHighlighted(0)
       inputRef.current?.focus()
     },
-    [value, onChange]
+    [value, onChange, announceAdded]
   )
 
+  const announceRemoved = useAnnounceRemoved()
+  const listRef = useListFocus<HTMLDivElement>({ fallbackRef: inputRef })
+
   const handleRemove = useCallback(
-    (email: string) => onChange(value.filter((r) => r.email !== email)),
-    [value, onChange]
+    (email: string) => {
+      const removed = value.find((r) => r.email === email)
+      announceRemoved(removed?.name || email)
+      onChange(value.filter((r) => r.email !== email))
+    },
+    [value, onChange, announceRemoved]
   )
 
   const handleKeyDown = useCallback(
@@ -172,10 +189,11 @@ function ResourceInput({
   return (
     <div ref={containerRef} className={cn('flex flex-col gap-2', className)}>
       {value.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div ref={listRef} className="flex flex-wrap gap-1.5">
           {value.map((resource) => (
             <Badge
               key={resource.email}
+              data-focus-item={resource.email}
               variant="secondary"
               className="flex items-center gap-1.5 pr-1 pl-2"
             >
@@ -257,8 +275,10 @@ function ResourceInput({
                   role="option"
                   aria-selected={idx === effectiveHighlight}
                   onMouseEnter={() => setHighlighted(idx)}
-                  onMouseDown={(e) => {
-                    e.preventDefault()
+                  tabIndex={-1}
+                  // Keeps the focus in the field.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
                     addResource(resource)
                   }}
                   className={cn(

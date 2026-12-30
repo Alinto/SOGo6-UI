@@ -85,6 +85,11 @@ function renderItem(
   return handlers
 }
 
+const titleButton = () =>
+  screen
+    .getAllByRole('button', { name: 'Buy milk' })
+    .find((button) => button.matches('[data-task-open]'))!
+
 describe('TaskItem', () => {
   it('renders title, calendar, priority flag and an overdue due chip', () => {
     renderItem()
@@ -102,6 +107,12 @@ describe('TaskItem', () => {
       'data-tone',
       'overdue'
     )
+    // Not told by the colour alone.
+    expect(screen.getByTestId('task-due-chip')).toHaveTextContent(
+      'overdue.string'
+    )
+    // The checkbox and the menu are beside the button, not inside it.
+    expect(titleButton().children).toHaveLength(0)
   })
 
   it('hides the calendar when asked', () => {
@@ -131,15 +142,13 @@ describe('TaskItem', () => {
 
   it('opens the task when the row is clicked', async () => {
     const { onEdit } = renderItem()
-    await userEvent.click(
-      screen.getByRole('button', { name: 'detail.open.string' })
-    )
+    await userEvent.click(titleButton())
     expect(onEdit).toHaveBeenCalledWith('t1')
   })
 
   it('opens the task with the keyboard', async () => {
     const { onEdit } = renderItem()
-    screen.getByRole('button', { name: 'detail.open.string' }).focus()
+    titleButton().focus()
     await userEvent.keyboard('{Enter}')
     expect(onEdit).toHaveBeenCalledWith('t1')
   })
@@ -185,9 +194,7 @@ describe('TaskItem', () => {
   it('toggles selection on row click in selection mode', async () => {
     const { onToggleSelection, onEdit } = renderItem({ selectionMode: true })
     expect(screen.getByTestId('task-select-checkbox')).toBeInTheDocument()
-    await userEvent.click(
-      screen.getByRole('button', { name: 'detail.open.string' })
-    )
+    await userEvent.click(titleButton())
     expect(onToggleSelection).toHaveBeenCalledWith('t1')
     expect(onEdit).not.toHaveBeenCalled()
   })
@@ -206,7 +213,7 @@ describe('TaskItem', () => {
     renderItem({ task: { ...task, status: 'completed' } })
     const title = screen
       .getAllByText('Buy milk')
-      .find((el) => el.tagName === 'P')
+      .find((el) => el.matches('[data-task-open]'))
     expect(title).toHaveClass('line-through')
   })
 

@@ -165,4 +165,20 @@ describe('TaskBoard', () => {
     await userEvent.click(screen.getByTestId('task-card-a'))
     expect(onOpen).toHaveBeenCalledWith('a')
   })
+
+  it('opens a focused card with Enter, and names it after the task', async () => {
+    const onOpen = jest.fn()
+    render(
+      <TaskBoard
+        tasks={[{ id: 'a', key: 'a', title: 'Todo', status: 'needs_action' }]}
+        calendars={calendars}
+        onOpen={onOpen}
+        onChangeStatus={jest.fn()}
+      />
+    )
+    screen.getByRole('button', { name: 'Todo' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(onOpen).toHaveBeenCalledWith('a')
+  })
 })

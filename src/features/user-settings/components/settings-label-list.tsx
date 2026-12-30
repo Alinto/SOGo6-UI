@@ -9,8 +9,10 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { Lock, Plus, Trash2 } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { useFieldArray, useWatch, type Control } from 'react-hook-form'
 import { SettingsSection } from './settings-page-layout'
 
@@ -125,6 +127,10 @@ export function SettingsLabelList<T extends SettingsLabelListValues>({
     return (label.label || label.name).trim() || messages.untitled
   }
 
+  const announceRemoved = useAnnounceRemoved()
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const listRef = useListFocus<HTMLUListElement>({ fallbackRef: addButtonRef })
+
   const addLabel = () =>
     append(
       { name: '', color: LABEL_COLORS[0], isDefault: false },
@@ -136,7 +142,13 @@ export function SettingsLabelList<T extends SettingsLabelListValues>({
       title={messages.title}
       description={messages.description}
       actions={
-        <Button type="button" variant="outline" size="sm" onClick={addLabel}>
+        <Button
+          ref={addButtonRef}
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={addLabel}
+        >
           <Plus className="size-4" aria-hidden="true" />
           {messages.add}
         </Button>
@@ -147,29 +159,27 @@ export function SettingsLabelList<T extends SettingsLabelListValues>({
           {messages.empty}
         </p>
       ) : (
-        <ul className="divide-y">
+        <ul ref={listRef} className="divide-y">
           {fields.map((label, index) => (
             <li
               key={label.id}
+              data-focus-item={label.id}
               className="group hover:bg-muted/40 flex items-start gap-1 px-2 py-1 transition-colors sm:px-3"
             >
               <FormField
                 control={labelControl}
                 name={`categories.${index}.color`}
                 render={({ field }) => (
-                  // A label names the colour button of the picker.
-                  <label className="flex shrink-0">
-                    <span className="sr-only">
-                      {messages.colorLabel(displayName(index))}
-                    </span>
+                  <div className="flex shrink-0">
                     <ColorPicker
+                      aria-label={messages.colorLabel(displayName(index))}
                       value={field.value}
                       onChange={field.onChange}
                       colors={LABEL_COLORS}
                       variant="dot"
                       allowCustom={false}
                     />
-                  </label>
+                  </div>
                 )}
               />
               {label.isDefault ? (
@@ -206,7 +216,10 @@ export function SettingsLabelList<T extends SettingsLabelListValues>({
                     size="icon"
                     className="text-muted-foreground hover:text-destructive size-8 shrink-0 focus-visible:opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
                     aria-label={messages.deleteLabel(displayName(index))}
-                    onClick={() => remove(index)}
+                    onClick={() => {
+                      announceRemoved(displayName(index))
+                      remove(index)
+                    }}
                   >
                     <Trash2 className="size-4" aria-hidden="true" />
                   </Button>

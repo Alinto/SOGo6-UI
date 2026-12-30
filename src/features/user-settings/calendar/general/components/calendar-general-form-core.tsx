@@ -223,29 +223,31 @@ function CalendarGeneralSettingsForm({ data, update }: Props) {
                 label={t('calendarDaysShowed.string')}
                 description={t('calendarDaysShowed.description.string')}
               >
-                <ToggleGroup
-                  type="multiple"
-                  variant="outline"
-                  size="sm"
-                  aria-label={t('calendarDaysShowed.string')}
-                  className="w-full sm:w-auto"
-                  value={(field.value ?? []).map(String)}
-                  onValueChange={(values) =>
-                    field.onChange(values.map(Number).sort((a, b) => a - b))
-                  }
-                >
-                  {weekdays.map((day) => (
-                    <ToggleGroupItem
-                      key={day.value}
-                      value={day.value}
-                      aria-label={day.label}
-                      title={day.label}
-                      className="px-2"
-                    >
-                      {day.short}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
+                <FormControl>
+                  <ToggleGroup
+                    type="multiple"
+                    variant="outline"
+                    size="sm"
+                    aria-label={t('calendarDaysShowed.string')}
+                    className="w-full sm:w-auto"
+                    value={(field.value ?? []).map(String)}
+                    onValueChange={(values) =>
+                      field.onChange(values.map(Number).sort((a, b) => a - b))
+                    }
+                  >
+                    {weekdays.map((day) => (
+                      <ToggleGroupItem
+                        key={day.value}
+                        value={day.value}
+                        aria-label={day.label}
+                        title={day.label}
+                        className="px-2"
+                      >
+                        {day.short}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </FormControl>
               </SettingsFieldRow>
             )}
           />
@@ -286,31 +288,42 @@ function CalendarGeneralSettingsForm({ data, update }: Props) {
             name="workdayStartTime"
             render={({ field: start }) => (
               <SettingsFieldRow label={t('workingHours.string')}>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <div role="group" aria-label={t('workdayStartTime.string')}>
-                    <TimePicker
-                      value={parseTime(start.value)}
-                      onChange={(value) => start.onChange(formatTime(value))}
-                      defaultHours={9}
+                <FormControl>
+                  <div
+                    role="group"
+                    aria-label={t('workingHours.string')}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-2"
+                  >
+                    <div role="group" aria-label={t('workdayStartTime.string')}>
+                      <TimePicker
+                        value={parseTime(start.value)}
+                        onChange={(value) => start.onChange(formatTime(value))}
+                        defaultHours={9}
+                      />
+                    </div>
+                    <span className="text-muted-foreground text-sm">
+                      {t('workingHours.separator.string')}
+                    </span>
+                    <FormField
+                      control={control}
+                      name="workdayEndTime"
+                      render={({ field: end }) => (
+                        <div
+                          role="group"
+                          aria-label={t('workdayEndTime.string')}
+                        >
+                          <TimePicker
+                            value={parseTime(end.value)}
+                            onChange={(value) =>
+                              end.onChange(formatTime(value))
+                            }
+                            defaultHours={18}
+                          />
+                        </div>
+                      )}
                     />
                   </div>
-                  <span className="text-muted-foreground text-sm">
-                    {t('workingHours.separator.string')}
-                  </span>
-                  <FormField
-                    control={control}
-                    name="workdayEndTime"
-                    render={({ field: end }) => (
-                      <div role="group" aria-label={t('workdayEndTime.string')}>
-                        <TimePicker
-                          value={parseTime(end.value)}
-                          onChange={(value) => end.onChange(formatTime(value))}
-                          defaultHours={18}
-                        />
-                      </div>
-                    )}
-                  />
-                </div>
+                </FormControl>
               </SettingsFieldRow>
             )}
           />

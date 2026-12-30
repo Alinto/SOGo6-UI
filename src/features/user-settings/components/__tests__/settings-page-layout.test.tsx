@@ -68,13 +68,13 @@ describe('SettingsPageHeader eyebrow', () => {
 })
 
 describe('SettingsSection', () => {
-  it('is a region named by its h2 title', () => {
+  it('is a group named by its h2 title', () => {
     render(
       <SettingsSection title="Reading" description="How messages are shown">
         <p>Row</p>
       </SettingsSection>
     )
-    expect(screen.getByRole('region', { name: 'Reading' })).toContainElement(
+    expect(screen.getByRole('group', { name: 'Reading' })).toContainElement(
       screen.getByText('Row')
     )
     expect(

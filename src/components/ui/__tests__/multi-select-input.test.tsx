@@ -4,6 +4,24 @@ import userEvent from '@testing-library/user-event'
 
 import MultiSelectInput from '../multi-select-input'
 
+// Real English texts: the default mock returns the keys.
+jest.mock('next-intl', () => {
+  const messages = {
+    ...jest.requireActual('@/messages/en/components/components.json'),
+    ...jest.requireActual('@/messages/en/forms/commons.json'),
+  }
+  return {
+    useTranslations:
+      (namespace: string) => (key: string, values?: Record<string, unknown>) =>
+        `${namespace}.${key}`
+          .split('.')
+          .reduce((node, part) => node[part], messages)
+          .replace(/\{(\w+)\}/g, (_: string, name: string) =>
+            String(values?.[name])
+          ),
+  }
+})
+
 jest.mock('@/lib/utils', () => ({
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(' '),
   tagDismissButtonClassName: (extra?: string) =>
@@ -43,9 +61,7 @@ describe('MultiSelectInput', () => {
     })
 
     it('renders existing values as badges', () => {
-      render(
-        <MultiSelectInput value={['alpha', 'beta']} onChange={onChange} />
-      )
+      render(<MultiSelectInput value={['alpha', 'beta']} onChange={onChange} />)
       expect(screen.getByText('alpha')).toBeInTheDocument()
       expect(screen.getByText('beta')).toBeInTheDocument()
     })
@@ -68,11 +84,7 @@ describe('MultiSelectInput', () => {
 
     it('generates id from name when id is omitted', () => {
       render(
-        <MultiSelectInput
-          value={[]}
-          onChange={onChange}
-          name="categories"
-        />
+        <MultiSelectInput value={[]} onChange={onChange} name="categories" />
       )
       expect(screen.getByRole('textbox')).toHaveAttribute(
         'id',
@@ -89,19 +101,13 @@ describe('MultiSelectInput', () => {
   describe('accessibility', () => {
     it('exposes group role and aria-label from placeholder', () => {
       render(
-        <MultiSelectInput
-          value={[]}
-          onChange={onChange}
-          placeholder="Tags"
-        />
+        <MultiSelectInput value={[]} onChange={onChange} placeholder="Tags" />
       )
       expect(screen.getByRole('group', { name: 'Tags' })).toBeInTheDocument()
     })
 
     it('remove buttons have accessible labels', () => {
-      render(
-        <MultiSelectInput value={['item-a']} onChange={onChange} />
-      )
+      render(<MultiSelectInput value={['item-a']} onChange={onChange} />)
       expect(
         screen.getByRole('button', { name: 'Remove item-a' })
       ).toBeInTheDocument()
@@ -137,13 +143,9 @@ describe('MultiSelectInput', () => {
 
     it('removes tag when dismiss button is clicked', async () => {
       const user = userEvent.setup()
-      render(
-        <MultiSelectInput value={['remove-me']} onChange={onChange} />
-      )
+      render(<MultiSelectInput value={['remove-me']} onChange={onChange} />)
 
-      await user.click(
-        screen.getByRole('button', { name: 'Remove remove-me' })
-      )
+      await user.click(screen.getByRole('button', { name: 'Remove remove-me' }))
 
       expect(onChange).toHaveBeenCalledWith([])
     })
@@ -151,11 +153,7 @@ describe('MultiSelectInput', () => {
     it('does not remove tag when disabled', async () => {
       const user = userEvent.setup()
       render(
-        <MultiSelectInput
-          value={['locked']}
-          onChange={onChange}
-          disabled
-        />
+        <MultiSelectInput value={['locked']} onChange={onChange} disabled />
       )
 
       await user.click(screen.getByRole('button', { name: 'Remove locked' }))
@@ -178,13 +176,7 @@ describe('MultiSelectInput', () => {
 
     it('skips duplicate values when dedupe is enabled', async () => {
       const user = userEvent.setup()
-      render(
-        <MultiSelectInput
-          value={['dup']}
-          onChange={onChange}
-          dedupe
-        />
-      )
+      render(<MultiSelectInput value={['dup']} onChange={onChange} dedupe />)
 
       const input = screen.getByRole('textbox')
       await user.type(input, 'dup{Enter}')
@@ -216,9 +208,7 @@ describe('MultiSelectInput', () => {
       const { rerender } = render(
         <MultiSelectInput value={[]} onChange={onChange} />
       )
-      rerender(
-        <MultiSelectInput value={['stable']} onChange={onChange} />
-      )
+      rerender(<MultiSelectInput value={['stable']} onChange={onChange} />)
       expect(screen.getByText('stable')).toBeInTheDocument()
     })
   })

@@ -145,12 +145,6 @@ describe('CreateEventOpener', () => {
   })
 
   describe('accessibility', () => {
-    it('exposes screen-reader label for the action', () => {
-      render(<CreateEventOpener />)
-      const sr = document.querySelector('.sr-only')
-      expect(sr).toHaveTextContent('Create Event')
-    })
-
     it('uses a native button with accessible name containing Create Event', () => {
       render(<CreateEventOpener />)
       expect(

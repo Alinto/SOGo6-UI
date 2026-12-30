@@ -9,6 +9,11 @@ jest.mock('next-intl', () => ({
       values ? `${key} ${JSON.stringify(values)}` : key,
 }))
 
+jest.mock('@/lib/redux/hooks', () => ({
+  useAppSelector: (select: (state: unknown) => unknown) =>
+    select({ auth: { user: { email: 'me@example.com' } } }),
+}))
+
 import EventRow from '../../event-row'
 import { MonthEventContent, TimeGridEventContent } from '../../grid-event'
 import { CalendarLabelsProvider } from '../calendar-labels-context'

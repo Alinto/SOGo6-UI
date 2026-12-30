@@ -1,16 +1,26 @@
 import '@testing-library/jest-dom'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import MessagesList from '../list'
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 jest.mock('@/hooks/use-mobile', () => ({ useIsMobile: jest.fn() }))
-jest.mock('next/navigation', () => ({ useParams: jest.fn() }))
+jest.mock('next/navigation', () => ({
+  useParams: jest.fn(),
+  usePathname: () => '/fr/u/0/INBOX',
+}))
 jest.mock('next-intl', () => ({ useTranslations: jest.fn() }))
+let mockSelectedIds: string[] = []
 jest.mock('@/lib/redux/hooks', () => ({
   useAppDispatch: jest.fn(() => jest.fn()),
   useAppSelector: jest.fn(
     (fn: (s: { mailLayout: { selectedMailIds: string[] } }) => string[]) =>
-      fn({ mailLayout: { selectedMailIds: [] } })
+      fn({ mailLayout: { selectedMailIds: mockSelectedIds } })
   ),
 }))
 jest.mock('@/lib/utils', () => ({
@@ -51,8 +61,8 @@ jest.mock('@/components/dnd/draggable', () => ({
 jest.mock('@dnd-kit/core', () => ({
   useDndContext: () => ({ active: null }),
 }))
-const mockDeleteMail = jest.fn()
-const mockToggleRead = jest.fn()
+const mockDeleteMail = jest.fn().mockResolvedValue(true)
+const mockToggleRead = jest.fn().mockResolvedValue(undefined)
 const mockToggleFlag = jest.fn()
 const mockArchiveMail = jest.fn()
 const mockMarkSpam = jest.fn()
@@ -88,6 +98,10 @@ jest.mock('../../store/mails-api', () => ({
       { name: 'Junk', path: 'Junk', type: 'JUNK', children: [] },
     ],
   }),
+}))
+const mockBatchDelete = jest.fn().mockResolvedValue(true)
+jest.mock('../../hooks/use-mail-batch-actions', () => ({
+  useMailBatchActions: () => ({ batchDelete: mockBatchDelete }),
 }))
 jest.mock('../../hooks/use-folder-permissions', () => ({
   useFolderPermissionsResolver: () => ({
@@ -244,10 +258,12 @@ beforeEach(() => {
 
 // ── Tests ──────────────────────────────────────────────────────────────────
 describe('MessagesList', () => {
-  it('renders skeleton when loading', () => {
+  it('renders skeleton when loading', async () => {
     render(<MessagesList {...defaultProps} isLoading />)
     expect(screen.getByTestId('skeleton')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('loading.string')
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('loading.string')
+    )
     expect(
       screen.getByTestId('skeleton').closest('[aria-busy]')
     ).toHaveAttribute('aria-busy', 'true')
@@ -259,17 +275,48 @@ describe('MessagesList', () => {
     expect(screen.getAllByTestId('list-item')).toHaveLength(2)
   })
 
-  it('shows the loading overlay at once while refreshing', () => {
+  it('shows the loading overlay at once while refreshing', async () => {
     render(<MessagesList {...defaultProps} isRefreshing />)
-    expect(screen.getByRole('status')).toHaveTextContent('loading.string')
+    expect(await screen.findByText('loading.string')).toBeInTheDocument()
     expect(screen.getAllByTestId('list-item')).toHaveLength(2)
-    expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'true')
+    // Screen readers may skip the content of a busy list.
+    expect(screen.getByRole('list')).not.toHaveAttribute('aria-busy')
   })
 
   it('does not show the loading overlay when idle', () => {
     render(<MessagesList {...defaultProps} />)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'false')
+  })
+
+  it('is a named region', () => {
+    render(<MessagesList {...defaultProps} />)
+    expect(
+      screen.getByRole('region', { name: 'list_region.string' })
+    ).toContainElement(screen.getByRole('list'))
+  })
+
+  it('deletes with the Delete key, only with the right to', () => {
+    const readOnly = {
+      ...items[1],
+      rights: { userCanViewFolder: 1, userCanReadMails: 1 } as const,
+    }
+    render(<MessagesList {...defaultProps} items={[items[0], readOnly]} />)
+    const rows = screen.getAllByTestId('list-item')
+
+    fireEvent.keyDown(rows[1], { key: 'Delete' })
+    expect(mockDeleteMail).not.toHaveBeenCalled()
+    fireEvent.keyDown(rows[0], { key: 'Delete' })
+    expect(mockDeleteMail).toHaveBeenCalledWith('1', 'INBOX')
+  })
+
+  it('deletes the whole selection with the Delete key', () => {
+    mockDeleteMail.mockClear()
+    mockSelectedIds = ['1', '2']
+    render(<MessagesList {...defaultProps} />)
+    fireEvent.keyDown(screen.getAllByTestId('list-item')[0], { key: 'Delete' })
+    mockSelectedIds = []
+    expect(mockBatchDelete).toHaveBeenCalledWith(['1', '2'])
+    expect(mockDeleteMail).not.toHaveBeenCalled()
   })
 
   it('renders empty state when no items', () => {

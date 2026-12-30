@@ -99,4 +99,18 @@ describe('MobileMonthView', () => {
 
     expect(screen.getAllByTestId('day-event-dot')).toHaveLength(1)
   })
+
+  it('names each day, with its number of events', () => {
+    render(<MobileMonthView {...defaultProps} events={[createMockEvent()]} />)
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Monday, January 19, 2026, weekView.eventsCount.string',
+        pressed: true,
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Tuesday, January 20, 2026' })
+    ).toBeInTheDocument()
+  })
 })

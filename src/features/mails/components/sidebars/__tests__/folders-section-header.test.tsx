@@ -35,7 +35,12 @@ describe('FoldersSectionHeader', () => {
 
   it('shows the folders title', () => {
     render(<FoldersSectionHeader />)
-    expect(screen.getByText('folders.section.title.string')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'folders.section.title.string',
+      })
+    ).toBeInTheDocument()
   })
 
   it('creates a top-level folder in the current mailbox', async () => {

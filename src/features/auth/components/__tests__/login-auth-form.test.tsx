@@ -1,9 +1,11 @@
 import type { ProfileData } from '@/features/user-profile/profile-types'
 import { profileApi } from '@/features/user-profile/store/profile-api'
+import { subscribeToAnnouncements } from '@/lib/a11y/announcer'
 import { makeStore } from '@/lib/redux/store'
 import StoreProvider from '@/lib/redux/store-provider'
 import '@testing-library/jest-dom'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import React from 'react'
 import { Provider } from 'react-redux'
 import { LoginAuthForm } from '../login-auth-form'
@@ -104,6 +106,21 @@ describe('LoginAuthForm - Step 2 (Password)', () => {
     const submitButton = screen.getByRole('button', { name: /login.string/i })
     expect(submitButton).toBeInTheDocument()
     expect(submitButton).toHaveAttribute('type', 'submit')
+  })
+
+  it('reads out the missing password when the field has the focus', async () => {
+    const heard = jest.fn()
+    const unsubscribe = subscribeToAnnouncements(heard)
+    renderWithProvider(<LoginAuthForm />)
+
+    await userEvent.click(screen.getByLabelText(/password.label.string/i))
+    await userEvent.keyboard('{Enter}')
+
+    const error = await screen.findByText(/password.error/)
+    await waitFor(() =>
+      expect(heard).toHaveBeenCalledWith(error.textContent, 'polite')
+    )
+    unsubscribe()
   })
 
   it('renders without crashing', () => {
@@ -427,6 +444,23 @@ describe('LoginAuthForm with a blocked login', () => {
     expect(
       await screen.findByText('error.too_many_failed_logins.string')
     ).toBeInTheDocument()
+  })
+
+  it('gives the password field the focus back after a refused login', async () => {
+    mockLogin.mockReturnValue({
+      unwrap: () => Promise.reject({ status: 401 }),
+    })
+    renderWithProvider(<LoginAuthForm />)
+    const password = screen.getByLabelText(/password.label.string/i)
+    const submit = screen.getByRole('button', { name: /login.string/i })
+
+    fireEvent.change(password, { target: { value: 'secret' } })
+    // As browsers do when the focused element is disabled.
+    password.blur()
+    fireEvent.click(submit)
+
+    await screen.findByText('error.invalid_credentials.string')
+    await waitFor(() => expect(password).toHaveFocus())
   })
 
   it('never shows the raw browser error when the server is unreachable', async () => {

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Plus } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import React from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import type { SectionMeta } from '../../types/admin-config'
@@ -12,6 +13,7 @@ const SectionRenderer: React.FC<{
   sectionMeta: SectionMeta
   form: UseFormReturn<any>
 }> = ({ sectionKey, sectionMeta, form }) => {
+  const t = useTranslations('ADMIN_PANEL_FORM')
   const { options, is_duplicable } = sectionMeta
 
   // Non-duplicable section: render only root fields (those without a 'depends')
@@ -92,10 +94,10 @@ const SectionRenderer: React.FC<{
               shouldValidate: false,
             })
           }}
-          aria-label={`Add new ${sectionKey}`}
+          aria-label={t('add_item.string', { section: sectionKey })}
           className="inline-flex h-10 w-10 transform justify-center rounded-full border p-2 shadow-sm transition duration-150 hover:scale-110"
         >
-          <Plus className="h-5 w-5" />
+          <Plus className="h-5 w-5" aria-hidden />
         </Button>
       </div>
     </div>

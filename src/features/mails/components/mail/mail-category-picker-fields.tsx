@@ -123,6 +123,7 @@ export function MailCategoryNewTagControl({
           autoFocus
           value={newTagName}
           onChange={(e) => onNewTagNameChange(e.target.value)}
+          aria-label={t('label_dialog.new_tag_placeholder.string')}
           placeholder={t('label_dialog.new_tag_placeholder.string')}
           disabled={busy}
           aria-invalid={isDuplicateTagName}

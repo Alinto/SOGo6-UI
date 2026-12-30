@@ -53,21 +53,29 @@ describe('ContactBadge', () => {
   describe('basic rendering', () => {
     it('displays contact name when available', () => {
       render(
-        <ContactBadge contact={{ name: 'Alice Smith', email: 'alice@example.com' }} />
+        <ContactBadge
+          contact={{ name: 'Alice Smith', email: 'alice@example.com' }}
+        />
       )
-      expect(screen.getByTestId('tooltip-button')).toHaveTextContent('Alice Smith')
+      expect(screen.getByTestId('tooltip-button')).toHaveTextContent(
+        'Alice Smith'
+      )
     })
 
     it('falls back to email when name is missing', () => {
       render(<ContactBadge contact={{ email: 'bob@example.com' }} />)
-      expect(screen.getByTestId('tooltip-button')).toHaveTextContent('bob@example.com')
+      expect(screen.getByTestId('tooltip-button')).toHaveTextContent(
+        'bob@example.com'
+      )
     })
   })
 
   describe('configuration', () => {
     it('shows email as tooltip when name is present', () => {
       render(
-        <ContactBadge contact={{ name: 'Alice Smith', email: 'alice@example.com' }} />
+        <ContactBadge
+          contact={{ name: 'Alice Smith', email: 'alice@example.com' }}
+        />
       )
       expect(screen.getByTestId('tooltip-button')).toHaveAttribute(
         'data-tooltip',
@@ -77,14 +85,27 @@ describe('ContactBadge', () => {
 
     it('does not set tooltip when only email is shown', () => {
       render(<ContactBadge contact={{ email: 'bob@example.com' }} />)
-      expect(screen.getByTestId('tooltip-button')).not.toHaveAttribute('data-tooltip')
+      expect(screen.getByTestId('tooltip-button')).not.toHaveAttribute(
+        'data-tooltip'
+      )
     })
+  })
+
+  it('gives the address to screen readers with the name', () => {
+    render(
+      <ContactBadge contact={{ name: 'Alice Smith', email: 'a@example.com' }} />
+    )
+    expect(
+      screen.getByRole('button', { name: 'Alice Smith <a@example.com>' })
+    ).toBeInTheDocument()
   })
 
   describe('integration', () => {
     it('renders popover with contact content', () => {
       render(
-        <ContactBadge contact={{ name: 'Alice Smith', email: 'alice@example.com' }} />
+        <ContactBadge
+          contact={{ name: 'Alice Smith', email: 'alice@example.com' }}
+        />
       )
       expect(screen.getByTestId('popover')).toBeInTheDocument()
       expect(screen.getByTestId('contact-popover-content')).toHaveTextContent(
@@ -96,7 +117,10 @@ describe('ContactBadge', () => {
   describe('custom styling', () => {
     it('applies badge styling classes', () => {
       render(<ContactBadge contact={{ email: 'bob@example.com' }} />)
-      expect(screen.getByTestId('tooltip-button')).toHaveClass('rounded-full', 'text-sm')
+      expect(screen.getByTestId('tooltip-button')).toHaveClass(
+        'rounded-full',
+        'text-sm'
+      )
     })
   })
 })

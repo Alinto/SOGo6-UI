@@ -4,6 +4,7 @@ import React from 'react'
 
 // Mock next-intl
 jest.mock('next-intl', () => ({
+  useLocale: () => 'en',
   NextIntlClientProvider: ({
     children,
     locale,
@@ -26,6 +27,10 @@ jest.mock('next-intl/server', () => ({
 }))
 
 // Mock ThemesClient
+jest.mock('@/lib/i18n/localized-form-errors', () => ({
+  LocalizedFormErrors: () => null,
+}))
+
 jest.mock('@/features/themes/themes-client', () => ({
   ThemesClient: ({ themes }: { themes: unknown }) => (
     <div data-testid="themes-client" data-themes={JSON.stringify(themes)}>

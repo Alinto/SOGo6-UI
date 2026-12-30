@@ -13,6 +13,7 @@ import {
   useEnableCalendarSubscriptionMutation,
   useRevokeCalendarSubscriptionMutation,
 } from '@/features/calendars/store/calendars-api'
+import { announce } from '@/lib/a11y/announcer'
 import { useTranslations } from 'next-intl'
 import React, { memo, useState } from 'react'
 
@@ -57,6 +58,7 @@ const LinkAction: React.FC<LinkActionProps> = ({ calendarKey, publicUrl }) => {
     if (!url) return
     try {
       await navigator.clipboard.writeText(url)
+      announce(t('sidebar.link.copied.string'))
     } catch {
       setError(true)
     }
@@ -81,7 +83,7 @@ const LinkAction: React.FC<LinkActionProps> = ({ calendarKey, publicUrl }) => {
           />
         ) : null}
         {error && (
-          <p className="text-destructive text-sm">
+          <p role="alert" className="text-destructive text-sm">
             {t('sidebar.link.error.string')}
           </p>
         )}

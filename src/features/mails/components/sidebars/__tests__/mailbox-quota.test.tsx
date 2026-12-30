@@ -20,8 +20,13 @@ jest.mock('next/navigation', () => ({
 }))
 
 jest.mock('@/components/ui/progress', () => ({
-  Progress: ({ value }: { value: number }) => (
-    <div data-testid="progress" data-value={value} />
+  Progress: ({ value, ...props }: { value: number }) => (
+    <div
+      data-testid="progress"
+      role="progressbar"
+      data-value={value}
+      {...props}
+    />
   ),
 }))
 
@@ -63,6 +68,25 @@ describe('MailboxQuota', () => {
     ;(useGetUserMailboxQuery as jest.Mock).mockReturnValue({ data: undefined })
     const { container } = render(<MailboxQuota />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('names the bar and gives its value and warning as text', () => {
+    ;(useGetUserMailboxQuery as jest.Mock).mockReturnValue({
+      data: {
+        quota: {
+          soft_quota_value: 10000,
+          storage_limit: 1000,
+          storage_used: 900,
+        },
+      },
+    })
+    render(<MailboxQuota />)
+    expect(
+      screen.getByRole('progressbar', { name: /^account_switcher\.quota/ })
+    ).toHaveAttribute('aria-valuenow', '90')
+    expect(
+      screen.getByText('account_switcher.quota.warning.string')
+    ).toBeInTheDocument()
   })
 
   it('renders nothing when storage_limit is 0', () => {

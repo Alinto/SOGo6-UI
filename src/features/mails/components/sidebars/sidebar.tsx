@@ -7,7 +7,6 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuSub,
-  SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar'
 import OutboxSidebarItem from '@/features/offline/components/outbox-sidebar-item'
@@ -15,6 +14,7 @@ import { useMailCache } from '@/features/offline/hooks/use-mail-cache'
 import { useOfflineFolders } from '@/features/offline/hooks/use-offline-folders'
 import { useOfflineNav } from '@/features/offline/offline-nav-context'
 import { useIsIconRail } from '@/hooks/use-is-icon-rail'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
@@ -122,6 +122,7 @@ function FolderEntry({
               }
             : undefined
         }
+        onToggleExpand={onToggleExpand}
         folderPath={folder.path}
         folderName={folder.name}
         accountId={accountId}
@@ -206,19 +207,22 @@ function RecursiveFolderItem({ folder }: FolderItemProps) {
   )
 
   if (!hasSubfolders) {
-    return <SidebarMenuItem>{sidebarItem}</SidebarMenuItem>
+    return (
+      <SidebarMenuItem data-focus-item={folder.path}>
+        {sidebarItem}
+      </SidebarMenuItem>
+    )
   }
 
   return (
-    <Collapsible open={effectiveOpen} onOpenChange={setOpen}>
-      <SidebarMenuItem>
+    // One `li` right under the list's `ul`, at every level.
+    <Collapsible asChild open={effectiveOpen} onOpenChange={setOpen}>
+      <SidebarMenuItem data-focus-item={folder.path}>
         {sidebarItem}
         <CollapsibleContent className="w-full">
           <SidebarMenuSub className="mr-0 pr-0">
             {folder.subfolders?.map((sub) => (
-              <SidebarMenuSubItem key={sub.path}>
-                <RecursiveFolderItem folder={sub} />
-              </SidebarMenuSubItem>
+              <RecursiveFolderItem key={sub.path} folder={sub} />
             ))}
           </SidebarMenuSub>
         </CollapsibleContent>
@@ -234,6 +238,7 @@ export function MailSidebar() {
     accountId,
   })
   const { cacheFolders } = useMailCache()
+  const foldersRef = useListFocus<HTMLUListElement>()
   const t = useTranslations('MAILS_COMMONS')
   // Icon rail (desktop, collapsed): only special folders, all on one level.
   const isIconRail = useIsIconRail()
@@ -277,7 +282,7 @@ export function MailSidebar() {
         <SidebarGroup className="scrollbar-thin-gray min-h-0 flex-1 overflow-y-auto pt-1 [scrollbar-gutter:auto]! group-data-[collapsible=icon]:p-0">
           <section aria-labelledby={FOLDERS_SECTION_TITLE_ID}>
             <FoldersSectionHeader />
-            <SidebarMenu>
+            <SidebarMenu ref={foldersRef}>
               {insertOutboxInFolderList(folders ?? []).map((node) =>
                 isOutboxListSentinel(node) ? (
                   <OutboxSidebarItem key="outbox" />

@@ -8,10 +8,10 @@ jest.mock('../list-skeleton', () => ({
 }))
 
 describe('MailListLoadingSkeleton', () => {
-  it('renders the skeleton and an sr-only status, without a spinner', () => {
+  it('renders the skeleton and an sr-only status, without a spinner', async () => {
     const { container } = render(<MailListLoadingSkeleton />)
     expect(screen.getByTestId('mail-list-skeleton')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('loading.string')
+    expect(await screen.findByText('loading.string')).toBeInTheDocument()
     expect(container.querySelector('.animate-spin')).toBeNull()
   })
 

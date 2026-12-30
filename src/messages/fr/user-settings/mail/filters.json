@@ -171,6 +171,9 @@
             "read_only": {
                 "string": "Lecture seule"
             },
+            "drag_handle_named": {
+                "string": "Déplacer le filtre {name}"
+            },
             "drag_handle": {
                 "string": "Déplacer le filtre"
             },
@@ -213,6 +216,9 @@
             },
             "create_if_missing": {
                 "string": "Créer le dossier s’il n’existe pas"
+            },
+            "selected": {
+                "string": "sélectionné"
             }
         },
         "advanced_structure_readonly": {
@@ -304,6 +310,9 @@
                 },
                 "action_unavailable": {
                     "string": "Cette action n’est pas encore disponible"
+                },
+                "name_too_long": {
+                    "string": "Le nom du filtre ne doit pas dépasser {max} caractères"
                 }
             }
         },
@@ -349,6 +358,18 @@
             },
             "apply": {
                 "string": "Appliquer"
+            },
+            "condition_number": {
+                "string": "Condition {number}"
+            },
+            "action_number": {
+                "string": "Action {number}"
+            },
+            "remove_condition_number": {
+                "string": "Supprimer la condition {number}"
+            },
+            "remove_action_number": {
+                "string": "Supprimer l'action {number}"
             }
         }
     }

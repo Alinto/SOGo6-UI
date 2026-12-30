@@ -7,6 +7,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { tagDismissButtonClassName } from '@/lib/utils'
 import { X } from 'lucide-react'
 import { memo, useMemo, type ReactNode } from 'react'
@@ -70,6 +72,10 @@ function LabelPicker({
     [value]
   )
 
+  // The "Add" button is in the list: it takes the focus once no label is left.
+  const listRef = useListFocus<HTMLDivElement>()
+  const announceRemoved = useAnnounceRemoved()
+
   const toggle = (name: string, checked: boolean) => {
     if (checked) {
       if (!selectedNames.has(name.toLowerCase())) onChange([...value, name])
@@ -87,7 +93,10 @@ function LabelPicker({
         disabled ? null : (
           <button
             type="button"
-            onClick={() => toggle(label.name, false)}
+            onClick={() => {
+              announceRemoved(name)
+              toggle(label.name, false)
+            }}
             className={tagDismissButtonClassName('p-0.5')}
             aria-label={texts.remove(name)}
           >
@@ -106,7 +115,7 @@ function LabelPicker({
 
   return (
     <Popover>
-      <div className="flex flex-col gap-2">
+      <div ref={listRef} className="flex flex-col gap-2">
         {/* The heading with the button facing it, the chosen labels below. */}
         <div className="flex items-center justify-between gap-2">
           {title}

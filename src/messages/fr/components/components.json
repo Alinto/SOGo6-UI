@@ -1,0 +1,131 @@
+{
+    "COMPONENTS": {
+        "seconds-input": {
+            "placeholder": "Secondes ({min}–{max})"
+        },
+        "forms": {
+            "fixed-form-button-group": {
+                "alert": "{number} erreurs"
+            }
+        },
+        "duration-picker": {
+            "noReminder": "Aucun rappel",
+            "5min": "5 min avant",
+            "10min": "10 min avant",
+            "15min": "15 min avant",
+            "30min": "30 min avant",
+            "45min": "45 min avant",
+            "1h": "1 heure avant",
+            "2h": "2 heures avant",
+            "5h": "5 heures avant",
+            "15h": "15 heures avant",
+            "1d": "1 jour avant",
+            "2d": "2 jours avant",
+            "1w": "1 semaine avant"
+        },
+        "date-time-picker": {
+            "placeholder": "Choisir une date",
+            "today": "Aujourd'hui",
+            "tomorrow": "Demain",
+            "next_week": "Semaine prochaine",
+            "no_date": "Aucune date",
+            "time": "Heure",
+            "clear": "Effacer la date"
+        },
+        "calendar": {
+            "previous_month": "Aller au mois précédent",
+            "next_month": "Aller au mois suivant",
+            "month_dropdown": "Choisir le mois",
+            "year_dropdown": "Choisir l'année",
+            "today": "Aujourd'hui, {date}",
+            "selected": "{date}, sélectionné",
+            "week_number": "Semaine {number}",
+            "week_number_header": "Numéro de semaine"
+        },
+        "color-picker": {
+            "custom-color": "Couleur personnalisée",
+            "label": "Couleur",
+            "value": "{label} : {color}",
+            "palette": "Palette de couleurs",
+            "hex": "Code hexadécimal de la couleur",
+            "colors": {
+                "red": "rouge",
+                "orange": "orange",
+                "yellow": "jaune",
+                "green": "vert",
+                "blue": "bleu",
+                "purple": "violet",
+                "pink": "rose",
+                "teal": "turquoise",
+                "amber": "ambre",
+                "indigo": "indigo",
+                "black": "noir",
+                "dark_gray": "gris foncé",
+                "gray": "gris",
+                "light_gray": "gris clair",
+                "white": "blanc",
+                "sky_blue": "bleu ciel",
+                "slate": "gris ardoise"
+            }
+        },
+        "timezone-select": {
+            "placeholder": "Sélectionner un fuseau horaire...",
+            "search": "Rechercher un fuseau horaire...",
+            "list": "Fuseaux horaires",
+            "empty": "Aucun fuseau horaire trouvé",
+            "results": "{count, plural, one {# fuseau horaire trouvé} other {# fuseaux horaires trouvés}}"
+        },
+        "time-picker": {
+            "hours": "Heures",
+            "minutes": "Minutes"
+        },
+        "tags": {
+            "remove": "Supprimer {value}"
+        },
+        "multi-select-input": {
+            "group": "Champ à valeurs multiples",
+            "add": "Ajouter une valeur",
+            "placeholder": "Ajoutez une valeur puis appuyez sur Entrée"
+        },
+        "emails-tag-input": {
+            "invalid": "Veuillez saisir une adresse e-mail valide.",
+            "duplicate": "Cette adresse e-mail a déjà été ajoutée.",
+            "max": "Vous ne pouvez pas ajouter plus de {max} adresses e-mail.",
+            "invalid_skipped": "« {email} » n'est pas une adresse e-mail valide et a été ignorée.",
+            "duplicate_skipped": "« {email} » est un doublon et a été ignorée.",
+            "max_reached": "Nombre maximal de {max} adresses e-mail atteint."
+        },
+        "multi-select": {
+            "options_placeholder": "Sélectionner des options...",
+            "placeholder": "Sélectionner des options",
+            "search": "Rechercher des options...",
+            "no_options": "Aucune option trouvée.",
+            "no_results": "Aucun résultat.",
+            "selected": "sélectionné",
+            "option_selected": "{label}, sélectionné",
+            "option_not_selected": "{label}, non sélectionné",
+            "option_disabled": "{label}, désactivé",
+            "announce_added": "{label} sélectionné. {count} options sélectionnées sur {total}.",
+            "announce_added_many": "{added} options sélectionnées. {count} sélectionnées sur {total} au total.",
+            "announce_removed": "Option retirée. {count} options sélectionnées sur {total}.",
+            "announce_opened": "Liste ouverte. {total} options disponibles. Utilisez les flèches pour naviguer.",
+            "announce_closed": "Liste fermée.",
+            "announce_found": "{count, plural, one {# option trouvée} other {# options trouvées}} pour « {search} »",
+            "instructions": "Liste à choix multiples. Utilisez les flèches pour naviguer, Entrée pour sélectionner et Échap pour fermer.",
+            "none_selected": "Aucune option sélectionnée",
+            "selection": "{count, plural, one {# option sélectionnée} other {# options sélectionnées}} : {labels}",
+            "trigger": "Choix multiples : {count} options sélectionnées sur {total}. {placeholder}",
+            "remove": "Retirer {label} de la sélection",
+            "more": "+ {count} de plus",
+            "clear_all": "Effacer les {count} options sélectionnées",
+            "available": "Options disponibles",
+            "search_label": "Rechercher parmi les options disponibles",
+            "search_help": "Saisissez du texte pour filtrer les options. Utilisez les flèches pour parcourir les résultats.",
+            "select_all_label": "Sélectionner les {count} options",
+            "select_all": "(Tout sélectionner)",
+            "select_all_count": "(Tout sélectionner - {count} options)",
+            "clear": "Effacer",
+            "close": "Fermer"
+        }
+    }
+}

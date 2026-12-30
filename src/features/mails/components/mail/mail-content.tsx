@@ -5,6 +5,7 @@ import {
   inlineImageFetchTargets,
 } from '@/features/mails/utils/inline-image-urls'
 import {
+  decodedMailBody,
   INLINE_IMAGE_PLACEHOLDER,
   prepareMailBodyHtml,
   type InlineImagePart,
@@ -16,8 +17,7 @@ import { MailShowImage } from './mail-show-image'
 import { MailContentProps } from './types'
 import {
   containsExternalImages,
-  decodeBase64,
-  isBase64,
+  getEmailLang,
   replaceDataSrcWithSrc,
   ShadowEmailContent,
 } from './utils'
@@ -67,12 +67,12 @@ export default function MailContent({
     }
   }, [targetKey, targets, token])
 
-  const hasImages = useMemo(() => {
-    let html = body ?? ''
-    if (isBase64(html)) {
-      html = decodeBase64(html)
+  const { hasImages, lang } = useMemo(() => {
+    const html = decodedMailBody(body)
+    return {
+      hasImages: containsExternalImages(replaceDataSrcWithSrc(html)),
+      lang: getEmailLang(html),
     }
-    return containsExternalImages(replaceDataSrcWithSrc(html))
   }, [body])
 
   const pending = targetKey !== '' && resolved.key !== targetKey
@@ -112,6 +112,7 @@ export default function MailContent({
         <ShadowEmailContent
           html={htmlToRender}
           allowRemoteContent={showImages}
+          lang={lang}
         />
       </div>
     </div>

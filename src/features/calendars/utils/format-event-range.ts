@@ -19,12 +19,28 @@ const TIME: Intl.DateTimeFormatOptions = {
   minute: '2-digit',
 }
 
+const formats = new Map<string, Intl.DateTimeFormat>()
+
+/** Creating a format is slow, and the views need one or two per event. */
+export function getDateFormat(
+  locale: string,
+  options: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormat {
+  const key = `${locale} ${JSON.stringify(options)}`
+  let format = formats.get(key)
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, options)
+    formats.set(key, format)
+  }
+  return format
+}
+
 // Half a day back from an exclusive midnight lands on the last day even on a
 // DST change (23- or 25-hour day), whatever timezone the Date is read in.
 const HALF_DAY_MS = 12 * 60 * 60 * 1000
 
 function sameDay(a: Date, b: Date, timeZone?: string): boolean {
-  const key = new Intl.DateTimeFormat('en-CA', {
+  const key = getDateFormat('en-CA', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -49,7 +65,7 @@ export function formatEventDateLabel(
   timeZone?: string
 ): string {
   const last = allDay ? lastAllDay(start, end) : end
-  const format = new Intl.DateTimeFormat(locale, { ...LONG_DATE, timeZone })
+  const format = getDateFormat(locale, { ...LONG_DATE, timeZone })
   return sameDay(start, last, timeZone)
     ? format.format(start)
     : format.formatRange(start, last)

@@ -23,7 +23,7 @@ export default function GlobalNotFound() {
         </a>
         <main id="main-content" className="text-center">
           <p className="text-6xl font-semibold tracking-tight">404</p>
-          <p className="text-muted-foreground mt-2">Page not found</p>
+          <h1 className="text-muted-foreground mt-2">Page not found</h1>
         </main>
       </body>
     </html>

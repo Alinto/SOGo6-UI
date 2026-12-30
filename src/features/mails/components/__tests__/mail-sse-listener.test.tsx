@@ -36,7 +36,8 @@ describe('MailSSEListener', () => {
       {
         defaultSubject: 'sse.defaultSubject.string',
         defaultSenderName: 'sse.defaultSender.string',
-      }
+      },
+      expect.any(Function)
     )
   })
 })

@@ -92,6 +92,7 @@ const AppRail: React.FC = () => {
             <button
               type="button"
               aria-label={createAction.label}
+              data-create-button
               data-testid="app-rail-create"
               onClick={createAction.onClick}
               className={cn(

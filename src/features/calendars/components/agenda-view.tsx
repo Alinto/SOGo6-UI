@@ -8,10 +8,12 @@ import {
   formatEventDateLabel,
   formatEventTimeLabel,
 } from '@/features/calendars/utils/format-event-range'
+import { announce } from '@/lib/a11y/announcer'
 import { cn } from '@/lib/utils'
 import { differenceInCalendarDays, format, isToday, startOfDay } from 'date-fns'
 import { CalendarDays } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useEffect } from 'react'
 import EventRow, { type ListedEvent } from './event-row'
 
 interface AgendaViewProps {
@@ -31,14 +33,13 @@ interface AgendaDay {
 }
 
 /**
- * Events not over before `from`, under the day they start. One already
+ * Events, all over after `from`, under the day they start. One already
  * running on `from` is listed that day.
  */
 function groupByDay(events: ListedEvent[], from: Date): AgendaDay[] {
   const days = new Map<string, AgendaDay>()
   events
-    .filter((event) => new Date(event.end) > from)
-    .sort(
+    .toSorted(
       (a, b) =>
         new Date(a.start).getTime() - new Date(b.start).getTime() ||
         Number(b.all_day ?? false) - Number(a.all_day ?? false)
@@ -63,7 +64,20 @@ export function AgendaView({
 }: AgendaViewProps) {
   const t = useTranslations('CALENDARS')
   const locale = useLocale()
-  const days = groupByDay(events, startOfDay(date))
+  const from = startOfDay(date)
+  const upcomingEvents = events.filter((event) => new Date(event.end) > from)
+  const days = groupByDay(upcomingEvents, from)
+
+  const limitNotice =
+    upcomingEvents.length > MAX_EVENTS
+      ? t('schedule.limited.string', {
+          count: MAX_EVENTS,
+          total: upcomingEvents.length,
+        })
+      : ''
+  useEffect(() => {
+    announce(limitNotice)
+  }, [limitNotice])
 
   if (days.length === 0) {
     return (
@@ -81,13 +95,18 @@ export function AgendaView({
   }
 
   return (
-    <div className="h-full overflow-y-auto">
+    // relative: keeps the hidden texts inside the scrolled area.
+    <div className="relative h-full overflow-y-auto">
+      {limitNotice && <p className="sr-only">{limitNotice}</p>}
       <ol className="mx-auto max-w-4xl divide-y px-2 pb-24 md:px-6 md:pb-6">
         {days.map(({ key, day, events: dayEvents }) => {
           const today = isToday(day)
           return (
             <li key={key} className="flex gap-3 py-2 md:gap-6">
-              <h2 className="sticky top-0 flex h-fit w-14 shrink-0 flex-col items-center pt-2 md:w-20">
+              <h2
+                aria-current={today ? 'date' : undefined}
+                className="sticky top-0 flex h-fit w-14 shrink-0 flex-col items-center pt-2 md:w-20"
+              >
                 <span className="sr-only">
                   {new Intl.DateTimeFormat(locale, {
                     dateStyle: 'full',
@@ -119,7 +138,7 @@ export function AgendaView({
                   )}
                 </span>
               </h2>
-              <div className="min-w-0 flex-1">
+              <ul className="min-w-0 flex-1">
                 {dayEvents.map((event) => {
                   const start = new Date(event.start)
                   const end = new Date(event.end)
@@ -130,28 +149,31 @@ export function AgendaView({
                     ? differenceInCalendarDays(lastDay, start) > 0
                     : differenceInCalendarDays(end, start) > 0
                   return (
-                    <EventRow
+                    <li
                       key={`${event.calendar_id ?? ''}-${event.id ?? event.key ?? start.toISOString()}`}
-                      event={event}
-                      color={
-                        calendarColorMap[event.calendar_id ?? ''] ||
-                        DEFAULT_CALENDAR_COLOR
-                      }
-                      timeLabel={
-                        // Grid events are wall-clock Dates: no timezone here.
-                        formatEventTimeLabel(start, end, allDay, locale) ??
-                        t('eventForm.allDay.label.string')
-                      }
-                      dateLabel={
-                        severalDays
-                          ? formatEventDateLabel(start, end, allDay, locale)
-                          : undefined
-                      }
-                      onClick={onEventClick}
-                    />
+                    >
+                      <EventRow
+                        event={event}
+                        color={
+                          calendarColorMap[event.calendar_id ?? ''] ||
+                          DEFAULT_CALENDAR_COLOR
+                        }
+                        timeLabel={
+                          // Grid events are wall-clock Dates: no timezone here.
+                          formatEventTimeLabel(start, end, allDay, locale) ??
+                          t('eventForm.allDay.label.string')
+                        }
+                        dateLabel={
+                          severalDays
+                            ? formatEventDateLabel(start, end, allDay, locale)
+                            : undefined
+                        }
+                        onClick={onEventClick}
+                      />
+                    </li>
                   )
                 })}
-              </div>
+              </ul>
             </li>
           )
         })}

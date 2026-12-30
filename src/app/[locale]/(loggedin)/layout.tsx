@@ -65,6 +65,20 @@ import { useRouter } from 'next/navigation'
 import React, { startTransition, useCallback, useEffect, useState } from 'react'
 import ReactDOM from 'react-dom'
 
+/**
+ * Items are only dragged with a pointer here: dnd-kit's default screen reader
+ * messages (English, with raw ids) would describe keys that do nothing.
+ */
+const POINTER_ONLY_DND_ACCESSIBILITY = {
+  announcements: {
+    onDragStart: () => undefined,
+    onDragOver: () => undefined,
+    onDragEnd: () => undefined,
+    onDragCancel: () => undefined,
+  },
+  screenReaderInstructions: { draggable: '' },
+}
+
 function ComposeDeepLink() {
   useComposeDeepLink()
   return null
@@ -209,11 +223,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <NotificationProvider />
       <ReminderPoller />
       <SidebarProvider
+        data-app-shell
         name="left-global-sidebar"
         compactBreakpoint={MAIN_SIDEBAR_COMPACT_BREAKPOINT}
       >
         <DndContext
           sensors={sensors}
+          accessibility={POINTER_ONLY_DND_ACCESSIBILITY}
           collisionDetection={appCollisionDetection}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
@@ -223,14 +239,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <MailDragSession />
           <AppRail />
           <AppSidebar />
+          {/* The header stays out of `main`: "Skip to content" goes past it. */}
           <SidebarInset
-            id="main-content"
+            as="div"
             className="flex h-screen min-w-0 flex-col overflow-hidden"
           >
             <AppHeader />
-            <div className="min-h-0 min-w-0 flex-1 overflow-hidden border-y">
+            <main
+              id="main-content"
+              className="min-h-0 min-w-0 flex-1 overflow-hidden border-y outline-hidden"
+            >
               {children}
-            </div>
+            </main>
           </SidebarInset>
           {typeof window !== 'undefined' &&
             ReactDOM.createPortal(

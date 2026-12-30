@@ -78,6 +78,7 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
   isFormDirty = true, // Default to true (creation mode)
 }) => {
   const t = useTranslations('CALENDARS')
+  const id = React.useId()
 
   const [eventNotifications, setEventNotifications] = React.useState<
     Array<{
@@ -116,6 +117,7 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                   </FormLabel>
                   <FormControl>
                     <Input
+                      aria-required
                       placeholder={t(
                         `forms.${formPrefix}.namePlaceholder.string`
                       )}
@@ -147,7 +149,7 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                       value={field.value || DEFAULT_CALENDAR_COLOR}
                       onChange={field.onChange}
                       colors={CALENDAR_COLORS}
-                      label={t(`forms.${formPrefix}.colorLabel.string`)}
+                      aria-label={t(`forms.${formPrefix}.colorLabel.string`)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -219,9 +221,14 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
               />
 
               {/* Event Notifications Section */}
-              <div className="space-y-2">
+              <div
+                role="group"
+                aria-labelledby={`${id}-event`}
+                className="space-y-2"
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <FormLabel>
+                  {/* Names the group: there is no single field to point to. */}
+                  <FormLabel id={`${id}-event`} htmlFor={undefined}>
                     {t(`forms.${formPrefix}.eventNotifications.string`)}
                   </FormLabel>
                   <AddButton
@@ -242,6 +249,10 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                   {eventNotifications.map((notification, index) => (
                     <div
                       key={index}
+                      role="group"
+                      aria-label={t('eventForm.reminders.item.string', {
+                        number: index + 1,
+                      })}
                       className="flex min-w-0 flex-wrap items-center gap-2"
                     >
                       <Select
@@ -257,7 +268,10 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                           })
                         }}
                       >
-                        <SelectTrigger className="w-fit min-w-0 shrink-0">
+                        <SelectTrigger
+                          aria-label={t('eventForm.reminders.method.string')}
+                          className="w-fit min-w-0 shrink-0"
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -288,7 +302,10 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                           })
                         }}
                       >
-                        <SelectTrigger className="min-w-0 flex-1 sm:min-w-[200px]">
+                        <SelectTrigger
+                          aria-label={t('eventForm.reminders.timing.string')}
+                          className="min-w-0 flex-1 sm:min-w-[200px]"
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -316,7 +333,10 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                         size="sm"
                         className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive h-9 w-9 p-0"
                         type="button"
-                        aria-label={t('eventForm.reminders.remove.string')}
+                        aria-label={t(
+                          'eventForm.reminders.remove_numbered.string',
+                          { number: index + 1 }
+                        )}
                         onClick={() => {
                           const updated = eventNotifications.filter(
                             (_, i) => i !== index
@@ -335,9 +355,14 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
               </div>
 
               {/* All Day Notifications Section */}
-              <div className="space-y-2">
+              <div
+                role="group"
+                aria-labelledby={`${id}-all-day`}
+                className="space-y-2"
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <FormLabel>
+                  {/* Names the group: there is no single field to point to. */}
+                  <FormLabel id={`${id}-all-day`} htmlFor={undefined}>
                     {t(`forms.${formPrefix}.allDayNotifications.string`)}
                   </FormLabel>
                   <AddButton
@@ -362,6 +387,10 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                   {allDayNotifications.map((notification, index) => (
                     <div
                       key={index}
+                      role="group"
+                      aria-label={t('eventForm.reminders.item.string', {
+                        number: index + 1,
+                      })}
                       className="flex min-w-0 flex-wrap items-center gap-2"
                     >
                       <Select
@@ -377,7 +406,10 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                           })
                         }}
                       >
-                        <SelectTrigger className="w-fit min-w-0 shrink-0">
+                        <SelectTrigger
+                          aria-label={t('eventForm.reminders.method.string')}
+                          className="w-fit min-w-0 shrink-0"
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -399,6 +431,7 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                       </Select>
                       <Input
                         type="number"
+                        aria-labelledby={`${id}-days-before-${index}`}
                         className="w-14 shrink-0 text-center"
                         value={notification.daysBefore}
                         onChange={(e) => {
@@ -411,7 +444,10 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                           })
                         }}
                       />
-                      <span className="shrink-0 text-sm whitespace-nowrap">
+                      <span
+                        id={`${id}-days-before-${index}`}
+                        className="shrink-0 text-sm whitespace-nowrap"
+                      >
                         {t(`forms.${formPrefix}.dayBefore.string`)}
                       </span>
                       <span className="shrink-0 text-sm whitespace-nowrap">
@@ -419,6 +455,7 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                       </span>
                       <Input
                         type="time"
+                        aria-label={t('eventForm.reminders.time.string')}
                         className="w-fit min-w-0 shrink-0"
                         value={notification.time}
                         onChange={(e) => {
@@ -435,7 +472,10 @@ const CalendarFormCore: React.FC<CalendarFormCoreProps> = ({
                         size="sm"
                         className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive h-9 w-9 p-0"
                         type="button"
-                        aria-label={t('eventForm.reminders.remove.string')}
+                        aria-label={t(
+                          'eventForm.reminders.remove_numbered.string',
+                          { number: index + 1 }
+                        )}
                         onClick={() => {
                           const updated = allDayNotifications.filter(
                             (_, i) => i !== index

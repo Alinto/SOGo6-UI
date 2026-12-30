@@ -1,3 +1,6 @@
+'use client'
+
+import { useLiveText } from '@/hooks/use-live-text'
 import { cn } from '@/lib/utils'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Loader2 } from 'lucide-react'
@@ -44,9 +47,13 @@ function Spinner({ size, className, label, ...props }: SpinnerProps) {
   return (
     <span role="status" className="inline-flex" {...props}>
       {icon}
-      <span className="sr-only">{label}</span>
+      <LiveLabel label={label} />
     </span>
   )
+}
+
+function LiveLabel({ label }: { label: string }) {
+  return <span className="sr-only">{useLiveText(label)}</span>
 }
 
 export default memo(Spinner)

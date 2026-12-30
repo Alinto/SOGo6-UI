@@ -635,6 +635,7 @@ export function MailsSearch() {
                     ? t('search.advanced_placeholder.string')
                     : t('search.placeholder.string')
                 }
+                aria-label={t('search.placeholder.string')}
                 aria-keyshortcuts="/"
                 value={barMode === 'advanced' ? advancedQueryText : activeValue}
                 onChange={(e) => handleQueryInputChange(e.target.value)}

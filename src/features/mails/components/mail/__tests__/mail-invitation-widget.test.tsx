@@ -1,3 +1,4 @@
+import { useEventAttendance } from '@/features/calendars/hooks/use-event-attendance'
 import type { MailInvitationState } from '@/features/mails/hooks/use-mail-invitation'
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
@@ -116,5 +117,31 @@ describe('MailInvitationWidget', () => {
       screen.getByRole('button', { name: 'attendance.accepted' })
     )
     expect(mockHandleAttendance).toHaveBeenCalledWith('accepted', undefined)
+  })
+
+  it('tells which answer was chosen', () => {
+    ;(useEventAttendance as jest.Mock).mockReturnValueOnce({
+      currentAttendeeStatus: 'accepted',
+      handleAttendance: mockHandleAttendance,
+      isAttendanceLoading: false,
+    })
+    render(
+      <MailInvitationWidget
+        state={
+          {
+            kind: 'invitation',
+            parsed: baseParsed,
+            eventKey: 'evt-1',
+            canRsvp: true,
+          } as Extract<MailInvitationState, { kind: 'invitation' }>
+        }
+      />
+    )
+    expect(
+      screen.getByRole('button', { name: 'attendance.accepted' })
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      screen.getByRole('button', { name: 'attendance.declined' })
+    ).toHaveAttribute('aria-pressed', 'false')
   })
 })

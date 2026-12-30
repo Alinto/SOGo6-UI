@@ -12,6 +12,7 @@ import type { Calendar } from '@/features/calendars/calendars-types'
 import { groupCalendarsBySection } from '@/features/calendars/utils/calendar-columns'
 import { useIsIconRail } from '@/hooks/use-is-icon-rail'
 import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { useTranslations } from 'next-intl'
 import React, { memo, useMemo } from 'react'
 import { useGetCalendarsQuery } from '../../store/calendars-api'
@@ -54,6 +55,9 @@ const Sidebar: React.FC = () => {
   const { data, isFetching, isError, refetch } = useGetCalendarsQuery()
   const t = useTranslations('CALENDARS')
   const isOtherOwner = useIsOtherOwner()
+  const personalsRef = useListFocus<HTMLDivElement>()
+  const sharedRef = useListFocus<HTMLDivElement>()
+  const subscriptionsRef = useListFocus<HTMLDivElement>()
   // Icon rail (desktop, collapsed): calendars only, sections split by a line.
   const isIconRail = useIsIconRail()
 
@@ -115,7 +119,10 @@ const Sidebar: React.FC = () => {
         <MiniCalendar />
       </SidebarGroup>
 
-      <SidebarGroup className="group-data-[collapsible=icon]:p-0">
+      <SidebarGroup
+        ref={personalsRef}
+        className="group-data-[collapsible=icon]:p-0"
+      >
         <SidebarGroupLabel>{t('sidebar.personals.string')}</SidebarGroupLabel>
         <AddCalendar type="personals" />
         <SidebarGroupContent>
@@ -125,7 +132,10 @@ const Sidebar: React.FC = () => {
         </SidebarGroupContent>
       </SidebarGroup>
 
-      <SidebarGroup className="group-data-[collapsible=icon]:p-0">
+      <SidebarGroup
+        ref={sharedRef}
+        className="group-data-[collapsible=icon]:p-0"
+      >
         <SidebarGroupLabel>{t('sidebar.shared.string')}</SidebarGroupLabel>
         <SubscribeSharedCalendar />
         <SidebarMenu>
@@ -133,7 +143,10 @@ const Sidebar: React.FC = () => {
         </SidebarMenu>
       </SidebarGroup>
 
-      <SidebarGroup className="pb-4 group-data-[collapsible=icon]:p-0">
+      <SidebarGroup
+        ref={subscriptionsRef}
+        className="pb-4 group-data-[collapsible=icon]:p-0"
+      >
         <SidebarGroupLabel>
           {t('sidebar.subscriptions.string')}
         </SidebarGroupLabel>

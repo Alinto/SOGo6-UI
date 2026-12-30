@@ -104,7 +104,7 @@ const renderTab = (
   defaults = values()
 ) => render(<Harness mode={mode} defaults={defaults} />)
 
-const section = (title: string) => screen.getByRole('region', { name: title })
+const section = (title: string) => screen.getByRole('group', { name: title })
 
 describe('ExternalAccountSettingsTab', () => {
   it('renders one card per group of settings', () => {
@@ -128,7 +128,7 @@ describe('ExternalAccountSettingsTab', () => {
 
     renderTab(MODE_EDIT)
     expect(
-      screen.queryByRole('region', { name: 'sections.account.string' })
+      screen.queryByRole('group', { name: 'sections.account.string' })
     ).not.toBeInTheDocument()
     expect(screen.queryByLabelText('labels.name')).not.toBeInTheDocument()
   })

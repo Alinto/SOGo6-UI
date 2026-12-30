@@ -1,5 +1,31 @@
 {
   "COMMONS": {
+    "form_errors": {
+      "required": {
+        "string": "This field is required."
+      },
+      "invalid": {
+        "string": "This value is not valid."
+      },
+      "email": {
+        "string": "Enter a valid email address, like name@example.com."
+      },
+      "url": {
+        "string": "Enter a full address, like https://example.com."
+      },
+      "too_short": {
+        "string": "Enter at least {min} characters."
+      },
+      "too_long": {
+        "string": "Enter at most {max} characters."
+      },
+      "number_min": {
+        "string": "Enter {min} or more."
+      },
+      "number_max": {
+        "string": "Enter {max} or less."
+      }
+    },
     "close": {
       "string": "Close"
     },
@@ -26,6 +52,9 @@
       "rail_more_badge": {
         "string": "+{count}",
         "context": "Short label of the collapsed sidebar entry standing for the entries that do not fit"
+      },
+      "title": {
+        "string": "Navigation"
       },
       "labels": {
         "show_more": {
@@ -56,6 +85,18 @@
       "comingSoon": {
         "string": "Coming soon! Stay tuned."
       }
+    },
+    "show_password": {
+      "string": "Show password"
+    },
+    "hide_password": {
+      "string": "Hide password"
+    },
+    "remove_item": {
+      "string": "Remove {name}"
+    },
+    "notifications_region": {
+      "string": "Notifications"
     }
   },
   "COMMON": {

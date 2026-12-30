@@ -12,6 +12,10 @@ const SelectGroup = SelectPrimitive.Group
 
 const SelectValue = SelectPrimitive.Value
 
+/** Also used by fields that look like a Select without being one. */
+const selectTriggerClassName =
+  'border-input ring-offset-background data-placeholder:text-muted-foreground focus:ring-ring aria-invalid:border-destructive aria-invalid:focus:ring-destructive flex h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs focus:ring-1 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1'
+
 // Using ComponentRef instead of ElementRef for SelectPrimitive.Trigger to ensure compatibility with possible custom components or non-DOM elements.
 // See: https://react.dev/reference/react/forwardRef#forwardref
 const SelectTrigger = React.forwardRef<
@@ -22,10 +26,7 @@ const SelectTrigger = React.forwardRef<
 >(({ className, children, rightContent, ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
-    className={cn(
-      'border-input ring-offset-background data-placeholder:text-muted-foreground focus:ring-ring aria-invalid:border-destructive aria-invalid:focus:ring-destructive flex h-9 w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs focus:ring-1 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
-      className
-    )}
+    className={cn(selectTriggerClassName, className)}
     {...props}
   >
     <div className="flex w-full items-center justify-between pr-2">
@@ -171,5 +172,6 @@ export {
   SelectScrollUpButton,
   SelectSeparator,
   SelectTrigger,
+  selectTriggerClassName,
   SelectValue,
 }

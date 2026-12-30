@@ -1,3 +1,4 @@
+import { subscribeToAnnouncements } from '@/lib/a11y/announcer'
 import '@testing-library/jest-dom'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import RecipientAutocompleteField from '../recipient-autocomplete-field'
@@ -274,7 +275,7 @@ describe('RecipientAutocompleteField', () => {
       fireEvent.keyDown(input, { key: 'ArrowDown' })
       fireEvent.keyDown(input, { key: 'Enter' })
 
-      expect(mockHandleAdd).toHaveBeenCalledWith('new@example.com', undefined)
+      expect(mockHandleAdd).toHaveBeenCalledWith('new@example.com')
       expect(onAddDirect).toHaveBeenCalledWith('new@example.com')
     })
 
@@ -285,6 +286,24 @@ describe('RecipientAutocompleteField', () => {
 
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
       expect(mockHandleAdd).not.toHaveBeenCalled()
+    })
+
+    it('keeps a text that is no address, and tells it', async () => {
+      const listener = jest.fn()
+      const unsubscribe = subscribeToAnnouncements(listener)
+      const input = await openPanel('jo')
+      listener.mockClear()
+
+      fireEvent.keyDown(input, { key: 'Enter' })
+
+      expect(mockHandleAdd).not.toHaveBeenCalled()
+      expect(input).toHaveValue('jo')
+      expect(input).toHaveAttribute('aria-invalid', 'true')
+      expect(listener).toHaveBeenCalledTimes(1)
+
+      fireEvent.change(input, { target: { value: 'jo@example.com' } })
+      expect(input).not.toHaveAttribute('aria-invalid')
+      unsubscribe()
     })
 
     it('adds the typed value on Enter when no row is highlighted', async () => {
@@ -409,7 +428,7 @@ describe('RecipientAutocompleteField', () => {
         expect(screen.getByText('<Bob>')).toBeInTheDocument()
       })
 
-      fireEvent.mouseDown(screen.getByText('<Bob>'))
+      fireEvent.click(screen.getByText('<Bob>'))
       expect(mockHandleAdd).toHaveBeenCalledWith('bob@example.com', {
         email: 'bob@example.com',
         name: 'Bob',
@@ -497,8 +516,8 @@ describe('RecipientAutocompleteField', () => {
         jest.advanceTimersByTime(300)
       })
 
-      fireEvent.mouseDown(await screen.findByText('Add "new@example.com"'))
-      expect(mockHandleAdd).toHaveBeenCalledWith('new@example.com', undefined)
+      fireEvent.click(await screen.findByText('Add "new@example.com"'))
+      expect(mockHandleAdd).toHaveBeenCalledWith('new@example.com')
       expect(onAddDirect).toHaveBeenCalledWith('new@example.com')
     })
 
@@ -552,7 +571,7 @@ describe('RecipientAutocompleteField', () => {
         jest.advanceTimersByTime(300)
       })
 
-      fireEvent.mouseDown(await screen.findByText('<Bob>'))
+      fireEvent.click(await screen.findByText('<Bob>'))
       expect(mockHandleAdd).toHaveBeenCalled()
       expect(onAddDirect).not.toHaveBeenCalled()
     })
@@ -638,8 +657,8 @@ describe('RecipientAutocompleteField', () => {
         expect(screen.getByText('Add "jane"')).toBeInTheDocument()
       })
 
-      fireEvent.mouseDown(screen.getByText('Add "jane"'))
-      expect(mockHandleAdd).toHaveBeenCalledWith('jane', undefined)
+      fireEvent.click(screen.getByText('Add "jane"'))
+      expect(mockHandleAdd).toHaveBeenCalledWith('jane')
     })
 
     it('adds a non-email value on blur when allowFreeText is set', async () => {
@@ -775,7 +794,7 @@ describe('RecipientAutocompleteField', () => {
       await waitFor(() => {
         expect(screen.getByText('<Jean Dupont>')).toBeInTheDocument()
       })
-      fireEvent.mouseDown(screen.getByText('<Jean Dupont>'))
+      fireEvent.click(screen.getByText('<Jean Dupont>'))
       expect(mockHandleAdd).toHaveBeenCalledWith('jean.dupont@sogo.eu', {
         email: 'jean.dupont@sogo.eu',
         name: 'Jean Dupont',

@@ -8,27 +8,28 @@ import {
 } from '@/components/ui/dialog'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useIsMobile } from '@/hooks/useMediaQuery'
+import { firstFocusableIn } from '@/lib/a11y/focus'
 import { cn } from '@/lib/utils'
 import { memo, useMemo, useRef, type ReactNode } from 'react'
 
 /** Where a panel opens: next to a grid event, or to the point clicked. */
 export interface PanelAnchor {
   getRect: () => DOMRect
-  /** Gives the focus back to what opened the panel, when it is still there. */
-  restoreFocus?: () => void
+  /** What opened the panel, to give it the focus back; null once it is gone. */
+  getOpener?: () => HTMLElement | null
 }
 
 /** Anchor on an element; keeps its last place once it is redrawn or removed. */
 export function anchorFromElement(element: HTMLElement): PanelAnchor {
   let last = element.getBoundingClientRect()
+  // The events of a month cell are not focusable, the button in them is.
+  const opener = firstFocusableIn(element) ?? element
   return {
     getRect: () => {
       if (element.isConnected) last = element.getBoundingClientRect()
       return last
     },
-    restoreFocus: () => {
-      if (element.isConnected) element.focus({ preventScroll: true })
-    },
+    getOpener: () => (opener.isConnected ? opener : null),
   }
 }
 
@@ -115,7 +116,8 @@ function AnchoredPanel({
         }}
         onCloseAutoFocus={() => {
           // No trigger to go back to; a click elsewhere keeps its own focus.
-          if (!closedFromOutside.current) anchor?.restoreFocus?.()
+          if (closedFromOutside.current) return
+          anchor?.getOpener?.()?.focus({ preventScroll: true })
         }}
         className={cn(
           'flex max-h-[min(38rem,var(--radix-popover-content-available-height))] w-[24rem] flex-col overflow-hidden rounded-xl p-0 shadow-xl',

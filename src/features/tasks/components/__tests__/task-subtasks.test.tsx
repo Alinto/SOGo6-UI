@@ -62,7 +62,7 @@ describe('TaskSubtasks', () => {
     await userEvent.click(screen.getByText('Review'))
     expect(onOpen).toHaveBeenCalledWith('s2')
     await userEvent.click(
-      screen.getAllByRole('button', { name: 'actions.delete.string' })[1]
+      screen.getAllByRole('button', { name: 'actions.delete_named.string' })[1]
     )
     expect(onDelete).toHaveBeenCalledWith('s2')
   })
@@ -71,7 +71,7 @@ describe('TaskSubtasks', () => {
     setup(sharedCalendar(true), false)
     expect(screen.queryByTestId('task-subtasks-add')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'actions.delete.string' })
+      screen.queryByRole('button', { name: 'actions.delete_named.string' })
     ).not.toBeInTheDocument()
     screen
       .getAllByRole('checkbox')

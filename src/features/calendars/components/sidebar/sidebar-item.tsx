@@ -195,6 +195,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
   const sharedOwner = isShared && owner ? owner : null
   const fullLabel = sharedOwner ? `${name} - ${sharedOwner}` : name
   const labelId = `calendar-${id}-label`
+  const ownerId = `calendar-${id}-owner`
   const collapsed = sidebarState === 'collapsed'
 
   const handleCheckboxChange = (checked: boolean) => {
@@ -207,7 +208,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
   )
 
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem data-focus-item={id}>
       <Tooltip>
         <TooltipTrigger asChild>
           <div
@@ -228,7 +229,13 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 onCheckedChange={handleCheckboxChange}
                 // The color stays readable on the sidebar when unchecked.
                 className="cursor-pointer border-2 bg-white/90"
-                aria-labelledby={collapsed ? undefined : labelId}
+                aria-labelledby={
+                  collapsed
+                    ? undefined
+                    : sharedOwner
+                      ? `${labelId} ${ownerId}`
+                      : labelId
+                }
                 aria-label={collapsed ? fullLabel : undefined}
                 style={
                   isVisible && color
@@ -265,6 +272,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
               </div>
               {sharedOwner && (
                 <span
+                  id={ownerId}
                   className="truncate text-xs leading-tight opacity-85"
                   title={sharedOwner}
                 >

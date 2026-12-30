@@ -30,4 +30,12 @@ describe('useCloseMoreEventsOnEscape', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(onPress).not.toHaveBeenCalled()
   })
+
+  it('ignores the compose window, which leaves the page usable', () => {
+    renderHook(() => useCloseMoreEventsOnEscape())
+    document.body.innerHTML =
+      '<div class="rbc-overlay"></div><div role="dialog" aria-modal="false"></div>'
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
 })

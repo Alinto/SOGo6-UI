@@ -3,6 +3,7 @@
 import { Badge } from '@/components/ui/badge'
 import { cn, tagDismissButtonClassName } from '@/lib/utils'
 import { XCircle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 
 export interface MultiSelectInputProps {
@@ -20,20 +21,34 @@ export interface MultiSelectInputProps {
    * Optional transform function to normalize/purge values before adding
    */
   normalize?: (v: string) => string
+  'aria-label'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: React.AriaAttributes['aria-invalid']
 }
 
-export const MultiSelectInput: React.FC<MultiSelectInputProps> = ({
-  value = [],
-  onChange,
-  placeholder,
-  disabled = false,
-  name = 'multiselect',
-  id,
-  dedupe = false,
-  normalize,
-}) => {
+export const MultiSelectInput = React.forwardRef<
+  HTMLInputElement,
+  MultiSelectInputProps
+>(function MultiSelectInput(
+  {
+    value = [],
+    onChange,
+    placeholder,
+    disabled = false,
+    name = 'multiselect',
+    id,
+    dedupe = false,
+    normalize,
+    'aria-label': ariaLabel,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+  },
+  ref
+) {
+  const t = useTranslations('COMPONENTS')
   const [input, setInput] = React.useState('')
   const inputRef = React.useRef<HTMLInputElement | null>(null)
+  React.useImperativeHandle(ref, () => inputRef.current as HTMLInputElement)
 
   const elementId = id ?? `multi-select-input-${name}`
 
@@ -84,7 +99,7 @@ export const MultiSelectInput: React.FC<MultiSelectInputProps> = ({
       }}
       aria-disabled={disabled}
       role="group"
-      aria-label={placeholder ?? 'Multi value input'}
+      aria-label={ariaLabel ?? placeholder ?? t('multi-select-input.group')}
     >
       {Array.isArray(value) &&
         value.map((v, idx) => (
@@ -95,7 +110,7 @@ export const MultiSelectInput: React.FC<MultiSelectInputProps> = ({
             <span className="max-w-[160px] truncate">{v}</span>
             <button
               type="button"
-              aria-label={`Remove ${v}`}
+              aria-label={t('tags.remove', { value: v })}
               onClick={(e) => {
                 e.stopPropagation()
                 if (disabled) return
@@ -114,16 +129,22 @@ export const MultiSelectInput: React.FC<MultiSelectInputProps> = ({
         id={elementId}
         ref={inputRef}
         className="flex min-w-[120px] flex-1 bg-transparent px-1 py-1 text-sm outline-none"
-        placeholder={placeholder ?? 'Add value and press Enter'}
+        placeholder={placeholder ?? t('multi-select-input.placeholder')}
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={onKeyDown}
         onBlur={onBlur}
         disabled={disabled}
-        aria-label={placeholder ?? 'Add value'}
+        aria-label={
+          // Inside a form field, its <label> is the name.
+          ariaLabel ??
+          (id ? undefined : (placeholder ?? t('multi-select-input.add')))
+        }
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid}
       />
     </div>
   )
-}
+})
 
 export default MultiSelectInput

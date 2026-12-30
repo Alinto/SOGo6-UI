@@ -34,6 +34,7 @@ import { formatDate, formatFullDate } from './list-item-utils'
 import {
   MailFlagButton,
   MailRowAnchor,
+  MailRowDate,
   MailRowIcons,
   MailRowStatus,
   useMailRowLink,
@@ -42,6 +43,8 @@ import {
 interface ListItemDesktopProps {
   data: ImapMessagesList
   isSelected: boolean
+  /** Of the link and the buttons: only the current row is a tab stop. */
+  tabIndex?: number
   onHandleCheckboxClick: (_e: React.MouseEvent, _item: ImapMessagesList) => void
   onToggleRead?: (id: string) => void
   onToggleFlag?: (id: string) => void
@@ -55,6 +58,7 @@ interface ListItemDesktopProps {
 const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
   data,
   isSelected,
+  tabIndex,
   onHandleCheckboxClick,
   onToggleRead,
   onToggleFlag,
@@ -116,6 +120,7 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
       >
         <MailRowAnchor
           href={href}
+          tabIndex={tabIndex}
           onClick={onClick}
           className="order-3 flex min-w-0 flex-1 items-center gap-2"
         >
@@ -196,7 +201,10 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
                 hasContact={hasContactType}
                 answered={data.answered}
                 forwarded={data.forwarded}
+                deleted={data.deleted}
+                selected={isSelected}
               />
+              <MailRowDate date={data.date} />
               <MailListLabels flags={data.flags} />
             </div>
             {showSnippet && (
@@ -217,6 +225,7 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
         />
 
         <MailListItemCheckbox
+          tabIndex={tabIndex}
           isSelected={isSelected}
           data={data}
           onHandleCheckboxClick={onHandleCheckboxClick}
@@ -239,11 +248,13 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
         </span>
 
         <MailFlagButton
+          tabIndex={tabIndex}
           flagged={flagged}
           onToggle={() => onToggleFlag?.(data.id)}
         />
 
         <span
+          aria-hidden
           title={formatFullDate(data.date, locale)}
           className={cn(
             'order-4 flex w-36 shrink-0 items-center justify-end gap-2 text-xs whitespace-nowrap tabular-nums',
@@ -265,6 +276,7 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
           <div className="order-4 hidden w-36 shrink-0 items-center justify-end gap-1 font-normal group-focus-within:flex group-hover:flex">
             {onToggleRead ? (
               <TooltipButton
+                tabIndex={tabIndex}
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -286,6 +298,7 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
 
             {onDelete ? (
               <TooltipButton
+                tabIndex={tabIndex}
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -303,6 +316,7 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
 
             {onArchive ? (
               <TooltipButton
+                tabIndex={tabIndex}
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -320,6 +334,7 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
 
             {onMoveToInbox ? (
               <TooltipButton
+                tabIndex={tabIndex}
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -336,6 +351,7 @@ const ListItemDesktop: React.FC<ListItemDesktopProps> = ({
             ) : null}
             {onSpam ? (
               <TooltipButton
+                tabIndex={tabIndex}
                 type="button"
                 variant="ghost"
                 size="icon"

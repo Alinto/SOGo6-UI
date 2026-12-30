@@ -33,6 +33,7 @@ function LabelBadges({
         return (
           <Badge
             key={label.name}
+            data-focus-item={label.name}
             variant="secondary"
             className={cn('gap-1.5', !label.known && 'text-muted-foreground')}
             title={label.known ? undefined : unknownTitle(name)}

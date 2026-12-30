@@ -12,9 +12,16 @@ import type { VacationFormValues } from './vacation-schema'
 interface VacationWeekdayToggleProps {
   control: Control<VacationFormValues>
   name: 'constraints.weekdays'
+  id?: string
+  'aria-describedby'?: string
 }
 
-function VacationWeekdayToggle({ control, name }: VacationWeekdayToggleProps) {
+function VacationWeekdayToggle({
+  control,
+  name,
+  id,
+  'aria-describedby': ariaDescribedBy,
+}: VacationWeekdayToggleProps) {
   const t = useTranslations('US_MAIL_VACATIONS')
   const { field } = useController({ control, name })
 
@@ -36,7 +43,9 @@ function VacationWeekdayToggle({ control, name }: VacationWeekdayToggleProps) {
 
   return (
     <div
+      id={id}
       role="group"
+      aria-describedby={ariaDescribedBy}
       aria-label={t('auto_reply.constraints.enable.days.string')}
       className="flex flex-wrap gap-2"
     >

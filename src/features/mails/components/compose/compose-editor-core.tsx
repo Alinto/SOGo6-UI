@@ -346,6 +346,7 @@ export const ComposeEditorCore = ({
   const config = useMemo(
     () => ({
       licenseKey: 'GPL',
+      root: { label: t('editor.string') },
       plugins: EDITOR_PLUGINS,
       [SIGNATURE_WIDGET_CONFIG_KEY]: {
         isKnownSignature: (content: string) =>
@@ -408,23 +409,12 @@ export const ComposeEditorCore = ({
         ],
       },
     }),
-    [locale]
+    [locale, t]
   )
 
   const handleReady = useCallback(
     (editor: ClassicEditor) => {
       editorRef.current = editor
-
-      const editorLabel = t('editor.string')
-      const editable = editor.ui.getEditableElement()
-      const iframe =
-        editable?.querySelector('iframe') ??
-        editor.ui.view.element?.querySelector('iframe')
-      if (iframe) {
-        iframe.title = editorLabel
-      } else if (editable) {
-        editable.setAttribute('aria-label', editorLabel)
-      }
 
       const plainTextPlugin = editor.plugins.get(
         PlainTextModePlugin
@@ -476,7 +466,7 @@ export const ComposeEditorCore = ({
         editor.model.document.off('change:data', changeHandler)
       })
     },
-    [dispatch, draftId, t]
+    [dispatch, draftId]
   )
 
   const handleChange = useCallback(

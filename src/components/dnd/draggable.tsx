@@ -13,13 +13,16 @@ function Draggable({
   data?: AppDragData
   className?: string
 }) {
-  const { attributes, listeners, setNodeRef } = useDraggable({
+  // dnd-kit's `attributes` are left out on purpose: they turn the wrapper into
+  // a focusable role="button" around the row's own link and buttons, while no
+  // keyboard sensor can start a drag. Keyboard users move items from the menus.
+  const { listeners, setNodeRef } = useDraggable({
     id,
     data,
   })
 
   return (
-    <div ref={setNodeRef} className={className} {...listeners} {...attributes}>
+    <div ref={setNodeRef} className={className} {...listeners}>
       {children}
     </div>
   )

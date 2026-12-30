@@ -10,6 +10,7 @@ import {
   useGetCalendarsQuery,
   useSearchEventsQuery,
 } from '@/features/calendars/store/calendars-api'
+import { announce } from '@/lib/a11y/announcer'
 import { SearchIcon } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { memo, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
@@ -75,7 +76,7 @@ export function CalendarEventsSearch() {
       { skip: !isSearchOpen || visibleCalendarIds.length === 0 }
     )
 
-  const displayResults = useMemo(() => {
+  const uniqueResults = useMemo(() => {
     const seen = new Set<string>()
     const unique: CalendarEvent[] = []
     for (const event of searchResults) {
@@ -83,10 +84,27 @@ export function CalendarEventsSearch() {
       if (seen.has(key)) continue
       seen.add(key)
       unique.push(event)
-      if (unique.length >= SEARCH_RESULT_LIMIT) break
     }
     return unique
   }, [searchResults])
+  const displayResults = uniqueResults.slice(0, SEARCH_RESULT_LIMIT)
+
+  const spokenResult =
+    !isSearchOpen || isSearchFetching
+      ? ''
+      : uniqueResults.length === 0
+        ? t('search.no_results.string')
+        : uniqueResults.length > SEARCH_RESULT_LIMIT
+          ? t('search.results_limited.string', {
+              count: SEARCH_RESULT_LIMIT,
+              total: uniqueResults.length,
+            })
+          : t('search.results_count.string', { count: uniqueResults.length })
+
+  // debouncedSearch: the same count for another search is said again.
+  useEffect(() => {
+    announce(spokenResult)
+  }, [spokenResult, debouncedSearch])
 
   const handleSelectSearchResult = (event: CalendarEvent) => {
     selectCalendarEventFromSearch(event)
@@ -190,6 +208,7 @@ export function CalendarEventsSearch() {
           <ul
             id={SEARCH_LISTBOX_ID}
             role="listbox"
+            aria-label={t('search.label.string')}
             className="max-h-64 overflow-y-auto py-1"
           >
             {displayResults.map((event, index) => (

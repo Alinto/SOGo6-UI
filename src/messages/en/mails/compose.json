@@ -175,11 +175,25 @@
             "remove": {
                 "string": "Remove attachment",
                 "context": "Accessible name of the button that removes an attachment"
+            },
+            "list": {
+                "string": "{count, plural, one {# attachment} other {# attachments}}",
+                "context": "Accessible name of the list of attached files"
+            },
+            "download_named": {
+                "string": "Download attachment {name}"
+            },
+            "remove_named": {
+                "string": "Remove attachment {name}"
             }
         },
         "more_options": {
             "string": "More options",
-            "context": "Accessible name of the compose overflow menus"
+            "context": "Accessible name of the compose menu with priority and read receipt"
+        },
+        "send_options": {
+            "string": "Send options",
+            "context": "Accessible name of the menu next to the send button"
         },
         "editor": {
             "string": "Message body",

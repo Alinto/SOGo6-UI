@@ -2,7 +2,7 @@
 
 import RecipientAutocompleteField from '@/features/address_books/components/recipient-autocomplete-field'
 import type { RecipientSuggestionItem } from '@/features/address_books/hooks/use-recipient-suggestions'
-import React, { memo, useState } from 'react'
+import React, { memo, useId, useState } from 'react'
 
 export type SharePickedUser = { uid: string; email: string }
 
@@ -27,6 +27,7 @@ const ShareUserPicker: React.FC<ShareUserPickerProps> = ({
   isDuplicate,
   onAdd,
 }) => {
+  const labelId = useId()
   const [error, setError] = useState<string | null>(null)
 
   const handleSelect = (
@@ -47,8 +48,10 @@ const ShareUserPicker: React.FC<ShareUserPickerProps> = ({
   }
 
   return (
-    <div className="shrink-0 space-y-2">
-      <p className="text-sm font-medium">{label}</p>
+    <div role="group" aria-labelledby={labelId} className="shrink-0 space-y-2">
+      <p id={labelId} className="text-sm font-medium">
+        {label}
+      </p>
       <RecipientAutocompleteField
         tags={[]}
         remove={() => {}}
@@ -60,7 +63,11 @@ const ShareUserPicker: React.FC<ShareUserPickerProps> = ({
         panelSide="top"
         suggestionSource="gab"
       />
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && (
+        <p role="alert" className="text-destructive text-xs">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

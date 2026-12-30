@@ -14,6 +14,7 @@ import type {
   TabData,
   UseDomainConfigOpts,
 } from '@/features/admin-panel/types/form'
+import { useTranslations } from 'next-intl'
 import { useCallback, useMemo } from 'react'
 
 /**
@@ -110,6 +111,7 @@ const buildNonDuplicableTabData = (
  * - expose loading states and helper to update domain description
  */
 export function useDomainConfig({ customDomainId }: UseDomainConfigOpts) {
+  const t = useTranslations('ADMIN_PANEL_FORM')
   // Fetch queries
   const { data: adminConfig, isLoading: isFormMetaLoading } =
     useGetDynamicFormQuery()
@@ -316,11 +318,11 @@ export function useDomainConfig({ customDomainId }: UseDomainConfigOpts) {
             customDomainId: customDomainId.toLowerCase(),
             config: payload,
           }).unwrap()
-          alert('Custom domain patched') //TODO:
+          alert(t('domain_saved.string'))
           return res
         } else {
           const res = await patchDomainDefault({ config: diff }).unwrap()
-          alert('Default domain patched') //TODO:
+          alert(t('default_saved.string'))
           return res
         }
       } catch (err) {
@@ -329,9 +331,9 @@ export function useDomainConfig({ customDomainId }: UseDomainConfigOpts) {
           error?.data?.message ||
           error?.message ||
           String(err) ||
-          'Unknown error'
+          t('unknown_error.string')
         console.error('[useDomainConfig] Save error:', err)
-        alert('Error saving parameters: ' + message)
+        alert(t('save_error.string', { message }))
         throw err
       }
     },
@@ -343,6 +345,7 @@ export function useDomainConfig({ customDomainId }: UseDomainConfigOpts) {
       buildDomainInfo,
       domainDefaultData,
       customConfigData,
+      t,
     ]
   )
 

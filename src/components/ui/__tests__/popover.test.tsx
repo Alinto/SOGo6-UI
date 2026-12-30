@@ -58,4 +58,22 @@ describe('Popover Component', () => {
     fireEvent.click(screen.getByText('Open Popover'))
     expect(screen.getByText('Popover Content')).toHaveClass('custom-class')
   })
+
+  it('is named after its trigger, unless it has its own name', () => {
+    const { rerender } = render(
+      <Popover open>
+        <PopoverTrigger aria-label="Pick a date" />
+        <PopoverContent>Content</PopoverContent>
+      </Popover>
+    )
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Pick a date')
+
+    rerender(
+      <Popover open key="named">
+        <PopoverTrigger>Open</PopoverTrigger>
+        <PopoverContent aria-label="Shortcuts">Content</PopoverContent>
+      </Popover>
+    )
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Shortcuts')
+  })
 })

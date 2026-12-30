@@ -14,6 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useLabelWithValue } from '@/components/ui/use-label-with-value'
+import { getLastInput } from '@/lib/a11y/last-input'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import {
@@ -26,7 +28,7 @@ import {
 } from 'date-fns'
 import { CalendarIcon, Clock, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { forwardRef, memo, useMemo, useState } from 'react'
+import { forwardRef, memo, useId, useMemo, useState } from 'react'
 
 /**
  * Value format, the same as the native inputs it replaces, so forms keep
@@ -81,6 +83,18 @@ function buildTimeOptions(current: string | null): string[] {
   return options
 }
 
+/** Opens on the chosen day (or today), not on the arrows above the days. */
+function focusCurrentDay(event: Event) {
+  // The focus shows on the day: only for those who use it.
+  if (getLastInput() !== 'other') return
+  const day = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(
+    '[role="grid"] button[tabindex="0"]'
+  )
+  if (!day) return
+  event.preventDefault()
+  day.focus({ preventScroll: true })
+}
+
 export interface DateTimePickerProps {
   value: string | null | undefined
   onChange: (value: string) => void
@@ -100,6 +114,7 @@ export interface DateTimePickerProps {
   /** Visual style of the trigger: "input" looks like a field, "chip" is compact. */
   variant?: 'input' | 'chip'
   'aria-label'?: string
+  'aria-describedby'?: string
   'aria-invalid'?: boolean
   'data-testid'?: string
 }
@@ -120,6 +135,7 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
       className,
       variant = 'input',
       'aria-label': ariaLabel,
+      'aria-describedby': ariaDescribedBy,
       'aria-invalid': ariaInvalid,
       'data-testid': testId,
     },
@@ -129,6 +145,11 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
     const locale = useLocale()
     const dateLocale = useMemo(() => getDateFnsLocale(locale), [locale])
     const [open, setOpen] = useState(false)
+    const ownId = useId()
+    const buttonId = id ?? ownId
+    const valueId = `${ownId}-value`
+    const clearId = `${ownId}-clear`
+    const labelledBy = useLabelWithValue(buttonId, valueId, ariaLabel)
 
     const date = parseDateTimeValue(value, mode)
     const time = date && mode === 'datetime' ? format(date, 'HH:mm') : null
@@ -179,11 +200,13 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
           <PopoverTrigger asChild>
             <Button
               ref={ref}
-              id={id}
+              id={buttonId}
               type="button"
               variant="outline"
               disabled={disabled}
               aria-label={ariaLabel}
+              aria-labelledby={labelledBy}
+              aria-describedby={ariaDescribedBy}
               aria-invalid={ariaInvalid}
               data-testid={testId}
               data-value={formatDateTimeValue(date, mode)}
@@ -199,12 +222,15 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
                 className="h-4 w-4 shrink-0 opacity-70"
                 aria-hidden
               />
-              <span className="truncate">{label}</span>
+              <span id={valueId} className="truncate">
+                {label}
+              </span>
             </Button>
           </PopoverTrigger>
           <PopoverContent
             className="w-auto p-0"
             align="start"
+            onOpenAutoFocus={focusCurrentDay}
             data-testid={testId ? `${testId}-popover` : undefined}
           >
             <div className="flex flex-col sm:flex-row">
@@ -310,7 +336,11 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
             size="icon"
             className="text-muted-foreground h-8 w-8 shrink-0"
             onClick={() => commit(null)}
+            id={clearId}
             aria-label={t('date-time-picker.clear')}
+            aria-labelledby={
+              labelledBy && `${clearId} ${labelledBy.split(' ')[0]}`
+            }
             data-testid={testId ? `${testId}-clear` : undefined}
           >
             <X className="h-4 w-4" aria-hidden />

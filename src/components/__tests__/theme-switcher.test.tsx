@@ -355,14 +355,6 @@ describe('ThemeSwitcher', () => {
       expect(labels).toEqual(['Light Mode', 'Dark Mode', 'System'])
     })
 
-    it('should hide the accessibility themes when asked', () => {
-      render(<ThemeSwitcher accessibilityThemes={false} />)
-
-      expect(screen.queryByTestId('collapsible')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('toggle-dyslexia')).not.toBeInTheDocument()
-      expect(screen.getByTestId('toggle-system')).toBeInTheDocument()
-    })
-
     it('should have collapsible content with proper styling', () => {
       render(<ThemeSwitcher />)
 

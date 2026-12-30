@@ -1,5 +1,6 @@
 'use client'
 
+import { useLiveText } from '@/hooks/use-live-text'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import React, { memo } from 'react'
@@ -30,6 +31,7 @@ function LoadingRegion({
   ...props
 }: LoadingRegionProps) {
   const t = useTranslations('COMMONS')
+  const status = useLiveText(label ?? t('loading.string'))
 
   return (
     <div
@@ -39,7 +41,7 @@ function LoadingRegion({
     >
       {/* The status stays outside the busy region so it is announced. */}
       <span role="status" aria-live="polite" className="sr-only">
-        {label ?? t('loading.string')}
+        {status}
       </span>
       <div
         aria-busy="true"

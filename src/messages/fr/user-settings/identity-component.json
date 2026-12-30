@@ -36,7 +36,13 @@
                 "context": "Empty state of the sending identities list"
             },
             "addIdentity": "Ajouter une identité",
-            "allowsCustom": "Vous pouvez ajouter et gérer d'autres identités"
+            "allowsCustom": "Vous pouvez ajouter et gérer d'autres identités",
+            "setDefaultSignature": {
+                "string": "Utiliser comme signature par défaut"
+            },
+            "unsetDefaultSignature": {
+                "string": "Ne plus utiliser comme signature par défaut"
+            }
         },
         "description": {
             "useDefaultIdentity": {
@@ -48,6 +54,17 @@
             "expandIdentity": "Déplier",
             "collapseIdentity": "Replier",
             "removeIcon": "Bouton de suppression de l'identité"
+        },
+        "placeholders": {
+            "name": {
+                "string": "Camille Dupont"
+            },
+            "email": {
+                "string": "user@example.com"
+            },
+            "replyTo": {
+                "string": "noreply@example.com"
+            }
         }
     }
 }

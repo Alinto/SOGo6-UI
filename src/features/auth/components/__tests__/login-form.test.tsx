@@ -1,6 +1,7 @@
 import { redirectToExternalLogin } from '@/features/auth/utils'
+import { subscribeToAnnouncements } from '@/lib/a11y/announcer'
 import '@testing-library/jest-dom'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LoginForm, pickedLoginDomain } from '../login-form'
 
@@ -144,6 +145,30 @@ describe('LoginForm - Step 1 (Email + Language)', () => {
     fireEvent.click(screen.getByRole('button', { name: /next.string/i }))
     const error = await screen.findByText('email.error.required.string')
     expect(error).toHaveClass('bg-white', 'text-red-900')
+  })
+
+  it('reads out the error when the field already had the focus', async () => {
+    const heard = jest.fn()
+    const unsubscribe = subscribeToAnnouncements(heard)
+    render(<LoginForm />)
+
+    // The focus moves to the field, which is read with its error.
+    await userEvent.click(screen.getByRole('button', { name: /next.string/i }))
+    await screen.findByText('email.error.required.string')
+    await waitFor(() =>
+      expect(screen.getByLabelText('email.label.string')).toHaveFocus()
+    )
+    expect(heard).not.toHaveBeenCalled()
+
+    // Each refused Enter is read, the same error included.
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(heard).toHaveBeenCalledTimes(2))
+    expect(heard).toHaveBeenLastCalledWith(
+      'email.error.required.string',
+      'polite'
+    )
+    unsubscribe()
   })
 
   it('shows an offline banner and disables submit while offline', () => {

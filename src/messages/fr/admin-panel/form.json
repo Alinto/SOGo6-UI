@@ -1,0 +1,59 @@
+{
+  "ADMIN_PANEL_FORM": {
+    "add_item": {
+      "string": "Ajouter un élément à {section}"
+    },
+    "delete_item": {
+      "string": "Supprimer l’élément {position} de {section}"
+    },
+    "delete_blocked": {
+      "string": "Au moins un élément est requis"
+    },
+    "delete_dialog": {
+      "title": {
+        "string": "Confirmer la suppression"
+      },
+      "description": {
+        "string": "Voulez-vous vraiment supprimer cet élément de {section} ? Cette action est irréversible."
+      },
+      "cancel": {
+        "string": "Annuler"
+      },
+      "confirm": {
+        "string": "Supprimer"
+      }
+    },
+    "domain_saved": {
+      "string": "Domaine personnalisé enregistré"
+    },
+    "default_saved": {
+      "string": "Domaine par défaut enregistré"
+    },
+    "save_error": {
+      "string": "Erreur lors de l’enregistrement des paramètres : {message}"
+    },
+    "unknown_error": {
+      "string": "Erreur inconnue"
+    },
+    "description": {
+      "label": {
+        "string": "Description du domaine"
+      },
+      "placeholder": {
+        "string": "Saisissez la description du domaine"
+      },
+      "edit": {
+        "string": "Modifier la description du domaine"
+      },
+      "empty": {
+        "string": "Cliquez pour ajouter une description du domaine"
+      }
+    },
+    "select_all": {
+      "string": "Tout sélectionner"
+    },
+    "select_row": {
+      "string": "Sélectionner {name}"
+    }
+  }
+}

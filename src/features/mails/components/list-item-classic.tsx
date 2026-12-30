@@ -31,12 +31,13 @@ import {
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useParams, usePathname } from 'next/navigation'
-import React from 'react'
+import React, { memo } from 'react'
 import { ImapMessagesList } from '../mails-types'
 import { formatDate, formatFullDate } from './list-item-utils'
 import {
   MailFlagButton,
   MailRowAnchor,
+  MailRowDate,
   MailRowIcons,
   MailRowStatus,
   useMailRowLink,
@@ -45,6 +46,8 @@ import {
 interface ListItemClassicProps {
   data: ImapMessagesList
   isSelected: boolean
+  /** Of the link and the buttons: only the current row is a tab stop. */
+  tabIndex?: number
   onHandleCheckboxClick: (_e: React.MouseEvent, _item: ImapMessagesList) => void
   onToggleRead?: (id: string) => void
   onToggleFlag?: (id: string) => void
@@ -58,6 +61,7 @@ interface ListItemClassicProps {
 const ListItemClassic: React.FC<ListItemClassicProps> = ({
   data,
   isSelected,
+  tabIndex,
   onHandleCheckboxClick,
   onToggleRead,
   onToggleFlag,
@@ -129,6 +133,8 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
       >
         <MailRowAnchor
           href={href}
+          tabIndex={tabIndex}
+          aria-current={isOpenInPanel ? 'true' : undefined}
           onClick={onClick}
           className="order-3 flex min-w-0 flex-1 flex-col justify-center gap-0.5"
         >
@@ -144,6 +150,7 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
               )}
             </div>
             <span
+              aria-hidden
               title={formatFullDate(data.date, locale)}
               className={cn(
                 'text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums',
@@ -215,7 +222,10 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
                   hasContact={hasContactType}
                   answered={data.answered}
                   forwarded={data.forwarded}
+                  deleted={data.deleted}
+                  selected={isSelected}
                 />
+                <MailRowDate date={data.date} />
                 <MailListLabels flags={data.flags} />
               </div>
               {showSnippet && (
@@ -234,6 +244,7 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
         </MailRowAnchor>
 
         <MailListItemCheckbox
+          tabIndex={tabIndex}
           isSelected={isSelected}
           data={data}
           onHandleCheckboxClick={onHandleCheckboxClick}
@@ -254,6 +265,7 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
           <SenderAvatar name={from.name} email={from.email} />
         </span>
         <MailFlagButton
+          tabIndex={tabIndex}
           flagged={flagged}
           onToggle={() => onToggleFlag?.(data.id)}
         />
@@ -261,6 +273,7 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
           <div className="order-4 hidden items-center gap-1 group-focus-within:flex group-hover:flex">
             {onToggleRead && (
               <TooltipButton
+                tabIndex={tabIndex}
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -281,6 +294,7 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
             )}
             {onDelete && (
               <TooltipButton
+                tabIndex={tabIndex}
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -297,6 +311,7 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
             )}
             {onArchive && (
               <TooltipButton
+                tabIndex={tabIndex}
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -313,6 +328,7 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
             )}
             {onMoveToInbox && (
               <TooltipButton
+                tabIndex={tabIndex}
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -329,6 +345,7 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
             )}
             {onSpam && (
               <TooltipButton
+                tabIndex={tabIndex}
                 type="button"
                 variant="ghost"
                 size="icon"
@@ -351,4 +368,4 @@ const ListItemClassic: React.FC<ListItemClassicProps> = ({
   )
 }
 
-export default ListItemClassic
+export default memo(ListItemClassic)

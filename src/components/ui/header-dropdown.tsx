@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState } from 'react'
 
-import { ThemeSwitcher } from '@/components/theme-switcher'
+import ThemeMenuItems from '@/components/theme-menu-items'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -141,6 +141,7 @@ const HeaderDropdown: React.FC = () => {
             type="button"
             data-testid="header-dropdown-trigger"
             title={userEmail}
+            aria-label={t('account.menu.string', { name: userName })}
             className="focus-visible:ring-ring flex items-center gap-2 rounded-full py-0.5 pr-3 pl-0.5 outline-none focus-visible:ring-2"
           >
             <ProfileAvatar
@@ -184,7 +185,7 @@ const HeaderDropdown: React.FC = () => {
             <span className="text-muted-foreground text-sm">
               {t('theme.title.string')}
             </span>
-            <ThemeSwitcher accessibilityThemes={false} />
+            <ThemeMenuItems />
           </div>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
@@ -234,9 +235,7 @@ const HeaderDropdown: React.FC = () => {
           </DropdownMenuItem>
           <DropdownMenuItem
             className="cursor-pointer"
-            onClick={() =>
-              navigateApp(SETTINGS_GROUPS.account)
-            }
+            onClick={() => navigateApp(SETTINGS_GROUPS.account)}
           >
             <Settings className="text-muted-foreground size-4" />
             {t('settings.title.string')}

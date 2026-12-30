@@ -7,6 +7,8 @@ import {
 } from '@/features/user-settings/components/identity-card'
 import { emptyIdentity } from '@/features/user-settings/components/identity-fields'
 import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { Plus, Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
@@ -47,6 +49,7 @@ function IdentityRow({
   const canEditReplyTo = !!uiConfig?.SOGO_D_IDENTITIES_CUSTOM_REPLY_TO_ENABLED
   const isMainIdentity = index === 0
   const isDefault = form.watch(`identities.${index}.isDefault`)
+  const name = form.watch(`identities.${index}.name`)
 
   return (
     <IdentityCard
@@ -67,7 +70,7 @@ function IdentityRow({
             size="icon"
             className="size-8"
             onClick={onSetDefault}
-            aria-label={t('labels.setAsDefault')}
+            aria-label={`${t('labels.setAsDefault')}: ${name || t('labels.newIdentity')}`}
             title={t('labels.setAsDefault')}
           >
             <Star className="size-4" />
@@ -121,8 +124,12 @@ export function IdentitiesTab({ form, uiConfig }: IdentitiesTabProps) {
     }
   }, [hasDefault, identities, form])
 
+  const announceRemoved = useAnnounceRemoved()
+  const listRef = useListFocus<HTMLUListElement>()
+
   const handleRemoveIdentity = (index: number) => {
     if (identityFields.length <= 1) return
+    announceRemoved(identities[index]?.name || identities[index]?.mail)
     const wasDefault = identities[index]?.isDefault
     removeIdentity(index)
     setAddedIndex(null)
@@ -178,9 +185,9 @@ export function IdentitiesTab({ form, uiConfig }: IdentitiesTabProps) {
       }
     >
       {identityFields.length > 0 ? (
-        <ul className="divide-y">
+        <ul ref={listRef} className="divide-y">
           {identityFields.map((identityField, i) => (
-            <li key={identityField.id}>
+            <li key={identityField.id} data-focus-item={identityField.id}>
               <IdentityRow
                 form={form}
                 index={i}

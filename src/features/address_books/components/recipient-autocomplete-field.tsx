@@ -8,8 +8,11 @@ import {
   useRecipientSuggestions,
 } from '@/features/address_books/hooks/use-recipient-suggestions'
 import { useShareUserSuggestions } from '@/features/address_books/hooks/use-share-user-suggestions'
+import { useAnnounceSuggestions } from '@/hooks/use-announce-suggestions'
+import { announce } from '@/lib/a11y/announcer'
 import { cn } from '@/lib/utils'
 import { UserPlus } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import RecipientAvatar from './recipient-avatar'
 import RecipientContactCard from './recipient-contact-card'
@@ -20,7 +23,11 @@ type RecipientAutocompleteFieldProps = {
   tags: RecipientTag[]
   remove: (index: number) => void
   // `suggestion` is set when the value was picked from the autocomplete list.
-  handleAdd: (value: string, suggestion?: RecipientSuggestionItem) => void
+  // Returns false when the value is refused.
+  handleAdd: (
+    value: string,
+    suggestion?: RecipientSuggestionItem
+  ) => boolean | void
   name: string
   placeholder: string
   disabled?: boolean
@@ -74,6 +81,7 @@ const RecipientAutocompleteField: React.FC<RecipientAutocompleteFieldProps> = ({
   showContactCard = false,
 }) => {
   const [draft, setDraft] = useState('')
+  const [refused, setRefused] = useState(false)
   const [debouncedQ, setDebouncedQ] = useState('')
   const [open, setOpen] = useState(false)
   // The highlighted row is tied to the query/panel it was picked in, so it
@@ -107,6 +115,8 @@ const RecipientAutocompleteField: React.FC<RecipientAutocompleteFieldProps> = ({
   const isFetching = useGab ? shareFetching : recipientFetching
   // Directory accounts (sharing) are not contacts: no photos to look up.
   const photos = useRecipientPhotos(debouncedQ, !open || useGab)
+
+  const t = useTranslations('ANNOUNCEMENTS')
 
   const isAddableDraft = (value: string) =>
     !suggestionsOnly &&
@@ -158,6 +168,11 @@ const RecipientAutocompleteField: React.FC<RecipientAutocompleteFieldProps> = ({
   const optionCount = showPanel
     ? filteredSuggestions.length + (showAddDirect ? 1 : 0)
     : 0
+  const announceAdded = useAnnounceSuggestions({
+    query: debouncedQ.length >= 2 ? debouncedQ : '',
+    count: optionCount,
+    isReady: open && !isFetching,
+  })
   const listboxId = `${name}-listbox`
   const optionId = (index: number) => `${name}-option-${index}`
 
@@ -189,13 +204,33 @@ const RecipientAutocompleteField: React.FC<RecipientAutocompleteFieldProps> = ({
     return () => document.removeEventListener('mousedown', onClick)
   }, [])
 
+  // Kept in the field, and told: a text that vanishes looks like a recipient
+  // that was added.
+  const refuseDraft = (value: string) => {
+    setRefused(true)
+    announce(t('not_an_address.string', { value }))
+  }
+
+  const addRecipient = (
+    value: string,
+    suggestion?: RecipientSuggestionItem
+  ) => {
+    const isAdded = suggestion ? handleAdd(value, suggestion) : handleAdd(value)
+    if (isAdded === false) {
+      refuseDraft(value.trim())
+      return
+    }
+    announceAdded(suggestion?.name || value)
+    setRefused(false)
+    setDraft('')
+    setOpen(false)
+  }
+
   const pickSuggestion = (
     email: string,
     suggestion?: RecipientSuggestionItem
   ) => {
-    handleAdd(email, suggestion)
-    setDraft('')
-    setOpen(false)
+    addRecipient(email, suggestion)
   }
 
   const pickAddDirect = () => {
@@ -255,9 +290,8 @@ const RecipientAutocompleteField: React.FC<RecipientAutocompleteFieldProps> = ({
     if (value.length) {
       event.preventDefault()
       event.stopPropagation()
-      handleAdd(value)
-      setDraft('')
-      setOpen(false)
+      if (isAddableDraft(value.trim())) addRecipient(value)
+      else if (value.trim()) refuseDraft(value.trim())
     }
   }
 
@@ -274,11 +308,7 @@ const RecipientAutocompleteField: React.FC<RecipientAutocompleteFieldProps> = ({
       <InputWithTags
         tags={labelledTags}
         remove={remove}
-        handleAdd={(value) => {
-          handleAdd(value)
-          setDraft('')
-          setOpen(false)
-        }}
+        handleAdd={addRecipient}
         onKeyDown={handleKeyDown}
         containerClassName={
           variant === 'plain'
@@ -293,19 +323,22 @@ const RecipientAutocompleteField: React.FC<RecipientAutocompleteFieldProps> = ({
           activeIndex >= 0 ? optionId(activeIndex) : undefined
         }
         name={name}
+        data-field={name}
+        aria-invalid={refused || undefined}
+        aria-label={placeholder}
         placeholder={placeholder}
         disabled={disabled}
         value={draft}
         onChange={(event) => {
           setDraft(event.target.value)
+          setRefused(false)
           setOpen(true)
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => {
-          if (draft.trim() && isAddableDraft(draft.trim())) {
-            handleAdd(draft.trim())
-            setDraft('')
-          }
+          const value = draft.trim()
+          if (value && isAddableDraft(value)) addRecipient(value)
+          else if (value && !suggestionsOnly) refuseDraft(value)
           setOpen(false)
         }}
       />
@@ -336,8 +369,7 @@ const RecipientAutocompleteField: React.FC<RecipientAutocompleteFieldProps> = ({
               tabIndex={-1}
               className={cn('text-foreground', optionClassName(index))}
               onMouseEnter={() => setActiveIndex(index)}
-              onMouseDown={(event) => {
-                event.preventDefault()
+              onClick={() => {
                 pickSuggestion(suggestion.email, suggestion)
               }}
             >
@@ -369,8 +401,7 @@ const RecipientAutocompleteField: React.FC<RecipientAutocompleteFieldProps> = ({
                 optionClassName(addDirectIndex)
               )}
               onMouseEnter={() => setActiveIndex(addDirectIndex)}
-              onMouseDown={(event) => {
-                event.preventDefault()
+              onClick={() => {
                 pickAddDirect()
               }}
             >

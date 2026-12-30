@@ -45,8 +45,10 @@ const FilterLineForm: React.FC<FilterLineFormProps> = ({
       <button
         type="button"
         className="text-muted-foreground hover:text-foreground focus-visible:ring-ring shrink-0 cursor-grab touch-none rounded-md p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing"
-        aria-label={t('list.drag_handle.string')}
         {...attributes}
+        aria-label={t('list.drag_handle_named.string', { name })}
+        // dnd-kit's own is in English.
+        aria-roledescription={undefined}
         {...listeners}
       >
         <GripVertical className="size-4" aria-hidden="true" />

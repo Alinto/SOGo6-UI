@@ -10,6 +10,9 @@ import {
 } from '../../utils/calendar-labels'
 import { useCalendarPreferenceLabels } from './calendar-labels-context'
 
+/** Keeps the labels apart from what is read before them. */
+const SPOKEN_PAUSE = ', '
+
 type EventLabelBarsProps = {
   categories?: string[]
   className?: string
@@ -37,33 +40,36 @@ function EventLabelBars({ categories, className }: EventLabelBarsProps) {
   const hiddenCount = labels.length - shown.length
 
   return (
-    <span
-      className={cn(
-        'sogo-event-label-bars flex shrink-0 items-stretch gap-0.5 self-stretch',
-        className
-      )}
-      role="img"
-      aria-label={t('eventLabels.list.string', { labels: names })}
-      title={names}
-      data-testid="event-label-bars"
-    >
-      {shown.map((label) => (
-        <span
-          key={label.name}
-          aria-hidden="true"
-          className="my-0.5 min-h-3 w-1 rounded-full"
-          style={{ backgroundColor: label.color }}
-        />
-      ))}
-      {hiddenCount > 0 && (
-        <span
-          aria-hidden="true"
-          className="ml-0.5 self-center text-[10px] leading-none"
-        >
-          {t('eventLabels.more.string', { count: hiddenCount })}
-        </span>
-      )}
-    </span>
+    <>
+      <span className="sr-only">{SPOKEN_PAUSE}</span>
+      <span
+        className={cn(
+          'sogo-event-label-bars flex shrink-0 items-stretch gap-0.5 self-stretch',
+          className
+        )}
+        role="img"
+        aria-label={t('eventLabels.list.string', { labels: names })}
+        title={names}
+        data-testid="event-label-bars"
+      >
+        {shown.map((label) => (
+          <span
+            key={label.name}
+            aria-hidden="true"
+            className="my-0.5 min-h-3 w-1 rounded-full"
+            style={{ backgroundColor: label.color }}
+          />
+        ))}
+        {hiddenCount > 0 && (
+          <span
+            aria-hidden="true"
+            className="ml-0.5 self-center text-[10px] leading-none"
+          >
+            {t('eventLabels.more.string', { count: hiddenCount })}
+          </span>
+        )}
+      </span>
+    </>
   )
 }
 

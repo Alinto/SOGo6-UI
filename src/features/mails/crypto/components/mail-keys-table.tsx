@@ -27,9 +27,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { Copy, Download, KeyRound, MoreHorizontal, Trash2 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
-import { memo, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { memo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { PROTOCOL_LABEL, type MailKey } from '../crypto-types'
 
@@ -77,7 +78,12 @@ function MailKeysTable({
 }: MailKeysTableProps) {
   const t = useTranslations('MAIL_CRYPTO')
   const sourceLabel = useSourceLabel()
+  const locale = useLocale()
   const [keyToDelete, setKeyToDelete] = useState<MailKey | null>(null)
+  const emptyRef = useRef<HTMLDivElement>(null)
+  const listRef = useListFocus<HTMLTableSectionElement>({
+    fallbackRef: emptyRef,
+  })
 
   const copyFingerprint = async (key: MailKey) => {
     try {
@@ -90,7 +96,11 @@ function MailKeysTable({
 
   if (keys.length === 0) {
     return (
-      <div className="text-muted-foreground flex flex-col items-center gap-2 py-6 text-center">
+      <div
+        ref={emptyRef}
+        tabIndex={-1}
+        className="text-muted-foreground flex flex-col items-center gap-2 py-6 text-center"
+      >
         <KeyRound className="h-10 w-10 opacity-30" aria-hidden />
         <p className="text-sm">{emptyText}</p>
       </div>
@@ -117,9 +127,9 @@ function MailKeysTable({
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody ref={listRef}>
             {keys.map((key) => (
-              <TableRow key={key.hash}>
+              <TableRow key={key.hash} data-focus-item={key.hash}>
                 <TableCell className="font-medium">
                   {key.emails.join(', ')}
                 </TableCell>
@@ -138,7 +148,7 @@ function MailKeysTable({
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
                   {key.expires_at
-                    ? new Date(key.expires_at * 1000).toLocaleDateString()
+                    ? new Date(key.expires_at * 1000).toLocaleDateString(locale)
                     : t('never.string')}
                 </TableCell>
                 <TableCell className="text-muted-foreground hidden md:table-cell">

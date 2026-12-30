@@ -1,5 +1,6 @@
+// Not the compose window: it leaves the page usable (`aria-modal="false"`).
 const OVERLAY_SELECTOR =
-  '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], .rbc-overlay'
+  '[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"], [role="menu"], [role="listbox"], .rbc-overlay'
 
 /**
  * True while a dialog, popover, menu or the "more events" list is open.

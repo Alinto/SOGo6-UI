@@ -1,3 +1,4 @@
+import { subscribeToAnnouncements } from '@/lib/a11y/announcer'
 import '@testing-library/jest-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -146,7 +147,9 @@ describe('CalendarToolbar', () => {
   it('should display month name when view is MONTH', () => {
     render(<CalendarToolbar {...mockProps} view={Views.MONTH} />)
 
-    expect(screen.getByText(/January 2024/i)).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'January 2024' })
+    ).toBeInTheDocument()
   })
 
   it('should show day date picker in day view and navigate on select', () => {
@@ -195,6 +198,25 @@ describe('CalendarToolbar', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Week' }))
     expect(mockProps.onViewChange).toHaveBeenCalledWith(Views.WEEK)
+  })
+
+  it('reads out the period when it changes, not when the page opens', () => {
+    const heard = jest.fn()
+    const unsubscribe = subscribeToAnnouncements(heard)
+    const props = { ...mockProps, view: Views.WEEK }
+    const { rerender } = render(<CalendarToolbar {...props} />)
+    rerender(<CalendarToolbar {...props} shortcutsEnabled={false} />)
+    expect(heard).not.toHaveBeenCalled()
+
+    rerender(
+      <CalendarToolbar {...props} date={new Date('2024-01-24T10:00:00Z')} />
+    )
+    expect(heard).toHaveBeenCalledTimes(1)
+    const period = screen.getByRole('heading', { level: 2 })
+    expect(heard).toHaveBeenCalledWith(period.textContent, 'polite')
+    // Not a live region too: the period would be read twice.
+    expect(period).not.toHaveAttribute('aria-live')
+    unsubscribe()
   })
 
   it('leaves the timezone and shortcuts out on mobile', () => {

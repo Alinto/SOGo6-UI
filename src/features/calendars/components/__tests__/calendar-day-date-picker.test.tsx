@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { CalendarDayDatePicker } from '../calendar-day-date-picker'
 
 jest.mock('next-intl', () => ({
+  useLocale: () => 'en',
   useTranslations: () => (key: string) =>
     key === 'pickDate.string' ? 'Pick a date' : key,
 }))

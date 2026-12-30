@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import MailDetailActionBar from '../mail-detail-action-bar'
 
 const mockDeleteMail = jest.fn()
@@ -30,6 +30,7 @@ jest.mock('@/lib/i18n/navigation', () => ({
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'fr',
 }))
 
 jest.mock('@/features/mails/hooks/use-mail-item-actions', () => ({
@@ -494,6 +495,34 @@ describe('MailDetailActionBar', () => {
       )
       fireEvent.click(screen.getByTestId('mock-mobile-view-source'))
       expect(mockFetchRaw).toHaveBeenCalledTimes(1)
+    })
+
+    it('gives the source window a title and a language', async () => {
+      const write = jest.fn()
+      const open = jest
+        .spyOn(window, 'open')
+        .mockReturnValue({ document: { write, close: jest.fn() } } as never)
+      mockFetchRaw.mockReturnValueOnce({
+        unwrap: () => Promise.resolve('To: <a@b.c>'),
+      })
+      render(
+        <MailDetailActionBar
+          accountId="0"
+          folder="INBOX"
+          mailId="42"
+          mail={{ subject: 'A <b> C' } as never}
+          seen
+        />
+      )
+      fireEvent.click(screen.getByTestId('mock-mobile-view-source'))
+      await waitFor(() => expect(write).toHaveBeenCalled())
+      const html = write.mock.calls[0][0]
+      expect(html).toContain('<html lang="fr">')
+      expect(html).toContain(
+        '<title>view_source.string - A &lt;b&gt; C</title>'
+      )
+      expect(html).toContain('<pre>To: &lt;a@b.c></pre>')
+      open.mockRestore()
     })
 
     it('moves the mail directly from the mobile more menu', () => {

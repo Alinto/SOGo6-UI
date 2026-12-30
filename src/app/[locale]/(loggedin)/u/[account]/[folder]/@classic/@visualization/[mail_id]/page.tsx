@@ -2,7 +2,6 @@
 
 import MailActionsBar from '@/features/mails/components/mail/mail-action-bar'
 import MailContent from '@/features/mails/components/mail/mail-content'
-import MailCryptoBanner from '@/features/mails/crypto/components/mail-crypto-banner'
 import MailDetailActionBar from '@/features/mails/components/mail/mail-detail-action-bar'
 import { MailDetailError } from '@/features/mails/components/mail/mail-detail-error'
 import MailHeader from '@/features/mails/components/mail/mail-header'
@@ -17,6 +16,7 @@ import {
   parseEmailContact,
 } from '@/features/mails/components/mail/utils'
 import MailDetailSkeleton from '@/features/mails/components/skeletons/mail-detail-skeleton'
+import MailCryptoBanner from '@/features/mails/crypto/components/mail-crypto-banner'
 import { useCurrentFolder } from '@/features/mails/hooks/use-current-folder'
 import { useMailDetailFolderActions } from '@/features/mails/hooks/use-mail-detail-folder-actions'
 import { useMailDetailNavigation } from '@/features/mails/hooks/use-mail-detail-navigation'
@@ -24,12 +24,13 @@ import { useMailReplyActions } from '@/features/mails/hooks/use-mail-reply-actio
 import { usePrintMail } from '@/features/mails/hooks/use-print-mail'
 import { useGetMailQuery } from '@/features/mails/store/mails-api'
 import { folderPathFromParams } from '@/features/mails/utils/folder-path-from-params'
+import { rememberOpenMail } from '@/features/mails/utils/mail-list-focus'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
-import React from 'react'
+import React, { useEffect, useId } from 'react'
 
 const VisualizationPage: React.FC = () => {
   const t = useTranslations('MAILS_COMMONS.mail_display.action-bar')
@@ -41,6 +42,7 @@ const VisualizationPage: React.FC = () => {
   const { account, mail_id } = params
   const folder = folderPathFromParams(params.folder)
   const isMobile = useIsMobile()
+  const subjectId = useId()
   const { canGoPrev, canGoNext, goPrev, goNext, returnToListUrl } =
     useMailDetailNavigation()
 
@@ -75,6 +77,10 @@ const VisualizationPage: React.FC = () => {
       mail: data,
     })
   useDocumentTitle(data?.subject, 1)
+
+  useEffect(() => {
+    if (mail_id) rememberOpenMail(mail_id)
+  }, [mail_id])
 
   if (!mail_id) return null
   if (isLoading)
@@ -138,7 +144,10 @@ const VisualizationPage: React.FC = () => {
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
+    <article
+      aria-labelledby={subjectId}
+      className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
+    >
       <div className="flex min-h-0 w-full flex-1 flex-col">
         {/* One toolbar line with a single border; the message below has no
             frame, like the list next to it. */}
@@ -181,6 +190,7 @@ const VisualizationPage: React.FC = () => {
           </div>
         </div>
         <MailSubject
+          id={subjectId}
           subject={subject}
           className="h-auto min-h-fit shrink-0"
           labels={
@@ -240,7 +250,7 @@ const VisualizationPage: React.FC = () => {
           </div>
         </div>
       </div>
-    </div>
+    </article>
   )
 }
 

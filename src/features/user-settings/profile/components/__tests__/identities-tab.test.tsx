@@ -58,7 +58,7 @@ function Wrapper({
 
 const rows = () => within(screen.getByRole('list')).getAllByRole('listitem')
 const editButtons = () =>
-  screen.getAllByRole('button', { name: 'labels.editIdentity.string' })
+  screen.getAllByRole('button', { name: /^labels\.editIdentity\.string: / })
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
@@ -102,7 +102,9 @@ describe('IdentitiesTab', () => {
   describe('editing', () => {
     it('starts with the rows closed', () => {
       render(<Wrapper />)
-      expect(screen.queryByPlaceholderText('John Doe')).not.toBeInTheDocument()
+      expect(
+        screen.queryByPlaceholderText('placeholders.name.string')
+      ).not.toBeInTheDocument()
       expect(editButtons()[0]).toHaveAttribute('aria-expanded', 'false')
     })
 
@@ -110,11 +112,15 @@ describe('IdentitiesTab', () => {
       render(<Wrapper />)
       await userEvent.click(editButtons()[0])
       expect(editButtons()[0]).toHaveAttribute('aria-expanded', 'true')
-      expect(screen.getByPlaceholderText('John Doe')).toHaveValue('John Doe')
+      expect(
+        screen.getByPlaceholderText('placeholders.name.string')
+      ).toHaveValue('John Doe')
       expect(screen.getByText('labels.signatures')).toBeInTheDocument()
 
       await userEvent.click(editButtons()[0])
-      expect(screen.queryByPlaceholderText('John Doe')).not.toBeInTheDocument()
+      expect(
+        screen.queryByPlaceholderText('placeholders.name.string')
+      ).not.toBeInTheDocument()
     })
 
     it('hides the default checkbox: the star button sets the default', async () => {
@@ -136,10 +142,14 @@ describe('IdentitiesTab', () => {
       )
       await userEvent.click(editButtons()[1])
       const row = rows()[1]
-      expect(within(row).getByPlaceholderText('John Doe')).toBeDisabled()
-      expect(within(row).getByPlaceholderText('user@example.com')).toBeEnabled()
       expect(
-        within(row).getByPlaceholderText('noreply@example.com')
+        within(row).getByPlaceholderText('placeholders.name.string')
+      ).toBeDisabled()
+      expect(
+        within(row).getByPlaceholderText('placeholders.email.string')
+      ).toBeEnabled()
+      expect(
+        within(row).getByPlaceholderText('placeholders.replyTo.string')
       ).toBeEnabled()
     })
 
@@ -148,7 +158,9 @@ describe('IdentitiesTab', () => {
         <Wrapper uiConfig={{ SOGO_D_IDENTITIES_CUSTOM_FROM_ENABLED: true }} />
       )
       await userEvent.click(editButtons()[0])
-      expect(screen.getByPlaceholderText('user@example.com')).toBeDisabled()
+      expect(
+        screen.getByPlaceholderText('placeholders.email.string')
+      ).toBeDisabled()
     })
   })
 
@@ -157,18 +169,22 @@ describe('IdentitiesTab', () => {
       render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
       expect(
         within(rows()[0]).queryByRole('button', {
-          name: 'labels.setAsDefault',
+          name: /^labels\.setAsDefault: /,
         })
       ).not.toBeInTheDocument()
       expect(
-        within(rows()[1]).getByRole('button', { name: 'labels.setAsDefault' })
+        within(rows()[1]).getByRole('button', {
+          name: /^labels\.setAsDefault: /,
+        })
       ).toBeInTheDocument()
     })
 
     it('moves the default to the chosen identity', async () => {
       render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
       await userEvent.click(
-        within(rows()[1]).getByRole('button', { name: 'labels.setAsDefault' })
+        within(rows()[1]).getByRole('button', {
+          name: /^labels\.setAsDefault: /,
+        })
       )
       expect(within(rows()[1]).getByText('labels.default')).toBeInTheDocument()
       expect(
@@ -198,7 +214,7 @@ describe('IdentitiesTab', () => {
       render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
       expect(
         within(rows()[0]).queryByRole('button', {
-          name: 'labels.removeIdentity',
+          name: /^labels\.removeIdentity: /,
         })
       ).not.toBeInTheDocument()
     })
@@ -207,7 +223,7 @@ describe('IdentitiesTab', () => {
       render(<Wrapper identities={[DEFAULT_IDENTITY, SECOND_IDENTITY]} />)
       await userEvent.click(
         within(rows()[1]).getByRole('button', {
-          name: 'labels.removeIdentity',
+          name: /^labels\.removeIdentity: /,
         })
       )
       expect(rows()).toHaveLength(1)
@@ -234,7 +250,7 @@ describe('IdentitiesTab', () => {
       ).toBeInTheDocument()
       await waitFor(() =>
         expect(
-          within(rows()[1]).getByPlaceholderText('John Doe')
+          within(rows()[1]).getByPlaceholderText('placeholders.name.string')
         ).toBeInTheDocument()
       )
       // The first row stays closed

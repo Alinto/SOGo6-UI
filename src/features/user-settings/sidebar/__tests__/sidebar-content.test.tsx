@@ -82,8 +82,7 @@ const mockScrollToSection = jest.fn((..._args: unknown[]) => true)
 
 jest.mock('../../components/settings-scroll', () => ({
   scrollSettingsToTop: (...args: unknown[]) => mockScrollToTop(...args),
-  scrollToSettingsSection: (...args: unknown[]) =>
-    mockScrollToSection(...args),
+  scrollToSettingsSection: (...args: unknown[]) => mockScrollToSection(...args),
 }))
 
 // --- Tests ---
@@ -188,8 +187,11 @@ describe('Sidebar (user-settings)', () => {
       render(<Sidebar />)
       type('zzz')
       expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      expect(
+        screen.getByText('US_SIDEBAR.search.no_results.string')
+      ).toBeInTheDocument()
       expect(screen.getByRole('status')).toHaveTextContent(
-        'US_SIDEBAR.search.no_results.string'
+        'US_SIDEBAR.search.results.string'
       )
     })
 

@@ -12,20 +12,20 @@ jest.mock('next-intl', () => ({
 
 describe('Lazy Components', () => {
   describe('ComponentLoader', () => {
-    it('should render the component loader', () => {
+    it('should render the component loader', async () => {
       render(<ComponentLoader />)
 
       expect(screen.getByTestId('component-loader')).toBeInTheDocument()
-      expect(screen.getByRole('status')).toHaveTextContent('loading.string')
+      expect(await screen.findByText('loading.string')).toBeInTheDocument()
     })
   })
 
   describe('FormLoader', () => {
-    it('should render the form loader', () => {
+    it('should render the form loader', async () => {
       render(<FormLoader />)
 
       expect(screen.getByTestId('form-loader')).toBeInTheDocument()
-      expect(screen.getByRole('status')).toHaveTextContent('loading.string')
+      expect(await screen.findByText('loading.string')).toBeInTheDocument()
     })
   })
 

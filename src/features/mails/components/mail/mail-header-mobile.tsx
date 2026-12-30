@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import SenderAvatar from '@/features/mails/components/sender-avatar'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { ContactBadge } from './mail-contact-badge'
 import { UnsubscribeDialog } from './mail-unsubscribe-dialog'
 import { MailHeaderFullProps } from './types'
@@ -17,6 +17,7 @@ export default function MailHeaderMobile({
 }: MailHeaderFullProps) {
   const t = useTranslations('MAILS_COMMONS')
   const locale = useLocale()
+  const labelId = useId()
   const [open, setOpen] = useState(false)
   const [expandRecipients, setExpandRecipients] = useState(false)
 
@@ -39,7 +40,11 @@ export default function MailHeaderMobile({
             className="shrink-0"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label={t('mail_display.header.from.string')}
+              className="flex flex-wrap items-center gap-2"
+            >
               <ContactBadge contact={from} />
             </div>
             <span className="text-muted-foreground text-xs whitespace-nowrap">
@@ -79,6 +84,7 @@ export default function MailHeaderMobile({
         <Button
           variant="ghost"
           className="text-muted-foreground ml-3 h-auto w-fit justify-start gap-1 px-0 py-1 text-xs font-normal hover:bg-transparent"
+          aria-expanded={false}
           onClick={() => setExpandRecipients(true)}
         >
           <ChevronDown className="h-6 w-6 shrink-0" />
@@ -97,8 +103,12 @@ export default function MailHeaderMobile({
       {expandRecipients && (
         <div className="flex flex-col gap-2">
           {/* To Recipients */}
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-bold">
+          <div
+            role="group"
+            aria-labelledby={`${labelId}-to`}
+            className="flex flex-col gap-1"
+          >
+            <span id={`${labelId}-to`} className="text-xs font-bold">
               {t('mail_display.header.to.string')}
             </span>
             <div className="flex flex-wrap items-center gap-1">
@@ -110,8 +120,12 @@ export default function MailHeaderMobile({
 
           {/* CC Recipients */}
           {totalCc > 0 && (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs font-bold">
+            <div
+              role="group"
+              aria-labelledby={`${labelId}-cc`}
+              className="flex flex-col gap-1"
+            >
+              <span id={`${labelId}-cc`} className="text-xs font-bold">
                 {t('mail_display.header.cc.string')}
               </span>
               <div className="flex flex-wrap items-center gap-1">
@@ -126,6 +140,8 @@ export default function MailHeaderMobile({
           <Button
             variant="ghost"
             className="text-muted-foreground h-auto w-fit justify-start gap-1 px-0 py-1 text-xs hover:bg-transparent"
+            aria-expanded
+            aria-label={t('mail_display.header.hide_recipients.string')}
             onClick={() => setExpandRecipients(false)}
           >
             <ChevronUp className="h-6 w-6 shrink-0" />

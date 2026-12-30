@@ -98,7 +98,7 @@ function AddAttachedKeyButton({ url, name }: AddAttachedKeyButtonProps) {
           type="button"
           onClick={() => void read()}
           className="hover:bg-card hover:text-primary inline-flex shrink-0 items-center justify-center rounded p-1"
-          aria-label={t('attached_key_add.string')}
+          aria-label={t('attached_key_add_named.string', { name })}
           data-testid="attached-key-add"
         >
           <KeyRound size={16} aria-hidden />

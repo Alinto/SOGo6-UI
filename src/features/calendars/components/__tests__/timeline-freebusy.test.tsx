@@ -129,4 +129,11 @@ describe('TimelineFreeBusy', () => {
     expect(screen.queryByText('No availability data')).not.toBeInTheDocument()
     expect(screen.getByText('Alice')).toBeInTheDocument()
   })
+
+  it('says what the bars show, day by day, for screen readers', () => {
+    setup()
+    const items = screen.getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent(/Free$/)
+    expect(items[1]).toHaveTextContent(/Busy 3 PM – 5:30\sPM$/)
+  })
 })

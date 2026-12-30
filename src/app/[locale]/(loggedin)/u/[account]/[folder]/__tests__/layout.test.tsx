@@ -11,6 +11,7 @@ const { useOfflineNav } = jest.requireMock(
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn() }),
   useParams: () => ({ account: '0', folder: 'INBOX' }),
+  usePathname: () => '/fr/u/0/INBOX',
 }))
 
 jest.mock('next-intl', () => ({

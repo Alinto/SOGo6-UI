@@ -6,7 +6,7 @@ import type { EmailSuggestion } from '@/features/user-settings/components/email-
 import TaggedEmailInput from '@/features/user-settings/components/tagged-email-input'
 import { MAX_FORWARD_ADDRESSES } from '@/features/user-settings/mail/forward/mail-forward-constants'
 import { useTranslations } from 'next-intl'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type AriaAttributes } from 'react'
 import { FieldErrors } from 'react-hook-form'
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -22,6 +22,9 @@ interface ForwardEmailInputProps {
   value?: string
   onChange?: (value: string) => void
   placeholder?: string
+  id?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: AriaAttributes['aria-invalid']
 }
 
 // The same address can come from the directory and from several address books.

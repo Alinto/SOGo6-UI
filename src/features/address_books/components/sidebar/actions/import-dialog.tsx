@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select'
 import Spinner from '@/components/ui/spinner'
 import { useTranslations } from 'next-intl'
-import { memo, useState } from 'react'
+import { memo, useId, useState } from 'react'
 import { useContactJobRunner } from '../../../hooks/use-contact-job-runner'
 import {
   useImportAddressBookDocumentMutation,
@@ -41,6 +41,7 @@ type ImportDialogProps = {
 
 function ImportDialog({ bookId, bookName, onSuccess }: ImportDialogProps) {
   const t = useTranslations('ADDRESS_BOOKS_SIDEBAR')
+  const fieldId = useId()
   const tErrors = useTranslations('ADDRESS_BOOKS_ERRORS')
   const [scope, setScope] = useState<ContactImportScope>(
     bookId ? 'contacts' : 'new_book'
@@ -128,19 +129,23 @@ function ImportDialog({ bookId, bookName, onSuccess }: ImportDialogProps) {
 
       <div className="space-y-4 py-2">
         {submitError && (
-          <p className="text-destructive text-sm">{submitError}</p>
+          <p role="alert" className="text-destructive text-sm">
+            {submitError}
+          </p>
         )}
 
         {!bookId ? (
           <input type="hidden" value="new_book" readOnly />
         ) : (
           <div className="space-y-2">
-            <Label>{t('import.scope.string')}</Label>
+            <Label htmlFor={`${fieldId}-scope`}>
+              {t('import.scope.string')}
+            </Label>
             <Select
               value={scope}
               onValueChange={(value) => setScope(value as ContactImportScope)}
             >
-              <SelectTrigger>
+              <SelectTrigger id={`${fieldId}-scope`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -159,12 +164,14 @@ function ImportDialog({ bookId, bookName, onSuccess }: ImportDialogProps) {
         )}
 
         <div className="space-y-2">
-          <Label>{t('import.format.string')}</Label>
+          <Label htmlFor={`${fieldId}-format`}>
+            {t('import.format.string')}
+          </Label>
           <Select
             value={format}
             onValueChange={(value) => setFormat(value as ContactTransferFormat)}
           >
-            <SelectTrigger>
+            <SelectTrigger id={`${fieldId}-format`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -178,9 +185,9 @@ function ImportDialog({ bookId, bookName, onSuccess }: ImportDialogProps) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="contact-import-file">{t('import.file.string')}</Label>
+          <Label htmlFor={`${fieldId}-file`}>{t('import.file.string')}</Label>
           <Input
-            id="contact-import-file"
+            id={`${fieldId}-file`}
             type="file"
             accept=".json,.vcf,.ldif,application/json,text/vcard,text/ldif"
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
@@ -188,7 +195,10 @@ function ImportDialog({ bookId, bookName, onSuccess }: ImportDialogProps) {
         </div>
 
         {isPolling && (
-          <div className="text-muted-foreground flex items-center gap-2 text-sm">
+          <div
+            role="status"
+            className="text-muted-foreground flex items-center gap-2 text-sm"
+          >
             <Spinner />
             {t('import.processing.string')}
           </div>

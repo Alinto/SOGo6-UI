@@ -8,6 +8,7 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en',
 }))
 
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import DateTimePicker, {
   formatDateTimeValue,
   parseDateTimeValue,
@@ -58,6 +59,67 @@ describe('DateTimePicker', () => {
       'data-value',
       '2026-12-14T09:30'
     )
+  })
+
+  it('is named by its label and its value', () => {
+    render(
+      <>
+        <label id="due-label" htmlFor="due">
+          Due
+        </label>
+        <DateTimePicker
+          id="due"
+          mode="date"
+          value="2026-12-14"
+          onChange={jest.fn()}
+        />
+        <DateTimePicker
+          aria-label="Start"
+          mode="date"
+          value="2026-12-15"
+          onChange={jest.fn()}
+        />
+      </>
+    )
+    expect(
+      screen.getByRole('button', { name: 'Due December 14th, 2026' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Start December 15th, 2026' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'date-time-picker.clear Due' })
+    ).toBeInTheDocument()
+  })
+
+  it('opens on the chosen day, even inside a dialog', async () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DateTimePicker
+            value="2026-12-14T09:30"
+            onChange={jest.fn()}
+            data-testid="dp"
+          />
+        </DialogContent>
+      </Dialog>
+    )
+    screen.getByTestId('dp').focus()
+    await userEvent.keyboard('{Enter}')
+    expect(document.activeElement).toHaveTextContent('14')
+  })
+
+  it('does not show the focus on a day to mouse users', async () => {
+    render(
+      <DateTimePicker
+        value="2026-12-14T09:30"
+        onChange={jest.fn()}
+        data-testid="dp"
+      />
+    )
+    await userEvent.click(screen.getByTestId('dp'))
+    expect(await screen.findByRole('grid')).toBeInTheDocument()
+    expect(document.activeElement).not.toHaveTextContent(/^14$/)
   })
 
   it('clears the value', async () => {

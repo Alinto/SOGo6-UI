@@ -16,13 +16,15 @@ import { Form } from '@/components/ui/form'
 import SettingsFormActionBar from '@/features/user-settings/components/settings-form-action-bar'
 import { SettingsSection } from '@/features/user-settings/components/settings-page-layout'
 import { createEmptyFilter } from '@/features/user-settings/mail/filters/mail-filters-utils'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { cn } from '@/lib/utils'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import React, { memo, useEffect, useMemo, useState } from 'react'
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import type { MailFilter } from '../mail-filters-types'
 import type { useUpdateMailFiltersSettingsMutation } from '../store/mail-filters-settings-api'
@@ -58,6 +60,7 @@ function SortableFilterItem({ id, children }: SortableFilterItemProps) {
   return (
     <li
       ref={setNodeRef}
+      data-focus-item={id}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         isDragging && 'bg-card relative z-10 rounded-xl border shadow-lg'
@@ -128,8 +131,13 @@ function MailFiltersSettingsForm({ data, accountId, update }: Props) {
     setIsCreating(false)
   }
 
+  const announceRemoved = useAnnounceRemoved()
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const listRef = useListFocus<HTMLUListElement>({ fallbackRef: addButtonRef })
+
   function handleDeleteConfirmed() {
     if (deleteIndex !== null) {
+      announceRemoved(form.getValues(`filters.${deleteIndex}.name`))
       remove(deleteIndex)
       setDeleteIndex(null)
     }
@@ -153,6 +161,7 @@ function MailFiltersSettingsForm({ data, accountId, update }: Props) {
             }
             actions={
               <Button
+                ref={addButtonRef}
                 type="button"
                 variant="outline"
                 size="sm"
@@ -176,8 +185,15 @@ function MailFiltersSettingsForm({ data, accountId, update }: Props) {
               <SortableContainer
                 items={fields.map((field) => field.fieldKey)}
                 setItem={move}
+                getName={(id) => {
+                  const index = fields.findIndex((f) => f.fieldKey === id)
+                  return (
+                    form.getValues(`filters.${index}.name`) ||
+                    t('list.untitled.string')
+                  )
+                }}
               >
-                <ul className="divide-y">
+                <ul ref={listRef} className="divide-y">
                   {fields.map((field, index) => (
                     <SortableFilterItem
                       key={field.fieldKey}

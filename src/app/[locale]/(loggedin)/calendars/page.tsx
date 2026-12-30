@@ -24,6 +24,7 @@ import {
   useUpdateCalendarEventMutation,
   type CalendarEvent,
 } from '@/features/calendars'
+import { CALENDAR_PERIOD_ID } from '@/features/calendars/calendar-constants'
 import { registerCalendarEventSelection } from '@/features/calendars/calendar-event-selection-bridge'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
 import AnchoredPanel, {
@@ -69,6 +70,8 @@ import {
 import { planRecurringDelete } from '@/features/calendars/utils/recurring-event-delete'
 import { useNotification } from '@/features/notifications/useNotification'
 import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
+import { firstFocusableIn, focusIfLost } from '@/lib/a11y/focus'
+import { getLastInput } from '@/lib/a11y/last-input'
 import { useAppDispatch } from '@/lib/redux/hooks'
 import { cn } from '@/lib/utils'
 import {
@@ -79,7 +82,7 @@ import {
 import { Pencil, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SlotInfo } from 'react-big-calendar'
 import type { EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
 
@@ -89,6 +92,8 @@ type CalendarGridEvent = CalendarEvent & {
   allDay: boolean
   displayState?: EventDisplayState
 }
+
+const getPeriodHeading = () => document.getElementById(CALENDAR_PERIOD_ID)
 
 const CalendarPage = () => {
   const t = useTranslations('CALENDARS')
@@ -143,6 +148,27 @@ const CalendarPage = () => {
     setDialogMode('view')
   }, [])
   const editGuard = useDiscardGuard(closeEvent)
+
+  // The edit form and the search open without anything to go back to.
+  const wasEventOpen = useRef(false)
+  useEffect(() => {
+    const isClosing = wasEventOpen.current && selectedEvent === null
+    wasEventOpen.current = selectedEvent !== null
+    if (!isClosing) return
+    return focusIfLost(() => eventAnchor?.getOpener?.() ?? getPeriodHeading())
+  }, [eventAnchor, selectedEvent])
+
+  // The form loads after its dialog, whose first control is then "Close".
+  const editDialogRef = useRef<HTMLDivElement>(null)
+  const focusEditForm = (event: Event) => {
+    if (getLastInput() !== 'other') return
+    event.preventDefault()
+    editDialogRef.current?.focus()
+    focusIfLost(() => {
+      const form = editDialogRef.current?.querySelector('form')
+      return form && firstFocusableIn(form)
+    })
+  }
 
   // Read after mount: the server does not know this device's choice.
   useEffect(() => {
@@ -318,6 +344,10 @@ const CalendarPage = () => {
       } else {
         await calendarState.handleDeleteEvent(selectedEvent)
       }
+      // The deleted event cannot take the focus back.
+      setEventAnchor(
+        (anchor) => anchor && { ...anchor, getOpener: getPeriodHeading }
+      )
       setSelectedEvent(null)
     } catch {
       // Event mutation notifications are handled by RTK Query.
@@ -472,7 +502,11 @@ const CalendarPage = () => {
           if (!open) editGuard.requestClose()
         }}
       >
-        <DialogContent className={formDialogContentClassName('4xl')}>
+        <DialogContent
+          ref={editDialogRef}
+          onOpenAutoFocus={focusEditForm}
+          className={formDialogContentClassName('4xl')}
+        >
           {selectedEvent && displayEvent && dialogMode === 'edit' && (
             <>
               <DialogHeader className={formDialogHeaderClassName}>

@@ -66,24 +66,28 @@ describe('IdentityFields', () => {
   describe('rendered fields', () => {
     it('renders name, email and replyTo inputs', () => {
       render(<Wrapper />)
-      expect(screen.getByPlaceholderText('John Doe')).toBeInTheDocument()
       expect(
-        screen.getByPlaceholderText('user@example.com')
+        screen.getByPlaceholderText('placeholders.name.string')
       ).toBeInTheDocument()
       expect(
-        screen.getByPlaceholderText('noreply@example.com')
+        screen.getByPlaceholderText('placeholders.email.string')
+      ).toBeInTheDocument()
+      expect(
+        screen.getByPlaceholderText('placeholders.replyTo.string')
       ).toBeInTheDocument()
     })
 
     it('pre-fills inputs with form values', () => {
       render(<Wrapper />)
-      expect(screen.getByPlaceholderText('John Doe')).toHaveValue('John Doe')
-      expect(screen.getByPlaceholderText('user@example.com')).toHaveValue(
-        'john@example.com'
-      )
-      expect(screen.getByPlaceholderText('noreply@example.com')).toHaveValue(
-        'reply@example.com'
-      )
+      expect(
+        screen.getByPlaceholderText('placeholders.name.string')
+      ).toHaveValue('John Doe')
+      expect(
+        screen.getByPlaceholderText('placeholders.email.string')
+      ).toHaveValue('john@example.com')
+      expect(
+        screen.getByPlaceholderText('placeholders.replyTo.string')
+      ).toHaveValue('reply@example.com')
     })
   })
 
@@ -138,17 +142,23 @@ describe('IdentityFields', () => {
   describe('disabled fields', () => {
     it('disables the name input when disableFields.name is true', () => {
       render(<Wrapper disableFields={{ name: true }} />)
-      expect(screen.getByPlaceholderText('John Doe')).toBeDisabled()
+      expect(
+        screen.getByPlaceholderText('placeholders.name.string')
+      ).toBeDisabled()
     })
 
     it('disables the mail input when disableFields.mail is true', () => {
       render(<Wrapper disableFields={{ mail: true }} />)
-      expect(screen.getByPlaceholderText('user@example.com')).toBeDisabled()
+      expect(
+        screen.getByPlaceholderText('placeholders.email.string')
+      ).toBeDisabled()
     })
 
     it('disables the replyTo input when disableFields.replyTo is true', () => {
       render(<Wrapper disableFields={{ replyTo: true }} />)
-      expect(screen.getByPlaceholderText('noreply@example.com')).toBeDisabled()
+      expect(
+        screen.getByPlaceholderText('placeholders.replyTo.string')
+      ).toBeDisabled()
     })
   })
 
@@ -156,7 +166,7 @@ describe('IdentityFields', () => {
     it('renders a static span instead of an input when readOnlyFields.mail is true', () => {
       render(<Wrapper readOnlyFields={{ mail: true }} />)
       expect(
-        screen.queryByPlaceholderText('user@example.com')
+        screen.queryByPlaceholderText('placeholders.email.string')
       ).not.toBeInTheDocument()
       expect(screen.getByText('john@example.com')).toBeInTheDocument()
     })
@@ -164,7 +174,7 @@ describe('IdentityFields', () => {
     it('renders an editable input when readOnlyFields.mail is false', () => {
       render(<Wrapper readOnlyFields={{ mail: false }} />)
       expect(
-        screen.getByPlaceholderText('user@example.com')
+        screen.getByPlaceholderText('placeholders.email.string')
       ).toBeInTheDocument()
     })
   })
@@ -247,14 +257,14 @@ describe('IdentityFields', () => {
 
     it('updates the name input when the user types', async () => {
       render(<Wrapper initialValues={{ ...DEFAULT_IDENTITY, name: '' }} />)
-      const input = screen.getByPlaceholderText('John Doe')
+      const input = screen.getByPlaceholderText('placeholders.name.string')
       await user.type(input, 'Jane')
       expect(input).toHaveValue('Jane')
     })
 
     it('updates the replyTo input when the user types', async () => {
       render(<Wrapper initialValues={{ ...DEFAULT_IDENTITY, replyTo: '' }} />)
-      const input = screen.getByPlaceholderText('noreply@example.com')
+      const input = screen.getByPlaceholderText('placeholders.replyTo.string')
       await user.type(input, 'other@example.com')
       expect(input).toHaveValue('other@example.com')
     })

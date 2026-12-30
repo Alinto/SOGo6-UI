@@ -390,6 +390,15 @@ export function sanitizeEmailHtml(
   }
 }
 
+const NEW_WINDOW_HINT_ID = 'sogo-new-window-hint'
+
+/** Language declared by the mail on its <html> or <body> tag. */
+export function getEmailLang(html: string): string | undefined {
+  return html.match(
+    /<(?:html|body)\b[^>]*?\slang\s*=\s*["']?([a-z]{2,3}(?:-[a-z0-9]{2,8})*)\b/i
+  )?.[1]
+}
+
 /**
  * Displays the HTML content of an email in an isolated Shadow DOM
  *
@@ -405,15 +414,19 @@ export function sanitizeEmailHtml(
  *
  * @param html - HTML content of the mail (will be automatically sanitized)
  * @param allowRemoteContent - Load remote images (the user clicked "show images")
+ * @param lang - Language the mail declares, for screen readers
  */
 export const ShadowEmailContent = ({
   html,
   allowRemoteContent = false,
+  lang,
 }: {
   html: string
   allowRemoteContent?: boolean
+  lang?: string
 }) => {
   const t = useTranslations('MAILS_COMMONS.mail_display')
+  const newWindowText = t('content.new_window.string')
   const hostRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
 
@@ -550,6 +563,13 @@ export const ShadowEmailContent = ({
     const contentContainer = document.createElement('div')
     contentContainer.className = 'mail-content-wrapper'
     shadowRoot.appendChild(contentContainer)
+
+    // Describes the links opening a new window. Not text added to the links:
+    // it would be copied with the mail.
+    const newWindowHint = document.createElement('span')
+    newWindowHint.id = NEW_WINDOW_HINT_ID
+    newWindowHint.hidden = true
+    shadowRoot.appendChild(newWindowHint)
   }, []) // Executed ONLY ONCE at mount
 
   // Update content when HTML changes
@@ -563,17 +583,28 @@ export const ShadowEmailContent = ({
     // Sanitize puis injecter
     const cleanHtml = sanitizeEmailHtml(html || '', { allowRemoteContent })
     contentContainer.innerHTML = cleanHtml
+    if (lang) contentContainer.setAttribute('lang', lang)
+    else contentContainer.removeAttribute('lang')
+
+    const hint = shadowRoot.getElementById(NEW_WINDOW_HINT_ID)
+    if (hint) hint.textContent = newWindowText
+    contentContainer
+      .querySelectorAll('a[href][target="_blank" i]')
+      .forEach((link) =>
+        link.setAttribute('aria-describedby', NEW_WINDOW_HINT_ID)
+      )
 
     if (process.env.NODE_ENV === 'development' && html && !cleanHtml) {
       console.warn('⚠️ [ShadowEmailContent] HTML was sanitized to empty string')
     }
-  }, [html, allowRemoteContent])
+  }, [html, allowRemoteContent, lang, newWindowText])
 
   // Disable false positive: ref is only accessed in useEffect, not during render
   // eslint-disable-next-line
   return React.createElement('div', {
     ref: hostRef,
     className: 'mail-shadow-root',
+    role: 'region',
     'aria-label': t('message_body.string'),
     style: { minHeight: '100px' },
   })

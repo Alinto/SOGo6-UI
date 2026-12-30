@@ -13,17 +13,37 @@ interface BasicSelectProps {
   onChange?: (_value: string) => void
   placeholder?: string
   multiple?: false
+  id?: string
+  'aria-label'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: React.AriaAttributes['aria-invalid']
 }
 
-export const BasicSelect: React.FC<BasicSelectProps> = ({
-  options,
-  value,
-  onChange,
-  placeholder,
-}) => {
+export const BasicSelect = React.forwardRef<
+  HTMLButtonElement,
+  BasicSelectProps
+>(function BasicSelect(
+  {
+    options,
+    value,
+    onChange,
+    placeholder,
+    id,
+    'aria-label': ariaLabel,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+  },
+  ref
+) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger>
+      <SelectTrigger
+        ref={ref}
+        id={id}
+        aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid}
+      >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -35,4 +55,4 @@ export const BasicSelect: React.FC<BasicSelectProps> = ({
       </SelectContent>
     </Select>
   )
-}
+})

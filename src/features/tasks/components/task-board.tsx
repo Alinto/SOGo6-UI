@@ -1,10 +1,13 @@
 'use client'
 
+import { useDndAccessibility } from '@/components/dnd/use-dnd-accessibility'
 import type { Calendar } from '@/features/calendars/calendars-types'
+import { focusIfLost } from '@/lib/a11y/focus'
 import { cn } from '@/lib/utils'
 import {
   DndContext,
   DragOverlay,
+  KeyboardCode,
   KeyboardSensor,
   PointerSensor,
   useDraggable,
@@ -13,10 +16,19 @@ import {
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
+  type KeyboardCoordinateGetter,
 } from '@dnd-kit/core'
 import { ListChecks } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { memo, useMemo, useState, type ReactNode } from 'react'
+import {
+  memo,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import type { Task, TaskStatus } from '../tasks-types'
 import { getTaskPermissions } from '../utils/task-permissions'
 import { getDisplayTaskProgress } from '../utils/task-progress'
@@ -31,6 +43,27 @@ const COLUMNS: TaskStatus[] = ['needs_action', 'in_process', 'completed']
 
 /** Pixels the pointer must move before a press becomes a drag (keeps clicks). */
 const DRAG_ACTIVATION_DISTANCE = 6
+
+/** Left and right arrows move a card one column at a time. */
+const nextColumnCoordinates: KeyboardCoordinateGetter = (
+  event,
+  { context: { collisionRect, droppableRects, over } }
+) => {
+  const step =
+    event.code === KeyboardCode.Right
+      ? 1
+      : event.code === KeyboardCode.Left
+        ? -1
+        : 0
+  if (!step) return undefined
+  event.preventDefault()
+
+  const columns = COLUMNS.map((status) => `column-${status}`)
+  const current = over ? columns.indexOf(String(over.id)) : 0
+  const rect = droppableRects.get(columns[current + step] ?? '')
+  if (!rect) return undefined
+  return { x: rect.left, y: collisionRect?.top ?? rect.top }
+}
 
 /** Most label badges on a card; the rest are counted (`+N`). */
 const MAX_CARD_LABELS = 3
@@ -79,6 +112,11 @@ function BoardCard({
     data: { task },
     disabled: isOverlay || !canModify,
   })
+  const nameId = useId()
+  const calendarId = useId()
+  const labelsId = useId()
+  const detailsId = useId()
+  const hintId = useId()
   const progress = getDisplayTaskProgress(task)
   const isDone = task.status === 'completed' || task.status === 'cancelled'
 
@@ -87,6 +125,26 @@ function BoardCard({
       ref={isOverlay ? undefined : setNodeRef}
       {...(isOverlay ? {} : attributes)}
       {...(isOverlay ? {} : listeners)}
+      {...(isOverlay
+        ? {}
+        : {
+            'data-task-open': '',
+            'data-task-card': taskKey,
+            'aria-labelledby': nameId,
+            'aria-describedby': `${calendarId} ${labelsId} ${detailsId} ${hintId}`,
+            'aria-current': isActive || undefined,
+            // dnd-kit's own is in English.
+            'aria-roledescription': undefined,
+          })}
+      onKeyDown={(event) => {
+        // Enter opens the task, unless the card is being moved: it drops it.
+        if (event.key === 'Enter' && !isDragging) {
+          event.preventDefault()
+          if (taskKey) onOpen?.(taskKey)
+          return
+        }
+        listeners?.onKeyDown?.(event)
+      }}
       onClick={() => taskKey && onOpen?.(taskKey)}
       data-testid={isOverlay ? undefined : `task-card-${taskKey}`}
       className={cn(
@@ -101,32 +159,40 @@ function BoardCard({
       <div className="flex items-start gap-2">
         {calendar && (
           <TaskCalendarDot
+            id={calendarId}
             name={calendar.name}
             color={calendar.color}
             className="mt-1"
           />
         )}
-        <TaskPriorityFlag
-          priority={task.priority}
-          className="mt-0.5 shrink-0"
-        />
-        <p
-          className={cn(
-            'min-w-0 flex-1 text-sm font-medium break-words',
-            isDone && 'text-muted-foreground line-through'
-          )}
-        >
-          {task.title}
-        </p>
+        <div id={nameId} className="flex min-w-0 flex-1 items-start gap-2">
+          <TaskPriorityFlag
+            priority={task.priority}
+            className="mt-0.5 shrink-0"
+          />
+          <p
+            className={cn(
+              'min-w-0 flex-1 text-sm font-medium break-words',
+              isDone && 'text-muted-foreground line-through'
+            )}
+          >
+            {task.title}
+          </p>
+        </div>
       </div>
 
       {task.status === 'in_process' && progress !== null && (
         <TaskProgressBar value={progress} />
       )}
 
-      <TaskLabelBadges categories={task.categories} max={MAX_CARD_LABELS} />
+      <div id={labelsId} className="empty:hidden">
+        <TaskLabelBadges categories={task.categories} max={MAX_CARD_LABELS} />
+      </div>
 
-      <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+      <div
+        id={detailsId}
+        className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs"
+      >
         <TaskDueChip due={task.due} isDone={isDone} />
         {subtaskProgress && subtaskProgress.total > 0 && (
           <span className="inline-flex items-center gap-1">
@@ -138,7 +204,9 @@ function BoardCard({
           </span>
         )}
       </div>
-      <span className="sr-only">{t('board.move_hint.string')}</span>
+      <span id={hintId} className="sr-only">
+        {t('board.move_hint.string')}
+      </span>
     </div>
   )
 }
@@ -199,7 +267,15 @@ function TaskBoard({
     useSensor(PointerSensor, {
       activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE },
     }),
-    useSensor(KeyboardSensor)
+    useSensor(KeyboardSensor, {
+      coordinateGetter: nextColumnCoordinates,
+      // Enter opens the card.
+      keyboardCodes: {
+        start: [KeyboardCode.Space],
+        cancel: [KeyboardCode.Esc],
+        end: [KeyboardCode.Space, KeyboardCode.Enter],
+      },
+    })
   )
 
   const columns = useMemo(() => {
@@ -220,6 +296,30 @@ function TaskBoard({
     cancelled: t('status.cancelled.string'),
   }
 
+  const accessibility = useDndAccessibility({
+    getName: (id) =>
+      tasks.find((task) => (task.key ?? task.id) === id)?.title ?? '',
+    getTargetName: (id) =>
+      titles[String(id).replace('column-', '') as TaskStatus],
+  })
+
+  // The card is created anew in its column: the focus follows it.
+  const movedRef = useRef<{ key: string; status: TaskStatus } | null>(null)
+  useEffect(() => {
+    const moved = movedRef.current
+    if (!moved) return
+    const isMoved = columns[moved.status].some(
+      (task) => (task.key ?? task.id) === moved.key
+    )
+    if (!isMoved) return
+    movedRef.current = null
+    focusIfLost(() =>
+      document.querySelector<HTMLElement>(
+        `[data-task-card="${CSS.escape(moved.key)}"]`
+      )
+    )
+  }, [columns])
+
   const handleDragStart = (event: DragStartEvent) => {
     setDragged((event.active.data.current?.task as Task) ?? null)
   }
@@ -230,12 +330,16 @@ function TaskBoard({
     const overId = event.over?.id
     if (!task || typeof overId !== 'string') return
     const status = overId.replace('column-', '') as TaskStatus
-    if (columnOf(task) !== status) onChangeStatus(task, status)
+    if (columnOf(task) !== status) {
+      movedRef.current = { key: String(event.active.id), status }
+      onChangeStatus(task, status)
+    }
   }
 
   return (
     <DndContext
       sensors={sensors}
+      accessibility={accessibility}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={() => setDragged(null)}

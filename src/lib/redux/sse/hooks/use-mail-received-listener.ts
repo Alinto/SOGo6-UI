@@ -29,6 +29,7 @@ export interface MailReceivedListenerFallbacks {
  * Hook to listen for mail:received SSE events and update cache
  *
  * @param folder - The folder to update when new mail arrives (defaults to 'INBOX')
+ * @param onReceived - Called with each new mail (keep it stable)
  *
  * Usage:
  * ```tsx
@@ -41,7 +42,8 @@ export interface MailReceivedListenerFallbacks {
 export function useMailReceivedListener(
   folder: string = 'INBOX',
   params?: Record<string, string | number | boolean>,
-  fallbacks?: MailReceivedListenerFallbacks
+  fallbacks?: MailReceivedListenerFallbacks,
+  onReceived?: (mail: ImapMessagesList) => void
 ) {
   const dispatch = useAppDispatch()
 
@@ -69,7 +71,14 @@ export function useMailReceivedListener(
       unsubscribe = sseService.subscribe('mail:received', (message) => {
         if (message.type === 'mail:received' && message.data) {
           const mailData = message.data as Record<string, unknown>
-          updateMailsCache(dispatch, folder, params, mailData, fallbacks)
+          const mail = updateMailsCache(
+            dispatch,
+            folder,
+            params,
+            mailData,
+            fallbacks
+          )
+          onReceived?.(mail)
         }
       })
     }
@@ -86,7 +95,7 @@ export function useMailReceivedListener(
         unsubscribe()
       }
     }
-  }, [dispatch, folder, params, fallbacks])
+  }, [dispatch, folder, params, fallbacks, onReceived])
 }
 
 /**
@@ -101,7 +110,7 @@ function updateMailsCache(
   params: Record<string, string | number | boolean> | undefined,
   mailData: Record<string, unknown>,
   fallbacks?: MailReceivedListenerFallbacks
-) {
+): ImapMessagesList {
   const defaultSubject = fallbacks?.defaultSubject ?? ''
   const defaultSenderName = fallbacks?.defaultSenderName ?? ''
 
@@ -152,4 +161,5 @@ function updateMailsCache(
   } catch (error) {
     console.error('Error updating mails cache:', error)
   }
+  return newMail
 }

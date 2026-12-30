@@ -26,11 +26,12 @@ export type UseMailBatchActionsArgs = {
 }
 
 export type UseMailBatchActionsReturn = {
-  batchDelete: (mailIds: string[]) => Promise<void>
-  batchMarkRead: (mailIds: string[]) => Promise<void>
-  batchMarkUnread: (mailIds: string[]) => Promise<void>
-  batchSpam: (mailIds: string[]) => Promise<void>
-  batchHam: (mailIds: string[]) => Promise<void>
+  /** Every action resolves to whether it was applied to all the mails. */
+  batchDelete: (mailIds: string[]) => Promise<boolean>
+  batchMarkRead: (mailIds: string[]) => Promise<boolean>
+  batchMarkUnread: (mailIds: string[]) => Promise<boolean>
+  batchSpam: (mailIds: string[]) => Promise<boolean>
+  batchHam: (mailIds: string[]) => Promise<boolean>
   /**
    * Marks each id as spam or ham depending on whether *its own* folder is
    * the Junk folder, not the currently open route folder. Needed because a
@@ -38,14 +39,14 @@ export type UseMailBatchActionsReturn = {
    * mails.
    */
   batchToggleSpam: (mailIds: string[]) => Promise<void>
-  batchMarkImportant: (mailIds: string[]) => Promise<void>
-  batchRemoveImportant: (mailIds: string[]) => Promise<void>
-  batchPhishing: (mailIds: string[]) => Promise<void>
-  batchIllegal: (mailIds: string[]) => Promise<void>
-  batchMove: (mailIds: string[], destination: string) => Promise<void>
-  batchCopy: (mailIds: string[], destination: string) => Promise<void>
-  batchApplyLabels: (mailIds: string[], labels: string[]) => Promise<void>
-  batchRemoveLabels: (mailIds: string[], labels: string[]) => Promise<void>
+  batchMarkImportant: (mailIds: string[]) => Promise<boolean>
+  batchRemoveImportant: (mailIds: string[]) => Promise<boolean>
+  batchPhishing: (mailIds: string[]) => Promise<boolean>
+  batchIllegal: (mailIds: string[]) => Promise<boolean>
+  batchMove: (mailIds: string[], destination: string) => Promise<boolean>
+  batchCopy: (mailIds: string[], destination: string) => Promise<boolean>
+  batchApplyLabels: (mailIds: string[], labels: string[]) => Promise<boolean>
+  batchRemoveLabels: (mailIds: string[], labels: string[]) => Promise<boolean>
   /**
    * Permissions common to the folders of the given mails (each id resolved
    * through `folderById`, falling back to the open folder): an action is
@@ -90,8 +91,8 @@ export function useMailBatchActions({
       mailIds: string[],
       action: MailBatchActionType,
       data?: string | string[] | null
-    ) => {
-      if (mailIds.length === 0) return
+    ): Promise<boolean> => {
+      if (mailIds.length === 0) return false
 
       // Mails selected from cross-folder search results don't all live in
       // `folder` (the currently open route folder) — group them by their
@@ -102,16 +103,18 @@ export function useMailBatchActions({
         ;(folders[targetFolder] ??= []).push(id)
       }
 
-      await mailBatchAction({
+      return mailBatchAction({
         accountId: accountKey,
         folders,
         action,
         data,
       })
         .unwrap()
-        .catch(() => {
+        .then(
+          (result) => !result?.failedFolders?.length,
           // errors surfaced via createApiNotificationHandler
-        })
+          () => false
+        )
     },
     [mailBatchAction, accountKey, folder, folderById]
   )

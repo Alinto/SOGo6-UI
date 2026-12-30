@@ -45,11 +45,7 @@ const opensNewTab = (event: MouseEvent) =>
 
 /** Lower case, without accents: "Préférences" matches "prefer". */
 export const normalizeSearch = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim()
+  text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
 interface GroupLinkProps {
   group: SettingsNavGroup
@@ -207,9 +203,15 @@ export function Sidebar() {
         </div>
       </div>
       <SidebarGroupContent>
+        {/* Always rendered: screen readers only announce changes. */}
+        <span role="status" className="sr-only">
+          {search
+            ? t('US_SIDEBAR.search.results.string', { count: results.length })
+            : null}
+        </span>
         {search ? (
           results.length > 0 ? (
-            <SidebarMenu className="gap-0.5" aria-live="polite">
+            <SidebarMenu className="gap-0.5">
               {results.map(({ group, item }) => (
                 <ResultLink
                   key={`${group.id}-${item.id}`}
@@ -221,10 +223,7 @@ export function Sidebar() {
               ))}
             </SidebarMenu>
           ) : (
-            <p
-              role="status"
-              className="text-sidebar-foreground/80 px-2.5 py-2 text-sm"
-            >
+            <p className="text-sidebar-foreground/80 px-2.5 py-2 text-sm">
               {t('US_SIDEBAR.search.no_results.string')}
             </p>
           )

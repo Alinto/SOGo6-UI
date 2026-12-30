@@ -11,18 +11,20 @@ import {
 } from '@/components/ui/select'
 import Spinner from '@/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { CALENDAR_PERIOD_ID } from '@/features/calendars/calendar-constants'
 import {
   DAY_BY_CALENDAR_VIEW,
   isSingleDayView,
   type CalendarViewMode,
 } from '@/features/calendars/utils/calendar-view-mode'
 import { useIsMobile, useMediaQuery } from '@/hooks/useMediaQuery'
+import { announce } from '@/lib/a11y/announcer'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { addDays, isSameMonth, startOfWeek } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Views } from 'react-big-calendar'
 
 import { CalendarDayDatePicker } from './calendar-day-date-picker'
@@ -103,6 +105,31 @@ function periodLabel(
   }).formatRange(weekStart, weekEnd)
 }
 
+/**
+ * The same period for screen readers, in full: the shown title only names the
+ * month of a week, not the days it covers.
+ */
+function spokenPeriodLabel(
+  view: CalendarViewMode,
+  date: Date,
+  locale: string
+): string {
+  if (isSingleDayView(view)) {
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(date)
+  }
+  const format = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+  if (view === Views.AGENDA) {
+    return format.formatRange(date, addDays(date, SCHEDULE_DAYS))
+  }
+  if (view !== Views.WEEK) return periodLabel(view, date, locale, false)
+  const weekStart = startOfWeek(date, { locale: getDateFnsLocale(locale) })
+  return format.formatRange(weekStart, addDays(weekStart, 6))
+}
+
 export function CalendarToolbar({
   view,
   date,
@@ -128,6 +155,16 @@ export function CalendarToolbar({
     [date, isMobile, locale, view]
   )
 
+  // Announced rather than a live heading: some screen readers miss the change
+  // while the whole grid is replaced.
+  const spokenLabel = spokenPeriodLabel(view, date, locale)
+  const lastSpokenLabel = useRef(spokenLabel)
+  useEffect(() => {
+    if (lastSpokenLabel.current === spokenLabel) return
+    lastSpokenLabel.current = spokenLabel
+    announce(spokenLabel)
+  }, [spokenLabel])
+
   const views: { value: CalendarViewMode; label: string }[] = [
     { value: Views.DAY, label: t('views.day.string') },
     { value: DAY_BY_CALENDAR_VIEW, label: t('views.dayByCalendar.string') },
@@ -136,6 +173,15 @@ export function CalendarToolbar({
     { value: Views.AGENDA, label: t('views.schedule.string') },
   ]
 
+  const [previousLabel, nextLabel] =
+    view === Views.MONTH
+      ? [t('previous_month.string'), t('next_month.string')]
+      : view === Views.WEEK
+        ? [t('previous_week.string'), t('next_week.string')]
+        : view === Views.AGENDA
+          ? [t('previous_period.string'), t('next_period.string')]
+          : [t('previous_day.string'), t('next_day.string')]
+
   const navigation = (
     <div className="flex shrink-0 items-center">
       <Button
@@ -143,7 +189,7 @@ export function CalendarToolbar({
         size="icon"
         className="size-9"
         onClick={onNavigatePrevious}
-        aria-label={t('previous.string')}
+        aria-label={previousLabel}
       >
         <ChevronLeft className="size-4" />
       </Button>
@@ -160,23 +206,24 @@ export function CalendarToolbar({
         size="icon"
         className="size-9"
         onClick={onNavigateNext}
-        aria-label={t('next.string')}
+        aria-label={nextLabel}
       >
         <ChevronRight className="size-4" />
       </Button>
     </div>
   )
 
+  // Said in full by the hidden heading below.
   const heading = (
-    <h1
+    <div
+      aria-hidden="true"
       className={cn(
         'truncate font-semibold tracking-tight first-letter:uppercase',
         isMobile ? 'text-sm' : 'text-xl leading-7!'
       )}
-      aria-live="polite"
     >
       {label}
-    </h1>
+    </div>
   )
 
   const title = (
@@ -210,6 +257,10 @@ export function CalendarToolbar({
         className
       )}
     >
+      <h1 className="sr-only">{t('title.string')}</h1>
+      <h2 id={CALENDAR_PERIOD_ID} tabIndex={-1} className="sr-only">
+        {spokenLabel}
+      </h2>
       {!isMobile && navigation}
       <div className="min-w-0 flex-1">{title}</div>
       {isMobile && navigation}
@@ -219,7 +270,7 @@ export function CalendarToolbar({
           value={timezone}
           onValueChange={onTimezoneChange}
           triggerLabel={shortOffset(timezone, date)}
-          aria-label={`${t('timezone.string')} (${timezone})`}
+          aria-label={`${t('timezone.string')} ${shortOffset(timezone, date)}, ${timezone}`}
           className="text-muted-foreground hover:text-foreground w-auto gap-1 border-transparent bg-transparent px-2 text-xs shadow-none"
         />
       )}

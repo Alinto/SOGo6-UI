@@ -20,11 +20,13 @@ import {
   useSsoErrorMessage,
 } from '@/features/auth/sso-error-message'
 import {
+  announceFieldError,
   buildSsoRedirectUrl,
   isAbsoluteHttpUrl,
   redirectToExternalLogin,
 } from '@/features/auth/utils'
 import LoginOfflineBanner from '@/features/offline/components/login-offline-banner'
+import { focusIfLost } from '@/lib/a11y/focus'
 import { useEnvVars } from '@/lib/env-service'
 import { getLocales } from '@/lib/i18n/config'
 import { LOCALE_NAMES } from '@/lib/i18n/locales'
@@ -137,6 +139,13 @@ export function LoginForm({
 
   const selectedDomain = watch('domain')
 
+  // The field is disabled while the form is sent, which loses the focus.
+  React.useEffect(() => {
+    if (serverError && !isLoading) {
+      return focusIfLost(() => document.getElementById('email'))
+    }
+  }, [isLoading, serverError])
+
   // Default to the first login domain once /system is known
   React.useEffect(() => {
     if (hasLoginDomains && !loginDomains.includes(selectedDomain)) {
@@ -242,8 +251,11 @@ export function LoginForm({
     <form
       className={cn('mx-auto flex w-full max-w-xs flex-col', className)}
       {...props}
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, ({ email }) =>
+        announceFieldError('email', email?.message)
+      )}
     >
+      <h1 className="sr-only">{t('login.string')}</h1>
       {isOffline && <LoginOfflineBanner />}
       {serverError && (
         <LoginErrorNotice className="mb-4">{serverError}</LoginErrorNotice>
@@ -333,7 +345,7 @@ export function LoginForm({
           </SelectTrigger>
           <SelectContent>
             {locales.map((loc) => (
-              <SelectItem key={loc} value={loc}>
+              <SelectItem key={loc} value={loc} lang={loc}>
                 {LOCALE_NAMES[loc] || loc}
               </SelectItem>
             ))}

@@ -49,6 +49,8 @@ import type {
 } from '@/features/address_books/address-books-types'
 import { parseContactName } from '@/features/address_books/utils/contact-list'
 import { CONTACT_PHOTO_MAX_BYTES } from '@/features/address_books/utils/serialize-contact'
+import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useListFocus } from '@/hooks/use-list-focus'
 import {
   formDialogBodyClassName,
   formDialogContentClassName,
@@ -63,10 +65,12 @@ import {
   memo,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type ChangeEvent,
+  type ReactNode,
 } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import * as z from 'zod'
@@ -225,10 +229,23 @@ const contactFormSchema = z
     }
   })
 
+/** Error text linked to the field it is under. */
+function FieldError({ children }: { children: ReactNode }) {
+  const { formMessageId } = useFormField()
+  return (
+    <p
+      id={formMessageId}
+      className="text-destructive text-[0.8rem] font-medium"
+    >
+      {children}
+    </p>
+  )
+}
+
 /** FormMessage with the schema error codes translated (zod's own messages are English only). */
 function ContactFormMessage() {
   const t = useTranslations('CONTACT_FORM')
-  const { error, formMessageId } = useFormField()
+  const { error } = useFormField()
   if (!error) return null
   const messages: Record<string, string> = {
     [VALIDATION.email]: t('validation.invalid_email.string'),
@@ -238,14 +255,7 @@ function ContactFormMessage() {
   }
   const message =
     messages[String(error.message)] ?? t('validation.invalid_value.string')
-  return (
-    <p
-      id={formMessageId}
-      className="text-destructive text-[0.8rem] font-medium"
-    >
-      {message}
-    </p>
-  )
+  return <FieldError>{message}</FieldError>
 }
 
 export type ContactFormValues = z.infer<typeof contactFormSchema>
@@ -307,6 +317,11 @@ function contactHasExtraDetails(contact?: Partial<VCard> | null) {
 }
 
 const groupLabelClassName = 'text-sm leading-none font-medium'
+
+/** Tells the rows of a list apart: "Remove email 2". */
+function numbered(label: string, index: number, count: number) {
+  return count > 1 ? `${label} ${index + 1}` : label
+}
 
 const EMPTY_ADDRESS = {
   street: '',
@@ -402,6 +417,7 @@ function ContactForm({
   onClose,
   onSubmit,
 }: ContactFormProps) {
+  const groupId = useId()
   const t = useTranslations('CONTACT_FORM')
   const tErrors = useTranslations('ADDRESS_BOOKS_ERRORS')
   const isEdit = isEditMode || Boolean(contact?.id)
@@ -447,6 +463,12 @@ function ContactForm({
   })
   const urlFields = useFieldArray({ control: form.control, name: 'urls' })
   const imppFields = useFieldArray({ control: form.control, name: 'impp' })
+  const announceRemoved = useAnnounceRemoved()
+  const emailListRef = useListFocus<HTMLDivElement>()
+  const phoneListRef = useListFocus<HTMLDivElement>()
+  const addressListRef = useListFocus<HTMLDivElement>()
+  const urlListRef = useListFocus<HTMLDivElement>()
+  const imppListRef = useListFocus<HTMLDivElement>()
 
   const [photoPreviewSrc, setPhotoPreviewSrc] = useState<string | undefined>()
   const [photoError, setPhotoError] = useState<string | null>(null)
@@ -744,6 +766,7 @@ function ContactForm({
           {loadError && !isLoading && (
             <>
               <div
+                role="alert"
                 className="space-y-4 px-6 py-4"
                 data-testid="contact-form-load-error"
               >
@@ -804,6 +827,7 @@ function ContactForm({
                   )}
                   {submitError && (
                     <p
+                      role="alert"
                       className="text-destructive text-sm"
                       data-testid="contact-form-submit-error"
                     >
@@ -868,23 +892,34 @@ function ContactForm({
                             <Input {...field} autoComplete="name" />
                           </FormControl>
                           {form.formState.errors.name ? (
-                            <p className="text-destructive text-[0.8rem] font-medium">
+                            <FieldError>
                               {t('identity_required.string')}
-                            </p>
+                            </FieldError>
                           ) : null}
                         </FormItem>
                       )}
                     />
                   </div>
                   {photoError && (
-                    <p className="text-destructive text-[0.8rem] font-medium">
+                    <p
+                      role="alert"
+                      className="text-destructive text-[0.8rem] font-medium"
+                    >
                       {photoError}
                     </p>
                   )}
 
-                  <div className="flex flex-col gap-2">
+                  <div
+                    ref={emailListRef}
+                    role="group"
+                    aria-labelledby={`${groupId}-emails`}
+                    className="flex flex-col gap-2"
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <p className={groupLabelClassName}>
+                      <p
+                        id={`${groupId}-emails`}
+                        className={groupLabelClassName}
+                      >
                         {t('emails.string')}
                       </p>
                       <AddButton
@@ -899,7 +934,11 @@ function ContactForm({
                       />
                     </div>
                     {emailFields.fields.map((field, index) => (
-                      <div key={field.id} className="flex items-start gap-2">
+                      <div
+                        key={field.id}
+                        data-focus-item={field.id}
+                        className="flex items-start gap-2"
+                      >
                         <FormField
                           control={form.control}
                           name={`emails.${index}.value`}
@@ -910,7 +949,11 @@ function ContactForm({
                                   {...emailField}
                                   type="email"
                                   autoComplete="email"
-                                  aria-label={t('emails.string')}
+                                  aria-label={numbered(
+                                    t('emails.string'),
+                                    index,
+                                    emailFields.fields.length
+                                  )}
                                 />
                               </FormControl>
                               <ContactFormMessage />
@@ -929,7 +972,13 @@ function ContactForm({
                                     onValueChange={typeField.onChange}
                                   >
                                     <FormControl>
-                                      <SelectTrigger>
+                                      <SelectTrigger
+                                        aria-label={numbered(
+                                          t('fields.type.string'),
+                                          index,
+                                          emailFields.fields.length
+                                        )}
+                                      >
                                         <SelectValue
                                           placeholder={t('fields.type.string')}
                                         />
@@ -957,6 +1006,11 @@ function ContactForm({
                                 <FormItem className="flex shrink-0 items-center gap-2 pt-2">
                                   <FormControl>
                                     <Checkbox
+                                      aria-label={numbered(
+                                        t('fields.pref.string'),
+                                        index,
+                                        emailFields.fields.length
+                                      )}
                                       checked={Boolean(prefField.value)}
                                       onCheckedChange={prefField.onChange}
                                     />
@@ -975,8 +1029,17 @@ function ContactForm({
                             variant="ghost"
                             size="icon"
                             className="mt-0.5 shrink-0"
-                            onClick={() => emailFields.remove(index)}
-                            aria-label={t('remove_email.string')}
+                            onClick={() => {
+                              announceRemoved(
+                                form.getValues(`emails.${index}.value`)
+                              )
+                              emailFields.remove(index)
+                            }}
+                            aria-label={numbered(
+                              t('remove_email.string'),
+                              index,
+                              emailFields.fields.length
+                            )}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -985,9 +1048,17 @@ function ContactForm({
                     ))}
                   </div>
 
-                  <div className="flex flex-col gap-2">
+                  <div
+                    ref={phoneListRef}
+                    role="group"
+                    aria-labelledby={`${groupId}-phones`}
+                    className="flex flex-col gap-2"
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <p className={groupLabelClassName}>
+                      <p
+                        id={`${groupId}-phones`}
+                        className={groupLabelClassName}
+                      >
                         {t('phone_numbers.string')}
                       </p>
                       <AddButton
@@ -1002,7 +1073,11 @@ function ContactForm({
                       />
                     </div>
                     {phoneFields.fields.map((field, index) => (
-                      <div key={field.id} className="flex items-start gap-2">
+                      <div
+                        key={field.id}
+                        data-focus-item={field.id}
+                        className="flex items-start gap-2"
+                      >
                         <FormField
                           control={form.control}
                           name={`phoneNumbers.${index}.value`}
@@ -1013,7 +1088,11 @@ function ContactForm({
                                   {...phoneField}
                                   type="tel"
                                   autoComplete="tel"
-                                  aria-label={t('phone_numbers.string')}
+                                  aria-label={numbered(
+                                    t('phone_numbers.string'),
+                                    index,
+                                    phoneFields.fields.length
+                                  )}
                                 />
                               </FormControl>
                               <ContactFormMessage />
@@ -1032,7 +1111,13 @@ function ContactForm({
                                     onValueChange={typeField.onChange}
                                   >
                                     <FormControl>
-                                      <SelectTrigger>
+                                      <SelectTrigger
+                                        aria-label={numbered(
+                                          t('fields.type.string'),
+                                          index,
+                                          phoneFields.fields.length
+                                        )}
+                                      >
                                         <SelectValue
                                           placeholder={t('fields.type.string')}
                                         />
@@ -1060,6 +1145,11 @@ function ContactForm({
                                 <FormItem className="flex shrink-0 items-center gap-2 pt-2">
                                   <FormControl>
                                     <Checkbox
+                                      aria-label={numbered(
+                                        t('fields.pref.string'),
+                                        index,
+                                        phoneFields.fields.length
+                                      )}
                                       checked={Boolean(prefField.value)}
                                       onCheckedChange={prefField.onChange}
                                     />
@@ -1078,8 +1168,17 @@ function ContactForm({
                             variant="ghost"
                             size="icon"
                             className="mt-0.5 shrink-0"
-                            onClick={() => phoneFields.remove(index)}
-                            aria-label={t('remove_phone.string')}
+                            onClick={() => {
+                              announceRemoved(
+                                form.getValues(`phoneNumbers.${index}.value`)
+                              )
+                              phoneFields.remove(index)
+                            }}
+                            aria-label={numbered(
+                              t('remove_phone.string'),
+                              index,
+                              phoneFields.fields.length
+                            )}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -1229,9 +1328,17 @@ function ContactForm({
                         />
                       </div>
 
-                      <div className="flex flex-col gap-2">
+                      <div
+                        ref={addressListRef}
+                        role="group"
+                        aria-labelledby={`${groupId}-addresses`}
+                        className="flex flex-col gap-2"
+                      >
                         <div className="flex items-center justify-between gap-2">
-                          <p className={groupLabelClassName}>
+                          <p
+                            id={`${groupId}-addresses`}
+                            className={groupLabelClassName}
+                          >
                             {t('addresses.string')}
                           </p>
                           <AddButton
@@ -1244,9 +1351,14 @@ function ContactForm({
                         {addressFields.fields.map((field, index) => (
                           <div
                             key={field.id}
+                            data-focus-item={field.id}
                             className="flex items-start gap-2"
                           >
-                            <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 rounded-md border p-3 sm:grid-cols-2">
+                            <div
+                              role="group"
+                              aria-label={`${t('addresses.string')} ${index + 1}`}
+                              className="grid min-w-0 flex-1 grid-cols-1 gap-2 rounded-md border p-3 sm:grid-cols-2"
+                            >
                               <FormField
                                 control={form.control}
                                 name={`addresses.${index}.street`}
@@ -1373,8 +1485,17 @@ function ContactForm({
                               variant="ghost"
                               size="icon"
                               className="mt-0.5 shrink-0"
-                              onClick={() => addressFields.remove(index)}
-                              aria-label={t('remove_address.string')}
+                              onClick={() => {
+                                announceRemoved(
+                                  form.getValues(`addresses.${index}.street`)
+                                )
+                                addressFields.remove(index)
+                              }}
+                              aria-label={numbered(
+                                t('remove_address.string'),
+                                index,
+                                addressFields.fields.length
+                              )}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -1382,9 +1503,17 @@ function ContactForm({
                         ))}
                       </div>
 
-                      <div className="flex flex-col gap-2">
+                      <div
+                        ref={urlListRef}
+                        role="group"
+                        aria-labelledby={`${groupId}-urls`}
+                        className="flex flex-col gap-2"
+                      >
                         <div className="flex items-center justify-between gap-2">
-                          <p className={groupLabelClassName}>
+                          <p
+                            id={`${groupId}-urls`}
+                            className={groupLabelClassName}
+                          >
                             {t('urls.string')}
                           </p>
                           <AddButton
@@ -1395,6 +1524,7 @@ function ContactForm({
                         {urlFields.fields.map((field, index) => (
                           <div
                             key={field.id}
+                            data-focus-item={field.id}
                             className="flex items-start gap-2"
                           >
                             <FormField
@@ -1408,6 +1538,11 @@ function ContactForm({
                                       type="text"
                                       inputMode="url"
                                       placeholder="https://"
+                                      aria-label={numbered(
+                                        t('urls.string'),
+                                        index,
+                                        urlFields.fields.length
+                                      )}
                                     />
                                   </FormControl>
                                   <ContactFormMessage />
@@ -1419,8 +1554,17 @@ function ContactForm({
                               variant="ghost"
                               size="icon"
                               className="mt-0.5 shrink-0"
-                              onClick={() => urlFields.remove(index)}
-                              aria-label={t('remove_url.string')}
+                              onClick={() => {
+                                announceRemoved(
+                                  form.getValues(`urls.${index}.value`)
+                                )
+                                urlFields.remove(index)
+                              }}
+                              aria-label={numbered(
+                                t('remove_url.string'),
+                                index,
+                                urlFields.fields.length
+                              )}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -1428,9 +1572,17 @@ function ContactForm({
                         ))}
                       </div>
 
-                      <div className="flex flex-col gap-2">
+                      <div
+                        ref={imppListRef}
+                        role="group"
+                        aria-labelledby={`${groupId}-impp`}
+                        className="flex flex-col gap-2"
+                      >
                         <div className="flex items-center justify-between gap-2">
-                          <p className={groupLabelClassName}>
+                          <p
+                            id={`${groupId}-impp`}
+                            className={groupLabelClassName}
+                          >
                             {t('fields.impp.string')}
                           </p>
                           <AddButton
@@ -1441,6 +1593,7 @@ function ContactForm({
                         {imppFields.fields.map((field, index) => (
                           <div
                             key={field.id}
+                            data-focus-item={field.id}
                             className="flex items-start gap-2"
                           >
                             <FormField
@@ -1452,6 +1605,11 @@ function ContactForm({
                                     <Input
                                       {...imppField}
                                       placeholder="xmpp:user@example.com"
+                                      aria-label={numbered(
+                                        t('fields.impp.string'),
+                                        index,
+                                        imppFields.fields.length
+                                      )}
                                     />
                                   </FormControl>
                                   <ContactFormMessage />
@@ -1463,8 +1621,17 @@ function ContactForm({
                               variant="ghost"
                               size="icon"
                               className="mt-0.5 shrink-0"
-                              onClick={() => imppFields.remove(index)}
-                              aria-label={t('remove_impp.string')}
+                              onClick={() => {
+                                announceRemoved(
+                                  form.getValues(`impp.${index}.value`)
+                                )
+                                imppFields.remove(index)
+                              }}
+                              aria-label={numbered(
+                                t('remove_impp.string'),
+                                index,
+                                imppFields.fields.length
+                              )}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>

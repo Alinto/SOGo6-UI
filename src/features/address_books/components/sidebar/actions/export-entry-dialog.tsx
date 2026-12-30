@@ -1,7 +1,12 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -12,7 +17,7 @@ import {
 } from '@/components/ui/select'
 import Spinner from '@/components/ui/spinner'
 import { useTranslations } from 'next-intl'
-import { memo, useState } from 'react'
+import { memo, useId, useState } from 'react'
 import { useContactJobRunner } from '../../../hooks/use-contact-job-runner'
 import {
   useExportContactDocumentMutation,
@@ -42,6 +47,7 @@ function ExportEntryDialog({
   kind = 'individual',
 }: ExportEntryDialogProps) {
   const t = useTranslations('ADDRESS_BOOKS_SIDEBAR')
+  const fieldId = useId()
   const tErrors = useTranslations('ADDRESS_BOOKS_ERRORS')
   const [format, setFormat] = useState<ContactTransferFormat>('vcard3')
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -79,30 +85,38 @@ function ExportEntryDialog({
       <DialogContent>
         <div className="space-y-4">
           <div>
-            <h3 className="text-lg font-semibold">
-              {t('export.submit.string')}
-            </h3>
-            <p className="text-muted-foreground text-sm">
+            <DialogTitle asChild className="leading-7 tracking-normal">
+              <h3>{t('export.submit.string')}</h3>
+            </DialogTitle>
+            <DialogDescription>
               {t('export.description.string')}
-            </p>
+            </DialogDescription>
           </div>
 
           {submitError && (
-            <p className="text-destructive text-sm">{submitError}</p>
+            <p role="alert" className="text-destructive text-sm">
+              {submitError}
+            </p>
           )}
-          {isSuccess && <p className="text-sm">{t('export.success.string')}</p>}
+          {isSuccess && (
+            <p role="status" className="text-sm">
+              {t('export.success.string')}
+            </p>
+          )}
 
           {!isSuccess && (
             <>
               <div className="space-y-2">
-                <Label>{t('export.format.string')}</Label>
+                <Label htmlFor={`${fieldId}-format`}>
+                  {t('export.format.string')}
+                </Label>
                 <Select
                   value={format}
                   onValueChange={(value) =>
                     setFormat(value as ContactTransferFormat)
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id={`${fieldId}-format`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -116,7 +130,10 @@ function ExportEntryDialog({
               </div>
 
               {isPolling && (
-                <div className="text-muted-foreground flex items-center gap-2 text-sm">
+                <div
+                  role="status"
+                  className="text-muted-foreground flex items-center gap-2 text-sm"
+                >
                   <Spinner />
                   {t('export.processing.string')}
                 </div>

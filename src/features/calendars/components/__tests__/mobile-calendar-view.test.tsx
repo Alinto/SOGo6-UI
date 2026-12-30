@@ -14,6 +14,11 @@ jest.mock('@/hooks/useMediaQuery', () => ({
   useIsMobile: () => true,
 }))
 
+jest.mock('@/lib/redux/hooks', () => ({
+  useAppSelector: (select: (state: unknown) => unknown) =>
+    select({ auth: { user: { email: 'me@example.com' } } }),
+}))
+
 import { render } from '@testing-library/react'
 import { Views } from 'react-big-calendar'
 import { MobileCalendarView } from '../mobile-calendar-view'

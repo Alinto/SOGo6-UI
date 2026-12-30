@@ -22,13 +22,7 @@ import type { SubtaskProgress } from '@/features/tasks/utils/task-relations'
 import { cn } from '@/lib/utils'
 import { ListChecks, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import {
-  memo,
-  useCallback,
-  useMemo,
-  type KeyboardEvent,
-  type MouseEvent,
-} from 'react'
+import { memo, useCallback, useId, useMemo, type MouseEvent } from 'react'
 
 type TaskItemProps = {
   task: Task
@@ -63,6 +57,8 @@ function TaskItem({
   onToggleSelection,
 }: TaskItemProps) {
   const t = useTranslations('TASKS')
+  const detailsId = useId()
+  const dueId = useId()
   const taskKey = task.key ?? task.id ?? ''
 
   const calendar = useMemo(() => {
@@ -93,17 +89,6 @@ function TaskItem({
     onEdit(taskKey)
   }, [onEdit, onToggleSelection, selectionMode, taskKey])
 
-  const handleRowKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLDivElement>) => {
-      if (event.target !== event.currentTarget) return
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault()
-        handleRowClick()
-      }
-    },
-    [handleRowClick]
-  )
-
   const stop = (event: MouseEvent) => event.stopPropagation()
 
   const handleSelectionCheckboxChange = useCallback(
@@ -120,19 +105,17 @@ function TaskItem({
   return (
     <li
       data-testid={`task-item-${taskKey}`}
+      data-focus-item={taskKey}
       data-active={isActive || undefined}
       className="group/task relative"
     >
+      {/* The whole row is clickable; the title is its button for the keyboard
+          and screen readers, and its click reaches the row. */}
       <div
-        role="button"
-        tabIndex={0}
-        aria-label={t('detail.open.string', { title: task.title })}
-        aria-pressed={selectionMode ? isSelected : undefined}
         onClick={handleRowClick}
-        onKeyDown={handleRowKeyDown}
         className={cn(
           'flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 transition-colors',
-          'hover:bg-muted/60 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
+          'hover:bg-muted/60 has-[[data-task-open]:focus-visible]:ring-ring has-[[data-task-open]:focus-visible]:ring-2',
           isActive && 'bg-primary/10 hover:bg-primary/10',
           isSelected && 'bg-primary/10 ring-primary/30 ring-1'
         )}
@@ -161,15 +144,20 @@ function TaskItem({
               <TaskCalendarDot name={calendarName} color={calendar?.color} />
             )}
             <TaskPriorityFlag priority={task.priority} className="shrink-0" />
-            <p
+            <button
+              type="button"
+              data-task-open
+              aria-describedby={`${detailsId} ${dueId}`}
+              aria-pressed={selectionMode ? isSelected : undefined}
+              aria-current={isActive || undefined}
               className={cn(
-                'min-w-0 truncate text-sm font-medium transition-[color,text-decoration-color] duration-300',
+                'min-w-0 cursor-pointer truncate text-left text-sm font-medium outline-hidden transition-[color,text-decoration-color] duration-300',
                 isDone &&
                   'text-muted-foreground decoration-muted-foreground/60 line-through'
               )}
             >
               {task.title}
-            </p>
+            </button>
           </div>
 
           {description && (
@@ -181,7 +169,10 @@ function TaskItem({
             </p>
           )}
 
-          <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs empty:hidden">
+          <div
+            id={detailsId}
+            className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs empty:hidden"
+          >
             {/* On phones the due date joins the meta line so the title keeps its width. */}
             <TaskDueChip
               due={task.due}
@@ -220,6 +211,7 @@ function TaskItem({
 
         <div className="flex shrink-0 items-center gap-1">
           <TaskDueChip
+            id={dueId}
             due={task.due}
             isDone={isDone}
             className="hidden sm:inline-flex"
@@ -234,7 +226,9 @@ function TaskItem({
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 opacity-100 transition-opacity data-[state=open]:opacity-100 md:opacity-0 md:group-focus-within/task:opacity-100 md:group-hover/task:opacity-100"
-                    aria-label={t('detail.more_actions.string')}
+                    aria-label={t('detail.more_actions_named.string', {
+                      title: task.title,
+                    })}
                     data-testid="task-item-menu"
                   >
                     <MoreHorizontal className="h-4 w-4" aria-hidden />

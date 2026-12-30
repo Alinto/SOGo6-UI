@@ -1,0 +1,79 @@
+{
+  "COMMONS": {
+    "form_errors": {
+      "required": {
+        "string": "Ce champ est obligatoire."
+      },
+      "invalid": {
+        "string": "Cette valeur n'est pas valide."
+      },
+      "email": {
+        "string": "Saisissez une adresse e-mail valide, par exemple nom@example.com."
+      },
+      "url": {
+        "string": "Saisissez une adresse complète, par exemple https://example.com."
+      },
+      "too_short": {
+        "string": "Saisissez au moins {min} caractères."
+      },
+      "too_long": {
+        "string": "Saisissez {max} caractères au maximum."
+      },
+      "number_min": {
+        "string": "Saisissez {min} ou plus."
+      },
+      "number_max": {
+        "string": "Saisissez {max} ou moins."
+      }
+    },
+    "close": {
+      "string": "Fermer"
+    },
+    "loading": {
+      "string": "Chargement…"
+    },
+    "open_menu": {
+      "string": "Ouvrir le menu"
+    },
+    "inbox": {
+      "string": "Boîte de réception"
+    },
+    "skip_to_content": {
+      "string": "Aller au contenu"
+    },
+    "sidebar": {
+      "labels": {
+        "show_more": { "string": "Afficher {count} de plus" },
+        "show_less": { "string": "Afficher moins" }
+      },
+      "rail_more_badge": {
+        "string": "+{count}"
+      },
+      "toggle": {
+        "string": "Afficher ou masquer la barre latérale"
+      },
+      "title": {
+        "string": "Navigation"
+      }
+    },
+    "show_password": {
+      "string": "Afficher le mot de passe"
+    },
+    "hide_password": {
+      "string": "Masquer le mot de passe"
+    },
+    "remove_item": {
+      "string": "Retirer {name}"
+    },
+    "notifications_region": {
+      "string": "Notifications"
+    }
+  },
+  "COMMON": {
+    "create_menu": {
+      "aria_label": {
+        "string": "Autres actions de création"
+      }
+    }
+  }
+}

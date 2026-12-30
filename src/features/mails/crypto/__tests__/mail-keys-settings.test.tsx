@@ -17,6 +17,7 @@ let contactKeys: MailKey[] = []
 let profile = { smimeEnabled: true, pgpEnabled: true }
 
 jest.mock('next-intl', () => ({
+  useLocale: () => 'en',
   useTranslations: jest.fn(() => (key: string) => key),
 }))
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))

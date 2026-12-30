@@ -1,6 +1,5 @@
 'use client'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,28 +12,31 @@ import { Rule } from '@/features/admin-panel/types/rule'
 import { ColumnDef } from '@tanstack/react-table'
 import { MoreHorizontal } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { SelectAllCheckbox, SelectRowCheckbox } from './select-checkboxes'
 
 function RuleActionsCell({ rule }: { rule: Rule }) {
   const t = useTranslations('ADMIN_PANNEL_RULE')
-  const copyIdLabel = "Copier l'ID de la règle"
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="h-8 w-8 p-0">
-          <span className="sr-only">{t('open_menu.string')}</span>
+          <span className="sr-only">
+            {t('open_menu.string')} {rule.name}
+          </span>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('actions.string')}</DropdownMenuLabel>
         <DropdownMenuItem
           onClick={() => navigator.clipboard.writeText(String(rule.id))}
         >
-          {copyIdLabel}
+          {t('copy_id.string')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem>Modifier</DropdownMenuItem>
-        <DropdownMenuItem>Supprimer</DropdownMenuItem>
+        <DropdownMenuItem>{t('edit.string')}</DropdownMenuItem>
+        <DropdownMenuItem>{t('delete.string')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -43,22 +45,9 @@ function RuleActionsCell({ rule }: { rule: Rule }) {
 export const ruleColumns: ColumnDef<Rule>[] = [
   {
     id: 'select',
-    header: ({ table }) => (
-      <Checkbox
-        checked={
-          table.getIsAllPageRowsSelected() ||
-          (table.getIsSomePageRowsSelected() && 'indeterminate')
-        }
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Select all"
-      />
-    ),
+    header: ({ table }) => <SelectAllCheckbox table={table} />,
     cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
-      />
+      <SelectRowCheckbox row={row} name={String(row.original.name ?? '')} />
     ),
     enableSorting: false,
     enableHiding: false,

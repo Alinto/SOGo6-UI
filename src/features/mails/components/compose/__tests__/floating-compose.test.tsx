@@ -128,6 +128,7 @@ jest.mock('../compose-header', () => ({
   default: ({ onClose }: { onClose: () => void }) => (
     <div data-testid="compose-header">
       Compose Header
+      <input role="combobox" aria-label="To" />
       <button onClick={onClose}>Close from header</button>
     </div>
   ),
@@ -208,10 +209,17 @@ describe('FloatingCompose Component', () => {
       render(<FloatingCompose draftId="draft-1" />)
       const titleBar = screen
         .getByText('new_message.string')
-        .closest('div')?.parentElement
+        .closest('.cursor-grab')
 
-      expect(titleBar).toHaveClass('cursor-grab')
+      expect(titleBar).toBeInTheDocument()
     })
+  })
+
+  it('is a dialog named after the message that leaves the page usable', () => {
+    render(<FloatingCompose draftId="draft-1" />)
+    expect(
+      screen.getByRole('dialog', { name: 'new_message.string' })
+    ).toHaveAttribute('aria-modal', 'false')
   })
 
   describe('Control Buttons', () => {
@@ -261,6 +269,17 @@ describe('FloatingCompose Component', () => {
       })
       await user.click(minimizeButton)
 
+      expect(screen.queryByTestId('custom-editor')).not.toBeInTheDocument()
+    })
+
+    it('minimizes with Escape, not while a recipient is being typed', async () => {
+      const user = userEvent.setup()
+      render(<FloatingCompose draftId="draft-1" />)
+      const field = screen.getByLabelText('To')
+      await user.type(field, 'john{Escape}')
+      expect(screen.getByTestId('custom-editor')).toBeInTheDocument()
+      await user.clear(field)
+      await user.keyboard('{Escape}')
       expect(screen.queryByTestId('custom-editor')).not.toBeInTheDocument()
     })
 

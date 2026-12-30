@@ -16,6 +16,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  useFormField,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import {
@@ -46,6 +47,18 @@ const addExternalSchema = z.object({
 })
 
 type AddExternalFormData = z.infer<typeof addExternalSchema>
+
+/** Not FormMessage, which would show the message of the schema. */
+function UrlError() {
+  const t = useTranslations('CALENDARS')
+  const { error, formMessageId } = useFormField()
+  if (!error) return null
+  return (
+    <p id={formMessageId} className="text-destructive text-sm font-medium">
+      {t('external.url_error.string')}
+    </p>
+  )
+}
 
 const AddExternalCalendar: React.FC = () => {
   const t = useTranslations('CALENDARS')
@@ -139,7 +152,7 @@ const AddExternalCalendar: React.FC = () => {
                         value={field.value || DEFAULT_CALENDAR_COLOR}
                         onChange={field.onChange}
                         colors={CALENDAR_COLORS}
-                        label={t('external.color_label.string')}
+                        aria-label={t('external.color_label.string')}
                       />
                     </FormControl>
                     <FormMessage />
@@ -150,7 +163,7 @@ const AddExternalCalendar: React.FC = () => {
             <FormField
               control={form.control}
               name="url"
-              render={({ field, fieldState }) => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('external.url_label.string')}</FormLabel>
                   <FormControl>
@@ -160,11 +173,7 @@ const AddExternalCalendar: React.FC = () => {
                       {...field}
                     />
                   </FormControl>
-                  {fieldState.error ? (
-                    <p className="text-destructive text-sm font-medium">
-                      {t('external.url_error.string')}
-                    </p>
-                  ) : null}
+                  <UrlError />
                 </FormItem>
               )}
             />

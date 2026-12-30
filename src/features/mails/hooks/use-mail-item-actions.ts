@@ -34,7 +34,8 @@ export type UseMailItemActionsArgs = {
  * that call: cross-folder search results list mails from several folders.
  */
 export type UseMailItemActionsReturn = {
-  deleteMail: (targetMailId?: string, targetFolder?: string) => Promise<void>
+  /** Resolves to whether the mail was deleted. */
+  deleteMail: (targetMailId?: string, targetFolder?: string) => Promise<boolean>
   markUnread: () => Promise<void>
   toggleRead: (
     targetMailId: string,
@@ -102,12 +103,14 @@ export function useMailItemActions({
   )
 
   const runWithRemoval = useCallback(
-    async (id: string, action: () => Promise<unknown>): Promise<void> => {
+    async (id: string, action: () => Promise<unknown>): Promise<boolean> => {
       try {
         await action()
         onRemoved?.()
+        return true
       } catch {
         // errors surfaced via createApiNotificationHandler
+        return false
       }
     },
     [onRemoved]
@@ -116,8 +119,8 @@ export function useMailItemActions({
   const deleteMail = useCallback(
     async (targetMailId?: string, targetFolder?: string) => {
       const id = resolveMailId(targetMailId)
-      if (!id) return
-      await runWithRemoval(id, () =>
+      if (!id) return false
+      return runWithRemoval(id, () =>
         moveToTrash({
           accountId: accountKey,
           folder: targetFolder ?? folder,

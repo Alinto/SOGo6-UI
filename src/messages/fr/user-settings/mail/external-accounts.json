@@ -196,7 +196,9 @@
             "required": "Obligatoire",
             "server-required": "L'adresse du serveur est obligatoire",
             "server-invalid": "Doit être un nom d'hôte ou une adresse IP valide",
-            "port-required": "Le port est obligatoire"
+            "port-required": "Le port est obligatoire",
+            "port-invalid": "Le port doit être un nombre entier entre 1 et 65535",
+            "password-min": "Le mot de passe doit contenir au moins {min} caractères"
         }
     }
 }

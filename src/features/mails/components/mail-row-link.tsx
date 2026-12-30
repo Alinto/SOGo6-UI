@@ -7,9 +7,10 @@ import { withKeptListParams } from '@/features/mails/utils/mail-detail-navigatio
 import { Link } from '@/lib/i18n/navigation'
 import { cn } from '@/lib/utils'
 import { Lock, LockOpen, Paperclip, Star } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import React, { useCallback } from 'react'
+import { formatFullDate } from './list-item-utils'
 
 interface MailRowLinkOptions {
   folderType?: ImapFolderType
@@ -90,6 +91,8 @@ export function MailRowStatus({
   hasContact = false,
   answered = false,
   forwarded = false,
+  deleted = false,
+  selected = false,
 }: {
   seen: boolean
   hasAttachment: boolean
@@ -100,6 +103,8 @@ export function MailRowStatus({
   hasContact?: boolean
   answered?: boolean
   forwarded?: boolean
+  deleted?: boolean
+  selected?: boolean
 }) {
   const t = useTranslations('MAILS_LIST')
   return (
@@ -128,7 +133,23 @@ export function MailRowStatus({
       {forwarded && (
         <span className="sr-only">{t('row.forwarded.string')}</span>
       )}
+      {deleted && <span className="sr-only">{t('row.deleted.string')}</span>}
+      {selected && <span className="sr-only">{t('row.selected.string')}</span>}
     </>
+  )
+}
+
+/**
+ * Full date of the mail, in the name of the row's link. The short date shown
+ * is hidden from screen readers: it goes away when the row has the focus.
+ */
+export function MailRowDate({ date }: { date: string }) {
+  const fullDate = formatFullDate(date, useLocale())
+  if (!fullDate) return null
+  return (
+    <time dateTime={date} className="sr-only">
+      {fullDate}
+    </time>
   )
 }
 
@@ -164,20 +185,25 @@ export function MailFlagButton({
   disabled = false,
   className,
   iconClassName,
+  tabIndex,
 }: {
   flagged: boolean
   onToggle: () => void
   disabled?: boolean
   className?: string
   iconClassName?: string
+  tabIndex?: number
 }) {
-  const t = useTranslations('MAILS_COMMONS.mail_display.action-bar')
+  const tBar = useTranslations('MAILS_COMMONS.mail_display.action-bar')
   return (
     <button
       type="button"
+      tabIndex={tabIndex}
       aria-pressed={flagged}
       aria-label={
-        flagged ? t('unmark_important.string') : t('mark_important.string')
+        flagged
+          ? tBar('unmark_important.string')
+          : tBar('mark_important.string')
       }
       disabled={disabled}
       className={cn('order-2 inline-flex shrink-0 items-center', className)}

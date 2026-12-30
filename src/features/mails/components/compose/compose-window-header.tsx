@@ -7,6 +7,7 @@ import { Maximize2, Minimize2, Minus, Trash, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 interface ComposeWindowHeaderProps {
+  titleId?: string
   subject: string
   isMobile: boolean
   isDraggable: boolean
@@ -23,6 +24,7 @@ interface ComposeWindowHeaderProps {
 }
 
 export function ComposeWindowHeader({
+  titleId,
   subject,
   isMobile,
   isDraggable,
@@ -53,13 +55,18 @@ export function ComposeWindowHeader({
       onClick={showMinimized ? onRestore : undefined}
       style={{ touchAction: isDraggable ? 'none' : undefined }}
     >
-      <div className="min-w-0 flex-1 truncate text-sm font-medium">
+      <h2
+        id={titleId}
+        tabIndex={-1}
+        className="min-w-0 flex-1 truncate text-sm font-medium outline-hidden"
+      >
         {subject.trim() || t('new_message.string')}
-      </div>
+      </h2>
 
       <div className="flex shrink-0 items-center gap-1">
         {showMinimized ? (
           <Button
+            data-compose-restore
             variant="ghost"
             size="icon"
             className="text-primary-foreground hover:bg-primary-foreground/20 h-8 w-8"
@@ -78,6 +85,7 @@ export function ComposeWindowHeader({
               size="icon"
               className="text-primary-foreground hover:bg-primary-foreground/20 h-8 w-8"
               title={t('discard_draft.string')}
+              aria-label={t('discard_draft.string')}
               onClick={(e) => {
                 e.stopPropagation()
                 onDiscardDraft()

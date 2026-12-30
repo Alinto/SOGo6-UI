@@ -1,0 +1,89 @@
+{
+  "MAILS_LIST": {
+    "loading": {
+      "string": "Chargement des messages…"
+    },
+    "filter": {
+      "label": {
+        "string": "Filtrer les messages"
+      }
+    },
+    "layout": {
+      "label": {
+        "string": "Disposition de la liste des messages"
+      }
+    },
+    "actions": {
+      "mark_as_read": {
+        "string": "Marquer comme lu"
+      },
+      "mark_as_unread": {
+        "string": "Marquer comme non lu"
+      },
+      "delete": {
+        "string": "Déplacer vers la corbeille"
+      },
+      "archive": {
+        "string": "Archiver"
+      },
+      "select_all": {
+        "string": "Sélectionner tous les messages"
+      },
+      "deselect_all": {
+        "string": "Désélectionner tous les messages"
+      },
+      "select_mail_named": {
+        "string": "Sélectionner le message : {subject}"
+      }
+    },
+    "row": {
+      "unread": {
+        "string": "Non lu"
+      },
+      "attachment": {
+        "string": "Pièce jointe"
+      },
+      "signed": {
+        "string": "Signé"
+      },
+      "encrypted": {
+        "string": "Chiffré"
+      },
+      "replied": {
+        "string": "Répondu"
+      },
+      "forwarded": {
+        "string": "Transféré"
+      },
+      "invitation": {
+        "string": "Invitation calendrier"
+      },
+      "contact": {
+        "string": "Contact"
+      },
+      "deleted": {
+        "string": "Supprimé"
+      },
+      "selected": {
+        "string": "Sélectionné"
+      }
+    },
+    "priority": {
+      "high": {
+        "string": "Priorité haute"
+      },
+      "highest": {
+        "string": "Priorité très haute"
+      }
+    },
+    "list_label": {
+      "string": "Messages"
+    },
+    "list_region": {
+      "string": "Liste des messages"
+    },
+    "reading_pane": {
+      "string": "Volet de lecture"
+    }
+  }
+}

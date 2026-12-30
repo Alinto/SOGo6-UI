@@ -160,4 +160,47 @@ describe('MailContent', () => {
       expect(shadowContent).toContain('Content with script')
     })
   })
+
+  describe('screen readers', () => {
+    const rootOf = (container: HTMLElement) =>
+      container.querySelector('.mail-shadow-root')?.shadowRoot as ShadowRoot
+
+    it('is a named region', () => {
+      render(<MailContent attachmentsUrl="/mail/1/" body={mockPlainBody} />)
+      expect(
+        screen.getByRole('region', { name: 'message_body.string' })
+      ).toBeInTheDocument()
+    })
+
+    it('tells which links open a new window, without adding text to them', () => {
+      const { container } = render(
+        <MailContent
+          attachmentsUrl="/mail/1/"
+          body='<a href="https://a.test" target="_blank">A</a><a href="https://b.test">B</a>'
+        />
+      )
+      const root = rootOf(container)
+      const [blank, plain] = Array.from(root.querySelectorAll('a'))
+      const hint = root.getElementById(
+        blank.getAttribute('aria-describedby') ?? ''
+      )
+      expect(hint).toHaveTextContent('content.new_window.string')
+      expect(hint).not.toBeVisible()
+      expect(blank.textContent).toBe('A')
+      expect(plain).not.toHaveAttribute('aria-describedby')
+    })
+
+    it('keeps the language declared by the mail', () => {
+      const { container, rerender } = render(
+        <MailContent
+          attachmentsUrl="/mail/1/"
+          body='<html lang="de-DE"><body><p>Hallo</p></body></html>'
+        />
+      )
+      const body = rootOf(container).querySelector('.mail-content-wrapper')
+      expect(body).toHaveAttribute('lang', 'de-DE')
+      rerender(<MailContent attachmentsUrl="/mail/1/" body={mockPlainBody} />)
+      expect(body).not.toHaveAttribute('lang')
+    })
+  })
 })

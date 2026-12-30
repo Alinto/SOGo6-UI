@@ -4,6 +4,7 @@ exports[`HeaderDropdown component matches snapshot 1`] = `
 <DocumentFragment>
   <div>
     <button
+      aria-label="account.menu.string"
       class="hover:cursor-pointer"
       data-testid="header-dropdown-trigger"
       title="jdoe@sogo.nu"

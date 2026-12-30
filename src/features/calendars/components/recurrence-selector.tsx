@@ -14,6 +14,7 @@ import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { startOfWeek } from 'date-fns'
 import { useLocale, useTranslations } from 'next-intl'
+import { useId } from 'react'
 
 export type RecurrenceRuleValue = {
   frequency: 'daily' | 'weekly' | 'monthly' | 'yearly'
@@ -31,6 +32,9 @@ type RecurrenceSelectorProps = {
   value: RecurrenceRuleValue | null
   onChange: (_value: RecurrenceRuleValue | null) => void
   eventStart?: Date
+  /** From FormControl: the only error is a missing end day. */
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean
 }
 
 /**
@@ -58,8 +62,11 @@ export function RecurrenceSelector({
   value,
   onChange,
   eventStart,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
 }: RecurrenceSelectorProps) {
   const t = useTranslations('CALENDARS.eventForm.recurrence')
+  const id = useId()
   const locale = useLocale()
   const defaultDay = eventStart
     ? ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][eventStart.getDay()]
@@ -158,17 +165,23 @@ export function RecurrenceSelector({
 
       {enabled && (
         <div
+          role="group"
+          aria-label={t('repeat.string')}
           className={cn(
             'border-border flex flex-col gap-4 rounded-md border p-4'
           )}
         >
           <div className={cn('flex items-center gap-2')}>
-            <span className={cn('text-muted-foreground text-sm')}>
+            <span
+              id={`${id}-every`}
+              className={cn('text-muted-foreground text-sm')}
+            >
               {t('every.string')}
             </span>
             <Input
               type="number"
               min={1}
+              aria-labelledby={`${id}-every`}
               className={cn('w-16')}
               value={rule.interval}
               onChange={(e) =>
@@ -188,7 +201,10 @@ export function RecurrenceSelector({
                 })
               }
             >
-              <SelectTrigger className={cn('w-[130px]')}>
+              <SelectTrigger
+                aria-label={t('unit.string')}
+                className={cn('w-[130px]')}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -209,8 +225,15 @@ export function RecurrenceSelector({
           </div>
 
           {rule.frequency === 'weekly' && (
-            <div className={cn('flex flex-col gap-1')}>
-              <span className={cn('text-muted-foreground text-sm')}>
+            <div
+              role="group"
+              aria-labelledby={`${id}-days`}
+              className={cn('flex flex-col gap-1')}
+            >
+              <span
+                id={`${id}-days`}
+                className={cn('text-muted-foreground text-sm')}
+              >
                 {t('on.string')}
               </span>
               <div className={cn('flex gap-1')}>
@@ -236,13 +259,17 @@ export function RecurrenceSelector({
 
           {rule.frequency === 'monthly' && (
             <div className={cn('flex items-center gap-2')}>
-              <span className={cn('text-muted-foreground text-sm')}>
+              <span
+                id={`${id}-on-day`}
+                className={cn('text-muted-foreground text-sm')}
+              >
                 {t('onDay.string')}
               </span>
               <Input
                 type="number"
                 min={1}
                 max={31}
+                aria-labelledby={`${id}-on-day ${id}-of-month`}
                 className={cn('w-16')}
                 value={rule.by_month_day?.[0] ?? eventStart?.getDate() ?? 1}
                 onChange={(e) =>
@@ -253,14 +280,24 @@ export function RecurrenceSelector({
                   })
                 }
               />
-              <span className={cn('text-muted-foreground text-sm')}>
+              <span
+                id={`${id}-of-month`}
+                className={cn('text-muted-foreground text-sm')}
+              >
                 {t('ofTheMonth.string')}
               </span>
             </div>
           )}
 
-          <div className={cn('flex flex-col gap-2')}>
-            <span className={cn('text-muted-foreground text-sm')}>
+          <div
+            role="radiogroup"
+            aria-labelledby={`${id}-ends`}
+            className={cn('flex flex-col gap-2')}
+          >
+            <span
+              id={`${id}-ends`}
+              className={cn('text-muted-foreground text-sm')}
+            >
               {t('ends.string')}
             </span>
             <div className={cn('flex flex-col gap-2')}>
@@ -289,7 +326,13 @@ export function RecurrenceSelector({
                 {endType === 'until' && (
                   <Input
                     type="date"
-                    className={cn('w-auto')}
+                    aria-label={t('until_day.string')}
+                    aria-describedby={describedBy}
+                    aria-invalid={invalid}
+                    // Invalid for screen readers only: same look as before.
+                    className={cn(
+                      'aria-invalid:border-input aria-invalid:focus-visible:ring-ring w-auto'
+                    )}
                     value={untilToInputDay(rule.until)}
                     onChange={(e) =>
                       update({ until: inputDayToUntil(e.target.value) })
@@ -314,6 +357,7 @@ export function RecurrenceSelector({
                     <Input
                       type="number"
                       min={1}
+                      aria-label={t('count.string')}
                       className={cn('w-16')}
                       value={rule.count ?? 1}
                       onChange={(e) =>

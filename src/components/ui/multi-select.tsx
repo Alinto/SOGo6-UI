@@ -6,6 +6,7 @@ import {
   XCircle,
   XIcon,
 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -111,10 +112,8 @@ interface MultiSelectGroup {
  * Props for MultiSelect component
  */
 interface MultiSelectProps
-  extends Omit<
-      React.ButtonHTMLAttributes<HTMLButtonElement>,
-      'animationConfig'
-    >,
+  extends
+    Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'animationConfig'>,
     VariantProps<typeof multiSelectVariants> {
   /**
    * An array of option objects or groups to be displayed in the multi-select component.
@@ -313,7 +312,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
       onValueChange,
       variant,
       defaultValue = [],
-      placeholder = 'Select options',
+      placeholder: placeholderProp,
       animation = 0,
       animationConfig,
       maxCount = 3,
@@ -337,6 +336,8 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
     },
     ref
   ) => {
+    const t = useTranslations('COMPONENTS.multi-select')
+    const placeholder = placeholderProp ?? t('placeholder')
     const [selectedValues, setSelectedValues] =
       React.useState<string[]>(defaultValue)
     const [isPopoverOpen, setIsPopoverOpen] = React.useState(false)
@@ -393,7 +394,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
       setIsPopoverOpen(false)
       setSearchValue('')
       onValueChange(defaultValue)
-    }, [defaultValue, onValueChange])
+    }, [defaultValue, onValueChange, setIsPopoverOpen, setSearchValue])
 
     const buttonRef = React.useRef<HTMLButtonElement>(null)
 
@@ -617,6 +618,13 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
       }
     }
 
+    const getOptionLabel = (option: MultiSelectOption, isSelected: boolean) => {
+      const label = isSelected
+        ? t('option_selected', { label: option.label })
+        : t('option_not_selected', { label: option.label })
+      return option.disabled ? t('option_disabled', { label }) : label
+    }
+
     const toggleOption = (optionValue: string) => {
       if (disabled) return
       const option = getOptionByValue(optionValue)
@@ -714,16 +722,24 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 
           if (addedLabels.length === 1) {
             announce(
-              `${addedLabels[0]} selected. ${selectedCount} of ${totalOptions} options selected.`
+              t('announce_added', {
+                label: String(addedLabels[0]),
+                count: selectedCount,
+                total: totalOptions,
+              })
             )
           } else {
             announce(
-              `${addedLabels.length} options selected. ${selectedCount} of ${totalOptions} total selected.`
+              t('announce_added_many', {
+                added: addedLabels.length,
+                count: selectedCount,
+                total: totalOptions,
+              })
             )
           }
         } else if (diff < 0) {
           announce(
-            `Option removed. ${selectedCount} of ${totalOptions} options selected.`
+            t('announce_removed', { count: selectedCount, total: totalOptions })
           )
         }
         prevSelectedCount.current = selectedCount
@@ -731,11 +747,9 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 
       if (isPopoverOpen !== prevIsOpen.current) {
         if (isPopoverOpen) {
-          announce(
-            `Dropdown opened. ${totalOptions} options available. Use arrow keys to navigate.`
-          )
+          announce(t('announce_opened', { total: totalOptions }))
         } else {
-          announce('Dropdown closed.')
+          announce(t('announce_closed'))
         }
         prevIsOpen.current = isPopoverOpen
       }
@@ -752,14 +766,12 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
           ).length
 
           announce(
-            `${filteredCount} option${
-              filteredCount === 1 ? '' : 's'
-            } found for "${searchValue}"`
+            t('announce_found', { count: filteredCount, search: searchValue })
           )
         }
         prevSearchValue.current = searchValue
       }
-    }, [selectedValues, isPopoverOpen, searchValue, announce, getAllOptions])
+    }, [selectedValues, isPopoverOpen, searchValue, announce, getAllOptions, t])
 
     return (
       <>
@@ -778,18 +790,18 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
           modal={modalPopover}
         >
           <div id={triggerDescriptionId} className="sr-only">
-            Multi-select dropdown. Use arrow keys to navigate, Enter to select,
-            and Escape to close.
+            {t('instructions')}
           </div>
           <div id={selectedCountId} className="sr-only" aria-live="polite">
             {selectedValues.length === 0
-              ? 'No options selected'
-              : `${selectedValues.length} option${
-                  selectedValues.length === 1 ? '' : 's'
-                } selected: ${selectedValues
-                  .map((value) => getOptionByValue(value)?.label)
-                  .filter(Boolean)
-                  .join(', ')}`}
+              ? t('none_selected')
+              : t('selection', {
+                  count: selectedValues.length,
+                  labels: selectedValues
+                    .map((value) => getOptionByValue(value)?.label)
+                    .filter(Boolean)
+                    .join(', '),
+                })}
           </div>
 
           <PopoverTrigger asChild>
@@ -802,10 +814,24 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
               aria-expanded={isPopoverOpen}
               aria-haspopup="listbox"
               aria-controls={isPopoverOpen ? listboxId : undefined}
-              aria-describedby={`${triggerDescriptionId} ${selectedCountId}`}
-              aria-label={`Multi-select: ${selectedValues.length} of ${
-                getAllOptions().length
-              } options selected. ${placeholder}`}
+              aria-describedby={[
+                props['aria-describedby'],
+                triggerDescriptionId,
+                selectedCountId,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              // Inside a form field, its <label> is the name.
+              aria-label={
+                props['aria-label'] ??
+                (props.id
+                  ? undefined
+                  : t('trigger', {
+                      count: selectedValues.length,
+                      total: getAllOptions().length,
+                      placeholder,
+                    }))
+              }
               className={cn(
                 'flex h-auto min-h-10 items-center justify-between rounded-md border bg-inherit p-1 hover:bg-inherit [&_svg]:pointer-events-auto',
                 autoSize ? 'w-auto' : 'w-full',
@@ -917,7 +943,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                                   toggleOption(value)
                                 }
                               }}
-                              aria-label={`Remove ${option.label} from selection`}
+                              aria-label={t('remove', { label: option.label })}
                               className="-m-0.5 ml-2 h-4 w-4 cursor-pointer rounded-sm p-0.5 hover:bg-white/20 focus:ring-1 focus:ring-white/50 focus:outline-none"
                             >
                               <XCircle
@@ -952,9 +978,10 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                           animationDelay: `${animationConfig?.delay || 0}s`,
                         }}
                       >
-                        {`+ ${
-                          selectedValues.length - responsiveSettings.maxCount
-                        } more`}
+                        {t('more', {
+                          count:
+                            selectedValues.length - responsiveSettings.maxCount,
+                        })}
                         <XCircle
                           className={cn(
                             'ml-2 h-4 w-4 cursor-pointer',
@@ -983,7 +1010,9 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                           handleClear()
                         }
                       }}
-                      aria-label={`Clear all ${selectedValues.length} selected options`}
+                      aria-label={t('clear_all', {
+                        count: selectedValues.length,
+                      })}
                       className="text-muted-foreground hover:text-foreground focus:ring-ring mx-2 flex h-4 w-4 cursor-pointer items-center justify-center rounded-sm focus:ring-2 focus:ring-offset-1 focus:outline-none"
                     >
                       <XIcon className="h-4 w-4" />
@@ -1012,7 +1041,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
             id={listboxId}
             role="listbox"
             aria-multiselectable="true"
-            aria-label="Available options"
+            aria-label={t('available')}
             className={cn(
               'w-auto p-0',
               getPopoverAnimationClass(),
@@ -1034,17 +1063,17 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
             <Command>
               {searchable && (
                 <CommandInput
-                  placeholder="Search options..."
+                  placeholder={t('search')}
                   onKeyDown={handleInputKeyDown}
                   value={searchValue}
                   onValueChange={setSearchValue}
-                  aria-label="Search through available options"
+                  aria-label={t('search_label')}
                   aria-describedby={`${multiSelectId}-search-help`}
                 />
               )}
               {searchable && (
                 <div id={`${multiSelectId}-search-help`} className="sr-only">
-                  Type to filter options. Use arrow keys to navigate results.
+                  {t('search_help')}
                 </div>
               )}
               <CommandList
@@ -1054,9 +1083,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                   'overscroll-behavior-y-contain'
                 )}
               >
-                <CommandEmpty>
-                  {emptyIndicator || 'No results found.'}
-                </CommandEmpty>{' '}
+                <CommandEmpty>{emptyIndicator || t('no_results')}</CommandEmpty>{' '}
                 {!hideSelectAll && !searchValue && (
                   <CommandGroup>
                     <CommandItem
@@ -1067,9 +1094,9 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                         selectedValues.length ===
                         getAllOptions().filter((opt) => !opt.disabled).length
                       }
-                      aria-label={`Select all ${
-                        getAllOptions().length
-                      } options`}
+                      aria-label={t('select_all_label', {
+                        count: getAllOptions().length,
+                      })}
                       className="cursor-pointer"
                     >
                       <div
@@ -1086,11 +1113,11 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                         <CheckIcon className="h-4 w-4" />
                       </div>
                       <span>
-                        (Select All
                         {getAllOptions().length > 20
-                          ? ` - ${getAllOptions().length} options`
-                          : ''}
-                        )
+                          ? t('select_all_count', {
+                              count: getAllOptions().length,
+                            })
+                          : t('select_all')}
                       </span>
                     </CommandItem>
                   </CommandGroup>
@@ -1107,9 +1134,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                             role="option"
                             aria-selected={isSelected}
                             aria-disabled={option.disabled}
-                            aria-label={`${option.label}${
-                              isSelected ? ', selected' : ', not selected'
-                            }${option.disabled ? ', disabled' : ''}`}
+                            aria-label={getOptionLabel(option, isSelected)}
                             className={cn(
                               'cursor-pointer',
                               option.disabled && 'cursor-not-allowed opacity-50'
@@ -1150,9 +1175,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                           role="option"
                           aria-selected={isSelected}
                           aria-disabled={option.disabled}
-                          aria-label={`${option.label}${
-                            isSelected ? ', selected' : ', not selected'
-                          }${option.disabled ? ', disabled' : ''}`}
+                          aria-label={getOptionLabel(option, isSelected)}
                           className={cn(
                             'cursor-pointer',
                             option.disabled && 'cursor-not-allowed opacity-50'
@@ -1191,7 +1214,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                           onSelect={handleClear}
                           className="flex-1 cursor-pointer justify-center"
                         >
-                          Clear
+                          {t('clear')}
                         </CommandItem>
                         <Separator
                           orientation="vertical"
@@ -1203,7 +1226,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                       onSelect={() => setIsPopoverOpen(false)}
                       className="max-w-full flex-1 cursor-pointer justify-center"
                     >
-                      Close
+                      {t('close')}
                     </CommandItem>
                   </div>
                 </CommandGroup>

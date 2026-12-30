@@ -192,10 +192,6 @@
             "string": "Message is signed",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
         },
-        "signer_show": {
-            "string": "Show the signer",
-            "context": "Mail signature / encryption (S/MIME, OpenPGP)"
-        },
         "signer_loading": {
             "string": "Loading…",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
@@ -379,6 +375,9 @@
         "attached_key_add": {
             "string": "Add to my correspondents' keys",
             "context": "Mail signature / encryption (S/MIME, OpenPGP)"
+        },
+        "attached_key_add_named": {
+            "string": "Add to my correspondents' keys: {name}"
         },
         "attached_key_title": {
             "string": "Add this OpenPGP key?",

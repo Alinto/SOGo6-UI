@@ -54,6 +54,13 @@ describe('MailListLabels', () => {
     expect(screen.getByText('Work')).toBeInTheDocument()
   })
 
+  it('keeps the names apart for screen readers', () => {
+    const { container } = render(
+      <MailListLabels flags={['Important', 'Work']} />
+    )
+    expect(container).toHaveTextContent('Important, Work')
+  })
+
   it('matches flags case-insensitively', () => {
     render(<MailListLabels flags={['important']} />)
     expect(screen.getByText('Important')).toBeInTheDocument()

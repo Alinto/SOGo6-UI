@@ -1,3 +1,13 @@
+import { announce } from '@/lib/a11y/announcer'
+
+/**
+ * Reads out the error of a refused form when its field already had the focus
+ * (Enter pressed in it): no focus move, so nothing else reads it.
+ */
+export function announceFieldError(fieldId: string, message?: string) {
+  if (message && document.activeElement?.id === fieldId) announce(message)
+}
+
 export interface JwtPayload {
   uid: string
   cn: string

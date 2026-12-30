@@ -1,7 +1,8 @@
 'use client'
 
 import { Textarea } from '@/components/ui/textarea'
-import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { AdminPanelHeaderProps } from '../../types/form'
 
 type Props = AdminPanelHeaderProps & {
@@ -21,6 +22,8 @@ export default function AdminPanelHeader({
   editableDescription = false,
   onSaveDescription,
 }: Props) {
+  const t = useTranslations('ADMIN_PANEL_FORM')
+  const descriptionId = useId()
   const [value, setValue] = useState<string>(description ?? '')
   const [lastSaved, setLastSaved] = useState<string>(description ?? '')
   const [isSaving, setIsSaving] = useState(false)
@@ -102,9 +105,9 @@ export default function AdminPanelHeader({
                 }
                 // Note: plain Enter inserts newline in textarea
               }}
-              placeholder="Enter domain description"
+              placeholder={t('description.placeholder.string')}
               disabled={isSaving}
-              aria-label="Domain description"
+              aria-label={t('description.label.string')}
               className="min-h-20" // ensure visible editing area
             />
           ) : (
@@ -120,13 +123,19 @@ export default function AdminPanelHeader({
                 }
               }}
               className="cursor-text"
-              aria-label="Edit domain description"
+              aria-label={t('description.edit.string')}
+              aria-describedby={descriptionId}
             >
               {lastSaved ? (
-                <p className="text-base whitespace-pre-wrap">{lastSaved}</p>
+                <p id={descriptionId} className="text-base whitespace-pre-wrap">
+                  {lastSaved}
+                </p>
               ) : (
-                <p className="text-muted-foreground text-base">
-                  Click to add a domain description
+                <p
+                  id={descriptionId}
+                  className="text-muted-foreground text-base"
+                >
+                  {t('description.empty.string')}
                 </p>
               )}
             </div>

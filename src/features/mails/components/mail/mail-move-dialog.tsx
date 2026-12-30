@@ -103,11 +103,14 @@ export default function MailMoveDialog({
           <Input
             value={newFolderName}
             onChange={(e) => setNewFolderName(e.target.value)}
+            aria-label={t('move_dialog.new_folder_placeholder.string')}
             placeholder={t('move_dialog.new_folder_placeholder.string')}
             disabled={busy}
           />
           <Select value={parent} onValueChange={setParent}>
-            <SelectTrigger>
+            <SelectTrigger
+              aria-label={t('move_dialog.parent_placeholder.string')}
+            >
               <SelectValue
                 placeholder={t('move_dialog.parent_placeholder.string')}
               />

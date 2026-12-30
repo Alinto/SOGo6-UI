@@ -33,15 +33,15 @@ const schema = (
     server: serverAddress(t, t_commons),
     port: z
       .number({ message: t_commons('validation.required') })
-      .int()
-      .min(1)
-      .max(65535),
+      .int(t('validation.port-invalid'))
+      .min(1, t('validation.port-invalid'))
+      .max(65535, t('validation.port-invalid')),
     encryption: z.enum([
       SOCKET_ENC_PLAIN,
       SOCKET_ENC_IMPLICIT_TLS,
       SOCKET_ENC_EXPLICIT_TLS,
     ]),
-    password: z.string().min(8),
+    password: z.string().min(8, t('validation.password-min', { min: 8 })),
     username: z.string().min(1, { message: t_commons('validation.required') }),
     auth_mech: z.enum([AUTHMECH_PLAIN, AUTHMECH_LOGIN]),
   })
@@ -54,9 +54,9 @@ const schema = (
     // certificates: z.object,
     identities: z.array(
       z.object({
-        mail: z.email(),
+        mail: z.email(t_commons('validation.email')),
         name: z.string().min(1, { message: t_commons('validation.required') }),
-        replyTo: z.email(),
+        replyTo: z.email(t_commons('validation.email')),
         isDefault: z.boolean(),
         signatures: z.array(
           z.object({

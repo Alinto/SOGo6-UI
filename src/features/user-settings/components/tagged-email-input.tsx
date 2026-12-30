@@ -34,6 +34,10 @@ interface TaggedEmailInputProps {
   onChange?: (value: string) => void
   placeholder?: string
   testId?: string
+  id?: string
+  'aria-label'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: React.AriaAttributes['aria-invalid']
   // Offers addresses while typing. Any other valid address can still be added.
   autocomplete?: {
     suggestions: EmailSuggestion[]
@@ -57,6 +61,10 @@ function TaggedEmailInput({
   placeholder,
   testId = 'tagged-email-input',
   autocomplete,
+  id,
+  'aria-label': ariaLabel,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
 }: TaggedEmailInputProps) {
   const t = useTranslations(translationNamespace)
   const [pendingValue, setPendingValue] = useState((propValue as string) || '')
@@ -72,6 +80,7 @@ function TaggedEmailInput({
   // Tied to the text it was picked for, so it resets when the text changes.
   const [active, setActive] = useState({ text: '', index: -1 })
   const listId = useId()
+  const baseId = useId()
   const pastingRef = useRef(false)
   const prevTagsLengthRef = useRef(tags.length)
 
@@ -409,11 +418,12 @@ function TaggedEmailInput({
     prevTagsLengthRef.current = tags.length
   }, [tags])
 
-  const errorIds = [
-    showInvalidError ? `${name}-invalid` : null,
-    showBlurHint ? `${name}-hint` : null,
-    tags.length >= maxTags ? `${name}-limit` : null,
-    highlightedTag !== null ? `${name}-duplicate` : null,
+  const describedBy = [
+    ariaDescribedBy,
+    showInvalidError ? `${baseId}-invalid` : null,
+    showBlurHint ? `${baseId}-hint` : null,
+    tags.length >= maxTags ? `${baseId}-limit` : null,
+    highlightedTag !== null ? `${baseId}-duplicate` : null,
   ]
     .filter(Boolean)
     .join(' ')
@@ -454,6 +464,8 @@ function TaggedEmailInput({
           </div>
           <div className="min-w-48 flex-1">
             <Input
+              id={id}
+              aria-label={ariaLabel}
               type="email"
               autoComplete={autocomplete ? 'off' : 'email'}
               {...(autocomplete && {
@@ -475,8 +487,11 @@ function TaggedEmailInput({
               disabled={disabled}
               placeholder={placeholder}
               // Text being typed is not an error yet.
-              aria-invalid={showInvalidError || (!focused && !!errors?.[name])}
-              aria-describedby={errorIds || undefined}
+              aria-invalid={
+                showInvalidError ||
+                (!focused && (!!errors?.[name] || ariaInvalid === true))
+              }
+              aria-describedby={describedBy || undefined}
               data-testid="email-input-field"
               className="border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
             />
@@ -509,7 +524,7 @@ function TaggedEmailInput({
 
       {showInvalidError && (
         <p
-          id={`${name}-invalid`}
+          id={`${baseId}-invalid`}
           role="alert"
           className="text-destructive text-xs"
         >
@@ -517,13 +532,13 @@ function TaggedEmailInput({
         </p>
       )}
       {showBlurHint && !showInvalidError && (
-        <p id={`${name}-hint`} className="text-muted-foreground text-xs">
+        <p id={`${baseId}-hint`} className="text-muted-foreground text-xs">
           {t('hints.blur.string')}
         </p>
       )}
       {tags.length >= maxTags && (
         <p
-          id={`${name}-limit`}
+          id={`${baseId}-limit`}
           role="alert"
           className="text-destructive text-xs"
         >
@@ -532,7 +547,7 @@ function TaggedEmailInput({
       )}
       {highlightedTag !== null && !showInvalidError && (
         <p
-          id={`${name}-duplicate`}
+          id={`${baseId}-duplicate`}
           role="alert"
           className="text-destructive text-xs"
         >

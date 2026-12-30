@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { getLastInput } from '@/lib/a11y/last-input'
 import { cn } from '@/lib/utils'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -29,12 +30,15 @@ function measure(grid: HTMLElement | null) {
   const view = area.getBoundingClientRect()
   const blocks = Array.from(
     area.querySelectorAll<HTMLElement>('.rbc-day-slot .rbc-event')
-  ).map((block) => block.getBoundingClientRect())
+  ).map((block) => {
+    const { top, bottom } = block.getBoundingClientRect()
+    return { block, top, bottom }
+  })
   return {
     area,
     view,
-    above: blocks.filter((block) => block.bottom <= view.top + 4),
-    below: blocks.filter((block) => block.top >= view.bottom - 4),
+    above: blocks.filter((item) => item.bottom <= view.top + 4),
+    below: blocks.filter((item) => item.top >= view.bottom - 4),
   }
 }
 
@@ -79,8 +83,13 @@ function OffscreenEventsHint({
     if (!result || result[side].length === 0) return
     const target =
       side === 'above'
-        ? Math.max(...result.above.map((block) => block.top))
-        : Math.min(...result.below.map((block) => block.top))
+        ? Math.max(...result.above.map((item) => item.top))
+        : Math.min(...result.below.map((item) => item.top))
+    // The button goes away with its events: on to the first one reached.
+    if (getLastInput() === 'other') {
+      const next = result[side].find((item) => item.top === target)
+      next?.block.focus({ preventScroll: true })
+    }
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)')
       .matches
     result.area.scrollBy({

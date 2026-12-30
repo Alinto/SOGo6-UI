@@ -1,0 +1,14 @@
+{
+    "FORM_ERRORS": {
+        "required": {
+            "default": {
+                "string": "Ce champ est obligatoire"
+            }
+        },
+        "invalid": {
+            "email": {
+                "string": "Adresse e-mail invalide"
+            }
+        }
+    }
+}

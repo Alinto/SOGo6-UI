@@ -12,7 +12,11 @@ export function useCloseMoreEventsOnEscape() {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       if (!document.querySelector('.rbc-overlay')) return
       // An event card opened from the list closes first.
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+      if (
+        document.querySelector(
+          '[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"]'
+        )
+      ) {
         return
       }
       document.dispatchEvent(new MouseEvent('mousedown'))

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { isToday } from 'date-fns'
 import { Lock } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import type { MouseEvent } from 'react'
+import { useEffect, useRef, type MouseEvent } from 'react'
 import type { ResourceHeaderProps } from 'react-big-calendar'
 
 /** A press on a header must not start a slot selection in the grid. */
@@ -18,12 +18,27 @@ const stopSelection = (event: MouseEvent) => event.stopPropagation()
 export function WeekDayHeader({ date }: { date: Date }) {
   const locale = useLocale()
   const today = isToday(date)
+  const ref = useRef<HTMLSpanElement>(null)
+
+  // The button is not ours: `aria-current` can only be set from here.
+  useEffect(() => {
+    const button = ref.current?.closest('button')
+    if (!button || !today) return
+    button.setAttribute('aria-current', 'date')
+    return () => button.removeAttribute('aria-current')
+  }, [today])
+
   return (
     <span
+      ref={ref}
       className="sogo-week-day-header flex flex-col items-center gap-0.5 py-1.5"
       onMouseDown={stopSelection}
     >
+      <span className="sr-only">
+        {new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(date)}
+      </span>
       <span
+        aria-hidden="true"
         className={cn(
           'text-xs font-medium',
           today ? 'text-foreground' : 'text-muted-foreground'
@@ -32,6 +47,7 @@ export function WeekDayHeader({ date }: { date: Date }) {
         {new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date)}
       </span>
       <span
+        aria-hidden="true"
         className={cn(
           'flex size-8 items-center justify-center rounded-full text-lg font-semibold tabular-nums transition-colors',
           today ? 'bg-primary text-primary-foreground' : 'group-hover:bg-accent'
@@ -48,7 +64,12 @@ export function MonthWeekdayHeader({ date }: { date: Date }) {
   const locale = useLocale()
   return (
     <span className="text-muted-foreground block py-1.5 text-xs font-medium">
-      {new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date)}
+      <span aria-hidden="true">
+        {new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date)}
+      </span>
+      <span className="sr-only">
+        {new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(date)}
+      </span>
     </span>
   )
 }
@@ -83,6 +104,7 @@ export function MonthDateHeader({
           : 'hover:bg-accent'
       )}
       aria-label={t('grid.openDay.string', { day })}
+      aria-current={isToday(date) ? 'date' : undefined}
       onMouseDown={stopSelection}
       onClick={onDrillDown}
     >

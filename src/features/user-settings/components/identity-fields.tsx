@@ -10,6 +10,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslations } from 'next-intl'
+import { useId } from 'react'
 import { FieldValues, Path, UseFormReturn } from 'react-hook-form'
 
 export const emptyIdentity = {
@@ -61,6 +62,8 @@ export function IdentityFields<T extends FieldValues>({
   readOnlyFields = {},
 }: IdentityFieldsProps<T>) {
   const t = useTranslations(translationNamespace)
+  const t_identity = useTranslations('IDENTITY_COMPONENT')
+  const defaultId = useId()
 
   // Helper to get label with fallback to translation
   const getLabel = (key: string, customLabel?: string) => {
@@ -81,7 +84,8 @@ export function IdentityFields<T extends FieldValues>({
                 <Input
                   {...field}
                   type="text"
-                  placeholder="John Doe"
+                  autoComplete="name"
+                  placeholder={t_identity('placeholders.name.string')}
                   disabled={disableFields?.name}
                 />
               </FormControl>
@@ -109,7 +113,8 @@ export function IdentityFields<T extends FieldValues>({
                   <Input
                     {...field}
                     type="email"
-                    placeholder="user@example.com"
+                    autoComplete="email"
+                    placeholder={t_identity('placeholders.email.string')}
                     disabled={disableFields?.mail}
                   />
                 )}
@@ -133,7 +138,8 @@ export function IdentityFields<T extends FieldValues>({
                 <Input
                   {...field}
                   type="email"
-                  placeholder="noreply@example.com"
+                  autoComplete="email"
+                  placeholder={t_identity('placeholders.replyTo.string')}
                   disabled={disableFields?.replyTo}
                 />
               </FormControl>
@@ -162,15 +168,12 @@ export function IdentityFields<T extends FieldValues>({
                     if (checked) onSetDefault()
                   }}
                   disabled={field.value && identityCount === 1}
-                  id={`use-default-identity-${index}`}
+                  id={defaultId}
                 />
               </FormControl>
               <FormMessage />
               <div className="space-y-1 leading-none">
-                <Label
-                  htmlFor={`use-default-identity-${index}`}
-                  className="font-normal opacity-60"
-                >
+                <Label htmlFor={defaultId} className="font-normal opacity-60">
                   {fieldLabels?.isDefault ||
                     t('labels.useDefaultIdentity.string')}
                 </Label>
