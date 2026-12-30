@@ -119,6 +119,19 @@ describe('calendars-api', () => {
     })
   })
 
+  describe('eventsUrl', () => {
+    it('is the plain events URL without labels', () => {
+      expect(CalendarsApi.eventsUrl()).toBe('events')
+      expect(CalendarsApi.eventsUrl([])).toBe('events')
+    })
+
+    it('repeats the categories parameter, one per label', () => {
+      expect(CalendarsApi.eventsUrl(['CAL_MEETING', 'Été & co'])).toBe(
+        'events?categories=CAL_MEETING&categories=%C3%89t%C3%A9+%26+co'
+      )
+    })
+  })
+
   describe('exportCalendarQuery', () => {
     it('requests the calendar export endpoint', () => {
       expect(CalendarsApi.exportCalendarQuery('cal-1')).toEqual({
@@ -263,9 +276,6 @@ describe('calendars-api', () => {
 
   describe('shared calendars', () => {
     it('exports the shared calendars hooks', () => {
-      expect(typeof CalendarsApi.useGetSharedCalendarUsersQuery).toBe(
-        'function'
-      )
       expect(typeof CalendarsApi.useGetSharedCalendarsByOwnerQuery).toBe(
         'function'
       )
@@ -274,91 +284,10 @@ describe('calendars-api', () => {
       ).toBe('function')
     })
 
-    it('builds the paginated users query with a trimmed search', () => {
-      expect(
-        CalendarsApi.getSharedCalendarUsersQuery({
-          page: 2,
-          page_size: 20,
-          search: '  sogo ',
-        })
-      ).toEqual({
-        url: 'shared-calendars/users',
-        params: { page: 2, page_size: 20, search: 'sogo' },
-      })
-    })
-
-    it('omits an empty search from the users query', () => {
-      expect(
-        CalendarsApi.getSharedCalendarUsersQuery({
-          page: 1,
-          page_size: 20,
-          search: '   ',
-        }).params
-      ).toEqual({ page: 1, page_size: 20 })
-    })
-
     it("builds the owner's calendars query with an encoded owner", () => {
       expect(CalendarsApi.getSharedCalendarsByOwnerQuery('a b@x.org')).toBe(
         'shared-calendars/a%20b%40x.org'
       )
-    })
-
-    it('normalizes the backend users response (mail, no total)', () => {
-      expect(
-        CalendarsApi.normalizeSharedCalendarUsersResponse({
-          data: {
-            users: [
-              { mail: 'sogo-tests1@example.org', username: 'Didy' },
-              { mail: 'nameless@example.org', username: '' },
-              { username: 'No mail' },
-            ],
-          },
-          error_code: 'S000000',
-          error_msg: 'No Error',
-        })
-      ).toEqual({
-        users: [
-          { owner: 'sogo-tests1@example.org', username: 'Didy' },
-          { owner: 'nameless@example.org', username: 'nameless@example.org' },
-        ],
-      })
-    })
-
-    it('keeps the total and accepts `owner` when the backend sends them', () => {
-      expect(
-        CalendarsApi.normalizeSharedCalendarUsersResponse({
-          users: [{ owner: 'a@x.org', username: 'A' }],
-          total_count: 42,
-        })
-      ).toEqual({
-        users: [{ owner: 'a@x.org', username: 'A' }],
-        total_count: 42,
-      })
-    })
-
-    it('takes the totals from the X-Pagination header', () => {
-      expect(
-        CalendarsApi.normalizeSharedCalendarUsersResponse(
-          { data: { users: [{ mail: 'a@x.org', username: 'A' }] } },
-          { total: 21, totalPages: 2, page: 1 }
-        )
-      ).toEqual({
-        users: [{ owner: 'a@x.org', username: 'A' }],
-        total_count: 21,
-        total_pages: 2,
-      })
-    })
-    it('builds the subscribe query with an encoded key', () => {
-      expect(
-        CalendarsApi.updateSharedCalendarSubscriptionQuery({
-          key: 'cal 1',
-          subscribe: true,
-        })
-      ).toEqual({
-        url: 'shared-calendars/cal%201',
-        method: 'PUT',
-        body: { subscribe: 1 },
-      })
     })
 
     it('builds the unsubscribe query', () => {

@@ -62,6 +62,52 @@ describe('Visualization', () => {
       ).toBeInTheDocument()
       expect(screen.getByText('Room A')).toBeInTheDocument()
     })
+
+    it('lists the booked resources apart from the attendees', () => {
+      const data: CalendarEvent = {
+        ...baseEvent,
+        organizer: { email: 'me@example.com' },
+        attendees: [
+          { email: 'bob@example.com', name: 'Bob' },
+          {
+            email: 'room-a@example.com',
+            name: 'Room A',
+            status: 'accepted',
+            cutype: 'resource',
+          },
+        ],
+      }
+      render(<Visualization data={data} />)
+
+      const attendees = screen
+        .getByText('visualization.attendees.string')
+        .closest('div') as HTMLElement
+      expect(attendees).toHaveTextContent('Bob')
+      expect(attendees).not.toHaveTextContent('Room A')
+      const resources = screen
+        .getByText('visualization.resources.string')
+        .closest('div') as HTMLElement
+      expect(resources).toHaveTextContent('Room A')
+      expect(resources).toHaveTextContent(
+        'visualization.attendeeStatus.accepted.string'
+      )
+    })
+
+    it('shows no attendee list for an event with only resources', () => {
+      const data: CalendarEvent = {
+        ...baseEvent,
+        attendees: [
+          { email: 'room-a@example.com', name: 'Room A', cutype: 'room' },
+        ],
+      }
+      render(<Visualization data={data} />)
+      expect(
+        screen.queryByText('visualization.attendees.string')
+      ).not.toBeInTheDocument()
+      expect(
+        screen.getByText('visualization.resources.string')
+      ).toBeInTheDocument()
+    })
   })
 
   describe('permissions', () => {

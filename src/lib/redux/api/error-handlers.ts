@@ -32,6 +32,14 @@ function isBackendErrorResponse(data: unknown): data is BackendErrorResponse {
   )
 }
 
+/** True when the request got no answer at all (server down, no network). */
+export function isNetworkError(error: unknown): boolean {
+  return (
+    isFetchBaseQueryError(error) &&
+    (error.status === 'FETCH_ERROR' || error.status === 'TIMEOUT_ERROR')
+  )
+}
+
 export function getErrorMessage(error: unknown): string {
   console.error('getErrorMessage error object:', error)
   if (isFetchBaseQueryError(error)) {

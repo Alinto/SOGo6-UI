@@ -46,6 +46,9 @@
       }
     },
     "recurrenceScope": {
+      "deleteDescription": {
+        "string": "Quels événements voulez-vous supprimer ?"
+      },
       "editTitle": {
         "string": "Modifier l'événement récurrent"
       },
@@ -221,6 +224,9 @@
       }
     },
     "shared_subscribe": {
+      "search_hint": {
+        "string": "Saisissez au moins {minLength} caractères pour lancer la recherche."
+      },
       "add_title": {
         "string": "S'abonner à un agenda partagé"
       },
@@ -321,6 +327,11 @@
       }
     },
     "sidebar": {
+      "labels": {
+        "title": { "string": "Étiquettes" },
+        "clear": { "string": "Afficher tous les événements" },
+        "manage": { "string": "Gérer les étiquettes" }
+      },
       "moreActions": {
         "string": "Actions pour {name}"
       },
@@ -447,6 +458,12 @@
         }
       },
       "import": {
+        "noFile": {
+          "string": "Aucun fichier choisi"
+        },
+        "choose": {
+          "string": "Choisir un fichier"
+        },
         "string": "Importer un agenda",
         "title": {
           "string": "Importer dans {name}"
@@ -566,6 +583,15 @@
       }
     },
     "visualization": {
+      "yourAnswer": {
+        "string": "Votre réponse"
+      },
+      "resources": {
+        "string": "Ressources"
+      },
+      "attendeesCount": {
+        "string": "{count, plural, one {# participant} other {# participants}}"
+      },
       "location": {
         "string": "Lieu"
       },
@@ -691,6 +717,9 @@
       }
     },
     "eventForm": {
+      "options": {
+        "string": "Options"
+      },
       "calendar": {
         "label": {
           "string": "Agenda"
@@ -854,6 +883,12 @@
         }
       },
       "labels": {
+        "empty": {
+          "string": "Aucune étiquette : créez-les dans les paramètres de l'agenda."
+        },
+        "choose": {
+          "string": "Ajouter une étiquette"
+        },
         "label": {
           "string": "Libellés"
         },
@@ -865,6 +900,33 @@
         }
       },
       "attendees": {
+        "tentative_conflict": {
+          "string": "{names} {count, plural, one {a} other {ont}} un événement non confirmé à cet horaire."
+        },
+        "previous_day": {
+          "string": "Jour précédent"
+        },
+        "pick_hint": {
+          "string": "Cliquez sur une heure pour déplacer l'événement"
+        },
+        "next_free": {
+          "string": "Déplacer au prochain créneau libre : {time}"
+        },
+        "next_day": {
+          "string": "Jour suivant"
+        },
+        "legend_unknown": {
+          "string": "Inconnu"
+        },
+        "conflict": {
+          "string": "{count, plural, one {{names} n'est pas disponible} other {{names} ne sont pas disponibles}} à cet horaire."
+        },
+        "back_to_event": {
+          "string": "Revenir à l'événement"
+        },
+        "all_free": {
+          "string": "Tout le monde est disponible à cet horaire."
+        },
         "label": {
           "string": "Participants"
         },
@@ -928,28 +990,25 @@
         "tooltip_slot_free": {
           "string": "{name} · disponible · {time}"
         },
-        "tooltip_slot_optimal": {
-          "string": "Dans le créneau suggéré de {duration} min · {time}"
-        },
-        "summary": {
-          "all_free": {
-            "string": "Tous les participants sont disponibles à l'horaire choisi."
-          },
-          "some_busy": {
-            "string": "Occupés à l'horaire choisi : {names}"
-          },
-          "range": {
-            "string": "Disponibilités des participants, {range}",
-            "context": "{range} is a range of dates."
-          },
-          "free": {
-            "string": "{name} : disponible"
-          },
-          "busy": {
-            "string": "{name} : occupé {slots}",
-            "context": "{slots} is a list of dates and times."
-          }
+        "unknown": {
+          "string": "Disponibilité inconnue : {names}"
         }
+      },
+      "resources": {
+        "title": { "string": "Ressources" },
+        "search_placeholder": {
+          "string": "Rechercher une salle ou un équipement"
+        },
+        "search_hint": {
+          "string": "Saisissez au moins {minLength} caractères pour chercher une ressource."
+        },
+        "no_results": { "string": "Aucune ressource trouvée" },
+        "remove": { "string": "Retirer {name}" },
+        "max_bookings": {
+          "string": "{count, plural, one {# réservation} other {# réservations}} à la fois"
+        },
+        "single_forceable": { "string": "Une réservation" },
+        "unlimited": { "string": "Sans limite de réservation" }
       },
       "reminders": {
         "label": {
@@ -1085,6 +1144,9 @@
       }
     },
     "common": {
+      "close": {
+        "string": "Fermer"
+      },
       "cancel": {
         "string": "Annuler"
       }
@@ -1302,26 +1364,65 @@
         "string": "Aucun agenda affiché. Cochez un agenda dans la barre latérale pour afficher sa colonne."
       }
     },
+    "resourceConflict": {
+      "title": { "string": "Ressource déjà réservée" },
+      "list": { "string": "Réservations en conflit" },
+      "forceable": {
+        "string": "Rien n'a été enregistré : une ressource est déjà réservée à cet horaire. Vous pouvez la réserver quand même."
+      },
+      "not_forceable": {
+        "string": "Rien n'a été enregistré : une ressource est déjà réservée à cet horaire. Choisissez un autre horaire ou retirez la ressource."
+      },
+      "force": { "string": "Réserver quand même" },
+      "cancel": { "string": "Retour" }
+    },
+    "discard": {
+      "title": { "string": "Abandonner vos modifications ?" },
+      "description": { "string": "Votre saisie n'a pas été enregistrée." },
+      "keep": { "string": "Continuer la saisie" },
+      "confirm": { "string": "Abandonner" }
+    },
+    "quickCreate": {
+      "titlePlaceholder": { "string": "Ajouter un titre" },
+      "moreOptions": { "string": "Plus d'options" },
+      "save": { "string": "Enregistrer" }
+    },
+    "eventState": {
+      "cancelled": { "string": "Annulé" },
+      "declined": { "string": "Refusé" },
+      "tentative": { "string": "Provisoire" },
+      "unanswered": { "string": "Sans réponse" }
+    },
     "grid": {
-      "all_day": {
-        "string": "Toute la journée"
+      "all_day": { "string": "Toute la journée" },
+      "recurring": { "string": "Récurrent" },
+      "month_view": { "string": "Vue mois" },
+      "openDay": { "string": "Ouvrir {day}" },
+      "newEvent": { "string": "Nouvel événement" },
+      "more": { "string": "+{count, plural, one {# autre} other {# autres}}" },
+      "eventsBefore": {
+        "string": "{count, plural, one {# événement plus tôt} other {# événements plus tôt}}"
       },
-      "cancelled": {
-        "string": "Annulé"
-      },
-      "show_more": {
-        "string": "+{count, plural, one {# autre} other {# autres}}"
-      },
-      "recurring": {
-        "string": "Récurrent"
-      },
-      "answer_expected": {
-        "string": "Réponse attendue",
-        "context": "Read by screen readers for an invitation the user has not answered yet."
-      },
-      "month_view": {
-        "string": "Vue mois"
+      "eventsAfter": {
+        "string": "{count, plural, one {# événement plus tard} other {# événements plus tard}}"
       }
+    },
+    "move": {
+      "done": { "string": "« {title} » a été déplacé" },
+      "undo": { "string": "Annuler" }
+    },
+    "shortcuts": {
+      "title": { "string": "Raccourcis clavier" },
+      "nextPrevious": { "string": "Période suivante / précédente" }
+    },
+    "eventLabels": {
+      "list": { "string": "Étiquettes : {labels}" },
+      "more": { "string": "+{count}" },
+      "unknown": { "string": "{label} ne fait pas partie de vos étiquettes" }
+    },
+    "labelFilter": {
+      "active": { "string": "Seulement les événements étiquetés" },
+      "clear": { "string": "Effacer le filtre" }
     }
   }
 }

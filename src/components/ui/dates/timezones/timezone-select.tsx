@@ -54,6 +54,7 @@ export const TimezoneSelect = forwardRef<
     placeholder,
     className,
     disabled = false,
+    triggerLabel,
     id,
     'aria-label': ariaLabel,
     'aria-describedby': ariaDescribedBy,
@@ -180,7 +181,7 @@ export const TimezoneSelect = forwardRef<
           }}
         >
           <div className="flex w-full items-center justify-between pr-2">
-            <span>{selectedTimezoneLabel}</span>
+            <span>{triggerLabel ?? selectedTimezoneLabel}</span>
           </div>
           <ChevronDown className="h-4 w-4 opacity-50" aria-hidden="true" />
         </button>
@@ -227,7 +228,7 @@ export const TimezoneSelect = forwardRef<
                     rowHeight={ROW_HEIGHT}
                     rowRenderer={rowRenderer}
                     overscanRowCount={10}
-                    scrollToIndex={activeIndex}
+                    scrollToIndex={Math.max(activeIndex, 0)}
                     // Not read by List: re-renders the rows when they change.
                     activeIndex={activeIndex}
                     timezones={filteredTimezones}

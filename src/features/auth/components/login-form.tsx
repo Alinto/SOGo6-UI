@@ -25,12 +25,17 @@ import {
   redirectToExternalLogin,
 } from '@/features/auth/utils'
 import LoginOfflineBanner from '@/features/offline/components/login-offline-banner'
+import { focusIfLost } from '@/lib/a11y/focus'
 import { useEnvVars } from '@/lib/env-service'
 import { getLocales } from '@/lib/i18n/config'
 import { LOCALE_NAMES } from '@/lib/i18n/locales'
 import { useRouter } from '@/lib/i18n/navigation'
 import { useSwitchLocale } from '@/lib/i18n/use-switch-locale'
-import { getErrorCode, getErrorMessage } from '@/lib/redux/api/error-handlers'
+import {
+  getErrorCode,
+  getErrorMessage,
+  isNetworkError,
+} from '@/lib/redux/api/error-handlers'
 import { cn } from '@/lib/utils'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Languages } from 'lucide-react'
@@ -133,6 +138,13 @@ export function LoginForm({
 
   const selectedDomain = watch('domain')
 
+  // The field is disabled while the form is sent, which loses the focus.
+  React.useEffect(() => {
+    if (serverError && !isLoading) {
+      return focusIfLost(() => document.getElementById('email'))
+    }
+  }, [isLoading, serverError])
+
   // Default to the first login domain once /system is known
   React.useEffect(() => {
     if (hasLoginDomains && !loginDomains.includes(selectedDomain)) {
@@ -190,6 +202,11 @@ export function LoginForm({
       setServerError(t('error.unknown_provider.string'))
     } catch (error) {
       const code = getErrorCode(error)
+      // No answer from the server: never show the browser's own error text.
+      if (isNetworkError(error)) {
+        setServerError(t('error.system_timeout.string'))
+        return
+      }
       setServerError(
         isSsoErrorCode(code)
           ? ssoErrorMessage(code)

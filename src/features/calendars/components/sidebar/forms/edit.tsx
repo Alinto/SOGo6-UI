@@ -2,6 +2,7 @@
 import { DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
 import { useUpdateCalendarMutation } from '@/features/calendars/store/calendars-api'
+import { FALLBACK_EVENT_MINUTES } from '@/features/calendars/utils/new-event-slot'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import React, { memo } from 'react'
@@ -15,6 +16,7 @@ interface EditFormProps {
   name: string
   color?: string
   description?: string
+  /** Minutes, as a string: value of the select. */
   eventDuration?: string
   eventNotifications?: Array<{
     type: 'notification' | 'email'
@@ -50,9 +52,7 @@ const EditForm: React.FC<EditFormProps> = ({
       name,
       color: color || DEFAULT_CALENDAR_COLOR,
       description: description || '',
-      eventDuration:
-        eventDuration ||
-        t('forms.editCalendar.durationOptions.thirtyMinutes.string'),
+      eventDuration: eventDuration || String(FALLBACK_EVENT_MINUTES),
       showBusyStatus: showBusyStatus ?? false,
       eventNotifications: eventNotifications || [],
       allDayNotifications: allDayNotifications || [],
@@ -67,6 +67,7 @@ const EditForm: React.FC<EditFormProps> = ({
         color: values.color,
         // null clears it: PATCH keeps a key it does not receive.
         description: values.description || null,
+        default_event_duration_min: Number(values.eventDuration) || null,
       }).unwrap()
       onClose?.()
       form.reset(values)

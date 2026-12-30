@@ -1,3 +1,4 @@
+import { getLastInput } from '@/lib/a11y/last-input'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import React, { useRef } from 'react'
@@ -59,7 +60,9 @@ const InputWithTags: React.FC<InputWithTagsProps> = ({
                 remove(i)
                 // The pressed button goes away with its tag: keep the focus
                 // in the field instead of losing it to the page.
-                containerRef.current?.querySelector('input')?.focus()
+                if (getLastInput() === 'other') {
+                  containerRef.current?.querySelector('input')?.focus()
+                }
               }}
             />
           ))}

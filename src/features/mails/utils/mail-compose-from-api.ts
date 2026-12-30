@@ -238,7 +238,8 @@ export function buildQuotedReplyBody(
   const header = `<div>${onDate}${formatContactForForward(mail.from)} wrote:</div>`
   const quoted = `<blockquote style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex;">${quotableMailBody(body)}</blockquote>`
 
-  return header + quoted
+  // An empty line first, where the answer goes.
+  return `<p><br></p>${header}${quoted}`
 }
 
 export function apiDataToMailComposeDraft(

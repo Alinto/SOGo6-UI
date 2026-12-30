@@ -1,6 +1,9 @@
 'use client'
 
-import { useCallback, useRef } from 'react'
+import { isFocusUnwanted } from '@/lib/a11y/focus'
+import { getFocusOrigin } from '@/lib/a11y/focus-origin'
+import { setRef } from '@/lib/set-ref'
+import { useCallback, useRef, type ForwardedRef } from 'react'
 
 /**
  * A menu goes away with its entries: the element to come back to is the button
@@ -25,10 +28,26 @@ export function outOfMenus(element: Element | null): Element | null {
  * for its own `Trigger`; a dialog opened from state (a row, a calendar event, a
  * menu entry) would leave the focus on the page body.
  *
- * Call `rememberFocus` when the dialog opens and `restoreFocus` when it closes.
+ * Call `rememberFocus` when the dialog opens and `restoreFocus` when it closes,
+ * and give `contentRef` to its content: a field with `autoFocus` has the focus
+ * before the dialog opens for Radix, which then does not tell it.
  */
-export function useRestoreFocus() {
+export function useRestoreFocus<T extends HTMLElement>(ref: ForwardedRef<T>) {
   const openerRef = useRef<Element | null>(null)
+  const shownRef = useRef<T | null>(null)
+
+  const contentRef = useCallback(
+    (content: T | null) => {
+      if (content && content !== shownRef.current) {
+        shownRef.current = content
+        if (content.contains(document.activeElement)) {
+          openerRef.current = outOfMenus(getFocusOrigin(content))
+        }
+      }
+      setRef(ref, content)
+    },
+    [ref]
+  )
 
   const rememberFocus = useCallback(() => {
     openerRef.current = outOfMenus(document.activeElement)
@@ -49,9 +68,10 @@ export function useRestoreFocus() {
     ) {
       return
     }
+    if (isFocusUnwanted(opener)) return
     event.preventDefault()
     opener.focus()
   }, [])
 
-  return { rememberFocus, restoreFocus }
+  return { contentRef, rememberFocus, restoreFocus }
 }

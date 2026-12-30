@@ -2,8 +2,10 @@
 import { ThemesClient } from '@/features/themes/themes-client'
 // import { getThemesServer } from '@/features/themes/themes-server'
 import { EnvGate } from '@/components/env-gate'
+import LiveAnnouncer from '@/components/live-announcer'
 import { getLocales } from '@/lib/i18n/config'
 import { HtmlLang } from '@/lib/i18n/html-lang'
+import { LocalizedFormErrors } from '@/lib/i18n/localized-form-errors'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from 'next-intl/server'
 import { notFound } from 'next/navigation'
@@ -33,6 +35,8 @@ export default async function RootLayout({
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <HtmlLang />
+      <LocalizedFormErrors />
+      <LiveAnnouncer />
       <ThemesClient themes={null} />
       <EnvGate>{children}</EnvGate>
     </NextIntlClientProvider>

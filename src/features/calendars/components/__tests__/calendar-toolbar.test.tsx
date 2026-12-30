@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Views } from 'react-big-calendar'
 import { CalendarToolbar } from '../calendar-toolbar'
 
@@ -14,7 +15,7 @@ jest.mock('next-intl', () => ({
       'views.month.string': 'Month',
       'views.week.string': 'Week',
       'views.day.string': 'Day',
-      'views.dayByCalendar.string': 'Day by calendar',
+      'views.dayByCalendar.string': 'By calendar',
       'views.schedule.string': 'Schedule',
       'pickDate.string': 'Pick a date',
     }
@@ -64,6 +65,7 @@ jest.mock('@/components/ui/dates/timezones', () => ({
 jest.mock('lucide-react', () => ({
   ChevronLeft: jest.fn(() => <span data-testid="chevron-left">←</span>),
   ChevronRight: jest.fn(() => <span data-testid="chevron-right">→</span>),
+  Keyboard: jest.fn(() => <span data-testid="keyboard-icon" />),
   CalendarIcon: jest.fn(() => <span data-testid="calendar-icon">📅</span>),
 }))
 
@@ -88,8 +90,12 @@ jest.mock('../calendar-day-date-picker', () => ({
   ),
 }))
 
+let mockIsWide = false
+let mockIsMobile = false
+
 jest.mock('@/hooks/useMediaQuery', () => ({
-  useIsMobile: () => false,
+  useIsMobile: () => mockIsMobile,
+  useMediaQuery: () => mockIsWide,
 }))
 
 describe('CalendarToolbar', () => {
@@ -103,10 +109,14 @@ describe('CalendarToolbar', () => {
     onNavigateDate: jest.fn(),
     timezone: 'UTC',
     onTimezoneChange: jest.fn(),
+    shortcutsEnabled: true,
+    onShortcutsEnabledChange: jest.fn(),
   }
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockIsWide = false
+    mockIsMobile = false
   })
 
   it('should render navigation and timezone controls', () => {
@@ -151,10 +161,18 @@ describe('CalendarToolbar', () => {
     )
   })
 
+  it('leaves picking a day to the sidebar calendar in the other views', () => {
+    for (const view of [Views.WEEK, Views.MONTH, Views.AGENDA]) {
+      const { unmount } = render(<CalendarToolbar {...mockProps} view={view} />)
+      expect(screen.queryByTestId('day-date-picker')).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
   it('should offer the day by calendar view', () => {
     render(<CalendarToolbar {...mockProps} />)
 
-    expect(screen.getByText('Day by calendar')).toHaveAttribute(
+    expect(screen.getByText('By calendar')).toHaveAttribute(
       'data-value',
       'day_by_calendar'
     )
@@ -164,5 +182,29 @@ describe('CalendarToolbar', () => {
     render(<CalendarToolbar {...mockProps} view="day_by_calendar" />)
 
     expect(screen.getByTestId('day-date-picker')).toBeInTheDocument()
+  })
+
+  it('shows the views side by side when there is room', async () => {
+    mockIsWide = true
+    const user = userEvent.setup()
+    render(<CalendarToolbar {...mockProps} />)
+
+    const month = screen.getByRole('radio', { name: 'Month' })
+    expect(month).toBeChecked()
+    // Pressing the active view again does not leave the calendar without one.
+    await user.click(month)
+    expect(mockProps.onViewChange).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('radio', { name: 'Week' }))
+    expect(mockProps.onViewChange).toHaveBeenCalledWith(Views.WEEK)
+  })
+
+  it('leaves the timezone and shortcuts out on mobile', () => {
+    mockIsMobile = true
+    render(<CalendarToolbar {...mockProps} />)
+
+    expect(screen.getByText('Jan 2024')).toBeInTheDocument()
+    expect(screen.queryByTestId('timezone-select')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('keyboard-icon')).not.toBeInTheDocument()
   })
 })

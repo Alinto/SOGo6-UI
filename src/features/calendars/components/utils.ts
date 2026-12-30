@@ -1,59 +1,26 @@
+import { fromWallClock, toWallClock } from '../utils/timezone-wall-clock'
+
 export interface TeamMember {
   name: string
   email: string
 }
 
-export interface BusyPeriod {
-  from: string
-  to: string
-}
-
-export interface AvailabilityData {
-  [email: string]: {
-    [dateKey: string]: BusyPeriod[]
-  }
-}
-
-export interface Day {
-  date: string
-  dayName: string
-  dayMonth: string
-  dayOfWeek: number
-}
-
-export interface AvailabilitySlot {
-  day: string
-  hour: number
-  quarter: number
-  status: 'busy' | 'available' | 'non-working'
-  isWorkingDay: boolean
-  isWorkingHour: boolean
-}
-
-export interface PersonAvailability {
-  person: string
-  personName: string
-  email: string
-  availability: AvailabilitySlot[]
-}
-
-export interface OptimalSlot {
-  /** YYYY-MM-DD UTC — same as `day.date` on the timeline */
-  day: string
-  /** Window start instant (UTC ms) */
-  startMs: number
-  /** Window end instant (UTC ms) */
-  endMs: number
-}
-
 export const DEFAULT_WORKING_DAYS = [1, 2, 3, 4, 5] // Monday to Friday
-export const DEFAULT_WORKING_HOURS = { start: 0, end: 23 } // 0 AM to 23 PM
-export const DEFAULT_APPOINTMENT_DURATION = 90 // 90 minutes
+export interface WorkingHours {
+  start: number
+  /** Last hour included: 17 means until 18:00. */
+  end: number
+}
 
-/**
- * `yyyy-mm-dd` of the browser-local day of `date`. The free/busy grid works
- * in local days and hours, like the form times and the event marker.
- */
+/** 8:00 to 18:00, when the user's preferences do not say otherwise. */
+export const DEFAULT_WORKING_HOURS: WorkingHours = { start: 8, end: 17 }
+
+export const DAY_MINUTES = 24 * 60
+
+/** Times are proposed and picked by quarter of an hour. */
+export const SLOT_MINUTES = 15
+
+/** `yyyy-mm-dd` of the local fields of `date` (a wall-clock Date). */
 export const localDayKey = (date: Date): string =>
   [
     date.getFullYear(),
@@ -61,206 +28,16 @@ export const localDayKey = (date: Date): string =>
     String(date.getDate()).padStart(2, '0'),
   ].join('-')
 
-/** Local time (ms) of a quarter-hour slot of a `yyyy-mm-dd` day. */
-const localSlotMs = (dayKey: string, hour: number, minute: number): number => {
+/** Wall-clock Date of a `yyyy-mm-dd` day, `minutes` after midnight. */
+export const dayKeyToDate = (dayKey: string, minutes = 0): Date => {
   const [year, month, day] = dayKey.split('-').map(Number)
-  return new Date(year, month - 1, day, hour, minute, 0, 0).getTime()
+  return new Date(year, month - 1, day, 0, minutes)
 }
 
-export const getNext7Days = (): Day[] => {
-  const days: Day[] = []
-  const today = new Date()
-
-  for (let i = 0; i < 7; i++) {
-    const date = new Date(today)
-    date.setDate(today.getDate() + i)
-    days.push({
-      date: localDayKey(date),
-      dayName: date.toLocaleDateString('en-US', { weekday: 'short' }),
-      dayMonth: date.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-      }),
-      dayOfWeek: date.getDay(),
-    })
-  }
-
-  return days
-}
-
-export const getDayKey = (dateString: string): string => {
-  return dateString
-}
-
-export const isQuarterBusy = (
-  dateString: string,
-  hour: number,
-  quarter: number,
-  busyPeriods: BusyPeriod[]
-): boolean => {
-  // dateString is a local YYYY-MM-DD day (localDayKey).
-  const slotStart = new Date(localSlotMs(dateString, hour, quarter * 15))
-  const slotEnd = new Date(slotStart.getTime() + 15 * 60 * 1000)
-
-  return busyPeriods.some((period) => {
-    const periodStart = new Date(period.from)
-    const periodEnd = new Date(period.to)
-    return slotStart < periodEnd && slotEnd > periodStart
-  })
-}
-
-export const generateAvailabilityData = (
-  teamMembers: TeamMember[],
-  workingDays: number[],
-  workingHours: { start: number; end: number },
-  busyData: AvailabilityData,
-  /** When set (e.g. day-1 / center / day+1), must match the days rendered by the timeline. */
-  gridDays?: Day[]
-): { data: PersonAvailability[]; days: Day[] } => {
-  const days = gridDays && gridDays.length > 0 ? gridDays : getNext7Days()
-
-  // Pre-calculate working day set for faster lookup
-  const workingDaysSet = new Set(workingDays)
-
-  // Pre-calculate total slots needed
-  const totalSlots = days.length * 24 * 4
-
-  const availabilityRecords: PersonAvailability[] = teamMembers.map(
-    (member) => {
-      const personData: PersonAvailability = {
-        person: `${member.name} (${member.email})`,
-        personName: member.name,
-        email: member.email,
-        availability: new Array(totalSlots),
-      }
-
-      // Get busy periods for this member once
-      const memberBusyData = busyData[member.email] || {}
-
-      let slotIndex = 0
-      for (const day of days) {
-        const isWorkingDay = workingDaysSet.has(day.dayOfWeek)
-        const dayKey = getDayKey(day.date)
-        const dayBusyPeriods = memberBusyData[dayKey] || []
-
-        for (let hour = 0; hour < 24; hour++) {
-          const isWorkingHour =
-            hour >= workingHours.start && hour <= workingHours.end
-
-          for (let quarter = 0; quarter < 4; quarter++) {
-            let status: 'busy' | 'available' | 'non-working' = 'non-working'
-
-            if (isWorkingDay && isWorkingHour) {
-              const isBusy = isQuarterBusy(
-                day.date,
-                hour,
-                quarter,
-                dayBusyPeriods
-              )
-              status = isBusy ? 'busy' : 'available'
-            }
-
-            personData.availability[slotIndex] = {
-              day: day.date,
-              hour,
-              quarter,
-              status,
-              isWorkingDay,
-              isWorkingHour,
-            }
-            slotIndex++
-          }
-        }
-      }
-
-      return personData
-    }
-  )
-
-  return { data: availabilityRecords, days }
-}
-
-export const getVisibleHours = (workingHours: {
-  start: number
-  end: number
-}): number[] => {
-  const start = Math.max(6, workingHours.start - 1)
-  const end = Math.min(22, workingHours.end + 1)
-  if (end < start) {
-    return Array.from({ length: 13 }, (_, i) => 6 + i)
-  }
-  return Array.from({ length: end - start + 1 }, (_, i) => start + i)
-}
-
-export const getAllAvailableSlots = (
-  days: Day[],
-  availabilityData: PersonAvailability[],
-  appointmentDuration: number
-): OptimalSlot[] => {
-  if (availabilityData.length === 0) return []
-
-  const durationMs = appointmentDuration * 60 * 1000
-  const result: OptimalSlot[] = []
-  const slotsPerDay = 24 * 4
-
-  for (let dayIndex = 0; dayIndex < days.length; dayIndex++) {
-    const day = days[dayIndex]
-
-    let gapStartMs: number | null = null
-
-    for (let h = 0; h < 24; h++) {
-      for (let q = 0; q < 4; q++) {
-        const slotIndex = dayIndex * slotsPerDay + h * 4 + q
-        const slotStartMs = localSlotMs(day.date, h, q * 15)
-
-        const allFree = availabilityData.every(
-          (person) => person.availability[slotIndex]?.status === 'available'
-        )
-
-        if (allFree) {
-          if (gapStartMs === null) gapStartMs = slotStartMs
-        } else {
-          if (gapStartMs !== null) {
-            if (slotStartMs - gapStartMs >= durationMs) {
-              result.push({
-                day: day.date,
-                startMs: gapStartMs,
-                endMs: slotStartMs,
-              })
-            }
-            gapStartMs = null
-          }
-        }
-      }
-    }
-
-    if (gapStartMs !== null) {
-      const dayEndMs = localSlotMs(day.date, 24, 0)
-      if (dayEndMs - gapStartMs >= durationMs) {
-        result.push({
-          day: day.date,
-          startMs: gapStartMs,
-          endMs: dayEndMs,
-        })
-      }
-    }
-  }
-
-  return result
-}
-
-export const isPartOfOptimalSlot = (
-  allAvailableSlots: OptimalSlot[],
-  dayDate: string,
-  hour: number,
-  quarter: number
-): boolean => {
-  const slotStartMs = localSlotMs(dayDate, hour, quarter * 15)
-  const slotEndMs = slotStartMs + 15 * 60 * 1000
-
-  return allAvailableSlots.some(
-    (s) => s.day === dayDate && slotStartMs >= s.startMs && slotEndMs <= s.endMs
-  )
+export const addDays = (dayKey: string, count: number): string => {
+  const date = dayKeyToDate(dayKey)
+  date.setDate(date.getDate() + count)
+  return localDayKey(date)
 }
 
 /**
@@ -275,63 +52,213 @@ export function parseCompactUtc(compact: string): Date {
   return new Date(clean)
 }
 
+/** Days of free/busy loaded at once: two whole weeks. */
+const WINDOW_DAYS = 14
+
 /**
- * Map backend `FreeBusyData.attendees` into `AvailabilityData`
- * (shape expected by TimelineFreeBusy).
+ * Period to ask the server for around a day: two weeks from its Monday, so
+ * changing the time or the day of an event rarely needs a new request.
  */
-export function mapBackendFreeBusyToAvailability(
+export function getFreeBusyWindow(
+  dayKey: string,
+  timeZone: string
+): { start: string; end: string } {
+  const daysSinceMonday = (dayKeyToDate(dayKey).getDay() + 6) % 7
+  const first = addDays(dayKey, -daysSinceMonday)
+  const instant = (key: string) =>
+    fromWallClock(dayKeyToDate(key), timeZone).toISOString()
+  return { start: instant(first), end: instant(addDays(first, WINDOW_DAYS)) }
+}
+
+export interface PersonPeriod {
+  start: Date
+  end: Date
+  tentative: boolean
+}
+
+export interface PersonFreeBusy {
+  member: TeamMember
+  /** Null when the server gave no answer: not to be shown as free. */
+  periods: PersonPeriod[] | null
+}
+
+/** Periods taken by each attendee, from the backend free/busy answer. */
+export function getPeopleFreeBusy(
   attendeesMap: Record<
     string,
     { periods: { start: string; end: string; type: string }[] }
   >,
-  teamMembers: TeamMember[]
-): AvailabilityData {
-  const result: AvailabilityData = {}
+  teamMembers: TeamMember[],
+  /**
+   * Stored bounds and attendees of the event being edited: it is not its own
+   * conflict for the people it already invites.
+   */
+  own: { start: Date; end: Date; emails: string[] } | null = null
+): PersonFreeBusy[] {
+  const normalize = (email: string) => email.trim().toLowerCase()
+  const periodsByEmail = new Map(
+    Object.entries(attendeesMap).map(([uid, value]) => [
+      normalize(uid),
+      value.periods,
+    ])
+  )
+  const invited = new Set(own?.emails.map(normalize))
 
-  for (const member of teamMembers) {
-    const normalizedEmail = member.email.trim()
-    const mapKey =
-      Object.keys(attendeesMap).find(
-        (uid) => uid.toLowerCase() === normalizedEmail.toLowerCase()
-      ) ?? normalizedEmail
-    const backendData = attendeesMap[mapKey]
-    if (!backendData) {
-      result[member.email] = {}
+  return teamMembers.map((member) => {
+    const email = normalize(member.email)
+    const periods = periodsByEmail.get(email)
+    if (!periods) return { member, periods: null }
+    return {
+      member,
+      periods: periods
+        .filter((period) => period.type !== 'free')
+        .map((period) => ({
+          start: parseCompactUtc(period.start),
+          end: parseCompactUtc(period.end),
+          tentative: period.type === 'tentative',
+        }))
+        .filter(
+          (period) =>
+            !(
+              own &&
+              invited.has(email) &&
+              period.start.getTime() === own.start.getTime() &&
+              period.end.getTime() === own.end.getTime()
+            )
+        ),
+    }
+  })
+}
+
+const overlaps = (period: PersonPeriod, start: Date, end: Date) =>
+  period.start < end && period.end > start
+
+export interface AttendeeAvailability {
+  /** Attendees with something else at the time of the event. */
+  busy: TeamMember[]
+  /** Attendees with only something unconfirmed at that time. */
+  tentative: TeamMember[]
+  /** Attendees whose calendar cannot be read (external address…). */
+  unknown: TeamMember[]
+}
+
+/** Who can attend between two instants. */
+export function getAttendeeAvailability(
+  people: PersonFreeBusy[],
+  start: Date,
+  end: Date
+): AttendeeAvailability {
+  const result: AttendeeAvailability = { busy: [], tentative: [], unknown: [] }
+  for (const { member, periods } of people) {
+    if (!periods) {
+      result.unknown.push(member)
       continue
     }
+    const taken = periods.filter((period) => overlaps(period, start, end))
+    if (taken.some((period) => !period.tentative)) result.busy.push(member)
+    else if (taken.length > 0) result.tentative.push(member)
+  }
+  return result
+}
 
-    const busyByDate: Record<string, BusyPeriod[]> = {}
+/** Minutes from midnight covered on a day. */
+export interface DaySpan {
+  from: number
+  to: number
+}
 
-    for (const period of backendData.periods) {
+/** Part of a period falling on a day of `timeZone`, or null when none does. */
+export function toDaySpan(
+  start: Date,
+  end: Date,
+  dayKey: string,
+  timeZone: string
+): DaySpan | null {
+  const minutesOnDay = (instant: Date) => {
+    const wall = toWallClock(instant, timeZone)
+    const key = localDayKey(wall)
+    if (key < dayKey) return 0
+    if (key > dayKey) return DAY_MINUTES
+    return wall.getHours() * 60 + wall.getMinutes()
+  }
+  const from = minutesOnDay(start)
+  const to = minutesOnDay(end)
+  return to > from ? { from, to } : null
+}
+
+/**
+ * Hours drawn: the working day with an hour on each side, widened to hold the
+ * whole event when it is outside.
+ */
+export function getVisibleRange(
+  workingHours: WorkingHours,
+  event: DaySpan | null
+): DaySpan {
+  const from = Math.max(0, workingHours.start - 1) * 60
+  const to = Math.min(24, workingHours.end + 2) * 60
+  if (!event) return { from, to }
+  return {
+    from: Math.min(from, Math.floor(event.from / 60) * 60),
+    to: Math.max(to, Math.ceil(event.to / 60) * 60),
+  }
+}
+
+/**
+ * First time after `after`, within working hours, when everyone whose
+ * calendar is known is free for `durationMinutes`. Null when there is none
+ * before `until`, or when no calendar is known.
+ */
+export function findNextFreeSlot({
+  people,
+  durationMinutes,
+  after,
+  until,
+  timeZone,
+  workingHours,
+  workingDays = DEFAULT_WORKING_DAYS,
+  now = new Date(),
+}: {
+  people: PersonFreeBusy[]
+  durationMinutes: number
+  after: Date
+  until: Date
+  timeZone: string
+  workingHours: WorkingHours
+  workingDays?: number[]
+  now?: Date
+}): Date | null {
+  const known = people.flatMap((person) =>
+    person.periods ? [person.periods] : []
+  )
+  if (known.length === 0) return null
+
+  const durationMs = durationMinutes * 60 * 1000
+  const earliest = after > now ? after : now
+  const lastStart = (workingHours.end + 1) * 60 - durationMinutes
+  const lastDay = localDayKey(toWallClock(until, timeZone))
+  for (
+    let day = localDayKey(toWallClock(earliest, timeZone));
+    day <= lastDay;
+    day = addDays(day, 1)
+  ) {
+    if (!workingDays.includes(dayKeyToDate(day).getDay())) continue
+    for (
+      let minutes = workingHours.start * 60;
+      minutes <= lastStart;
+      minutes += SLOT_MINUTES
+    ) {
+      const start = fromWallClock(dayKeyToDate(day, minutes), timeZone)
+      const end = new Date(start.getTime() + durationMs)
+      if (start <= earliest) continue
+      if (end > until) return null
       if (
-        period.type === 'busy' ||
-        period.type === 'tentative' ||
-        period.type === 'unavailable'
-      ) {
-        const startDate = parseCompactUtc(period.start)
-        const endDate = parseCompactUtc(period.end)
-        const busy = {
-          from: startDate.toISOString(),
-          to: endDate.toISOString(),
-        }
-        // File the period under every local day it covers: a 22:00–02:00
-        // period also makes the next morning busy.
-        const day = new Date(
-          startDate.getFullYear(),
-          startDate.getMonth(),
-          startDate.getDate()
+        known.every((periods) =>
+          periods.every((period) => !overlaps(period, start, end))
         )
-        do {
-          const dateKey = localDayKey(day)
-          if (!busyByDate[dateKey]) busyByDate[dateKey] = []
-          busyByDate[dateKey].push(busy)
-          day.setDate(day.getDate() + 1)
-        } while (day < endDate)
+      ) {
+        return start
       }
     }
-
-    result[member.email] = busyByDate
   }
-
-  return result
+  return null
 }

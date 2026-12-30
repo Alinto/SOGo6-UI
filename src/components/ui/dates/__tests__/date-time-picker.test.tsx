@@ -8,6 +8,7 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en',
 }))
 
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import DateTimePicker, {
   formatDateTimeValue,
   parseDateTimeValue,
@@ -53,7 +54,7 @@ describe('DateTimePicker', () => {
         data-testid="dp"
       />
     )
-    expect(screen.getByTestId('dp')).toHaveTextContent('December 14th, 2026')
+    expect(screen.getByTestId('dp')).toHaveTextContent('Dec 14, 2026')
     expect(screen.getByTestId('dp')).toHaveAttribute(
       'data-value',
       '2026-12-14T09:30'
@@ -89,6 +90,36 @@ describe('DateTimePicker', () => {
     expect(
       screen.getByRole('button', { name: 'date-time-picker.clear Due' })
     ).toBeInTheDocument()
+  })
+
+  it('opens on the chosen day, even inside a dialog', async () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DateTimePicker
+            value="2026-12-14T09:30"
+            onChange={jest.fn()}
+            data-testid="dp"
+          />
+        </DialogContent>
+      </Dialog>
+    )
+    screen.getByTestId('dp').focus()
+    await userEvent.keyboard('{Enter}')
+    expect(document.activeElement).toHaveTextContent('14')
+  })
+
+  it('does not show the focus on a day to mouse users', async () => {
+    render(
+      <DateTimePicker
+        value="2026-12-14T09:30"
+        onChange={jest.fn()}
+        data-testid="dp"
+      />
+    )
+    await userEvent.click(screen.getByTestId('dp'))
+    expect(await screen.findByRole('grid')).toBeInTheDocument()
+    expect(document.activeElement).not.toHaveTextContent(/^14$/)
   })
 
   it('clears the value', async () => {

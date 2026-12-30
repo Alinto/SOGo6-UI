@@ -78,6 +78,7 @@ export async function POST(req: NextRequest) {
     color,
     type: rawType,
     eventDuration,
+    default_event_duration_min: defaultEventDuration,
     showBusyStatus,
     eventNotifications,
     allDayNotifications,
@@ -125,6 +126,9 @@ export async function POST(req: NextRequest) {
     read_only: false,
     owner: FAKE_USER_EMAIL,
     event_duration: Number(eventDuration) || 30,
+    ...(defaultEventDuration && {
+      default_event_duration_min: Number(defaultEventDuration),
+    }),
     show_as_busy: showBusyStatus ?? true,
     event_notifications: eventNotificationsFormatted,
     all_day_notifications: allDayNotificationsFormatted,

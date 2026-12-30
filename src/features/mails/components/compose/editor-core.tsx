@@ -118,11 +118,17 @@ const EDITOR_PLUGINS = [
 ]
 
 interface EditorCoreProps {
+  /** Accessible name of the text area. */
+  label: string
   data: string
   onChange?: (content: string) => void
 }
 
-export const CustomEditorCore = ({ data, onChange }: EditorCoreProps) => {
+export const CustomEditorCore = ({
+  label,
+  data,
+  onChange,
+}: EditorCoreProps) => {
   const locale = useLocale()
   const editorRef = useRef<ClassicEditor | null>(null)
   const dispatch = useAppDispatch()
@@ -134,6 +140,7 @@ export const CustomEditorCore = ({ data, onChange }: EditorCoreProps) => {
   const config = useMemo(
     () => ({
       licenseKey: 'GPL',
+      root: { label },
       plugins: EDITOR_PLUGINS,
       image: {
         toolbar: [
@@ -190,7 +197,7 @@ export const CustomEditorCore = ({ data, onChange }: EditorCoreProps) => {
         ],
       },
     }),
-    [locale]
+    [label, locale]
   )
 
   // Stable onReady callback

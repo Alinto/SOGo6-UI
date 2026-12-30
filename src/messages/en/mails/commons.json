@@ -27,8 +27,8 @@
                     "description": "Create a new draft from this template without modifying it"
                 },
                 "return": {
-                    "string": "Return to search results",
-                    "description": "Return to search results"
+                    "string": "Return to the message list",
+                    "description": "Button above an open message"
                 },
                 "close": {
                     "string": "Close",
@@ -766,6 +766,10 @@
                 "manage": {
                     "string": "Manage labels",
                     "description": "Button next to the labels heading of the mail sidebar, opening the label settings"
+                },
+                "clear": {
+                    "string": "Clear label filter",
+                    "description": "Button next to the labels heading of the mail sidebar, shown while labels are checked: unchecks them and goes back to the inbox"
                 }
             },
             "rail_more": {

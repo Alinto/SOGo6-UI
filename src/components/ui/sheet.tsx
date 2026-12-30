@@ -72,12 +72,12 @@ const SheetContent = React.forwardRef<
     ref
   ) => {
     const t = useTranslations('COMMONS')
-    const { rememberFocus, restoreFocus } = useRestoreFocus()
+    const { contentRef, rememberFocus, restoreFocus } = useRestoreFocus(ref)
     return (
       <SheetPortal>
         <SheetOverlay />
         <SheetPrimitive.Content
-          ref={ref}
+          ref={contentRef}
           onOpenAutoFocus={(event) => {
             rememberFocus()
             onOpenAutoFocus?.(event)

@@ -54,12 +54,12 @@ const DialogContent = React.forwardRef<
     ref
   ) => {
     const t = useTranslations('COMMONS')
-    const { rememberFocus, restoreFocus } = useRestoreFocus()
+    const { contentRef, rememberFocus, restoreFocus } = useRestoreFocus(ref)
     return (
       <DialogPortal>
         <DialogOverlay />
         <DialogPrimitive.Content
-          ref={ref}
+          ref={contentRef}
           onOpenAutoFocus={(event) => {
             rememberFocus()
             onOpenAutoFocus?.(event)

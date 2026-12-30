@@ -10,24 +10,28 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import Spinner from '@/components/ui/spinner'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { CALENDAR_PERIOD_ID } from '@/features/calendars/calendar-constants'
 import {
   DAY_BY_CALENDAR_VIEW,
   isSingleDayView,
   type CalendarViewMode,
 } from '@/features/calendars/utils/calendar-view-mode'
-import { useIsMobile } from '@/hooks/useMediaQuery'
+import { useIsMobile, useMediaQuery } from '@/hooks/useMediaQuery'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
-import { addDays, format, isSameMonth, startOfWeek } from 'date-fns'
+import { addDays, isSameMonth, startOfWeek } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo } from 'react'
 import { Views } from 'react-big-calendar'
 
 import { CalendarDayDatePicker } from './calendar-day-date-picker'
+import ShortcutsHelp from './shortcuts-help'
 
 const SCHEDULE_DAYS = 30
+/** Room for the five views side by side next to the title. */
+const WIDE_TOOLBAR_QUERY = '(min-width: 1280px)'
 
 export interface CalendarToolbarProps {
   view: CalendarViewMode
@@ -39,9 +43,90 @@ export interface CalendarToolbarProps {
   onNavigateDate: (date: Date) => void
   timezone: string
   onTimezoneChange: (timezone: string) => void
+  shortcutsEnabled: boolean
+  onShortcutsEnabledChange: (enabled: boolean) => void
   /** Events of the shown range are being fetched. */
   isLoading?: boolean
   className?: string
+}
+
+/** Short offset of a timezone at a date: `GMT+1`. */
+function shortOffset(timeZone: string, date: Date): string {
+  try {
+    return (
+      new Intl.DateTimeFormat('en', { timeZone, timeZoneName: 'shortOffset' })
+        .formatToParts(date)
+        .find((part) => part.type === 'timeZoneName')?.value ?? timeZone
+    )
+  } catch {
+    return timeZone
+  }
+}
+
+/** Period shown, e.g. `December 2026` or `Tue, Dec 22, 2026`. */
+function periodLabel(
+  view: CalendarViewMode,
+  date: Date,
+  locale: string,
+  compact: boolean
+): string {
+  const month = compact ? 'short' : 'long'
+  if (isSingleDayView(view)) {
+    return new Intl.DateTimeFormat(
+      locale,
+      compact
+        ? { day: 'numeric', month }
+        : {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }
+    ).format(date)
+  }
+  if (view === Views.AGENDA) {
+    return new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      ...(compact ? {} : { year: 'numeric' }),
+    }).formatRange(date, addDays(date, SCHEDULE_DAYS))
+  }
+  const format = new Intl.DateTimeFormat(locale, { month, year: 'numeric' })
+  if (view !== Views.WEEK) return format.format(date)
+
+  // Same week start as the grid: the locale's (Sunday in en, Monday in fr).
+  const weekStart = startOfWeek(date, { locale: getDateFnsLocale(locale) })
+  const weekEnd = addDays(weekStart, 6)
+  if (isSameMonth(weekStart, weekEnd)) return format.format(weekStart)
+  return new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    ...(compact ? {} : { year: 'numeric' }),
+  }).formatRange(weekStart, weekEnd)
+}
+
+/**
+ * The same period for screen readers, in full: the shown title only names the
+ * month of a week, not the days it covers.
+ */
+function spokenPeriodLabel(
+  view: CalendarViewMode,
+  date: Date,
+  locale: string
+): string {
+  if (isSingleDayView(view)) {
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(date)
+  }
+  const format = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+  if (view === Views.AGENDA) {
+    return format.formatRange(date, addDays(date, SCHEDULE_DAYS))
+  }
+  if (view !== Views.WEEK) return periodLabel(view, date, locale, false)
+  const weekStart = startOfWeek(date, { locale: getDateFnsLocale(locale) })
+  return format.formatRange(weekStart, addDays(weekStart, 6))
 }
 
 export function CalendarToolbar({
@@ -54,72 +139,28 @@ export function CalendarToolbar({
   onNavigateDate,
   timezone,
   onTimezoneChange,
+  shortcutsEnabled,
+  onShortcutsEnabledChange,
   isLoading = false,
   className,
 }: CalendarToolbarProps) {
   const t = useTranslations('CALENDARS.toolbar')
   const locale = useLocale()
   const isMobile = useIsMobile()
+  const isWide = useMediaQuery(WIDE_TOOLBAR_QUERY)
 
-  const dateFnsLocale = useMemo(() => getDateFnsLocale(locale), [locale])
-
-  const weekMonthDisplay = useMemo(() => {
-    // Same week start as the grid: the locale's (Sunday in en, Monday in fr).
-    const weekStart = startOfWeek(date, { locale: dateFnsLocale })
-    const weekEnd = addDays(weekStart, 6)
-
-    if (isSameMonth(weekStart, weekEnd)) {
-      return format(weekStart, 'MMMM yyyy', { locale: dateFnsLocale })
-    }
-    return `${format(weekStart, 'MMM', { locale: dateFnsLocale })} – ${format(weekEnd, 'MMM yyyy', { locale: dateFnsLocale })}`
-  }, [date, dateFnsLocale])
-
-  const dayDisplay = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }).format(date),
-    [date, locale]
+  const label = useMemo(
+    () => periodLabel(view, date, locale, isMobile),
+    [date, isMobile, locale, view]
   )
 
-  // The schedule lists the 30 days from the selected day.
-  const scheduleDisplay = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }).formatRange(date, addDays(date, SCHEDULE_DAYS)),
-    [date, locale]
-  )
-
-  const monthDisplay = useMemo(() => {
-    return format(date, 'MMMM yyyy', { locale: dateFnsLocale })
-  }, [date, dateFnsLocale])
-
-  // The visible title only names the month of a week: say which days it covers.
-  const spokenPeriod = useMemo(() => {
-    if (view === Views.MONTH) return monthDisplay
-    if (view === Views.AGENDA) return scheduleDisplay
-    if (view !== Views.WEEK) return dayDisplay
-    const weekStart = startOfWeek(date, { locale: dateFnsLocale })
-    return new Intl.DateTimeFormat(locale, {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).formatRange(weekStart, addDays(weekStart, 6))
-  }, [
-    view,
-    date,
-    locale,
-    dateFnsLocale,
-    monthDisplay,
-    scheduleDisplay,
-    dayDisplay,
-  ])
+  const views: { value: CalendarViewMode; label: string }[] = [
+    { value: Views.DAY, label: t('views.day.string') },
+    { value: DAY_BY_CALENDAR_VIEW, label: t('views.dayByCalendar.string') },
+    { value: Views.WEEK, label: t('views.week.string') },
+    { value: Views.MONTH, label: t('views.month.string') },
+    { value: Views.AGENDA, label: t('views.schedule.string') },
+  ]
 
   const [previousLabel, nextLabel] =
     view === Views.MONTH
@@ -130,11 +171,78 @@ export function CalendarToolbar({
           ? [t('previous_period.string'), t('next_period.string')]
           : [t('previous_day.string'), t('next_day.string')]
 
+  const navigation = (
+    <div className="flex shrink-0 items-center">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-9"
+        onClick={onNavigatePrevious}
+        aria-label={previousLabel}
+      >
+        <ChevronLeft className="size-4" />
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className={cn('h-9', isMobile && 'px-2')}
+        onClick={onNavigateToday}
+      >
+        {t('today.string')}
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-9"
+        onClick={onNavigateNext}
+        aria-label={nextLabel}
+      >
+        <ChevronRight className="size-4" />
+      </Button>
+    </div>
+  )
+
+  // Said in full by the hidden heading below.
+  const heading = (
+    <div
+      aria-hidden="true"
+      className={cn(
+        'truncate font-semibold tracking-tight first-letter:uppercase',
+        isMobile ? 'text-sm' : 'text-xl leading-7!'
+      )}
+    >
+      {label}
+    </div>
+  )
+
+  const title = (
+    <div className="flex min-w-0 items-center gap-2">
+      {isSingleDayView(view) ? (
+        <CalendarDayDatePicker
+          date={date}
+          onDateSelect={onNavigateDate}
+          className="min-w-0"
+          label={heading}
+        />
+      ) : (
+        heading
+      )}
+      <span role="status" className="flex size-4 items-center">
+        {isLoading && (
+          <>
+            <Spinner size="xs" className="text-muted-foreground" />
+            <span className="sr-only">{t('loadingEvents.string')}</span>
+          </>
+        )}
+      </span>
+    </div>
+  )
+
   return (
     <div
       className={cn(
-        'mb-4 flex flex-wrap items-center justify-between gap-2 border-b p-2',
-        isMobile && 'gap-2',
+        // Top room for the focus ring: the page clips what overflows.
+        'flex items-center gap-1 border-b px-1 pt-1.5 pb-2 md:gap-3 md:px-2',
         className
       )}
     >
@@ -145,72 +253,45 @@ export function CalendarToolbar({
         className="sr-only"
         aria-live="polite"
       >
-        {spokenPeriod}
+        {spokenPeriodLabel(view, date, locale)}
       </h2>
-      <div className={cn('flex items-center gap-2', isMobile && 'flex-1')}>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            size={isMobile ? 'sm' : 'icon'}
-            onClick={onNavigatePrevious}
-            aria-label={previousLabel}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size={isMobile ? 'sm' : 'default'}
-            onClick={onNavigateToday}
-          >
-            {t('today.string')}
-          </Button>
-          <Button
-            variant="outline"
-            size={isMobile ? 'sm' : 'icon'}
-            onClick={onNavigateNext}
-            aria-label={nextLabel}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-        <span role="status" className="flex items-center">
-          {isLoading && (
-            <>
-              <Spinner className="text-muted-foreground" />
-              <span className="sr-only">{t('loadingEvents.string')}</span>
-            </>
-          )}
-        </span>
+      {!isMobile && navigation}
+      <div className="min-w-0 flex-1">{title}</div>
+      {isMobile && navigation}
 
-        {!isMobile && (
-          <>
-            {view === Views.WEEK && (
-              <div aria-hidden className="font-bold">
-                {weekMonthDisplay}
-              </div>
-            )}
-            {isSingleDayView(view) && (
-              <CalendarDayDatePicker
-                date={date}
-                onDateSelect={onNavigateDate}
-                label={<span className="font-bold">{dayDisplay}</span>}
-              />
-            )}
-            {view === Views.MONTH && (
-              <div aria-hidden className="font-bold">
-                {monthDisplay}
-              </div>
-            )}
-            {view === Views.AGENDA && (
-              <div aria-hidden className="font-bold">
-                {scheduleDisplay}
-              </div>
-            )}
-          </>
-        )}
-      </div>
+      {!isMobile && (
+        <TimezoneSelect
+          value={timezone}
+          onValueChange={onTimezoneChange}
+          triggerLabel={shortOffset(timezone, date)}
+          aria-label={`${t('timezone.string')} ${shortOffset(timezone, date)}, ${timezone}`}
+          className="text-muted-foreground hover:text-foreground w-auto gap-1 border-transparent bg-transparent px-2 text-xs shadow-none"
+        />
+      )}
 
-      <div className={cn('flex items-center gap-2', isMobile && 'flex-wrap')}>
+      {isWide ? (
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          value={view}
+          onValueChange={(value) => {
+            // Empty when the active view is pressed again: keep it.
+            if (value) onViewChange(value as CalendarViewMode)
+          }}
+          aria-label={t('selectView.string')}
+        >
+          {views.map((option) => (
+            <ToggleGroupItem
+              key={option.value}
+              value={option.value}
+              className="h-9 flex-none px-3 whitespace-nowrap"
+            >
+              {option.label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      ) : (
         <Select
           value={view}
           onValueChange={(value) => onViewChange(value as CalendarViewMode)}
@@ -218,50 +299,27 @@ export function CalendarToolbar({
           <SelectTrigger
             aria-label={t('selectView.string')}
             className={cn(
-              'w-auto',
-              isMobile ? 'min-w-[90px]' : 'min-w-[100px]'
+              'h-9 w-auto shrink-0',
+              isMobile ? 'max-w-28 px-2' : 'min-w-[100px]'
             )}
           >
             <SelectValue placeholder={t('selectView.string')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={Views.DAY}>{t('views.day.string')}</SelectItem>
-            <SelectItem value={DAY_BY_CALENDAR_VIEW}>
-              {t('views.dayByCalendar.string')}
-            </SelectItem>
-            <SelectItem value={Views.WEEK}>{t('views.week.string')}</SelectItem>
-            <SelectItem value={Views.MONTH}>
-              {t('views.month.string')}
-            </SelectItem>
-            <SelectItem value={Views.AGENDA}>
-              {t('views.schedule.string')}
-            </SelectItem>
+            {views.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
+      )}
 
-        {!isMobile && (
-          <TimezoneSelect
-            value={timezone}
-            onValueChange={onTimezoneChange}
-            aria-label={t('timezone.string')}
-            className="w-[280px]"
-          />
-        )}
-      </div>
-
-      {isMobile && (
-        <div className="flex w-full items-center justify-center text-sm font-bold">
-          {view === Views.WEEK && <span aria-hidden>{weekMonthDisplay}</span>}
-          {isSingleDayView(view) && (
-            <CalendarDayDatePicker
-              date={date}
-              onDateSelect={onNavigateDate}
-              label={<span>{dayDisplay}</span>}
-            />
-          )}
-          {view === Views.MONTH && <span aria-hidden>{monthDisplay}</span>}
-          {view === Views.AGENDA && <span aria-hidden>{scheduleDisplay}</span>}
-        </div>
+      {!isMobile && (
+        <ShortcutsHelp
+          enabled={shortcutsEnabled}
+          onEnabledChange={onShortcutsEnabledChange}
+        />
       )}
     </div>
   )

@@ -58,7 +58,7 @@ function isInLayerAbove(target: Element | null) {
  * Mouse users do not need their focus back, and it would show (row buttons
  * appear on focus). On a touch screen, a field would open the keyboard.
  */
-function isFocusUnwanted(target: HTMLElement | null) {
+export function isFocusUnwanted(target: HTMLElement | null) {
   const input = getLastInput()
   if (input === 'touch') return Boolean(target?.matches('input, textarea'))
   return input === 'mouse'

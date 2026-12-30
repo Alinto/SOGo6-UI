@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useLabelWithValue } from '@/components/ui/use-label-with-value'
+import { getLastInput } from '@/lib/a11y/last-input'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import {
@@ -82,6 +83,18 @@ function buildTimeOptions(current: string | null): string[] {
   return options
 }
 
+/** Opens on the chosen day (or today), not on the arrows above the days. */
+function focusCurrentDay(event: Event) {
+  // The focus shows on the day: only for those who use it.
+  if (getLastInput() !== 'other') return
+  const day = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(
+    '[role="grid"] button[tabindex="0"]'
+  )
+  if (!day) return
+  event.preventDefault()
+  day.focus({ preventScroll: true })
+}
+
 export interface DateTimePickerProps {
   value: string | null | undefined
   onChange: (value: string) => void
@@ -143,7 +156,7 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
     const timeOptions = buildTimeOptions(time)
 
     const label = date
-      ? format(date, mode === 'date' ? 'PPP' : 'PPP p', {
+      ? format(date, mode === 'date' ? 'PPP' : 'PP, p', {
           locale: dateLocale,
         })
       : (placeholder ?? t('date-time-picker.placeholder'))
@@ -217,6 +230,7 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
           <PopoverContent
             className="w-auto p-0"
             align="start"
+            onOpenAutoFocus={focusCurrentDay}
             data-testid={testId ? `${testId}-popover` : undefined}
           >
             <div className="flex flex-col sm:flex-row">

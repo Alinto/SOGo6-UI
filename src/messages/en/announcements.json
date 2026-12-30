@@ -8,6 +8,18 @@
       "string": "{name} removed",
       "context": "Read by screen readers after an entry is removed from a list (attendee, label, signature…)."
     },
+    "added_named": {
+      "string": "{name} added",
+      "context": "Read by screen readers after an entry is added to a list (recipient, attendee, resource)."
+    },
+    "suggestions": {
+      "string": "{count, plural, =0 {No suggestions} one {# suggestion} other {# suggestions}}",
+      "context": "Read by screen readers when the suggestions for the typed text change."
+    },
+    "not_an_address": {
+      "string": "“{value}” was not added: it is not an email address.",
+      "context": "Read by screen readers when the text typed as a recipient is refused."
+    },
     "saved": {
       "string": "Saved",
       "context": "Read by screen readers after a change is saved without any visible message."
@@ -44,6 +56,9 @@
       },
       "marked_unread": {
         "string": "{count, plural, one {Marked as unread} other {# messages marked as unread}}"
+      },
+      "deleted_many": {
+        "string": "{count, plural, one {Message deleted} other {# messages deleted}}"
       },
       "deleted": {
         "string": "Message deleted"

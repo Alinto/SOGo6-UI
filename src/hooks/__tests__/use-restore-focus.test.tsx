@@ -47,6 +47,45 @@ describe('useRestoreFocus', () => {
     await waitFor(() => expect(opener).toHaveFocus())
   })
 
+  it('leaves the focus alone when closed with the mouse', async () => {
+    const user = userEvent.setup()
+    render(<Page />)
+    await user.click(screen.getByText('event'))
+    await screen.findByRole('dialog')
+    await user.click(screen.getByRole('button'))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    )
+    expect(screen.getByText('event')).not.toHaveFocus()
+  })
+
+  it('gives it back when a field of the dialog focuses itself', async () => {
+    const user = userEvent.setup()
+    function FormPage() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>create</button>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent>
+              <DialogTitle>title</DialogTitle>
+              <DialogDescription>description</DialogDescription>
+              <input aria-label="name" autoFocus />
+            </DialogContent>
+          </Dialog>
+        </>
+      )
+    }
+    render(<FormPage />)
+
+    for (let time = 0; time < 2; time++) {
+      await user.click(screen.getByText('create'))
+      expect(await screen.findByLabelText('name')).toHaveFocus()
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(screen.getByText('create')).toHaveFocus())
+    }
+  })
+
   it('gives it back to the menu button when a menu entry opened the dialog', async () => {
     const user = userEvent.setup()
     function MenuPage() {

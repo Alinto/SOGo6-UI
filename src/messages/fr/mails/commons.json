@@ -23,8 +23,8 @@
                     "description": "Create a new draft from this template without modifying it"
                 },
                 "return": {
-                    "string": "Retour aux résultats de recherche",
-                    "description": "Return to search results"
+                    "string": "Retour à la liste des messages",
+                    "description": "Button above an open message"
                 },
                 "close": {
                     "string": "Fermer",
@@ -561,6 +561,10 @@
                 "manage": {
                     "string": "Gérer les libellés",
                     "description": "Button next to the labels heading of the mail sidebar, opening the label settings"
+                },
+                "clear": {
+                    "string": "Effacer le filtre par libellé",
+                    "description": "Button next to the labels heading of the mail sidebar, shown while labels are checked: unchecks them and goes back to the inbox"
                 }
             },
             "rail_more": {

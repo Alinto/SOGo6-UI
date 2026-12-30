@@ -33,6 +33,35 @@ jest.mock('@/features/calendars/store/calendars-api', () => ({
   })),
 }))
 
+const mockResources = [
+  {
+    type: 'contact',
+    contactKey: 'room-a',
+    name: 'Room A',
+    email: 'room-a@example.org',
+    resource: { description: '12 seats', kind: 'location', maxBookings: 1 },
+  },
+]
+const mockGabAutocomplete = jest.fn()
+jest.mock('@/features/address_books/store/address-books-api', () => ({
+  useSearchGabAutocompleteQuery: (...args: unknown[]) =>
+    mockGabAutocomplete(...args),
+}))
+const mockProfile = { hasResources: false }
+jest.mock('@/features/user-profile', () => ({
+  useProfile: () => mockProfile,
+}))
+
+jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
+  useCalendarLabelOptions: jest.fn(() => ({
+    labels: [
+      { name: 'CAL_MEETING', color: '#7367f0', is_default: true },
+      { name: 'work', color: '#22c55e', is_default: false },
+    ],
+    isFetching: false,
+  })),
+}))
+
 jest.mock('@/features/address_books/hooks/use-recipient-suggestions', () => ({
   useRecipientSuggestions: jest.fn(() => ({
     suggestions: [],
@@ -51,11 +80,16 @@ jest.mock('@/lib/redux/hooks', () => ({
     select({ auth: { user: { email: 'me@example.com' } } }),
 }))
 
+jest.mock('@/features/calendars/hooks/use-working-hours', () => ({
+  useWorkingHours: () => ({ start: 8, end: 17 }),
+}))
+
 jest.mock('@/hooks/use-is-other-owner', () => ({
   useIsOtherOwner: () => (owner?: string | null) =>
     Boolean(owner) && owner !== 'me@example.com',
 }))
 
+import { useGetFreeBusyQuery } from '@/features/calendars/store/calendars-api'
 import type { Calendar, CalendarEvent } from '@/features/calendars/types'
 import { EventForm } from '../event-form'
 
@@ -99,6 +133,11 @@ describe('EventForm', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    // The directory search answers once a search is sent (skipToken otherwise)
+    mockGabAutocomplete.mockImplementation((arg: unknown) => ({
+      data: typeof arg === 'object' ? mockResources : undefined,
+      isFetching: false,
+    }))
   })
 
   describe('basic rendering', () => {
@@ -127,7 +166,6 @@ describe('EventForm', () => {
       for (const name of [
         'eventForm.location.label.string',
         'eventForm.url.label.string',
-        'eventForm.labels.label.string',
       ]) {
         expect(screen.getByRole('textbox', { name })).toBeInTheDocument()
       }
@@ -1229,57 +1267,50 @@ describe('EventForm', () => {
     })
   })
 
-  describe('categories', () => {
-    it('adds a category', async () => {
+  describe('labels', () => {
+    it('adds a label chosen in the list of the user labels', async () => {
       const user = userEvent.setup()
       render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
 
-      const categoryInput = screen.getByPlaceholderText(
-        'eventForm.labels.placeholder.string'
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.labels.choose.string' })
       )
-      await user.type(categoryInput, 'work')
-      await user.keyboard('{Enter}')
+      await user.click(
+        await screen.findByRole('checkbox', { name: 'labels.CAL_MEETING' })
+      )
 
-      await waitFor(() => {
-        expect(screen.getByText('work')).toBeInTheDocument()
-      })
+      expect(
+        screen.getByRole('button', { name: 'eventForm.labels.remove.string' })
+      ).toBeInTheDocument()
     })
 
-    it('removes a category', async () => {
+    it('removes a label', async () => {
       const user = userEvent.setup()
       render(
         <EventForm calendarKey="cal-1" event={mockEvent} onCancel={onCancel} />
       )
 
-      const categoryBadges = screen.getAllByText(/work|meeting/)
-      expect(categoryBadges.length).toBeGreaterThan(0)
+      const removeButtons = screen.getAllByRole('button', {
+        name: 'eventForm.labels.remove.string',
+      })
+      expect(removeButtons).toHaveLength(2)
+      await user.click(removeButtons[0])
+
+      expect(screen.queryByText('work')).not.toBeInTheDocument()
+      expect(screen.getByText('meeting')).toBeInTheDocument()
     })
 
-    it('prevents duplicate categories', async () => {
-      const user = userEvent.setup()
-      render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
-
-      const categoryInput = screen.getByPlaceholderText(
-        'eventForm.labels.placeholder.string'
-      )
-      await user.type(categoryInput, 'work')
-      await user.keyboard('{Enter}')
-
-      await user.clear(categoryInput)
-      await user.type(categoryInput, 'work')
-      await user.keyboard('{Enter}')
-
-      const workBadges = screen.getAllByText('work')
-      expect(workBadges.length).toBe(1)
-    })
-
-    it('renders categories from existing event', () => {
+    it('renders the labels of an existing event, unknown ones included', () => {
       render(
         <EventForm calendarKey="cal-1" event={mockEvent} onCancel={onCancel} />
       )
 
       expect(screen.getByText('work')).toBeInTheDocument()
-      expect(screen.getByText('meeting')).toBeInTheDocument()
+      // "meeting" is not one of the user labels: still shown, marked unknown.
+      expect(screen.getByText('meeting').closest('[title]')).toHaveAttribute(
+        'title',
+        'eventLabels.unknown.string'
+      )
     })
   })
 
@@ -1304,6 +1335,63 @@ describe('EventForm', () => {
       )
 
       expect(screen.getByText('Hewill')).toBeInTheDocument()
+    })
+
+    it('moves the event to the next time everyone is free, same duration', async () => {
+      const user = userEvent.setup()
+      // Friday 4 January 2069, busy until 11:30.
+      jest.mocked(useGetFreeBusyQuery).mockReturnValue({
+        data: {
+          data: {
+            start: '20681231T000000Z',
+            end: '20690114T000000Z',
+            attendees: {
+              'guest@example.com': {
+                periods: [
+                  {
+                    start: '20690104T090000Z',
+                    end: '20690104T113000Z',
+                    type: 'busy',
+                  },
+                ],
+              },
+            },
+          },
+        },
+        isFetching: false,
+      } as unknown as ReturnType<typeof useGetFreeBusyQuery>)
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          calendars={mockCalendars}
+          event={{
+            ...mockEvent,
+            date_start: '2069-01-04T10:00:00Z',
+            date_end: '2069-01-04T10:45:00Z',
+            attendees: [
+              { email: 'guest@example.com', status: 'accepted' },
+            ] as CalendarEvent['attendees'],
+          }}
+          onCancel={onCancel}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'next_free.string' }))
+      expect(screen.getByText('all_free.string')).toBeInTheDocument()
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.update.string' })
+      )
+
+      await waitFor(() => {
+        expect(mockUpdate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            body: expect.objectContaining({
+              date_start: '2069-01-04T11:30:00.000Z',
+              date_end: '2069-01-04T12:15:00.000Z',
+            }),
+          })
+        )
+      })
     })
 
     it('keeps existing attendees when adding another', async () => {
@@ -1547,13 +1635,25 @@ describe('EventForm', () => {
       ).toBeInTheDocument()
     })
 
+    const timezoneField = () =>
+      screen.getByRole('combobox', { name: 'eventForm.timezone.label.string' })
+
+    it('uses the timezone of the grid for a new event', () => {
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          timeZone="Asia/Tokyo"
+          onCancel={onCancel}
+        />
+      )
+      expect(timezoneField()).toHaveTextContent('Asia/Tokyo')
+    })
+
     it('sets default timezone to browser timezone', () => {
       render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
-
-      const timezoneDescription = screen.getByText(
-        'eventForm.timezone.description.string'
+      expect(timezoneField()).toHaveTextContent(
+        Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ')
       )
-      expect(timezoneDescription).toBeInTheDocument()
     })
 
     it('uses provided timezone from event', () => {
@@ -1618,6 +1718,197 @@ describe('EventForm', () => {
       expect(
         screen.getByDisplayValue('https://example.com')
       ).toBeInTheDocument()
+    })
+  })
+
+  describe('resources', () => {
+    const bookedEvent: CalendarEvent = {
+      ...mockEvent,
+      attendees: [
+        { email: 'bob@example.org', name: 'Bob', status: 'needs-action' },
+        {
+          email: 'room-a@example.org',
+          name: 'Room A',
+          status: 'accepted',
+          cutype: 'resource',
+        },
+      ],
+    }
+    const busyRefusal = (forceable: boolean) => ({
+      unwrap: () =>
+        Promise.reject({
+          status: 409,
+          data: {
+            error_code: forceable ? 'S000646' : 'S000647',
+            conflicts: [
+              {
+                resource_email: 'room-a@example.org',
+                resource_name: 'Room A',
+                date_start: '2024-07-15T10:00:00+00:00',
+                date_end: '2024-07-15T11:00:00+00:00',
+                forceable,
+              },
+            ],
+          },
+        }),
+    })
+
+    afterEach(() => {
+      mockProfile.hasResources = false
+    })
+
+    it('searches the people without the resources', () => {
+      render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
+      const { useRecipientSuggestions } = jest.requireMock(
+        '@/features/address_books/hooks/use-recipient-suggestions'
+      ) as { useRecipientSuggestions: jest.Mock }
+      expect(useRecipientSuggestions).toHaveBeenCalledWith(
+        expect.any(String),
+        false,
+        expect.any(Number),
+        'user'
+      )
+    })
+
+    it('hides the resource field when the domain has no resources', () => {
+      render(<EventForm calendarKey="cal-1" onCancel={onCancel} />)
+      expect(
+        screen.queryByText('eventForm.resources.title.string')
+      ).not.toBeInTheDocument()
+    })
+
+    it('lists the resources apart from the people', () => {
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          event={bookedEvent}
+          calendars={mockCalendars}
+          onCancel={onCancel}
+        />
+      )
+      expect(
+        screen.getByText('eventForm.resources.title.string')
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', {
+          name: 'eventForm.resources.remove.string',
+        })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', {
+          name: 'eventForm.attendees.remove.string',
+        })
+      ).toBeInTheDocument()
+    })
+
+    it('invites the picked resource as a resource attendee', async () => {
+      mockProfile.hasResources = true
+      const user = userEvent.setup()
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          calendars={mockCalendars}
+          onCancel={onCancel}
+        />
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: 'eventForm.title.label.string' }),
+        'Meeting'
+      )
+      const resourceField = screen.getByRole('combobox', {
+        name: 'eventForm.resources.search_placeholder.string',
+      })
+      await user.click(resourceField)
+      expect(
+        screen.getByText('eventForm.resources.search_hint.string')
+      ).toBeInTheDocument()
+      await user.type(resourceField, 'roo')
+      await waitFor(() =>
+        expect(mockGabAutocomplete).toHaveBeenLastCalledWith({
+          q: 'roo',
+          type: 'resource',
+        })
+      )
+      await user.click(await screen.findByRole('option', { name: /Room A/ }))
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.create.string' })
+      )
+
+      await waitFor(() =>
+        expect(mockCreate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            body: expect.objectContaining({
+              attendees: [
+                {
+                  email: 'room-a@example.org',
+                  name: 'Room A',
+                  cutype: 'resource',
+                },
+              ],
+            }),
+          })
+        )
+      )
+    })
+
+    it('shows the conflicts and saves again with force when allowed', async () => {
+      const user = userEvent.setup()
+      mockUpdate.mockImplementationOnce(() => busyRefusal(true) as never)
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          event={bookedEvent}
+          calendars={mockCalendars}
+          onCancel={onCancel}
+        />
+      )
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.update.string' })
+      )
+
+      const dialog = await screen.findByRole('alertdialog')
+      expect(within(dialog).getByText('Room A')).toBeInTheDocument()
+      expect(onCancel).not.toHaveBeenCalled()
+
+      await user.click(
+        within(dialog).getByRole('button', {
+          name: 'resourceConflict.force.string',
+        })
+      )
+
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(2))
+      expect(mockUpdate).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          body: expect.objectContaining({ force: true }),
+        })
+      )
+      await waitFor(() => expect(onCancel).toHaveBeenCalled())
+    })
+
+    it('does not offer to force a resource that reached its limit', async () => {
+      const user = userEvent.setup()
+      mockUpdate.mockImplementationOnce(() => busyRefusal(false) as never)
+      render(
+        <EventForm
+          calendarKey="cal-1"
+          event={bookedEvent}
+          calendars={mockCalendars}
+          onCancel={onCancel}
+        />
+      )
+      await user.click(
+        screen.getByRole('button', { name: 'eventForm.update.string' })
+      )
+
+      const dialog = await screen.findByRole('alertdialog')
+      expect(
+        within(dialog).getByText('resourceConflict.not_forceable.string')
+      ).toBeInTheDocument()
+      expect(
+        within(dialog).queryByRole('button', {
+          name: 'resourceConflict.force.string',
+        })
+      ).not.toBeInTheDocument()
     })
   })
 })

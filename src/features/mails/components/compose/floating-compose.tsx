@@ -125,6 +125,9 @@ export const FloatingCompose: React.FC<FloatingComposeProps> = ({
     if (event.key !== 'Escape' || event.defaultPrevented) return
     if (isMobile || showMinimized) return
     if (!event.currentTarget.contains(event.target as Node)) return
+    // A recipient typed but not added yet would be lost.
+    const field = event.target as HTMLInputElement
+    if (field.matches('input[role="combobox"]') && field.value.trim()) return
     event.preventDefault()
     handleMinimize()
   }

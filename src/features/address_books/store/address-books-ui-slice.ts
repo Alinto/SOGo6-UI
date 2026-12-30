@@ -26,6 +26,8 @@ export interface AddressBooksUiState {
   sortBy: ContactSortField
   page: number
   pageSize: number
+  /** Checked labels of the sidebar filter: entries having any of them. */
+  labelFilter: string[]
   rightsByBook: Record<string, AddressBookShareRights> //Rights of the connected user per address book
 }
 
@@ -43,6 +45,7 @@ const initialState: AddressBooksUiState = {
   sortBy: 'display_name',
   page: 1,
   pageSize: DEFAULT_BOOK_PAGE_SIZE,
+  labelFilter: [],
   rightsByBook: {},
 }
 
@@ -68,6 +71,31 @@ const addressBooksUiSlice = createSlice({
     setPageSize: (state, action: PayloadAction<number>) => {
       state.pageSize = action.payload
       state.page = 1
+    },
+    toggleLabelFilter: (state, action: PayloadAction<string>) => {
+      const name = action.payload
+      state.labelFilter = state.labelFilter.includes(name)
+        ? state.labelFilter.filter((label) => label !== name)
+        : [...state.labelFilter, name]
+      state.page = 1
+    },
+    clearLabelFilter: (state) => {
+      state.labelFilter = []
+      state.page = 1
+    },
+    /**
+     * Keeps only the filtered labels that still exist (compared without
+     * case): a label removed from the preferences can no longer be unchecked.
+     */
+    retainLabelFilter: (state, action: PayloadAction<string[]>) => {
+      const existing = new Set(action.payload.map((name) => name.toLowerCase()))
+      const kept = state.labelFilter.filter((name) =>
+        existing.has(name.toLowerCase())
+      )
+      if (kept.length !== state.labelFilter.length) {
+        state.labelFilter = kept
+        state.page = 1
+      }
     },
     setBookRights: (
       state,
@@ -157,6 +185,9 @@ export const {
   setSortBy,
   setPage,
   setPageSize,
+  toggleLabelFilter,
+  clearLabelFilter,
+  retainLabelFilter,
   setBookRights,
   openCreateForm,
   openEditForm,

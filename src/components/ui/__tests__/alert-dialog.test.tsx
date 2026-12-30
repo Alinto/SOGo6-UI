@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 
 import {
   AlertDialog,
+  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -36,6 +37,20 @@ describe('AlertDialogContent auto focus', () => {
     )
 
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+  })
+
+  it('focuses its only button when there is no Cancel button', () => {
+    render(
+      <AlertDialog defaultOpen>
+        <AlertDialogContent>
+          <AlertDialogTitle>Title</AlertDialogTitle>
+          <AlertDialogDescription>Description</AlertDialogDescription>
+          <AlertDialogAction>OK</AlertDialogAction>
+        </AlertDialogContent>
+      </AlertDialog>
+    )
+
+    expect(screen.getByRole('button', { name: 'OK' })).toHaveFocus()
   })
 
   it('respects an onOpenAutoFocus handler that prevents the default', () => {

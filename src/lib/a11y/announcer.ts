@@ -6,7 +6,7 @@ const listeners = new Set<Listener>()
 
 /**
  * Has a message read by screen readers, without showing it. `LiveAnnouncer`
- * must be mounted (it is, in the logged-in layout). Do not use it for what a
+ * must be mounted (it is, in the locale layout). Do not use it for what a
  * toast already says: toasts are read too.
  */
 export function announce(

@@ -7,6 +7,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { getLastInput } from '@/lib/a11y/last-input'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { CalendarIcon } from 'lucide-react'
@@ -29,23 +30,6 @@ export function CalendarDayDatePicker({
   const t = useTranslations('CALENDARS.toolbar')
   const locale = useLocale()
   const [open, setOpen] = useState(false)
-
-  // The library's own labels are in English in every locale.
-  const labels = {
-    labelPrevious: () => t('previous_month.string'),
-    labelNext: () => t('next_month.string'),
-    labelDayButton: (
-      day: Date,
-      modifiers: { today?: boolean; selected?: boolean }
-    ) =>
-      [
-        modifiers.today && t('today.string'),
-        new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(day),
-        modifiers.selected && t('selected_day.string'),
-      ]
-        .filter(Boolean)
-        .join(', '),
-  }
 
   return (
     <div
@@ -71,7 +55,6 @@ export function CalendarDayDatePicker({
           <Calendar
             mode="single"
             locale={getDateFnsLocale(locale)}
-            labels={labels}
             selected={date}
             onSelect={(selected: Date | undefined) => {
               if (!selected) return
@@ -79,7 +62,8 @@ export function CalendarDayDatePicker({
               setOpen(false)
             }}
             defaultMonth={date}
-            initialFocus
+            // The focus shows on the day: only for those who use it.
+            autoFocus={getLastInput() === 'other'}
           />
         </PopoverContent>
       </Popover>

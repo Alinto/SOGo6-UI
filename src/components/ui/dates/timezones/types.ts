@@ -13,6 +13,8 @@ export interface TimezoneSelectProps {
   className?: string
   disabled?: boolean
   id?: string
+  /** Short text of the closed field instead of the full timezone name. */
+  triggerLabel?: string
   /** Accessible name, when no visible label is tied to the field. */
   'aria-label'?: string
   'aria-describedby'?: string

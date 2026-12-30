@@ -13,13 +13,18 @@ jest.mock('@/lib/redux/api/api-slice', () => {
     ...actual,
     apiSlice: createApi({
       reducerPath: 'api',
-      tagTypes: [actual.CALENDAR_EVENTS_SLICE, actual.FOLDER_PREFERENCES_SLICE],
+      tagTypes: [
+        actual.CALENDAR_EVENTS_SLICE,
+        actual.FOLDER_PREFERENCES_SLICE,
+        actual.TASKS_SLICE,
+      ],
       baseQuery: (args: Args) => mockBaseQuery(args),
       endpoints: () => ({}),
     }),
   }
 })
 
+import { tasksApiEndpoints } from '@/features/tasks/store/tasks-api'
 import { apiSlice } from '@/lib/redux/api/api-slice'
 import { calendarsApiEndpoints } from '../calendars-api'
 
@@ -45,6 +50,10 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 const eventsCalls = () =>
   mockBaseQuery.mock.calls.filter(([args]) => (args as Args).url === 'events')
+    .length
+
+const tasksCalls = () =>
+  mockBaseQuery.mock.calls.filter(([args]) => (args as Args).url === 'tasks')
     .length
 
 describe('folder preferences endpoints', () => {
@@ -98,6 +107,21 @@ describe('folder preferences endpoints', () => {
     await flush()
     expect(eventsCalls()).toBe(2)
     expect(notifications()).toEqual([])
+  })
+
+  it('refetches tasks after a successful PATCH: GET /tasks follows the display', async () => {
+    const store = makeStore()
+    store.dispatch(tasksApiEndpoints.endpoints.getTasks.initiate({}))
+    await flush()
+    expect(tasksCalls()).toBe(1)
+
+    await store.dispatch(
+      endpoints.updateFolderPreferences.initiate({
+        CALENDAR: { OWNER: { cal: { display: false } } },
+      })
+    )
+    await flush()
+    expect(tasksCalls()).toBe(2)
   })
 
   it('rolls back and does not refetch events when the PATCH fails', async () => {

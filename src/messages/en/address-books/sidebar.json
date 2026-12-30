@@ -262,13 +262,16 @@
                 "string": "Subscribe to a shared address book"
             },
             "description": {
-                "string": "Address books other users have shared with you."
+                "string": "Search for a person, then subscribe to the address books they share with you."
+            },
+            "search_hint": {
+                "string": "Type at least {minLength} characters to search."
             },
             "search_label": {
-                "string": "Search by owner"
+                "string": "Search for a person"
             },
             "search_placeholder": {
-                "string": "Owner name or email…"
+                "string": "Name or email…"
             },
             "subscribe": {
                 "string": "Subscribe"
@@ -277,43 +280,43 @@
                 "string": "Subscribed"
             },
             "empty": {
-                "string": "No users share address books with you."
+                "string": "No one found."
             },
             "error": {
-                "string": "Unable to load shared address books."
+                "string": "Unable to search people."
             },
             "loading": {
-                "string": "Loading shared address books…"
+                "string": "Searching…"
             },
             "owner_items": {
                 "loading": {
-                    "string": "Loading this user's address books…"
+                    "string": "Loading this person's address books…"
                 },
                 "error": {
-                    "string": "Unable to load this user's address books."
+                    "string": "Unable to load this person's address books."
                 },
                 "empty": {
-                    "string": "This user shares no address books."
-                }
-            },
-            "pagination": {
-                "previous": {
-                    "string": "Previous page"
-                },
-                "next": {
-                    "string": "Next page"
-                },
-                "page": {
-                    "string": "Page {page} of {total}"
-                },
-                "current": {
-                    "string": "Page {page}"
+                    "string": "This person shares no address books with you."
                 }
             }
         },
         "default_book_name": {
             "string": "Personal contacts",
             "context": "Translated name of the default address book, while the user has not renamed it"
+        },
+        "labels": {
+            "title": {
+                "string": "Labels",
+                "context": "Title of the sidebar section filtering the contacts by label"
+            },
+            "manage": {
+                "string": "Manage labels",
+                "context": "Link to the contact labels settings"
+            },
+            "clear": {
+                "string": "Show all contacts",
+                "context": "Action clearing the label filter of the contact list"
+            }
         }
     }
 }

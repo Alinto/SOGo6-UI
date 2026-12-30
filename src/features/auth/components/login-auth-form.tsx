@@ -12,12 +12,14 @@ import {
   useSsoErrorMessage,
 } from '@/features/auth/sso-error-message'
 import LoginOfflineBanner from '@/features/offline/components/login-offline-banner'
+import { focusIfLost } from '@/lib/a11y/focus'
 import { useEnvVars } from '@/lib/env-service'
 import { useRouter } from '@/lib/i18n/navigation'
 import {
   getErrorCode,
   getErrorMessage,
   getErrorStatus,
+  isNetworkError,
 } from '@/lib/redux/api/error-handlers'
 import { useAppDispatch } from '@/lib/redux/hooks'
 import { cn } from '@/lib/utils'
@@ -84,6 +86,13 @@ export function LoginAuthForm({
 
   const rememberMe = watch('rememberMe')
 
+  // The field is disabled while signing in, which loses the focus.
+  React.useEffect(() => {
+    if (serverError && !isLoading) {
+      return focusIfLost(() => document.getElementById('password'))
+    }
+  }, [isLoading, serverError])
+
   React.useEffect(() => {
     const pre = envVars?.LOGIN_PREFILL_PASSWORD
     if (pre !== undefined && pre !== '') {
@@ -142,6 +151,9 @@ export function LoginAuthForm({
       if (isSsoErrorCode(code)) {
         // The domain uses a SSO now (S000216): the password step does not apply anymore
         setServerError(ssoErrorMessage(code))
+      } else if (isNetworkError(error)) {
+        // No answer from the server: never show the browser's own error text.
+        setServerError(t('error.system_timeout.string'))
       } else if (status === 401) {
         setServerError(t('error.invalid_credentials.string'))
       } else if (status === 429) {

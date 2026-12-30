@@ -90,6 +90,8 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(
     const colorName = useColorName()
     const customColorId = useId()
     const resolvedValue = value || colors[0]
+    const isCurrent = (color: string) =>
+      color.toLowerCase() === resolvedValue.toLowerCase()
     const triggerProps = {
       ref,
       id,
@@ -140,11 +142,11 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(
                 type="button"
                 onClick={() => onChange(color)}
                 aria-label={colorName(color)}
-                aria-pressed={resolvedValue === color}
+                aria-pressed={isCurrent(color)}
                 style={{ backgroundColor: color }}
                 className="border-input hover:border-border focus:ring-ring relative h-8 w-8 rounded-md border-2 transition-all hover:scale-110 focus:ring-2 focus:ring-offset-1 focus:outline-none"
               >
-                {resolvedValue === color && (
+                {isCurrent(color) && (
                   <Check className="absolute inset-0 m-auto h-4 w-4 text-white drop-shadow-md" />
                 )}
               </button>

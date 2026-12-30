@@ -19,6 +19,14 @@ describe('useRecipientSuggestions', () => {
   })
 
   describe('basic rendering', () => {
+    it('asks for one type of entries when given (users only)', () => {
+      renderHook(() => useRecipientSuggestions('ali', false, 2, 'user'))
+      expect(mockUseSearchContactsAutocompleteQuery).toHaveBeenCalledWith(
+        { q: 'ali', type: 'user' },
+        { skip: false }
+      )
+    })
+
     it('skips the autocomplete query for short queries', () => {
       const { result } = renderHook(() => useRecipientSuggestions('a'))
       expect(result.current.suggestions).toEqual([])

@@ -255,9 +255,11 @@ describe('AgendaView', () => {
       />
     )
 
-    const items = screen.getAllByRole('listitem')
-    expect(items[0]).toHaveTextContent('Earlier Event')
-    expect(items[1]).toHaveTextContent('Later Event')
+    const titles = screen.getAllByRole('heading', { level: 3 })
+    expect(titles.map((title) => title.textContent)).toEqual([
+      'Earlier Event',
+      'Later Event',
+    ])
   })
 
   it('has one heading and one list per day, and a button per event', () => {
@@ -278,10 +280,11 @@ describe('AgendaView', () => {
       />
     )
 
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2)
-    const lists = screen.getAllByRole('list')
-    expect(lists).toHaveLength(2)
-    expect(within(lists[0]).getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2)
+    // The list of days holds a list of events per day.
+    const [, ...dayLists] = screen.getAllByRole('list')
+    expect(dayLists).toHaveLength(2)
+    expect(within(dayLists[0]).getAllByRole('listitem')).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: /^Event 3/ }))
     expect(onEventClick).toHaveBeenCalledWith(
@@ -302,7 +305,7 @@ describe('AgendaView', () => {
       />
     )
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(100)
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(100)
     expect(screen.getByText('schedule.limited.string')).toHaveClass('sr-only')
   })
 })

@@ -15,11 +15,12 @@ jest.mock('next/navigation', () => ({
   usePathname: () => '/fr/u/0/INBOX',
 }))
 jest.mock('next-intl', () => ({ useTranslations: jest.fn() }))
+let mockSelectedIds: string[] = []
 jest.mock('@/lib/redux/hooks', () => ({
   useAppDispatch: jest.fn(() => jest.fn()),
   useAppSelector: jest.fn(
     (fn: (s: { mailLayout: { selectedMailIds: string[] } }) => string[]) =>
-      fn({ mailLayout: { selectedMailIds: [] } })
+      fn({ mailLayout: { selectedMailIds: mockSelectedIds } })
   ),
 }))
 jest.mock('@/lib/utils', () => ({
@@ -97,6 +98,10 @@ jest.mock('../../store/mails-api', () => ({
       { name: 'Junk', path: 'Junk', type: 'JUNK', children: [] },
     ],
   }),
+}))
+const mockBatchDelete = jest.fn().mockResolvedValue(true)
+jest.mock('../../hooks/use-mail-batch-actions', () => ({
+  useMailBatchActions: () => ({ batchDelete: mockBatchDelete }),
 }))
 jest.mock('../../hooks/use-folder-permissions', () => ({
   useFolderPermissionsResolver: () => ({
@@ -302,6 +307,16 @@ describe('MessagesList', () => {
     expect(mockDeleteMail).not.toHaveBeenCalled()
     fireEvent.keyDown(rows[0], { key: 'Delete' })
     expect(mockDeleteMail).toHaveBeenCalledWith('1', 'INBOX')
+  })
+
+  it('deletes the whole selection with the Delete key', () => {
+    mockDeleteMail.mockClear()
+    mockSelectedIds = ['1', '2']
+    render(<MessagesList {...defaultProps} />)
+    fireEvent.keyDown(screen.getAllByTestId('list-item')[0], { key: 'Delete' })
+    mockSelectedIds = []
+    expect(mockBatchDelete).toHaveBeenCalledWith(['1', '2'])
+    expect(mockDeleteMail).not.toHaveBeenCalled()
   })
 
   it('renders empty state when no items', () => {

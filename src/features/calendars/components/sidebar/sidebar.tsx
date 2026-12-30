@@ -21,6 +21,8 @@ import CreateEventOpener from './create-event-opener'
 import AddCalendar from './forms/add'
 import AddExternalCalendar from './forms/add-external'
 import SubscribeSharedCalendar from './forms/subscribe-shared'
+import LabelsFilter from './labels-filter'
+import MiniCalendar from './mini-calendar'
 import SidebarItem from './sidebar-item'
 import SidebarSkeleton from './skeleton'
 
@@ -42,6 +44,7 @@ function renderCalendar(calendar: Calendar, section: CalendarSection) {
       description={calendar.description}
       owner={section === 'shared' ? calendar.owner : undefined}
       publicUrl={calendar.public_url}
+      eventMinutes={calendar.default_event_duration_min}
       isShared={section === 'shared' ? true : undefined}
       onClick={() => {}}
     />
@@ -112,6 +115,10 @@ const Sidebar: React.FC = () => {
     <>
       {createEventGroup}
 
+      <SidebarGroup className="px-2 py-1 max-md:hidden">
+        <MiniCalendar />
+      </SidebarGroup>
+
       <SidebarGroup
         ref={personalsRef}
         className="group-data-[collapsible=icon]:p-0"
@@ -150,6 +157,8 @@ const Sidebar: React.FC = () => {
           )}
         </SidebarMenu>
       </SidebarGroup>
+
+      <LabelsFilter />
     </>
   )
 }

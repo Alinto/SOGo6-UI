@@ -16,6 +16,7 @@ import { useParams, usePathname } from 'next/navigation'
 import React, { useCallback, useEffect, useMemo } from 'react'
 import { useFolderPermissionsResolver } from '../hooks/use-folder-permissions'
 import { useIsMailOpen } from '../hooks/use-is-mail-open'
+import { useMailBatchActions } from '../hooks/use-mail-batch-actions'
 import { useMailItemActions } from '../hooks/use-mail-item-actions'
 import { useMailListKeyboard } from '../hooks/use-mail-list-keyboard'
 import type { ImapMessagesList } from '../mails-types'
@@ -187,6 +188,19 @@ const MessagesList: React.FC<MessagesListProps> = ({
     return sources
   }, [items, folderStr, folderType, folders, permissionsOf])
 
+  const folderById = useMemo(
+    () =>
+      Object.fromEntries(
+        items.map((item) => [String(item.id), item.folder ?? folderStr])
+      ),
+    [items, folderStr]
+  )
+  const { batchDelete } = useMailBatchActions({
+    accountId: accountIdStr,
+    folder: folderStr,
+    folderById,
+  })
+
   // Reset selection when folder changes
   useEffect(() => {
     dispatch(clearSelectedMails())
@@ -215,9 +229,23 @@ const MessagesList: React.FC<MessagesListProps> = ({
       : null,
     selectedIds,
     onSelect: (ids) => dispatch(setSelectedMails(ids)),
+    // Like the toolbar: the selected mails when there are any.
     onDelete: (id) => {
-      const item = items.find((m) => String(m.id) === id)
-      if (item && permissionsOf(item).canDelete) handleDelete(id)
+      const ids = selectedIds.length > 0 ? selectedIds : [id]
+      const mails = items.filter((m) => ids.includes(String(m.id)))
+      if (!mails.length || !mails.every((m) => permissionsOf(m).canDelete)) {
+        return
+      }
+      if (selectedIds.length === 0) {
+        handleDelete(id)
+        return
+      }
+      void batchDelete(ids).then((isDeleted) => {
+        if (isDeleted) {
+          announce(tAnnounce('deleted_many.string', { count: ids.length }))
+        }
+        dispatch(clearSelectedMails())
+      })
     },
   })
 

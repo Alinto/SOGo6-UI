@@ -63,6 +63,8 @@ interface SidebarItemProps {
   isShared?: boolean
   /** Public read-only URL already published for this calendar. */
   publicUrl?: string | null
+  /** Length of a new event of this calendar, in minutes. */
+  eventMinutes?: number | null
   onClick: () => void
 }
 
@@ -172,6 +174,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
   owner,
   isShared,
   publicUrl,
+  eventMinutes,
 }) => {
   const [type, setType] = React.useState('')
   const [dialogOpen, setDialogOpen] = React.useState(false)
@@ -224,7 +227,8 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
               <Checkbox
                 checked={isVisible}
                 onCheckedChange={handleCheckboxChange}
-                className="cursor-pointer"
+                // The color stays readable on the sidebar when unchecked.
+                className="cursor-pointer border-2 bg-white/90"
                 aria-labelledby={
                   collapsed
                     ? undefined
@@ -253,7 +257,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 </span>
                 {isReadOnly && (
                   <Lock
-                    className="text-muted-foreground h-3 w-3 shrink-0"
+                    className="h-3 w-3 shrink-0 opacity-85"
                     aria-label={t('sidebar.readOnlyCalendar.string')}
                   >
                     <title>{t('sidebar.readOnlyCalendar.string')}</title>
@@ -396,6 +400,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
                 name={name}
                 color={color}
                 description={description ?? undefined}
+                eventDuration={eventMinutes ? String(eventMinutes) : undefined}
                 onClose={() => setDialogOpen(false)}
               />
             )}

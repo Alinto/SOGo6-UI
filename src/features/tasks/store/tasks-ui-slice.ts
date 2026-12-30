@@ -1,3 +1,4 @@
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import type {
   TaskDraft,
   TaskGroupBy,
@@ -5,19 +6,20 @@ import type {
   TaskSortBy,
   TaskViewMode,
 } from '../tasks-types'
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
 export interface TasksUiState {
   selectedTaskKey: string | null
-  selectedCalendarKey: string | null
   statusFilter: TaskListFilter
   searchQuery: string
   isFormOpen: boolean
   editingTaskKey: string | null
   selectionMode: boolean
   selectedTaskKeys: string[]
-  /** Label (iCal CATEGORIES value) the list is filtered on. */
-  selectedCategory: string | null
+  /**
+   * Labels (iCal CATEGORIES values, calendar labels of the preferences) the
+   * list is filtered on: a task having any of them is shown.
+   */
+  labelFilter: string[]
   sortBy: TaskSortBy
   groupBy: TaskGroupBy
   viewMode: TaskViewMode
@@ -29,14 +31,13 @@ export interface TasksUiState {
 
 const initialState: TasksUiState = {
   selectedTaskKey: null,
-  selectedCalendarKey: null,
   statusFilter: 'all',
   searchQuery: '',
   isFormOpen: false,
   editingTaskKey: null,
   selectionMode: false,
   selectedTaskKeys: [],
-  selectedCategory: null,
+  labelFilter: [],
   sortBy: 'due',
   groupBy: 'date',
   viewMode: 'list',
@@ -57,9 +58,27 @@ const tasksUiSlice = createSlice({
     setSelectedTask: (state, action: PayloadAction<string | null>) => {
       state.selectedTaskKey = action.payload
     },
-    setCategoryFilter: (state, action: PayloadAction<string | null>) => {
-      state.selectedCategory = action.payload
+    toggleLabelFilter: (state, action: PayloadAction<string>) => {
+      const name = action.payload
+      state.labelFilter = state.labelFilter.includes(name)
+        ? state.labelFilter.filter((label) => label !== name)
+        : [...state.labelFilter, name]
       clearSelectionState(state)
+    },
+    clearLabelFilter: (state) => {
+      state.labelFilter = []
+      clearSelectionState(state)
+    },
+    /**
+     * Keeps only the filtered labels that still exist (compared without
+     * case): a label removed from the preferences can no longer be unchecked.
+     */
+    retainLabelFilter: (state, action: PayloadAction<string[]>) => {
+      const existing = new Set(action.payload.map((name) => name.toLowerCase()))
+      const kept = state.labelFilter.filter((name) =>
+        existing.has(name.toLowerCase())
+      )
+      if (kept.length !== state.labelFilter.length) state.labelFilter = kept
     },
     setSortBy: (state, action: PayloadAction<TaskSortBy>) => {
       state.sortBy = action.payload
@@ -73,10 +92,6 @@ const tasksUiSlice = createSlice({
     },
     setShowCompleted: (state, action: PayloadAction<boolean>) => {
       state.showCompleted = action.payload
-    },
-    setCalendarFilter: (state, action: PayloadAction<string | null>) => {
-      state.selectedCalendarKey = action.payload
-      clearSelectionState(state)
     },
     setStatusFilter: (state, action: PayloadAction<TaskListFilter>) => {
       state.statusFilter = action.payload
@@ -126,12 +141,13 @@ const tasksUiSlice = createSlice({
 
 export const {
   setSelectedTask,
-  setCategoryFilter,
+  toggleLabelFilter,
+  clearLabelFilter,
+  retainLabelFilter,
   setSortBy,
   setGroupBy,
   setViewMode,
   setShowCompleted,
-  setCalendarFilter,
   setStatusFilter,
   setSearchQuery,
   openCreateForm,
@@ -143,7 +159,6 @@ export const {
   setSelectedTaskKeys,
 } = tasksUiSlice.actions
 
-export const selectTasksUi = (state: { tasksUi: TasksUiState }) =>
-  state.tasksUi
+export const selectTasksUi = (state: { tasksUi: TasksUiState }) => state.tasksUi
 
 export default tasksUiSlice.reducer

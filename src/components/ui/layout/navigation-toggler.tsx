@@ -24,14 +24,14 @@ const NavigationToggler: React.FC<NavigationTogglerProps> = ({
   }[] = [
     { id: 'mail', label: t('mail.string'), icon: ModuleNavIcon.Mail.icon },
     {
-      id: 'address_books',
-      label: t('address_book.string'),
-      icon: ModuleNavIcon.AddressBook.icon,
-    },
-    {
       id: 'calendars',
       label: t('calendar.string'),
       icon: ModuleNavIcon.Calendar.icon,
+    },
+    {
+      id: 'address_books',
+      label: t('address_book.string'),
+      icon: ModuleNavIcon.AddressBook.icon,
     },
     { id: 'tasks', label: t('tasks.string'), icon: ModuleNavIcon.Tasks.icon },
   ]
@@ -47,7 +47,9 @@ const NavigationToggler: React.FC<NavigationTogglerProps> = ({
             aria-current={activeModule === id ? 'page' : undefined}
             title={label}
             className={MODULE_BUTTON_CLASS}
-            onClick={() => selectModule(id)}
+            onClick={() => {
+              if (activeModule !== id) selectModule(id)
+            }}
           >
             <Icon className="h-6 w-6" aria-hidden />
           </button>

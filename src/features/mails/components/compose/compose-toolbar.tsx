@@ -203,7 +203,7 @@ export function ComposeToolbar({
           <DropdownMenuTrigger asChild>
             <Button
               size="icon"
-              aria-label={t('more_options.string')}
+              aria-label={t('send_options.string')}
               disabled={isSending || isUploading}
             >
               <MoreHorizontalIcon aria-hidden />

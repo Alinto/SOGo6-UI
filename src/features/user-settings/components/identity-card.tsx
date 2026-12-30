@@ -412,6 +412,7 @@ export function SignaturesSection({
               {!collapsedSignatures[signature.name] ? (
                 <div className="border-t p-3">
                   <CustomEditorCore
+                    label={signature.name}
                     data={signature.content}
                     onChange={(value) => {
                       form.setValue(

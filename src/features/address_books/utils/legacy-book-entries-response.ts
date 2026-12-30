@@ -11,6 +11,7 @@ export const BOOK_ENTRIES_LIST_QUERY_KEYS = [
   'page_size',
   'sort_by',
   'sort_order',
+  'categories',
 ] as const
 
 export function hasBookEntriesListQuery(searchParams: URLSearchParams): boolean {

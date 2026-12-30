@@ -1,6 +1,6 @@
 'use client'
 
-import { Badge } from '@/components/ui/badge'
+import AddButton from '@/components/add-button'
 import { Button } from '@/components/ui/button'
 import DateTimePicker from '@/components/ui/dates/date-time-picker'
 import { TimezoneSelect } from '@/components/ui/dates/timezones'
@@ -30,16 +30,15 @@ import {
   type CalendarEvent,
   type CalendarEventCreateBody,
 } from '@/features/calendars'
+import { useProfile } from '@/features/user-profile'
 import { useIsOtherOwner } from '@/hooks/use-is-other-owner'
+import { useLatest } from '@/hooks/use-latest'
+import { useListFocus } from '@/hooks/use-list-focus'
 import { useAppSelector } from '@/lib/redux/hooks'
-import { cn, tagDismissButtonClassName } from '@/lib/utils'
-import {
-  formDialogBodyClassName,
-  formDialogFooterClassName,
-} from '@/lib/utils/form-dialog-layout'
+import { cn } from '@/lib/utils'
+import { formDialogFooterClassName } from '@/lib/utils/form-dialog-layout'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { skipToken } from '@reduxjs/toolkit/query'
-import { Link, Lock, MapPin, Plus, Trash2, X } from 'lucide-react'
+import { Link, Lock, MapPin, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   memo,
@@ -66,11 +65,12 @@ import {
   DEFAULT_CALENDAR_COLOR,
   type AttendeeInputItem,
   type CalendarEventUpdateBody,
+  type EventAttendee,
   type EventRecurrence,
   type EventReminder,
-  type FreeBusyRequest,
+  type ResourceBookingError,
 } from '../calendars-types'
-import { useGetFreeBusyQuery } from '../store/calendars-api'
+import { useCalendarLabelOptions } from '../hooks/use-calendar-label-options'
 import {
   exclusiveToInclusiveDay,
   inclusiveToExclusiveDay,
@@ -79,11 +79,18 @@ import { getEventPermissions } from '../utils/event-permissions'
 import { isCalendarWritable } from '../utils/is-calendar-writable'
 import { recurrenceScopeToMutationFields } from '../utils/recurrence-scope-mutation'
 import {
+  isResourceAttendee,
+  parseResourceBookingError,
+} from '../utils/resource-booking'
+import {
   allDayToLocalDate,
   fromWallClock,
   toWallClock,
 } from '../utils/timezone-wall-clock'
+import EventAvailability from './event-availability'
 import AttendeeInput from './event-form/attendee-input'
+import ResourceInput from './event-form/resource-input'
+import EventLabelPicker from './labels/event-label-picker'
 import {
   eventNeedsRecurrenceScope,
   RecurrenceScopeDialog,
@@ -93,8 +100,7 @@ import {
   RecurrenceSelector,
   type RecurrenceRuleValue,
 } from './recurrence-selector'
-import { TimelineFreeBusy } from './timeline-freebusy'
-import { mapBackendFreeBusyToAvailability } from './utils'
+import ResourceConflictDialog from './resource-conflict-dialog'
 
 const recurrenceFrequencies = [
   'daily',
@@ -143,6 +149,9 @@ const eventFormFieldsSchema = z.object({
           .enum(['required', 'optional', 'chair', 'non-participant'])
           .optional(),
         rsvp: z.boolean().optional(),
+        cutype: z
+          .enum(['individual', 'group', 'resource', 'room', 'unknown'])
+          .optional(),
       })
     )
     .default([]),
@@ -216,6 +225,12 @@ export type EventFormProps = {
   /** New event from a whole-day selection (month cell, all-day row). */
   allDay?: boolean
   onCancel: () => void
+  /** Title already typed for a new event. */
+  initialTitle?: string
+  /** Timezone `start` and `end` are given in, for a new event. */
+  timeZone?: string
+  /** Tells whether the form holds unsaved input. */
+  onDirtyChange?: (dirty: boolean) => void
   /** Called with the saved event after an update (its key changes when it moved calendar). */
   onUpdated?: (event: CalendarEvent) => void
 }
@@ -355,11 +370,15 @@ export function EventForm({
   end,
   event,
   allDay: allDayProp,
+  initialTitle,
+  timeZone,
+  onDirtyChange,
   onCancel,
   onUpdated,
 }: EventFormProps) {
   const t = useTranslations('CALENDARS')
   const formId = useId()
+  const reminderListRef = useListFocus<HTMLDivElement>()
   const isOtherOwner = useIsOtherOwner()
   const currentUserEmail = useAppSelector((state) => state.auth.user?.email)
   const [createCalendarEvent, createState] = useCreateCalendarEventMutation()
@@ -376,12 +395,19 @@ export function EventForm({
   const endDate = event
     ? new Date(event.date_end ?? end ?? startDate)
     : (end ?? new Date(startDate.getTime() + 60 * 60 * 1000))
-  const [categoryInput, setCategoryInput] = useState('')
+  const { labels: preferenceLabels } = useCalendarLabelOptions()
   const [scopeDialogOpen, setScopeDialogOpen] = useState(false)
   const [pendingFormValues, setPendingFormValues] =
     useState<EventFormValues | null>(null)
   // Not every field shows its own error: say why nothing was saved.
   const [hasInvalidSubmit, setHasInvalidSubmit] = useState(false)
+  // A resource refused the slot: kept to save again with force.
+  const [bookingRefusal, setBookingRefusal] = useState<{
+    values: EventFormValues
+    recurrenceScope?: RecurrenceScope
+    error: ResourceBookingError
+  } | null>(null)
+  const { hasResources } = useProfile()
 
   const schema = useMemo(() => createEventFormSchema(t), [t])
 
@@ -423,7 +449,9 @@ export function EventForm({
     organizerEmail === currentCalendar?.owner?.trim().toLowerCase()
 
   const initialTimezone =
-    event?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+    event?.timezone ??
+    timeZone ??
+    Intl.DateTimeFormat().resolvedOptions().timeZone
   const initialRecurrence = useMemo(
     () =>
       recurrenceToFormRule(event?.recurrence ?? event?.recurrence_rule ?? null),
@@ -445,7 +473,7 @@ export function EventForm({
     resolver: zodResolver(schema) as Resolver<EventFormValues>,
     defaultValues: {
       calendar_key: resolvedCalendarKey,
-      title: event?.title ?? '',
+      title: event?.title ?? initialTitle ?? '',
       start: initialStart,
       end: initialEnd,
       all_day: isAllDay,
@@ -469,6 +497,7 @@ export function EventForm({
           status: attendee.status,
           role: attendee.role,
           rsvp: attendee.rsvp,
+          cutype: attendee.cutype,
         })) ?? [],
       recurrence_rule: initialRecurrence,
     },
@@ -498,9 +527,39 @@ export function EventForm({
   const rawAttendees = useWatch({
     control: form.control,
     name: 'attendees',
-  }) as AttendeeInputItem[] | undefined
+  }) as EventAttendee[] | undefined
   // Stable empty list: a new [] each render would recompute the memos below.
   const watchedAttendees = useMemo(() => rawAttendees ?? [], [rawAttendees])
+  // Resources are attendees too (booked by the server), edited apart.
+  const personAttendees = useMemo(
+    () => watchedAttendees.filter((a) => !isResourceAttendee(a)),
+    [watchedAttendees]
+  )
+  const resourceAttendees = useMemo(
+    () => watchedAttendees.filter(isResourceAttendee),
+    [watchedAttendees]
+  )
+  const showResources = hasResources || resourceAttendees.length > 0
+
+  const setPersonAttendees = (people: AttendeeInputItem[]) => {
+    const resourceEmails = new Set(
+      resourceAttendees.map((r) => r.email.toLowerCase())
+    )
+    form.setValue(
+      'attendees',
+      [
+        ...people.filter((p) => !resourceEmails.has(p.email.toLowerCase())),
+        ...resourceAttendees,
+      ],
+      { shouldDirty: true }
+    )
+  }
+
+  const setResourceAttendees = (resources: EventAttendee[]) => {
+    form.setValue('attendees', [...personAttendees, ...resources], {
+      shouldDirty: true,
+    })
+  }
 
   const ownerOf = useCallback(
     (cal: Calendar | undefined) =>
@@ -537,42 +596,10 @@ export function EventForm({
   const watchedStart = useWatch({ control: form.control, name: 'start' })
   const watchedEnd = useWatch({ control: form.control, name: 'end' })
 
-  const attendeeFetchKey = JSON.stringify(
-    (watchedAttendees ?? []).map((a) => ({
-      e: (a.email ?? '').trim(),
-      n: (a.name ?? '').trim(),
-    }))
-  )
+  const allDay = form.watch('all_day')
+  const watchedTimezone = form.watch('timezone')
 
-  const freeBusyQueryArg = useMemo((): FreeBusyRequest | typeof skipToken => {
-    if (!watchedStart || !watchedEnd) return skipToken
-    const target_uids = (watchedAttendees ?? [])
-      .map((a) => (a.email ?? '').trim())
-      .filter(Boolean)
-    if (!target_uids.length) return skipToken
-
-    const center = new Date(watchedStart)
-    const windowStart = new Date(center)
-    windowStart.setDate(windowStart.getDate() - 1)
-    windowStart.setHours(0, 0, 0, 0)
-
-    const windowEnd = new Date(watchedEnd)
-    windowEnd.setDate(windowEnd.getDate() + 1)
-    windowEnd.setHours(23, 59, 59, 999)
-
-    return {
-      target_uids,
-      start: windowStart.toISOString(),
-      end: windowEnd.toISOString(),
-    }
-    // attendeeFetchKey avoids refetch when `attendees` gets a new array reference with same content
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attendeeFetchKey, watchedStart, watchedEnd])
-
-  const { data: freeBusyData, isFetching: isFreeBusyLoading } =
-    useGetFreeBusyQuery(freeBusyQueryArg)
-
-  const teamMembersForFreeBusy = useMemo(
+  const attendeesForAvailability = useMemo(
     () =>
       (watchedAttendees ?? []).map((a) => ({
         name: a.name || a.email,
@@ -580,17 +607,24 @@ export function EventForm({
       })),
     [watchedAttendees]
   )
-
-  const mappedData = useMemo(() => {
-    const attendeesRaw = freeBusyData?.data?.attendees
-    if (!attendeesRaw) return undefined
-    return mapBackendFreeBusyToAvailability(
-      attendeesRaw,
-      teamMembersForFreeBusy
+  // Bounds of the event as instants, when they make a valid period.
+  const eventPeriod = useMemo(() => {
+    const start = parseEventFormBound(watchedStart, allDay)
+    const end = parseEventFormBound(
+      allDay && watchedEnd ? inclusiveToExclusiveDay(watchedEnd) : watchedEnd,
+      allDay
     )
-  }, [freeBusyData, teamMembersForFreeBusy])
-
-  const allDay = form.watch('all_day')
+    if (!start || !end || end <= start) return null
+    return {
+      start: fromWallClock(start, watchedTimezone),
+      end: fromWallClock(end, watchedTimezone),
+    }
+  }, [allDay, watchedEnd, watchedStart, watchedTimezone])
+  const isDirty = form.formState.isDirty
+  const onDirtyChangeRef = useLatest(onDirtyChange)
+  useEffect(() => {
+    onDirtyChangeRef.current?.(isDirty)
+  }, [isDirty, onDirtyChangeRef])
   const hasErrors = Object.keys(form.formState.errors).length > 0
   // Recurrence weekdays follow the start shown in the form, not the stored one.
   const recurrenceStart = useMemo(() => {
@@ -600,22 +634,6 @@ export function EventForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watchedStart, allDay])
   const watchedCalendarKey = form.watch('calendar_key')
-  const watchedTimezone = form.watch('timezone')
-
-  // Real instants of the event, to compare with the busy times.
-  const chosenTime = useMemo(() => {
-    const start = parseEventFormBound(watchedStart, allDay)
-    const end = parseEventFormBound(watchedEnd, allDay)
-    if (!start || !end) return undefined
-    if (!allDay) {
-      return {
-        start: fromWallClock(start, watchedTimezone),
-        end: fromWallClock(end, watchedTimezone),
-      }
-    }
-    end.setDate(end.getDate() + 1)
-    return { start, end }
-  }, [watchedStart, watchedEnd, allDay, watchedTimezone])
 
   // What moving to the chosen calendar does, told under the field.
   const moveTarget =
@@ -632,6 +650,24 @@ export function EventForm({
   const prevStartRef = useRef<string>(watchedStart)
   // Times typed before switching to all-day, put back when switching off.
   const timedBoundsRef = useRef<{ start: string; end: string } | null>(null)
+
+  /** Moves a timed event to a wall-clock time, with the same duration. */
+  const moveTo = useCallback(
+    (start: Date) => {
+      const { start: oldStart, end: oldEnd } = form.getValues()
+      const duration = new Date(oldEnd).getTime() - new Date(oldStart).getTime()
+      const value = formatInputDate(start, false)
+      // The end is set here: the effect below must not shift it again.
+      prevStartRef.current = value
+      form.setValue('start', value, { shouldDirty: true })
+      form.setValue(
+        'end',
+        formatInputDate(new Date(start.getTime() + duration), false),
+        { shouldDirty: true }
+      )
+    },
+    [form]
+  )
 
   useEffect(() => {
     if (!resolvedCalendarKey) return
@@ -714,6 +750,7 @@ export function EventForm({
               ...(attendee.status ? { status: attendee.status } : {}),
               ...(attendee.role ? { role: attendee.role } : {}),
               ...(attendee.rsvp !== undefined ? { rsvp: attendee.rsvp } : {}),
+              ...(attendee.cutype ? { cutype: attendee.cutype } : {}),
             }))
         : undefined,
     recurrence_rule: values.recurrence_rule ?? undefined,
@@ -799,12 +836,14 @@ export function EventForm({
 
   const performSubmit = async (
     values: EventFormValues,
-    recurrenceScope?: RecurrenceScope
+    recurrenceScope?: RecurrenceScope,
+    force = false
   ) => {
     const targetCalendarKey = values.calendar_key
     if (!targetCalendarKey) return
 
     const body = buildEventBody(values)
+    if (force) body.force = true
 
     try {
       if (eventKey) {
@@ -830,9 +869,21 @@ export function EventForm({
         }).unwrap()
       }
       onCancel()
-    } catch {
-      // Notifications are handled by RTK Query onQueryStarted.
+    } catch (rejection) {
+      // A resource is already booked: nothing was saved, show the conflicts.
+      // Other notifications are handled by RTK Query onQueryStarted.
+      const bookingError = parseResourceBookingError(rejection)
+      if (bookingError) {
+        setBookingRefusal({ values, recurrenceScope, error: bookingError })
+      }
     }
+  }
+
+  const handleForceBooking = async () => {
+    const refusal = bookingRefusal
+    setBookingRefusal(null)
+    if (!refusal) return
+    await performSubmit(refusal.values, refusal.recurrenceScope, true)
   }
 
   const handleSubmit = async (values: EventFormValues) => {
@@ -877,603 +928,611 @@ export function EventForm({
         )}
         className={cn('flex min-h-0 w-full flex-1 flex-col overflow-hidden')}
       >
-        <div className={formDialogBodyClassName}>
-          {selectableCalendars && selectableCalendars.length > 0 ? (
+        <div className="scrollbar-thin-gray grid min-h-0 flex-1 content-start overflow-y-auto lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="flex min-w-0 flex-col gap-5 px-6 py-5">
             <FormField
               control={form.control}
-              name="calendar_key"
+              name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('eventForm.calendar.label.string')}</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    // Editing: locked when there is nowhere to move the event.
-                    disabled={isEditing && selectableCalendars.length <= 1}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue
-                          placeholder={t(
-                            'eventForm.calendar.placeholder.string'
-                          )}
-                        />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {selectableCalendars.map((cal) => {
-                        const calKey = cal.key ?? cal.id ?? ''
-                        if (!calKey) return null
-                        const writable = isCalendarWritable(cal)
-                        return (
-                          <SelectItem
-                            key={calKey}
-                            value={calKey}
-                            disabled={!writable}
-                          >
-                            <span
-                              className={cn(
-                                'flex items-center gap-2',
-                                !writable && 'opacity-60'
-                              )}
-                            >
-                              {!writable && (
-                                <Lock
-                                  className="h-3 w-3 shrink-0"
-                                  aria-label={t(
-                                    'sidebar.readOnlyCalendar.string'
-                                  )}
-                                />
-                              )}
-                              <span
-                                className={cn(
-                                  'border-border h-3 w-3 shrink-0 rounded-full border'
-                                )}
-                                style={{
-                                  backgroundColor:
-                                    cal.color ?? DEFAULT_CALENDAR_COLOR,
-                                }}
-                              />
-                              {cal.name}
-                            </span>
-                          </SelectItem>
-                        )
-                      })}
-                    </SelectContent>
-                  </Select>
-                  {moveTarget ? (
-                    <FormDescription>
-                      {[
-                        eventNeedsRecurrenceScope(event)
-                          ? t('eventForm.calendar.moveSeries.string')
-                          : null,
-                        moveNewOwner !== null
-                          ? t('eventForm.calendar.newOwner.string', {
-                              owner: moveNewOwner,
-                            })
-                          : null,
-                        moveNewOwner !== null && watchedAttendees.length > 0
-                          ? t('eventForm.calendar.attendeesNotified.string')
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                    </FormDescription>
-                  ) : null}
-                </FormItem>
-              )}
-            />
-          ) : null}
-          <FormField
-            control={form.control}
-            name="title"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('eventForm.title.label.string')}</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder={t('eventForm.title.placeholder.string')}
-                    aria-required
-                    autoFocus={!event}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="all_day"
-            render={({ field }) => (
-              <FormItem
-                className={cn('flex items-center justify-between gap-4')}
-              >
-                <FormLabel>{t('eventForm.allDay.label.string')}</FormLabel>
-                <FormControl>
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={(checked) => {
-                      const start = form.getValues('start')
-                      const end = form.getValues('end')
-                      // Set the dates first: the start effect reads the new
-                      // all-day value and must see values in its format.
-                      if (checked) {
-                        const startTime = timePart(start)
-                        const endTime = timePart(end)
-                        timedBoundsRef.current =
-                          startTime && endTime
-                            ? { start: startTime, end: endTime }
-                            : null
-                        prevStartRef.current = normalizeInputValue(start, true)
-                        form.setValue('start', normalizeInputValue(start, true))
-                        form.setValue('end', normalizeInputValue(end, true))
-                      } else {
-                        const restored = restoreTimedBounds(
-                          start,
-                          end,
-                          timedBoundsRef.current
-                        )
-                        prevStartRef.current = restored.start
-                        form.setValue('start', restored.start)
-                        form.setValue('end', restored.end)
-                      }
-                      field.onChange(checked)
-                    }}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="start"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>
-                  {allDay
-                    ? t('eventForm.startDate.label.string')
-                    : t('eventForm.startTime.label.string')}
-                </FormLabel>
-                <FormControl>
-                  <DateTimePicker
-                    ref={field.ref}
-                    mode={allDay ? 'date' : 'datetime'}
-                    value={field.value}
-                    onChange={field.onChange}
-                    clearable={false}
-                    aria-label={
-                      allDay
-                        ? t('eventForm.startDate.label.string')
-                        : t('eventForm.startTime.label.string')
-                    }
-                    data-testid="event-form-start"
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="end"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>
-                  {allDay
-                    ? t('eventForm.endDate.label.string')
-                    : t('eventForm.endTime.label.string')}
-                </FormLabel>
-                <FormControl>
-                  <DateTimePicker
-                    ref={field.ref}
-                    mode={allDay ? 'date' : 'datetime'}
-                    value={field.value}
-                    onChange={field.onChange}
-                    clearable={false}
-                    aria-label={
-                      allDay
-                        ? t('eventForm.endDate.label.string')
-                        : t('eventForm.endTime.label.string')
-                    }
-                    data-testid="event-form-end"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="timezone"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('eventForm.timezone.label.string')}</FormLabel>
-                <FormControl>
-                  <TimezoneSelect
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    aria-label={t('eventForm.timezone.label.string')}
-                  />
-                </FormControl>
-                <FormDescription className="text-xs">
-                  {t('eventForm.timezone.description.string')}
-                </FormDescription>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="description"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('eventForm.description.label.string')}</FormLabel>
-                <FormControl>
-                  <Textarea
-                    placeholder={t('eventForm.description.placeholder.string')}
-                    {...field}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="location"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('eventForm.location.label.string')}</FormLabel>
-                <div className={cn('relative')}>
-                  <MapPin
-                    className={cn(
-                      'text-muted-foreground absolute top-2.5 left-3 h-4 w-4'
-                    )}
-                  />
+                  <FormLabel className="sr-only">
+                    {t('eventForm.title.label.string')}
+                  </FormLabel>
                   <FormControl>
                     <Input
-                      className={cn('pl-9', plainWhenInvalid)}
-                      placeholder={t('eventForm.location.placeholder.string')}
+                      placeholder={t('eventForm.title.placeholder.string')}
+                      aria-required
+                      autoFocus={!event}
+                      className="focus-visible:border-primary h-12 rounded-none border-x-0 border-t-0 px-0 text-xl font-semibold shadow-none focus-visible:ring-0 md:text-xl"
                       {...field}
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <section className="bg-muted/40 flex flex-col gap-4 rounded-xl border p-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="start"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {allDay
+                          ? t('eventForm.startDate.label.string')
+                          : t('eventForm.startTime.label.string')}
+                      </FormLabel>
+                      <FormControl>
+                        <DateTimePicker
+                          ref={field.ref}
+                          mode={allDay ? 'date' : 'datetime'}
+                          value={field.value}
+                          onChange={field.onChange}
+                          clearable={false}
+                          aria-label={
+                            allDay
+                              ? t('eventForm.startDate.label.string')
+                              : t('eventForm.startTime.label.string')
+                          }
+                          data-testid="event-form-start"
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="end"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {allDay
+                          ? t('eventForm.endDate.label.string')
+                          : t('eventForm.endTime.label.string')}
+                      </FormLabel>
+                      <FormControl>
+                        <DateTimePicker
+                          ref={field.ref}
+                          mode={allDay ? 'date' : 'datetime'}
+                          value={field.value}
+                          onChange={field.onChange}
+                          clearable={false}
+                          aria-label={
+                            allDay
+                              ? t('eventForm.endDate.label.string')
+                              : t('eventForm.endTime.label.string')
+                          }
+                          data-testid="event-form-end"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <FormField
+                  control={form.control}
+                  name="all_day"
+                  render={({ field }) => (
+                    <FormItem
+                      className={cn(
+                        'flex flex-row-reverse items-center justify-end gap-2 space-y-0'
+                      )}
+                    >
+                      <FormLabel>
+                        {t('eventForm.allDay.label.string')}
+                      </FormLabel>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={(checked) => {
+                            const start = form.getValues('start')
+                            const end = form.getValues('end')
+                            // Set the dates first: the start effect reads the new
+                            // all-day value and must see values in its format.
+                            if (checked) {
+                              const startTime = timePart(start)
+                              const endTime = timePart(end)
+                              timedBoundsRef.current =
+                                startTime && endTime
+                                  ? { start: startTime, end: endTime }
+                                  : null
+                              prevStartRef.current = normalizeInputValue(
+                                start,
+                                true
+                              )
+                              form.setValue(
+                                'start',
+                                normalizeInputValue(start, true)
+                              )
+                              form.setValue(
+                                'end',
+                                normalizeInputValue(end, true)
+                              )
+                            } else {
+                              const restored = restoreTimedBounds(
+                                start,
+                                end,
+                                timedBoundsRef.current
+                              )
+                              prevStartRef.current = restored.start
+                              form.setValue('start', restored.start)
+                              form.setValue('end', restored.end)
+                            }
+                            field.onChange(checked)
+                          }}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="timezone"
+                  render={({ field }) => (
+                    <FormItem className="pb-2">
+                      <FormLabel className="sr-only">
+                        {t('eventForm.timezone.label.string')}
+                      </FormLabel>
+                      <FormControl>
+                        <TimezoneSelect
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          aria-label={t('eventForm.timezone.label.string')}
+                          className="text-muted-foreground h-9 text-xs"
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="recurrence_rule"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <RecurrenceSelector
+                        value={field.value ?? null}
+                        onChange={field.onChange}
+                        eventStart={recurrenceStart}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </section>
+            {selectableCalendars && selectableCalendars.length > 0 ? (
+              <FormField
+                control={form.control}
+                name="calendar_key"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('eventForm.calendar.label.string')}
+                    </FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      // Editing: locked when there is nowhere to move the event.
+                      disabled={isEditing && selectableCalendars.length <= 1}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={t(
+                              'eventForm.calendar.placeholder.string'
+                            )}
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {selectableCalendars.map((cal) => {
+                          const calKey = cal.key ?? cal.id ?? ''
+                          if (!calKey) return null
+                          const writable = isCalendarWritable(cal)
+                          return (
+                            <SelectItem
+                              key={calKey}
+                              value={calKey}
+                              disabled={!writable}
+                            >
+                              <span
+                                className={cn(
+                                  'flex items-center gap-2',
+                                  !writable && 'opacity-60'
+                                )}
+                              >
+                                {!writable && (
+                                  <Lock
+                                    className="h-3 w-3 shrink-0"
+                                    aria-label={t(
+                                      'sidebar.readOnlyCalendar.string'
+                                    )}
+                                  />
+                                )}
+                                <span
+                                  className={cn(
+                                    'border-border h-3 w-3 shrink-0 rounded-full border'
+                                  )}
+                                  style={{
+                                    backgroundColor:
+                                      cal.color ?? DEFAULT_CALENDAR_COLOR,
+                                  }}
+                                />
+                                {cal.name}
+                              </span>
+                            </SelectItem>
+                          )
+                        })}
+                      </SelectContent>
+                    </Select>
+                    {moveTarget ? (
+                      <FormDescription>
+                        {[
+                          eventNeedsRecurrenceScope(event)
+                            ? t('eventForm.calendar.moveSeries.string')
+                            : null,
+                          moveNewOwner !== null
+                            ? t('eventForm.calendar.newOwner.string', {
+                                owner: moveNewOwner,
+                              })
+                            : null,
+                          moveNewOwner !== null && watchedAttendees.length > 0
+                            ? t('eventForm.calendar.attendeesNotified.string')
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                      </FormDescription>
+                    ) : null}
+                  </FormItem>
+                )}
+              />
+            ) : null}
+            {/* Attendees + free/busy */}
+            <FormItem>
+              <FormLabel>{t('eventForm.attendees.title.string')}</FormLabel>
+              <FormControl>
+                <AttendeeInput
+                  value={personAttendees}
+                  onChange={setPersonAttendees}
+                  disabled={isSubmitting}
+                />
+              </FormControl>
+              {showResources && (
+                <div className="flex flex-col gap-2 pt-3">
+                  <p className="text-sm leading-none font-medium">
+                    {t('eventForm.resources.title.string')}
+                  </p>
+                  <ResourceInput
+                    value={resourceAttendees}
+                    onChange={setResourceAttendees}
+                    disabled={isSubmitting}
+                  />
                 </div>
-              </FormItem>
-            )}
-          />
-          <div className={cn('grid gap-4 sm:grid-cols-2')}>
+              )}
+              {attendeesForAvailability.length > 0 && eventPeriod && (
+                <EventAvailability
+                  attendees={attendeesForAvailability}
+                  start={eventPeriod.start}
+                  end={eventPeriod.end}
+                  timeZone={watchedTimezone}
+                  event={event}
+                  onPick={allDay || isSubmitting ? undefined : moveTo}
+                />
+              )}
+            </FormItem>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="location"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('eventForm.location.label.string')}
+                    </FormLabel>
+                    <div className={cn('relative')}>
+                      <MapPin
+                        className={cn(
+                          'text-muted-foreground absolute top-2.5 left-3 h-4 w-4'
+                        )}
+                      />
+                      <FormControl>
+                        <Input
+                          className={cn('pl-9', plainWhenInvalid)}
+                          placeholder={t(
+                            'eventForm.location.placeholder.string'
+                          )}
+                          {...field}
+                        />
+                      </FormControl>
+                    </div>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="url"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('eventForm.url.label.string')}</FormLabel>
+                    <div className={cn('relative')}>
+                      <Link
+                        className={cn(
+                          'text-muted-foreground absolute top-2.5 left-3 h-4 w-4'
+                        )}
+                      />
+                      <FormControl>
+                        <Input
+                          className={cn('pl-9', plainWhenInvalid)}
+                          type="url"
+                          placeholder={t('eventForm.url.placeholder.string')}
+                          {...field}
+                        />
+                      </FormControl>
+                      {/* In the wrapper: a new child of FormItem would add space. */}
+                      <FormMessage className="sr-only" />
+                    </div>
+                  </FormItem>
+                )}
+              />
+            </div>
             <FormField
               control={form.control}
-              name="visibility"
+              name="description"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    {t('eventForm.visibility.label.string')}
+                    {t('eventForm.description.label.string')}
                   </FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue
-                          placeholder={t(
-                            'eventForm.visibility.placeholder.string'
-                          )}
-                        />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="public">
-                        {t('eventForm.visibility.options.public.string')}
-                      </SelectItem>
-                      <SelectItem value="private">
-                        {t('eventForm.visibility.options.private.string')}
-                      </SelectItem>
-                      <SelectItem value="confidential">
-                        {t('eventForm.visibility.options.confidential.string')}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="show_as"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('eventForm.showAs.label.string')}</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue
-                          placeholder={t('eventForm.showAs.placeholder.string')}
-                        />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="busy">
-                        {t('eventForm.showAs.options.busy.string')}
-                      </SelectItem>
-                      <SelectItem value="free">
-                        {t('eventForm.showAs.options.free.string')}
-                      </SelectItem>
-                      <SelectItem value="out-of-office">
-                        {t('eventForm.showAs.options.outOfOffice.string')}
-                      </SelectItem>
-                      <SelectItem value="tentative">
-                        {t('eventForm.showAs.options.tentative.string')}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('eventForm.status.label.string')}</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue
-                          placeholder={t('eventForm.status.placeholder.string')}
-                        />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="confirmed">
-                        {t('eventForm.status.options.confirmed.string')}
-                      </SelectItem>
-                      <SelectItem value="tentative">
-                        {t('eventForm.status.options.tentative.string')}
-                      </SelectItem>
-                      <SelectItem value="cancelled">
-                        {t('eventForm.status.options.cancelled.string')}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )}
-            />
-          </div>
-          <FormField
-            control={form.control}
-            name="url"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('eventForm.url.label.string')}</FormLabel>
-                <div className={cn('relative')}>
-                  <Link
-                    className={cn(
-                      'text-muted-foreground absolute top-2.5 left-3 h-4 w-4'
-                    )}
-                  />
                   <FormControl>
-                    <Input
-                      className={cn('pl-9', plainWhenInvalid)}
-                      type="url"
-                      placeholder={t('eventForm.url.placeholder.string')}
+                    <Textarea
+                      placeholder={t(
+                        'eventForm.description.placeholder.string'
+                      )}
                       {...field}
                     />
                   </FormControl>
-                  {/* In the wrapper: a new child of FormItem would add space. */}
-                  <FormMessage className="sr-only" />
-                </div>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="recurrence_rule"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <RecurrenceSelector
-                    value={field.value ?? null}
-                    onChange={field.onChange}
-                    eventStart={recurrenceStart}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          {/* Attendees + free/busy */}
-          <FormItem>
-            <FormLabel>{t('eventForm.attendees.title.string')}</FormLabel>
-            <FormControl>
-              <AttendeeInput
-                value={watchedAttendees ?? []}
-                onChange={(list) =>
-                  form.setValue('attendees', list, { shouldDirty: true })
-                }
-                disabled={isSubmitting}
-              />
-            </FormControl>
-            {(watchedAttendees?.length > 0 || isFreeBusyLoading) && (
-              <div className="mt-3">
-                <TimelineFreeBusy
-                  teamMembers={teamMembersForFreeBusy}
-                  data={mappedData}
-                  isLoading={isFreeBusyLoading}
-                  centerDate={watchedStart ? new Date(watchedStart) : undefined}
-                  chosenTime={chosenTime}
-                  appointmentDuration={
-                    watchedStart && watchedEnd
-                      ? Math.max(
-                          15,
-                          Math.round(
-                            (new Date(watchedEnd).getTime() -
-                              new Date(watchedStart).getTime()) /
-                              60000
-                          )
-                        )
-                      : undefined
+                </FormItem>
+              )}
+            />
+          </div>
+          <aside
+            aria-label={t('eventForm.options.string')}
+            className="bg-muted/30 flex min-w-0 flex-col gap-5 border-t px-6 py-5 lg:border-t-0 lg:border-l"
+          >
+            <h3 className="text-sm font-semibold">
+              {t('eventForm.options.string')}
+            </h3>
+            <div
+              ref={reminderListRef}
+              role="group"
+              aria-labelledby={`${formId}-reminders`}
+              className={cn('flex flex-col gap-2')}
+            >
+              <div className={cn('flex items-center justify-between')}>
+                <span
+                  id={`${formId}-reminders`}
+                  className={cn('text-sm font-medium')}
+                >
+                  {t('eventForm.reminders.label.string')}
+                </span>
+                <AddButton
+                  label={t('eventForm.reminders.add.string')}
+                  onClick={() =>
+                    appendReminder({ method: 'popup', minutes_before: 15 })
                   }
                 />
               </div>
-            )}
-          </FormItem>
-          <div
-            role="group"
-            aria-labelledby={`${formId}-reminders`}
-            className={cn('flex flex-col gap-2')}
-          >
-            <div className={cn('flex items-center justify-between')}>
-              <span
-                id={`${formId}-reminders`}
-                className={cn('text-sm font-medium')}
-              >
-                {t('eventForm.reminders.label.string')}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  appendReminder({ method: 'popup', minutes_before: 15 })
-                }
-              >
-                <Plus className={cn('mr-1 h-3 w-3')} />
-                {t('eventForm.reminders.add.string')}
-              </Button>
-            </div>
 
-            {reminderFields.map((field, index) => (
-              <div
-                key={field.id}
-                role="group"
-                aria-label={t('eventForm.reminders.item.string', {
-                  number: index + 1,
-                })}
-                className={cn('flex items-center gap-2')}
-              >
-                <FormField
-                  control={form.control}
-                  name={`reminders.${index}.method`}
-                  render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger
-                        aria-label={t('eventForm.reminders.method.string')}
-                        className={cn('w-[130px]')}
+              {reminderFields.map((field, index) => (
+                <div
+                  key={field.id}
+                  data-focus-item={field.id}
+                  role="group"
+                  aria-label={t('eventForm.reminders.item.string', {
+                    number: index + 1,
+                  })}
+                  className={cn('flex flex-wrap items-center gap-2')}
+                >
+                  <FormField
+                    control={form.control}
+                    name={`reminders.${index}.method`}
+                    render={({ field }) => (
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
                       >
-                        <SelectValue />
-                      </SelectTrigger>
+                        <SelectTrigger
+                          aria-label={t('eventForm.reminders.method.string')}
+                          className={cn('w-[130px]')}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="popup">
+                            {t('eventForm.reminders.methods.popup.string')}
+                          </SelectItem>
+                          <SelectItem value="email">
+                            {t('eventForm.reminders.methods.email.string')}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name={`reminders.${index}.minutes_before`}
+                    render={({ field }) => (
+                      <div className={cn('flex items-center gap-1')}>
+                        <Input
+                          type="number"
+                          min={0}
+                          aria-labelledby={`${formId}-minutes-${index}`}
+                          className={cn('w-20')}
+                          value={field.value}
+                          onChange={(e) =>
+                            field.onChange(Number(e.target.value))
+                          }
+                        />
+                        <span
+                          id={`${formId}-minutes-${index}`}
+                          className={cn('text-muted-foreground text-sm')}
+                        >
+                          {t('eventForm.reminders.minutesBefore.string')}
+                        </span>
+                      </div>
+                    )}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => removeReminder(index)}
+                    aria-label={t(
+                      'eventForm.reminders.remove_numbered.string',
+                      { number: index + 1 }
+                    )}
+                  >
+                    <Trash2 className={cn('text-destructive h-4 w-4')} />
+                  </Button>
+                </div>
+              ))}
+            </div>
+            <div className={cn('grid gap-4 max-lg:sm:grid-cols-3')}>
+              <FormField
+                control={form.control}
+                name="visibility"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('eventForm.visibility.label.string')}
+                    </FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={t(
+                              'eventForm.visibility.placeholder.string'
+                            )}
+                          />
+                        </SelectTrigger>
+                      </FormControl>
                       <SelectContent>
-                        <SelectItem value="popup">
-                          {t('eventForm.reminders.methods.popup.string')}
+                        <SelectItem value="public">
+                          {t('eventForm.visibility.options.public.string')}
                         </SelectItem>
-                        <SelectItem value="email">
-                          {t('eventForm.reminders.methods.email.string')}
+                        <SelectItem value="private">
+                          {t('eventForm.visibility.options.private.string')}
+                        </SelectItem>
+                        <SelectItem value="confidential">
+                          {t(
+                            'eventForm.visibility.options.confidential.string'
+                          )}
                         </SelectItem>
                       </SelectContent>
                     </Select>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name={`reminders.${index}.minutes_before`}
-                  render={({ field }) => (
-                    <div className={cn('flex items-center gap-1')}>
-                      <Input
-                        type="number"
-                        min={0}
-                        aria-labelledby={`${formId}-minutes-${index}`}
-                        className={cn('w-20')}
-                        value={field.value}
-                        onChange={(e) => field.onChange(Number(e.target.value))}
-                      />
-                      <span
-                        id={`${formId}-minutes-${index}`}
-                        className={cn('text-muted-foreground text-sm')}
-                      >
-                        {t('eventForm.reminders.minutesBefore.string')}
-                      </span>
-                    </div>
-                  )}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => removeReminder(index)}
-                  aria-label={t('eventForm.reminders.remove_numbered.string', {
-                    number: index + 1,
-                  })}
-                >
-                  <Trash2 className={cn('text-destructive h-4 w-4')} />
-                </Button>
-              </div>
-            ))}
-          </div>
-          <FormField
-            control={form.control}
-            name="categories"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('eventForm.labels.label.string')}</FormLabel>
-                <div
-                  className={cn(
-                    'flex flex-col',
-                    field.value.length > 0 && 'gap-2'
-                  )}
-                >
-                  {field.value.length > 0 && (
-                    <div className={cn('flex flex-wrap gap-1')}>
-                      {field.value.map((category) => (
-                        <Badge
-                          key={category}
-                          variant="secondary"
-                          className={cn('gap-1')}
-                        >
-                          {category}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              field.onChange(
-                                field.value.filter((item) => item !== category)
-                              )
-                            }
-                            className={tagDismissButtonClassName('p-0.5')}
-                            aria-label={t('eventForm.labels.remove.string', {
-                              label: category,
-                            })}
-                          >
-                            <X className={cn('h-3 w-3')} />
-                          </button>
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                  <FormControl>
-                    <Input
-                      value={categoryInput}
-                      onChange={(e) => setCategoryInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        const category = categoryInput.trim()
-                        if (e.key === 'Enter' && category) {
-                          e.preventDefault()
-                          if (!field.value.includes(category)) {
-                            field.onChange([...field.value, category])
-                          }
-                          setCategoryInput('')
-                        }
-                      }}
-                      placeholder={t('eventForm.labels.placeholder.string')}
-                    />
-                  </FormControl>
-                </div>
-              </FormItem>
-            )}
-          />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="show_as"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('eventForm.showAs.label.string')}</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={t(
+                              'eventForm.showAs.placeholder.string'
+                            )}
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="busy">
+                          {t('eventForm.showAs.options.busy.string')}
+                        </SelectItem>
+                        <SelectItem value="free">
+                          {t('eventForm.showAs.options.free.string')}
+                        </SelectItem>
+                        <SelectItem value="out-of-office">
+                          {t('eventForm.showAs.options.outOfOffice.string')}
+                        </SelectItem>
+                        <SelectItem value="tentative">
+                          {t('eventForm.showAs.options.tentative.string')}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('eventForm.status.label.string')}</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={t(
+                              'eventForm.status.placeholder.string'
+                            )}
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="confirmed">
+                          {t('eventForm.status.options.confirmed.string')}
+                        </SelectItem>
+                        <SelectItem value="tentative">
+                          {t('eventForm.status.options.tentative.string')}
+                        </SelectItem>
+                        <SelectItem value="cancelled">
+                          {t('eventForm.status.options.cancelled.string')}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="categories"
+              render={({ field }) => (
+                <FormItem>
+                  <EventLabelPicker
+                    value={field.value}
+                    onChange={field.onChange}
+                    labels={preferenceLabels}
+                    title={
+                      <FormLabel>
+                        {t('eventForm.labels.label.string')}
+                      </FormLabel>
+                    }
+                  />
+                </FormItem>
+              )}
+            />
+          </aside>
         </div>
         {hasInvalidSubmit && hasErrors && (
           <p
@@ -1506,6 +1565,14 @@ export function EventForm({
         onSelect={handleScopeSelect}
         onCancel={handleScopeCancel}
       />
+      {bookingRefusal && (
+        <ResourceConflictDialog
+          error={bookingRefusal.error}
+          onForce={() => void handleForceBooking()}
+          onCancel={() => setBookingRefusal(null)}
+          isSubmitting={isSubmitting}
+        />
+      )}
     </Form>
   )
 }

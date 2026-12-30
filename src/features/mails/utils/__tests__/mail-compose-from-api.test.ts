@@ -433,7 +433,7 @@ describe('buildQuotedReplyBody', () => {
     const result = buildQuotedReplyBody(mail, '<p>Original body</p>')
 
     expect(result).toMatch(
-      /^<div>On .+, Judith de Rebelles &lt;rebelles@substack.com&gt; wrote:<\/div>/
+      /^<p><br><\/p><div>On .+, Judith de Rebelles &lt;rebelles@substack.com&gt; wrote:<\/div>/
     )
   })
 
@@ -479,7 +479,7 @@ describe('buildQuotedReplyBody', () => {
 
     expect(result).not.toContain('Invalid Date')
     expect(result).toMatch(
-      /^<div>Judith de Rebelles &lt;rebelles@substack.com&gt; wrote:<\/div>/
+      /^<p><br><\/p><div>Judith de Rebelles &lt;rebelles@substack.com&gt; wrote:<\/div>/
     )
   })
 

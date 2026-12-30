@@ -11,9 +11,8 @@ import { useMemo } from 'react'
 
 export function useAllContactsEntries(enabled = true) {
   const minSearchLength = useContactSearchMinLength()
-  const { searchQuery, sortOrder, sortBy, page, pageSize } = useAppSelector(
-    selectAddressBooksUi
-  )
+  const { searchQuery, sortOrder, sortBy, page, pageSize, labelFilter } =
+    useAppSelector(selectAddressBooksUi)
 
   const trimmedSearch = searchQuery.trim()
   const shouldSkipSearch =
@@ -26,8 +25,9 @@ export function useAllContactsEntries(enabled = true) {
       page_size: pageSize,
       sort_by: sortBy,
       sort_order: sortOrder,
+      categories: labelFilter.length > 0 ? labelFilter : undefined,
     }),
-    [trimmedSearch, page, pageSize, sortBy, sortOrder]
+    [trimmedSearch, page, pageSize, sortBy, sortOrder, labelFilter]
   )
 
   const { data, isLoading, isFetching, isError, refetch } =

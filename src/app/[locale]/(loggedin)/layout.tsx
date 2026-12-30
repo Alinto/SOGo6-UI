@@ -4,7 +4,6 @@ import AppHeader from '@/components/app-header'
 import { DemoWarningToast } from '@/components/demo-warning-toast'
 import { appCollisionDetection } from '@/components/dnd/collision'
 import { isMailDragData, type AppDragData } from '@/components/dnd/types'
-import LiveAnnouncer from '@/components/live-announcer'
 import MobileCreateFab from '@/components/mobile-create-fab'
 import AppRail from '@/components/sidebar/app-rail'
 import { AppSidebar } from '@/components/sidebar/app-sidebar'
@@ -220,7 +219,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <MailCachePrefetch />
       <ComposeDeepLink />
       <DemoWarningToast />
-      <LiveAnnouncer />
       <NotificationToaster />
       <NotificationProvider />
       <ReminderPoller />

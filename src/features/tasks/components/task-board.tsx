@@ -2,7 +2,6 @@
 
 import { useDndAccessibility } from '@/components/dnd/use-dnd-accessibility'
 import type { Calendar } from '@/features/calendars/calendars-types'
-import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
 import { focusIfLost } from '@/lib/a11y/focus'
 import { cn } from '@/lib/utils'
 import {
@@ -31,8 +30,11 @@ import {
   type ReactNode,
 } from 'react'
 import type { Task, TaskStatus } from '../tasks-types'
+import { getTaskPermissions } from '../utils/task-permissions'
 import { getDisplayTaskProgress } from '../utils/task-progress'
 import { getTaskUid, type SubtaskProgress } from '../utils/task-relations'
+import TaskLabelBadges from './labels/task-label-badges'
+import TaskCalendarDot from './task-calendar-dot'
 import TaskDueChip from './task-due-chip'
 import TaskPriorityFlag from './task-priority-flag'
 import TaskProgressBar from './task-progress-bar'
@@ -62,6 +64,9 @@ const nextColumnCoordinates: KeyboardCoordinateGetter = (
   if (!rect) return undefined
   return { x: rect.left, y: collisionRect?.top ?? rect.top }
 }
+
+/** Most label badges on a card; the rest are counted (`+N`). */
+const MAX_CARD_LABELS = 3
 
 type TaskBoardProps = {
   tasks: Task[]
@@ -97,17 +102,21 @@ function BoardCard({
 }) {
   const t = useTranslations('TASKS')
   const taskKey = task.key ?? task.id ?? ''
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: taskKey,
-    data: { task },
-    disabled: isOverlay,
-  })
-  const nameId = useId()
-  const detailsId = useId()
-  const hintId = useId()
   const calendar = calendars.find(
     (c) => (c.key ?? c.id) === (task.calendar_key ?? task.calendar_id)
   )
+  // Moving a card changes the task status: only with the right to modify it.
+  const { canModify } = getTaskPermissions(task, calendar)
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: taskKey,
+    data: { task },
+    disabled: isOverlay || !canModify,
+  })
+  const nameId = useId()
+  const calendarId = useId()
+  const labelsId = useId()
+  const detailsId = useId()
+  const hintId = useId()
   const progress = getDisplayTaskProgress(task)
   const isDone = task.status === 'completed' || task.status === 'cancelled'
 
@@ -122,7 +131,7 @@ function BoardCard({
             'data-task-open': '',
             'data-task-card': taskKey,
             'aria-labelledby': nameId,
-            'aria-describedby': `${detailsId} ${hintId}`,
+            'aria-describedby': `${calendarId} ${labelsId} ${detailsId} ${hintId}`,
             'aria-current': isActive || undefined,
             // dnd-kit's own is in English.
             'aria-roledescription': undefined,
@@ -139,31 +148,46 @@ function BoardCard({
       onClick={() => taskKey && onOpen?.(taskKey)}
       data-testid={isOverlay ? undefined : `task-card-${taskKey}`}
       className={cn(
-        'bg-card border-border cursor-grab space-y-2 rounded-lg border p-3 text-left shadow-xs transition-shadow hover:shadow-md active:cursor-grabbing',
+        'bg-card border-border space-y-2 rounded-lg border p-3 text-left shadow-xs transition-shadow hover:shadow-md',
+        canModify ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
         'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
         isDragging && 'opacity-40',
         isOverlay && 'rotate-1 shadow-lg',
         isActive && 'ring-primary/50 ring-2'
       )}
     >
-      <div id={nameId} className="flex items-start gap-2">
-        <TaskPriorityFlag
-          priority={task.priority}
-          className="mt-0.5 shrink-0"
-        />
-        <p
-          className={cn(
-            'min-w-0 flex-1 text-sm font-medium break-words',
-            isDone && 'text-muted-foreground line-through'
-          )}
-        >
-          {task.title}
-        </p>
+      <div className="flex items-start gap-2">
+        {calendar && (
+          <TaskCalendarDot
+            id={calendarId}
+            name={calendar.name}
+            color={calendar.color}
+            className="mt-1"
+          />
+        )}
+        <div id={nameId} className="flex min-w-0 flex-1 items-start gap-2">
+          <TaskPriorityFlag
+            priority={task.priority}
+            className="mt-0.5 shrink-0"
+          />
+          <p
+            className={cn(
+              'min-w-0 flex-1 text-sm font-medium break-words',
+              isDone && 'text-muted-foreground line-through'
+            )}
+          >
+            {task.title}
+          </p>
+        </div>
       </div>
 
       {task.status === 'in_process' && progress !== null && (
         <TaskProgressBar value={progress} />
       )}
+
+      <div id={labelsId} className="empty:hidden">
+        <TaskLabelBadges categories={task.categories} max={MAX_CARD_LABELS} />
+      </div>
 
       <div
         id={detailsId}
@@ -177,18 +201,6 @@ function BoardCard({
               done: subtaskProgress.done,
               total: subtaskProgress.total,
             })}
-          </span>
-        )}
-        {calendar && (
-          <span className="inline-flex min-w-0 items-center gap-1.5">
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{
-                backgroundColor: calendar.color ?? DEFAULT_CALENDAR_COLOR,
-              }}
-              aria-hidden
-            />
-            <span className="truncate">{calendar.name}</span>
           </span>
         )}
       </div>

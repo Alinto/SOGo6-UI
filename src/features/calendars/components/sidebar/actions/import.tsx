@@ -1,5 +1,6 @@
 'use client'
 
+import FilePicker from '@/components/file-picker'
 import { Button } from '@/components/ui/button'
 import {
   DialogDescription,
@@ -7,7 +8,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import Spinner from '@/components/ui/spinner'
 import { useImportCalendarMutation } from '@/features/calendars/store/calendars-api'
 import { useJobPolling } from '@/features/jobs'
@@ -84,19 +84,18 @@ const ImportAction: React.FC<ImportActionProps> = ({
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-3 py-2">
-        <label className="block space-y-2 text-sm">
-          <span>{t('sidebar.import.file.string')}</span>
-          <Input
-            type="file"
-            accept=".ics,text/calendar"
-            aria-label={t('sidebar.import.file.string')}
-            disabled={isRunning}
-            onChange={(event) => {
-              setFile(event.target.files?.[0] ?? null)
-              setPhase('idle')
-            }}
-          />
-        </label>
+        <FilePicker
+          label={t('sidebar.import.file.string')}
+          chooseLabel={t('sidebar.import.choose.string')}
+          emptyLabel={t('sidebar.import.noFile.string')}
+          accept=".ics,text/calendar"
+          file={file}
+          disabled={isRunning}
+          onChange={(next) => {
+            setFile(next)
+            setPhase('idle')
+          }}
+        />
         {phase === 'error' && (
           <p role="alert" className="text-destructive text-sm">
             {t('sidebar.import.error.string')}

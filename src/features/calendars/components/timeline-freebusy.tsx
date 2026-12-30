@@ -1,797 +1,390 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
-import React, {
-  type CSSProperties,
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-} from 'react'
-import { FreeBusySummary } from './freebusy-summary'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
-  type AvailabilityData,
-  type Day,
-  DEFAULT_APPOINTMENT_DURATION,
+  formatHourLabel,
+  usesTwelveHourClock,
+} from '@/features/calendars/utils/hour-cycle'
+import { cn } from '@/lib/utils'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { memo, useState, type CSSProperties, type MouseEvent } from 'react'
+import {
+  DAY_MINUTES,
+  dayKeyToDate,
   DEFAULT_WORKING_DAYS,
-  DEFAULT_WORKING_HOURS,
-  generateAvailabilityData,
-  getAllAvailableSlots,
-  getVisibleHours,
-  isPartOfOptimalSlot,
-  localDayKey,
-  type PersonAvailability,
+  getVisibleRange,
+  SLOT_MINUTES,
+  toDaySpan,
+  type DaySpan,
+  type PersonFreeBusy,
   type TeamMember,
+  type WorkingHours,
 } from './utils'
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type DayMeta = Day & {
-  label: string
-  isToday: boolean
-  isCenter: boolean
-}
-
-type SlotArray = PersonAvailability['availability']
-
-type SlotStatusFn = (
-  avail: SlotArray,
-  date: string,
-  h: number,
-  q: number
-) => 'busy' | 'available' | 'non-working'
-
-type HourStatusFn = (
-  avail: SlotArray,
-  date: string,
-  h: number
-) => 'busy' | 'available' | 'non-working' | 'mixed'
-
-type CalendarsT = ReturnType<typeof useTranslations>
 
 interface TimelineFreeBusyProps {
   teamMembers: TeamMember[]
+  /** Null while the day is not loaded, or when it could not be. */
+  people: PersonFreeBusy[] | null
+  isLoading: boolean
+  /** Day shown, `yyyy-mm-dd` in `timeZone`. */
+  day: string
+  isEventDay: boolean
+  /** Bounds of the event. */
+  start: Date
+  end: Date
+  timeZone: string
+  workingHours: WorkingHours
   workingDays?: number[]
-  workingHours?: { start: number; end: number }
-  appointmentDuration?: number
-  data?: AvailabilityData
-  isLoading?: boolean
-  centerDate?: Date
-  /** Real instants of the event, for the spoken summary. */
-  chosenTime?: { start: Date; end: Date }
+  onPreviousDay: () => void
+  onNextDay: () => void
+  onEventDay: () => void
+  /** Moves the event to a wall-clock time; absent: the grid is read-only. */
+  onPick?: (start: Date) => void
 }
 
-interface GridHeaderProps {
-  days: DayMeta[]
-  hours: number[]
-  workingDays: number[]
-  workingHours: { start: number; end: number }
-  t: CalendarsT
-}
+/** Labels written along the hours, at most: more would touch on a phone. */
+const MAX_HOUR_LABELS = 6
 
-interface PersonRowProps {
-  person: PersonAvailability
-  index: number
-  days: DayMeta[]
-  hours: number[]
-  workingDays: number[]
-  workingHours: { start: number; end: number }
-  appointmentDuration: number
-  slotStatus: SlotStatusFn
-  hourStatus: HourStatusFn
-  isOptimal: (date: string, h: number, q: number) => boolean
-  t: CalendarsT
-}
+const HATCH =
+  'bg-[repeating-linear-gradient(135deg,transparent_0_4px,hsl(var(--muted-foreground)/0.35)_4px_5px)]'
+const BUSY = 'bg-muted-foreground/60'
+const TENTATIVE = cn('border-muted-foreground/60 border', HATCH)
 
-interface LegendProps {
-  t: CalendarsT
-}
-
-// ─── Layout constants ─────────────────────────────────────────────────────────
-
-const HOUR_W = 52
-const NAME_W = 152
-const ROW_H = 38
-const HEAD_H = 44
-const LABEL_H = 22
-
-/** Shadow on the right edge of the sticky name column (horizontal scroll). */
-const NAME_COL_EDGE_SHADOW = '2px 0 8px -2px rgba(0, 0, 0, 0.12)'
-
-/** z-index: grid header above timeline body when scrolling vertically. */
-const Z_GRID_HEADER = 10
-const Z_EVENT_MARKER = 9
-const Z_NAME_COL = 12
-const Z_HEADER_NAME_CORNER = 18
-
-// ─── Status styles (inline: avoids Tailwind purge) ───────────────────────────
-
-const S: Record<string, CSSProperties> = {
-  busy: { backgroundColor: 'rgba(245,158,11,0.88)' },
-  tentative: { backgroundColor: 'rgba(251,191,36,0.65)' },
-  available: { backgroundColor: 'rgba(52,211,153,0.18)' },
-  optimal: { backgroundColor: 'rgba(16,185,129,0.82)' },
-  nonworking: { backgroundColor: 'rgba(148,163,184,0.22)' },
-}
-
-const LEGEND_ITEM_KEYS: ReadonlyArray<{
-  key: string
-  style: CSSProperties
-  i18nKey:
-    | 'eventForm.attendees.legend_busy.string'
-    | 'eventForm.attendees.legend_tentative.string'
-    | 'eventForm.attendees.legend_free.string'
-    | 'eventForm.attendees.legend_non_working.string'
-}> = [
-  {
-    key: 'nonworking',
-    style: S.nonworking,
-    i18nKey: 'eventForm.attendees.legend_non_working.string',
-  },
-  {
-    key: 'busy',
-    style: S.busy,
-    i18nKey: 'eventForm.attendees.legend_busy.string',
-  },
-  {
-    key: 'tentative',
-    style: S.tentative,
-    i18nKey: 'eventForm.attendees.legend_tentative.string',
-  },
-  {
-    key: 'available',
-    style: S.available,
-    i18nKey: 'eventForm.attendees.legend_free.string',
-  },
-]
-
-// ─── Skeleton ─────────────────────────────────────────────────────────────────
-
-function Skeleton({ rows }: { rows: number }) {
+function LegendItem({
+  className,
+  label,
+}: {
+  className: string
+  label: string
+}) {
   return (
-    <div className="border-border bg-card rounded-xl border">
-      {Array.from({ length: Math.max(rows, 1) }).map((_, i) => (
-        <div
-          key={i}
-          className="border-border/40 flex items-center gap-3 border-b px-3 py-3 last:border-0"
-        >
-          <div className="w-36 shrink-0 space-y-1.5">
-            <div className="bg-muted h-3 w-20 animate-pulse rounded" />
-            <div className="bg-muted/60 h-2 w-28 animate-pulse rounded" />
-          </div>
-          <div className="bg-muted h-9 flex-1 animate-pulse rounded-md" />
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// ─── Sub-components ───────────────────────────────────────────────────────────
-
-function GridHeader({
-  days,
-  hours,
-  workingDays,
-  workingHours,
-  t,
-}: GridHeaderProps) {
-  return (
-    <div
-      style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: Z_GRID_HEADER,
-        display: 'flex',
-        background: 'hsl(var(--card))',
-        borderBottom: '1px solid hsl(var(--border))',
-        height: HEAD_H + LABEL_H,
-      }}
-    >
-      <div
-        style={{
-          position: 'sticky',
-          left: 0,
-          top: 0,
-          zIndex: Z_HEADER_NAME_CORNER,
-          width: NAME_W,
-          minWidth: NAME_W,
-          flexShrink: 0,
-          borderRight: '1px solid hsl(var(--border))',
-          background: 'hsl(var(--card))',
-          boxShadow: NAME_COL_EDGE_SHADOW,
-        }}
+    <span className="flex items-center gap-1.5">
+      <span
+        aria-hidden="true"
+        className={cn('h-3 w-5 rounded-sm', className)}
       />
-
-      {days.map((day) => (
-        <div
-          key={day.date}
-          style={{
-            width: hours.length * HOUR_W,
-            display: 'flex',
-            flexDirection: 'column',
-            borderRight: '1px solid hsl(var(--border))',
-            background: day.isCenter ? 'hsl(var(--primary) / 0.05)' : undefined,
-          }}
-        >
-          <div
-            style={{
-              height: HEAD_H,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 0,
-              borderBottom: '1px solid hsl(var(--border))',
-              fontSize: day.isCenter ? 13 : 11,
-              fontWeight: day.isCenter ? 600 : 400,
-              color: day.isCenter
-                ? 'hsl(var(--primary))'
-                : 'hsl(var(--muted-foreground))',
-              textTransform: 'capitalize',
-            }}
-          >
-            {day.label}
-          </div>
-
-          <div style={{ height: LABEL_H, display: 'flex' }}>
-            {hours.map((h) => {
-              const inWorkDay = workingDays.includes(day.dayOfWeek)
-              const inWorkHour =
-                h >= workingHours.start && h <= workingHours.end
-              return (
-                <div
-                  key={h}
-                  style={{
-                    width: HOUR_W,
-                    display: 'flex',
-                    alignItems: 'center',
-                    paddingLeft: 4,
-                    borderRight: '1px solid rgba(148,163,184,0.15)',
-                    background:
-                      inWorkDay && inWorkHour
-                        ? undefined
-                        : 'rgba(148,163,184,0.08)',
-                    fontSize: 10,
-                    fontFamily: 'monospace',
-                    color: 'rgba(148,163,184,0.6)',
-                    userSelect: 'none',
-                  }}
-                >
-                  {h % 2 === 0
-                    ? t('eventForm.attendees.timeline_hour.string', {
-                        hour: String(h).padStart(2, '0'),
-                      })
-                    : null}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      ))}
-    </div>
+      {label}
+    </span>
   )
 }
 
-const PersonRow = React.memo(function PersonRow({
-  person,
-  index,
-  days,
-  hours,
-  workingDays,
-  workingHours,
-  appointmentDuration,
-  slotStatus,
-  hourStatus,
-  isOptimal,
-  t,
-}: PersonRowProps) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        height: ROW_H,
-        borderBottom: '1px solid rgba(148,163,184,0.15)',
-        background: index % 2 === 0 ? undefined : 'rgba(148,163,184,0.04)',
-      }}
-    >
-      <div
-        style={{
-          position: 'sticky',
-          left: 0,
-          zIndex: Z_NAME_COL,
-          width: NAME_W,
-          minWidth: NAME_W,
-          flexShrink: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          gap: 2,
-          padding: '0 12px',
-          borderRight: '1px solid hsl(var(--border))',
-          background:
-            index % 2 === 0 ? 'hsl(var(--card))' : 'hsl(var(--muted))',
-          boxShadow: NAME_COL_EDGE_SHADOW,
-        }}
-      >
-        <span
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {person.personName}
-        </span>
-        <span
-          style={{
-            fontSize: 10,
-            color: 'hsl(var(--muted-foreground))',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {person.email}
-        </span>
-      </div>
-
-      <div style={{ display: 'flex', flex: 1 }}>
-        {days.map((day) => {
-          const inWorkDay = workingDays.includes(day.dayOfWeek)
-          return (
-            <div
-              key={day.date}
-              style={{
-                width: hours.length * HOUR_W,
-                display: 'flex',
-                height: '100%',
-                borderRight: '1px solid rgba(148,163,184,0.15)',
-                background: day.isCenter ? 'rgba(16,185,129,0.025)' : undefined,
-              }}
-            >
-              {hours.map((h) => {
-                const inWorkHour =
-                  h >= workingHours.start && h <= workingHours.end
-                const active = inWorkDay && inWorkHour
-                const dominant = hourStatus(person.availability, day.date, h)
-
-                // Per-quarter optimal coverage. If partial within the hour,
-                // we must render quarter-by-quarter to respect the boundary
-                // (e.g. busy ends at 17:30 → optimal starts at 17:30, not 17:00).
-                const optimalFlags: readonly [
-                  boolean,
-                  boolean,
-                  boolean,
-                  boolean,
-                ] = [
-                  isOptimal(day.date, h, 0),
-                  isOptimal(day.date, h, 1),
-                  isOptimal(day.date, h, 2),
-                  isOptimal(day.date, h, 3),
-                ]
-                const optimalAll = optimalFlags.every(Boolean)
-                const optimalAny = optimalFlags.some(Boolean)
-                const optimalMixed = optimalAny && !optimalAll
-
-                const useSingleCell = dominant !== 'mixed' && !optimalMixed
-
-                if (useSingleCell) {
-                  const optHour = dominant === 'available' && optimalAll
-                  const st = optHour
-                    ? S.optimal
-                    : dominant === 'busy'
-                      ? S.busy
-                      : dominant === 'non-working' || !active
-                        ? S.nonworking
-                        : S.available
-                  return (
-                    <div
-                      key={h}
-                      title={
-                        optHour
-                          ? t(
-                              'eventForm.attendees.tooltip_slot_optimal.string',
-                              {
-                                duration: appointmentDuration,
-                                time: `${String(h).padStart(2, '0')}:00`,
-                              }
-                            )
-                          : dominant === 'busy'
-                            ? t('eventForm.attendees.tooltip_slot_busy.string')
-                            : dominant === 'available'
-                              ? t(
-                                  'eventForm.attendees.tooltip_slot_free.string',
-                                  {
-                                    name:
-                                      person.personName?.trim() || person.email,
-                                    time: `${String(h).padStart(2, '0')}:00`,
-                                  }
-                                )
-                              : undefined
-                      }
-                      style={{
-                        width: HOUR_W,
-                        height: '100%',
-                        borderRight: '1px solid rgba(255,255,255,0.06)',
-                        ...st,
-                      }}
-                    />
-                  )
-                }
-
-                return (
-                  <div
-                    key={h}
-                    style={{
-                      width: HOUR_W,
-                      height: '100%',
-                      display: 'flex',
-                      borderRight: '1px solid rgba(255,255,255,0.06)',
-                    }}
-                  >
-                    {[0, 1, 2, 3].map((q) => {
-                      const raw = slotStatus(
-                        person.availability,
-                        day.date,
-                        h,
-                        q
-                      )
-                      const opt = optimalFlags[q] && raw === 'available'
-                      const st = opt
-                        ? S.optimal
-                        : raw === 'busy'
-                          ? S.busy
-                          : raw === 'non-working' || !active
-                            ? S.nonworking
-                            : S.available
-                      const mm = String(q * 15).padStart(2, '0')
-                      return (
-                        <div
-                          key={q}
-                          title={
-                            opt
-                              ? t(
-                                  'eventForm.attendees.tooltip_slot_optimal.string',
-                                  {
-                                    duration: appointmentDuration,
-                                    time: `${String(h).padStart(2, '0')}:${mm}`,
-                                  }
-                                )
-                              : raw === 'busy'
-                                ? t(
-                                    'eventForm.attendees.tooltip_slot_busy.string'
-                                  )
-                                : raw === 'available'
-                                  ? t(
-                                      'eventForm.attendees.tooltip_slot_free.string',
-                                      {
-                                        name:
-                                          person.personName?.trim() ||
-                                          person.email,
-                                        time: `${String(h).padStart(2, '0')}:${mm}`,
-                                      }
-                                    )
-                                  : undefined
-                          }
-                          style={{
-                            flex: 1,
-                            height: '100%',
-                            ...st,
-                          }}
-                        />
-                      )
-                    })}
-                  </div>
-                )
-              })}
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-})
-
-function Legend({ t }: LegendProps) {
-  return (
-    <div
-      aria-hidden
-      style={{
-        flexShrink: 0,
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '6px 20px',
-        padding: '8px 16px',
-        borderTop: '1px solid hsl(var(--border))',
-        background: 'rgba(148,163,184,0.05)',
-      }}
-    >
-      {LEGEND_ITEM_KEYS.map(({ key, style, i18nKey }) => (
-        <div
-          key={key}
-          style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-        >
-          <div
-            style={{
-              width: 20,
-              height: 12,
-              borderRadius: 3,
-              flexShrink: 0,
-              ...style,
-              opacity: 1,
-            }}
-          />
-          <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
-            {t(i18nKey)}
-          </span>
-        </div>
-      ))}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <div
-          style={{
-            width: 20,
-            height: 12,
-            borderRadius: 3,
-            flexShrink: 0,
-            ...S.optimal,
-            opacity: 1,
-          }}
-        />
-        <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
-          {t('eventForm.attendees.optimal_slot.string')}
-        </span>
-      </div>
-    </div>
-  )
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
-
-const TimelineFreeBusy = React.memo(function TimelineFreeBusy({
-  workingDays = DEFAULT_WORKING_DAYS,
-  workingHours = DEFAULT_WORKING_HOURS,
+/**
+ * One day of the attendees' calendars, a row per person, with the event drawn
+ * over all of them. Clicking a time moves the event there.
+ */
+function TimelineFreeBusy({
   teamMembers,
-  appointmentDuration = DEFAULT_APPOINTMENT_DURATION,
-  data,
+  people,
   isLoading,
-  centerDate,
-  chosenTime,
+  day,
+  isEventDay,
+  start,
+  end,
+  timeZone,
+  workingHours,
+  workingDays = DEFAULT_WORKING_DAYS,
+  onPreviousDay,
+  onNextDay,
+  onEventDay,
+  onPick,
 }: TimelineFreeBusyProps) {
-  const t = useTranslations('CALENDARS')
+  const t = useTranslations('CALENDARS.eventForm.attendees')
   const locale = useLocale()
+  const [hovered, setHovered] = useState<number | null>(null)
 
-  const scrollEl = useRef<HTMLDivElement>(null)
+  const dayDate = dayKeyToDate(day)
+  const eventSpan = toDaySpan(start, end, day, timeZone)
+  const range = getVisibleRange(workingHours, eventSpan)
+  const length = range.to - range.from
+  const durationMinutes = (end.getTime() - start.getTime()) / 60_000
 
-  const days = useMemo((): DayMeta[] => {
-    const center = centerDate ?? new Date()
-    const todayKey = localDayKey(new Date())
-
-    // Local days, like the slot hours and the event marker.
-    return [-1, 0, 1].map((offset) => {
-      const d = new Date(
-        center.getFullYear(),
-        center.getMonth(),
-        center.getDate() + offset
-      )
-      const dateStr = localDayKey(d)
-      const displayDate = d
-
-      return {
-        date: dateStr,
-        dayName: displayDate.toLocaleDateString(locale, {
-          weekday: 'short',
-        }),
-        dayMonth: displayDate.toLocaleDateString(locale, {
-          month: 'short',
-          day: 'numeric',
-        }),
-        dayOfWeek: d.getDay(),
-        label: displayDate.toLocaleDateString(locale, {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-        }),
-        isToday: dateStr === todayKey,
-        isCenter: offset === 0,
-      }
-    })
-  }, [centerDate, locale])
-
-  const shownRange = useMemo(() => {
-    const center = centerDate ?? new Date()
-    const day = (offset: number) =>
-      new Date(
-        center.getFullYear(),
-        center.getMonth(),
-        center.getDate() + offset
-      )
-    return { start: day(-1), end: day(2) }
-  }, [centerDate])
-
-  const hours = useMemo(() => getVisibleHours(workingHours), [workingHours])
-
-  const { data: persons, days: gridDays } = useMemo(
-    () =>
-      generateAvailabilityData(
-        teamMembers,
-        workingDays,
-        workingHours,
-        data ?? {},
-        days
-      ),
-    [teamMembers, workingDays, workingHours, data, days]
-  )
-
-  const optimalSlots = useMemo(() => {
-    if (isLoading) return []
-
-    return getAllAvailableSlots(days, persons, appointmentDuration)
-  }, [days, persons, appointmentDuration, isLoading])
-
-  const isOptimal = useCallback(
-    (date: string, h: number, q: number) =>
-      isPartOfOptimalSlot(optimalSlots, date, h, q),
-    [optimalSlots]
-  )
-
-  const eventLineX = useMemo(() => {
-    if (!centerDate || !hours.length) return null
-    const h = centerDate.getHours()
-    const m = centerDate.getMinutes()
-    const idx = hours.indexOf(h)
-    if (idx < 0) return null
-    // Layout: [NAME_W] [day-1 = dayW] [center day = dayW] [day+1 = dayW]
-    // Marker is in the center column (days[1]), so skip NAME_W + one full day width.
-    const dayW = hours.length * HOUR_W
-    return NAME_W + dayW + (idx + m / 60) * HOUR_W
-  }, [centerDate, hours])
-
-  const totalW = NAME_W + days.length * hours.length * HOUR_W
-
-  useLayoutEffect(() => {
-    const el = scrollEl.current
-    if (!el || !hours.length) return
-
-    const applyScroll = () => {
-      if (eventLineX != null && el.clientWidth > 0) {
-        const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth)
-        const desired = eventLineX - el.clientWidth / 2
-        el.scrollLeft = Math.max(0, Math.min(maxScroll, desired))
-        return
-      }
-      const dayW = hours.length * HOUR_W
-      const startIdx = hours.indexOf(workingHours.start)
-      const offset = startIdx >= 0 ? startIdx * HOUR_W : 0
-      el.scrollLeft = NAME_W + dayW + offset
+  const place = ({ from, to }: DaySpan): CSSProperties => {
+    const left = Math.max(from, range.from)
+    const right = Math.min(to, range.to)
+    return {
+      left: `${((left - range.from) / length) * 100}%`,
+      width: `${(Math.max(0, right - left) / length) * 100}%`,
     }
+  }
+  const isVisible = ({ from, to }: DaySpan) =>
+    from < range.to && to > range.from
+  const formatTime = (minutes: number) =>
+    minutes % 60 === 0 && usesTwelveHourClock(locale)
+      ? formatHourLabel(minutes / 60, locale)
+      : new Intl.DateTimeFormat(locale, {
+          hour: 'numeric',
+          minute: '2-digit',
+        }).format(dayKeyToDate(day, minutes))
+  const formatSpan = ({ from, to }: DaySpan) =>
+    `${formatTime(from)} – ${formatTime(to)}`
 
-    applyScroll()
-    const id = requestAnimationFrame(applyScroll)
-    return () => cancelAnimationFrame(id)
-  }, [eventLineX, hours, workingHours.start, data, persons.length, totalW])
-
-  const slotStatus = useCallback(
-    (avail: SlotArray, date: string, h: number, q: number) => {
-      const di = gridDays.findIndex((d) => d.date === date)
-      if (di < 0) return 'non-working' as const
-      return avail[di * 24 * 4 + h * 4 + q]?.status ?? 'non-working'
-    },
-    [gridDays]
+  const hours = Array.from(
+    { length: length / 60 },
+    (_, index) => range.from / 60 + index
   )
+  const labelStep = Math.ceil(hours.length / MAX_HOUR_LABELS)
 
-  const hourStatus = useCallback(
-    (avail: SlotArray, date: string, h: number) => {
-      const qs = [0, 1, 2, 3].map((q) => slotStatus(avail, date, h, q))
-      if (qs.every((s) => s === 'busy')) return 'busy' as const
-      if (qs.every((s) => s === 'available')) return 'available' as const
-      if (qs.every((s) => s === 'non-working')) return 'non-working' as const
-      return 'mixed' as const
-    },
-    [slotStatus]
+  // Hours off, on each side of the working day; the whole day at the weekend.
+  const workFrom = workingHours.start * 60
+  const workTo = (workingHours.end + 1) * 60
+  const closed = (
+    workingDays.includes(dayDate.getDay())
+      ? [
+          { from: 0, to: workFrom },
+          { from: workTo, to: DAY_MINUTES },
+        ]
+      : [{ from: 0, to: DAY_MINUTES }]
+  ).filter(isVisible)
+
+  const rows = teamMembers.map((member, index) => {
+    const periods = people?.[index]?.periods
+    return {
+      member,
+      isUnknown: !!people && !periods && !isLoading,
+      isPending: !periods && isLoading,
+      bars: (periods ?? []).flatMap((period) => {
+        const span = toDaySpan(period.start, period.end, day, timeZone)
+        return span
+          ? [
+              {
+                span,
+                tentative: period.tentative,
+                conflicts: period.start < end && period.end > start,
+              },
+            ]
+          : []
+      }),
+    }
+  })
+  const hasUnknown = rows.some((row) => row.isUnknown)
+  const hasTentative = rows.some((row) =>
+    row.bars.some((bar) => bar.tentative && isVisible(bar.span))
   )
+  const hasConflict = rows.some((row) => row.bars.some((bar) => bar.conflicts))
 
-  // Keep grid visible during RTK refetch when data is already present.
-  if (isLoading && !data) return <Skeleton rows={teamMembers?.length ?? 1} />
+  const minutesAt = (event: MouseEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    const ratio = box.width > 0 ? (event.clientX - box.left) / box.width : 0
+    const minutes =
+      range.from + Math.floor((ratio * length) / SLOT_MINUTES) * SLOT_MINUTES
+    return Math.min(Math.max(minutes, range.from), range.to - SLOT_MINUTES)
+  }
 
-  if (!data) {
+  if (!people && !isLoading) {
     return (
       <p className="text-muted-foreground py-6 text-center text-sm">
-        {t('eventForm.attendees.no_data.string')}
+        {t('no_data.string')}
       </p>
     )
   }
 
   return (
-    <div
-      className="border-border bg-card relative flex min-h-0 w-full max-w-full flex-col rounded-xl border shadow-sm"
-      style={{
-        maxHeight: 'min(320px, 55vh)',
-      }}
-    >
-      <FreeBusySummary
-        teamMembers={teamMembers}
-        data={data}
-        isLoading={isLoading}
-        shownRange={shownRange}
-        chosenTime={chosenTime}
-      />
-      <div
-        ref={scrollEl}
-        style={{
-          flex: '0 1 auto',
-          minHeight: 0,
-          // ~legend block height so the scroll region + legend fit under the card cap
-          maxHeight: 'calc(min(320px, 55vh) - 80px)',
-          overflow: 'auto',
-          WebkitOverflowScrolling: 'touch',
-          position: 'relative',
-          scrollbarWidth: 'thin',
-          scrollbarColor: 'rgba(148,163,184,0.4) transparent',
-        }}
-      >
-        <div aria-hidden style={{ minWidth: totalW, position: 'relative' }}>
-          {eventLineX !== null && (
-            <div
-              aria-hidden
-              style={{
-                position: 'absolute',
-                top: HEAD_H + LABEL_H,
-                bottom: 0,
-                left: eventLineX,
-                width: 1,
-                background: 'rgba(59,130,246,0.75)',
-                zIndex: Z_EVENT_MARKER,
-                pointerEvents: 'none',
-              }}
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: 'rgb(59,130,246)',
-                }}
-              />
+    <div className="bg-card overflow-hidden rounded-xl border [--name-w:6.5rem] sm:[--name-w:9.5rem]">
+      <div className="flex items-center gap-1 border-b px-2 py-1">
+        <p aria-live="polite" className="mr-auto px-1 text-sm font-semibold">
+          <span className="inline-block first-letter:uppercase">
+            {new Intl.DateTimeFormat(locale, {
+              weekday: 'short',
+              month: 'short',
+              day: 'numeric',
+            }).format(dayDate)}
+          </span>
+        </p>
+        {!isEventDay && (
+          <Button type="button" variant="ghost" size="sm" onClick={onEventDay}>
+            {t('back_to_event.string')}
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t('previous_day.string')}
+          onClick={onPreviousDay}
+        >
+          <ChevronLeft className="size-4" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t('next_day.string')}
+          onClick={onNextDay}
+        >
+          <ChevronRight className="size-4" />
+        </Button>
+      </div>
+
+      <div className="max-h-60 overflow-y-auto">
+        <div className="relative">
+          <div
+            aria-hidden="true"
+            className="bg-card text-muted-foreground sticky top-0 z-20 h-6 border-b pl-(--name-w) text-[11px]"
+          >
+            <div className="relative h-full">
+              {hours.map((hour, index) =>
+                // The last hour is too narrow for its label.
+                index % labelStep === 0 && index < hours.length - 1 ? (
+                  <span
+                    key={hour}
+                    className="absolute inset-y-0 flex items-center pl-1 whitespace-nowrap"
+                    style={{ left: `${(index / hours.length) * 100}%` }}
+                  >
+                    {formatHourLabel(hour, locale)}
+                  </span>
+                ) : null
+              )}
             </div>
-          )}
+          </div>
 
-          <GridHeader
-            days={days}
-            hours={hours}
-            workingDays={workingDays}
-            workingHours={workingHours}
-            t={t}
-          />
+          <ul>
+            {rows.map(({ member, isUnknown, isPending, bars }) => (
+              <li
+                key={member.email}
+                className="flex h-10 border-b last:border-b-0"
+              >
+                <div className="flex w-(--name-w) shrink-0 flex-col justify-center border-r px-2 sm:px-3">
+                  <span className="truncate text-xs font-medium">
+                    {member.name || member.email}
+                  </span>
+                  {isUnknown ? (
+                    <span className="text-muted-foreground truncate text-[11px]">
+                      {t('legend_unknown.string')}
+                    </span>
+                  ) : (
+                    member.name &&
+                    member.name !== member.email && (
+                      <span className="text-muted-foreground truncate text-[11px]">
+                        {member.email}
+                      </span>
+                    )
+                  )}
+                  {!isUnknown && !isPending && (
+                    <span className="sr-only">
+                      {bars
+                        .map(
+                          ({ span, tentative }) =>
+                            `${tentative ? t('legend_tentative.string') : t('legend_busy.string')} ${formatSpan(span)}`
+                        )
+                        .join(', ') || t('legend_free.string')}
+                    </span>
+                  )}
+                </div>
+                <div aria-hidden="true" className="relative min-w-0 flex-1">
+                  {closed.map((span) => (
+                    <div
+                      key={span.from}
+                      className="bg-muted absolute inset-y-0"
+                      style={place(span)}
+                    />
+                  ))}
+                  {hours.slice(1).map((hour, index) => (
+                    <div
+                      key={hour}
+                      className="border-border/60 absolute inset-y-0 border-l"
+                      style={{ left: `${((index + 1) / hours.length) * 100}%` }}
+                    />
+                  ))}
+                  {isUnknown && (
+                    <div className={cn('absolute inset-0', HATCH)} />
+                  )}
+                  {isPending && (
+                    <Skeleton className="absolute inset-x-2 inset-y-2.5" />
+                  )}
+                  {bars
+                    .filter((bar) => isVisible(bar.span))
+                    .map(({ span, tentative }) => (
+                      <div
+                        key={`${span.from}-${span.to}-${tentative}`}
+                        data-testid={
+                          tentative ? 'free-busy-tentative' : 'free-busy-busy'
+                        }
+                        className={cn(
+                          'absolute inset-y-2 rounded-sm',
+                          tentative ? TENTATIVE : BUSY
+                        )}
+                        style={place(span)}
+                      />
+                    ))}
+                </div>
+              </li>
+            ))}
+          </ul>
 
-          {persons.map((person, pi) => (
-            <PersonRow
-              key={person.person}
-              person={person}
-              index={pi}
-              days={days}
-              hours={hours}
-              workingDays={workingDays}
-              workingHours={workingHours}
-              appointmentDuration={appointmentDuration}
-              slotStatus={slotStatus}
-              hourStatus={hourStatus}
-              isOptimal={isOptimal}
-              t={t}
-            />
-          ))}
+          {/* Pointer shortcut: the date fields and the proposed time do the
+              same from the keyboard. */}
+          <div
+            aria-hidden="true"
+            data-testid="free-busy-grid"
+            className={cn(
+              'absolute top-6 right-0 bottom-0 left-(--name-w) z-10 overflow-hidden',
+              onPick && 'cursor-pointer'
+            )}
+            onMouseMove={
+              onPick ? (event) => setHovered(minutesAt(event)) : undefined
+            }
+            onMouseLeave={() => setHovered(null)}
+            onClick={
+              onPick
+                ? (event) => {
+                    setHovered(null)
+                    onPick(dayKeyToDate(day, minutesAt(event)))
+                  }
+                : undefined
+            }
+          >
+            {eventSpan && (
+              <div
+                data-testid="free-busy-event"
+                className={cn(
+                  'absolute inset-y-0.5 rounded-md border-2',
+                  hasConflict
+                    ? 'border-warning bg-warning/15'
+                    : 'border-primary bg-primary/10'
+                )}
+                style={place(eventSpan)}
+              />
+            )}
+            {onPick && hovered !== null && (
+              <div
+                className="border-primary absolute inset-y-0.5 rounded-md border-2 border-dashed"
+                style={place({ from: hovered, to: hovered + durationMinutes })}
+              >
+                <span
+                  className={cn(
+                    'bg-primary text-primary-foreground absolute top-0 rounded-sm px-1 text-[11px] whitespace-nowrap',
+                    hovered - range.from > length / 2 ? 'right-0' : 'left-0'
+                  )}
+                >
+                  {formatTime(hovered)}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <Legend t={t} />
+      <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-1.5 text-xs">
+        <LegendItem className={BUSY} label={t('legend_busy.string')} />
+        {hasTentative && (
+          <LegendItem
+            className={TENTATIVE}
+            label={t('legend_tentative.string')}
+          />
+        )}
+        {hasUnknown && (
+          <LegendItem className={HATCH} label={t('legend_unknown.string')} />
+        )}
+        {onPick && (
+          <span className="hidden sm:ml-auto sm:inline">
+            {t('pick_hint.string')}
+          </span>
+        )}
+      </div>
     </div>
   )
-})
+}
 
-export { TimelineFreeBusy }
+export default memo(TimelineFreeBusy)

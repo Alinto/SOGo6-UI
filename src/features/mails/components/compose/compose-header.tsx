@@ -141,14 +141,14 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
       return {
         handleAdd: (value: string, suggestion?: RecipientSuggestionItem) => {
           const trimmed = value.trim()
-          if (!trimmed || !isValidEmail(trimmed)) return
+          if (!trimmed || !isValidEmail(trimmed)) return false
           if (
             current.some(
               (recipient) =>
                 recipient.email.toLowerCase() === trimmed.toLowerCase()
             )
           )
-            return
+            return true
           save([
             ...current,
             {
@@ -156,6 +156,7 @@ const ComposeHeader: React.FC<ComposeHeaderProps> = ({ draftId }) => {
               ...(suggestion?.name ? { name: suggestion.name } : {}),
             },
           ])
+          return true
         },
         remove: (index: number) => save(current.filter((_, i) => i !== index)),
       }

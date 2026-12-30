@@ -32,6 +32,7 @@ import { routeParam } from '../../utils/route-param'
 import CreateContactOpener from './create-contact-opener'
 import AddAddressBook from './forms/add'
 import SubscribeSharedAddressBook from './forms/subscribe-shared'
+import ContactLabelsFilter from './labels-filter'
 import SidebarItem from './sidebar-item'
 import SidebarSkeleton from './skeleton'
 
@@ -224,6 +225,7 @@ function Sidebar() {
           <SidebarMenu>{globalItems}</SidebarMenu>
         </SidebarGroup>
       )}
+      <ContactLabelsFilter />
     </>
   )
 }

@@ -6,15 +6,14 @@ import { MobileDayView } from '../mobile-day-view'
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
   useTranslations: () => (key: string, values?: { count?: number }) => {
-    if (key === 'weekView.eventsCount.string') {
+    if (key === 'mobile.weekView.eventsCount.string') {
       const count = values?.count ?? 0
       return `${count} ${count === 1 ? 'event' : 'events'}`
     }
     const translations: Record<string, string> = {
-      'noEvents.string': 'No events',
-      'swipeToChangeDay.string': 'Swipe to change day',
-      'swipeToNavigate.string': '← Swipe to navigate →',
-      'timeSeparator.string': '-',
+      'mobile.noEvents.string': 'No events',
+      'eventForm.allDay.label.string': 'All day',
+      'cancelled.string': 'Cancelled',
     }
     return translations[key] || key
   },
@@ -27,9 +26,11 @@ jest.mock('@/lib/redux/hooks', () => ({
 
 // Mock framer-motion
 jest.mock('framer-motion', () => ({
-  AnimatePresence: ({ children }: any) => <div>{children}</div>,
+  useReducedMotion: () => true,
   motion: {
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+    div: ({ children, initial, animate, transition, ...props }: any) => (
+      <div {...props}>{children}</div>
+    ),
   },
 }))
 
@@ -88,18 +89,21 @@ describe('MobileDayView', () => {
 
   it('should render the component', () => {
     render(<MobileDayView {...defaultProps} />)
-    expect(screen.getByText('15')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Wednesday, January 15' })
+    ).toBeInTheDocument()
   })
 
   it('should display the formatted date', () => {
     render(<MobileDayView {...defaultProps} />)
-    expect(screen.getByText('15')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Wednesday, January 15' })
+    ).toBeInTheDocument()
   })
 
   it('should show "No events" message when there are no events', () => {
     render(<MobileDayView {...defaultProps} />)
     expect(screen.getByText('No events')).toBeInTheDocument()
-    expect(screen.getByText('Swipe to change day')).toBeInTheDocument()
   })
 
   it('should display events for the selected day', () => {
@@ -168,7 +172,7 @@ describe('MobileDayView', () => {
     })
 
     render(<MobileDayView {...defaultProps} events={[event]} />)
-    expect(screen.getByText('Test Event')).toBeInTheDocument()
+    expect(screen.getByText(/2:30\sPM\s–\s4:45\sPM/)).toBeInTheDocument()
   })
 
   it('should display event description when available', () => {
@@ -221,13 +225,8 @@ describe('MobileDayView', () => {
       />
     )
 
-    const eventCard = screen
-      .getByText('Test Event')
-      .closest('div[class*="cursor-pointer"]')
-    if (eventCard) {
-      fireEvent.click(eventCard)
-      expect(mockOnEventClick).toHaveBeenCalledWith(event)
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'Test Event' }))
+    expect(mockOnEventClick).toHaveBeenCalledWith(event)
   })
 
   it('should not call onEventClick when prop is not provided', () => {
@@ -267,9 +266,25 @@ describe('MobileDayView', () => {
     expect(eventTitles[1]).toHaveTextContent('First Event')
   })
 
-  it('should display swipe hint at the bottom', () => {
-    render(<MobileDayView {...defaultProps} />)
-    expect(screen.getByText('← Swipe to navigate →')).toBeInTheDocument()
+  it('says "all day" instead of midnight hours', () => {
+    const event = createMockEvent({
+      all_day: true,
+      start: new Date(2025, 0, 15),
+      end: new Date(2025, 0, 16),
+      date_start: '2025-01-15T00:00:00Z',
+      date_end: '2025-01-16T00:00:00Z',
+    })
+    render(<MobileDayView {...defaultProps} events={[event]} />)
+
+    expect(screen.getByText('All day')).toBeInTheDocument()
+    expect(screen.queryByText(/\d:\d\d/)).not.toBeInTheDocument()
+  })
+
+  it('tells that an event is cancelled', () => {
+    const event = createMockEvent({ status: 'cancelled' })
+    render(<MobileDayView {...defaultProps} events={[event]} />)
+
+    expect(screen.getByText('Cancelled')).toBeInTheDocument()
   })
 
   it('should handle events with same start time', () => {

@@ -5,6 +5,7 @@ import * as React from 'react'
 
 import { buttonVariants } from '@/components/ui/button'
 import { useRestoreFocus } from '@/hooks/use-restore-focus'
+import { firstFocusableIn } from '@/lib/a11y/focus'
 import { focusFirstField } from '@/lib/focus-first-field'
 import { cn } from '@/lib/utils'
 
@@ -46,17 +47,22 @@ const AlertDialogContent = React.forwardRef<
     },
     ref
   ) => {
-    const { rememberFocus, restoreFocus } = useRestoreFocus()
+    const { contentRef, rememberFocus, restoreFocus } = useRestoreFocus(ref)
 
     return (
       <AlertDialogPortal>
         <AlertDialogOverlay className={overlayClassName} />
         <AlertDialogPrimitive.Content
-          ref={ref}
+          ref={contentRef}
           onOpenAutoFocus={(event) => {
             rememberFocus()
             onOpenAutoFocus?.(event)
             if (!event.defaultPrevented) focusFirstField(event)
+            // Radix only focuses the Cancel button: without one, the focus
+            // would stay behind the dialog, which would not be read.
+            if (!event.defaultPrevented && event.target instanceof Element) {
+              firstFocusableIn(event.target)?.focus({ preventScroll: true })
+            }
           }}
           onCloseAutoFocus={(event) => {
             onCloseAutoFocus?.(event)

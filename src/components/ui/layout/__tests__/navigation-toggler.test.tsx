@@ -26,8 +26,8 @@ jest.mock('@/features/offline/network/use-network-status', () => ({
 
 const LABELS = [
   'mail.string',
-  'address_book.string',
   'calendar.string',
+  'address_book.string',
   'tasks.string',
 ]
 
@@ -78,10 +78,17 @@ describe('NavigationToggler', () => {
   })
 
   it('goes to the module', async () => {
+    mockUsePathname.mockReturnValue('/calendars')
     render(<NavigationToggler />)
     await userEvent.click(screen.getByRole('button', { name: 'mail.string' }))
     expect(mockPush).toHaveBeenCalledWith('/u/0/INBOX')
     await userEvent.click(screen.getByRole('button', { name: 'tasks.string' }))
     expect(mockNavigateApp).toHaveBeenCalledWith('/tasks')
+  })
+
+  it('stays where it is on the current module', async () => {
+    render(<NavigationToggler />)
+    await userEvent.click(screen.getByRole('button', { name: 'mail.string' }))
+    expect(mockPush).not.toHaveBeenCalled()
   })
 })

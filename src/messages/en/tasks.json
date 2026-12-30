@@ -231,21 +231,22 @@
           "string": "By status"
         }
       },
-      "calendars": {
-        "title": {
-          "string": "Calendars"
-        },
-        "all": {
-          "string": "All calendars"
-        }
-      },
       "railMore": {
         "string": "{count, plural, one {# more item} other {# more items}}",
         "context": "Tooltip of the collapsed sidebar entry standing for the views and calendars that do not fit; clicking it expands the sidebar"
       },
       "labels": {
         "title": {
-          "string": "Labels"
+          "string": "Labels",
+          "context": "Title of the sidebar section filtering the tasks by label"
+        },
+        "manage": {
+          "string": "Manage labels",
+          "context": "Link to the calendar labels settings, which tasks share"
+        },
+        "clear": {
+          "string": "Show all tasks",
+          "context": "Button removing the label filter of the task list"
         }
       }
     },
@@ -341,7 +342,7 @@
           "string": "No tasks here"
         },
         "description": {
-          "string": "No task matches this calendar or label."
+          "string": "No task has the checked labels."
         }
       }
     },
@@ -450,6 +451,9 @@
       },
       "hint": {
         "string": "Press Enter to add"
+      },
+      "calendar": {
+        "string": "Added to {calendar}"
       }
     },
     "detail": {
@@ -531,14 +535,24 @@
       }
     },
     "labels": {
-      "add_placeholder": {
-        "string": "Add a label…"
+      "choose": {
+        "string": "Add label",
+        "context": "Button opening the list of labels of a task"
       },
-      "add_label": {
-        "string": "New label"
+      "empty": {
+        "string": "No label yet: create them in the calendar settings.",
+        "context": "Shown in the label list of a task when the user has no label; tasks use the calendar labels"
+      },
+      "group": {
+        "string": "Labels",
+        "context": "Accessible name of the list of labels of a task"
       },
       "remove": {
         "string": "Remove label {label}"
+      },
+      "unknown": {
+        "string": "{label} is not one of your labels",
+        "context": "Tooltip of a label of a task that the user's labels do not define"
       },
       "more": {
         "string": "+{count}"

@@ -2,6 +2,7 @@
 
 import { outOfMenus } from '@/hooks/use-restore-focus'
 import { focusIfLost } from '@/lib/a11y/focus'
+import { getLastInput } from '@/lib/a11y/last-input'
 import { useCallback, useEffect, useRef } from 'react'
 
 /** Lets the menu that opened the window give its focus back first. */
@@ -21,15 +22,39 @@ function focusFirstEmptyField(
   root: HTMLElement,
   hasRecipient: boolean,
   hasSubject: boolean
-) {
+): () => void {
+  const title = root.querySelector<HTMLElement>('h2')
+  // On a touch screen, a field would open the keyboard.
+  if (getLastInput() === 'touch') {
+    title?.focus({ preventScroll: true })
+    return () => {}
+  }
+
   const field = !hasRecipient
     ? root.querySelector<HTMLElement>('input[data-field="to"]')
     : !hasSubject
       ? root.querySelector<HTMLElement>('input[name="subject"]')
       : root.querySelector<HTMLElement>(EDITOR)
-  // The editor may still be loading: the title says which window it is.
-  const target = field ?? root.querySelector<HTMLElement>('h2')
-  target?.focus({ preventScroll: true })
+  if (field) {
+    field.focus({ preventScroll: true })
+    return () => {}
+  }
+
+  // The editor is still loading: the title says which window it is, then the
+  // text gets the focus unless the user moved on.
+  title?.focus({ preventScroll: true })
+  const observer = new MutationObserver(() => {
+    const editor = root.querySelector<HTMLElement>(EDITOR)
+    if (!editor) return
+    observer.disconnect()
+    if (document.activeElement === title) editor.focus({ preventScroll: true })
+  })
+  observer.observe(root, {
+    childList: true,
+    subtree: true,
+    attributeFilter: ['contenteditable'],
+  })
+  return () => observer.disconnect()
 }
 
 /** The sidebar, rail and phone buttons all exist: the one on screen. */
@@ -82,10 +107,12 @@ export function useComposeFocus({
     return () => setPageInert(-1)
   }, [isModal])
 
+  const cancelFocus = useRef(() => {})
   const focusMessage = useCallback(() => {
     const root = windowRef.current
     if (!root) return
-    focusFirstEmptyField(
+    cancelFocus.current()
+    cancelFocus.current = focusFirstEmptyField(
       root,
       latest.current.hasRecipient,
       latest.current.hasSubject
@@ -98,6 +125,7 @@ export function useComposeFocus({
     const timer = setTimeout(focusMessage, SETTLE_MS)
     return () => {
       clearTimeout(timer)
+      cancelFocus.current()
       focusIfLost(() =>
         opener instanceof HTMLElement &&
         opener !== document.body &&

@@ -87,7 +87,7 @@ describe('calendars-api tag invalidation', () => {
     }
   )
 
-  it("refetches the owners' calendars but not the users after subscribing", async () => {
+  it("refetches the owners' calendars after subscribing", async () => {
     const store = setupStore()
     const requestUrl = (args: unknown) =>
       typeof args === 'string' ? args : (args as { url?: string })?.url
@@ -96,16 +96,9 @@ describe('calendars-api tag invalidation', () => {
         .length
 
     store.dispatch(
-      endpoints.getSharedCalendarUsers.initiate({
-        page: 1,
-        page_size: 20,
-      }) as never
-    )
-    store.dispatch(
       endpoints.getSharedCalendarsByOwner.initiate('owner@example.org') as never
     )
     await waitForRefetch()
-    expect(countRequests('shared-calendars/users')).toBe(1)
     expect(countRequests('shared-calendars/owner%40example.org')).toBe(1)
 
     await (
@@ -118,7 +111,6 @@ describe('calendars-api tag invalidation', () => {
     ).unwrap()
     await waitForRefetch()
 
-    expect(countRequests('shared-calendars/users')).toBe(1)
     expect(countRequests('shared-calendars/owner%40example.org')).toBe(2)
   })
 
@@ -200,38 +192,6 @@ describe('calendars-api tag invalidation', () => {
       await waitFor(() =>
         expect(ownerCalendars(store)?.[0].subscribed).toBe(false)
       )
-    })
-
-    it('reads the users totals from the X-Pagination header', async () => {
-      mockBaseQuery.mockImplementation(() => ({
-        data: { data: { users: [{ mail: 'a@x.org', username: 'A' }] } },
-        meta: {
-          response: {
-            headers: {
-              get: (name: string) =>
-                name === 'X-Pagination'
-                  ? '{"total":21,"total_pages":2,"first_page":1,"last_page":2,"page":1}'
-                  : null,
-            },
-          },
-        },
-      }))
-      const store = setupStore()
-
-      const result = await (
-        store.dispatch(
-          endpoints.getSharedCalendarUsers.initiate({
-            page: 1,
-            page_size: 20,
-          }) as never
-        ) as unknown as ReturnType<Initiate>
-      ).unwrap()
-
-      expect(result).toEqual({
-        users: [{ owner: 'a@x.org', username: 'A' }],
-        total_count: 21,
-        total_pages: 2,
-      })
     })
   })
 })

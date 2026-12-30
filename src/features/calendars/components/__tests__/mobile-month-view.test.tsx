@@ -16,22 +16,12 @@ jest.mock('next-intl', () => ({
   },
 }))
 
-jest.mock('lucide-react', () => ({
-  ChevronLeft: ({ className }: any) => (
-    <svg className={`lucide-chevron-left ${className}`} />
-  ),
-  ChevronRight: ({ className }: any) => (
-    <svg className={`lucide-chevron-right ${className}`} />
-  ),
-}))
-
 import type { CalendarEvent } from '@/features/calendars'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MobileMonthView } from '../mobile-month-view'
 
 describe('MobileMonthView', () => {
   const mockOnDateSelect = jest.fn()
-  const mockOnNavigate = jest.fn()
 
   // Helper to create complete mock events
   const createMockEvent = (
@@ -53,26 +43,21 @@ describe('MobileMonthView', () => {
   })
 
   const defaultProps = {
-    date: new Date('2026-01-19'),
+    date: new Date(2026, 0, 19),
     events: [],
     onDateSelect: mockOnDateSelect,
-    onNavigate: mockOnNavigate,
+    calendarColorMap: {},
+    defaultColor: '#3b82f6',
   }
 
   beforeEach(() => {
     jest.clearAllMocks()
   })
 
-  it('should render navigation buttons', () => {
+  it('leaves the month navigation to the toolbar', () => {
     render(<MobileMonthView {...defaultProps} />)
-    const buttons = screen.getAllByRole('button')
-    // Should have navigation buttons (previous and next month)
-    const navButtons = buttons.filter(
-      (btn) =>
-        btn.querySelector('.lucide-chevron-left') ||
-        btn.querySelector('.lucide-chevron-right')
-    )
-    expect(navButtons.length).toBeGreaterThanOrEqual(2)
+    // Five weeks of days in January 2026 (Sunday first), nothing else.
+    expect(screen.getAllByRole('button')).toHaveLength(35)
   })
 
   it('should render weekday headers', () => {
@@ -80,34 +65,6 @@ describe('MobileMonthView', () => {
     // Should have 7 weekday headers
     const headers = container.querySelectorAll('.text-muted-foreground.text-xs')
     expect(headers.length).toBeGreaterThanOrEqual(7)
-  })
-
-  it('should call onNavigate when clicking previous month', () => {
-    render(<MobileMonthView {...defaultProps} />)
-    const buttons = screen.getAllByRole('button')
-    // Find button with ChevronLeft icon
-    const prevButton = buttons.find((btn) =>
-      btn.querySelector('.lucide-chevron-left')
-    )
-    expect(prevButton).toBeInTheDocument()
-    if (prevButton) {
-      fireEvent.click(prevButton)
-      expect(mockOnNavigate).toHaveBeenCalled()
-    }
-  })
-
-  it('should call onNavigate when clicking next month', () => {
-    render(<MobileMonthView {...defaultProps} />)
-    const buttons = screen.getAllByRole('button')
-    // Find button with ChevronRight icon
-    const nextButton = buttons.find((btn) =>
-      btn.querySelector('.lucide-chevron-right')
-    )
-    expect(nextButton).toBeInTheDocument()
-    if (nextButton) {
-      fireEvent.click(nextButton)
-      expect(mockOnNavigate).toHaveBeenCalled()
-    }
   })
 
   it('should highlight selected date', () => {
@@ -138,24 +95,17 @@ describe('MobileMonthView', () => {
       ...defaultProps,
       events: [createMockEvent()],
     }
-    const { container } = render(<MobileMonthView {...propsWithEvents} />)
+    render(<MobileMonthView {...propsWithEvents} />)
 
-    const dots = container.querySelectorAll('.absolute.bottom-1.rounded-full')
-    expect(dots.length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('day-event-dot')).toHaveLength(1)
   })
 
-  it('names the arrows and each day, with its number of events', () => {
+  it('names each day, with its number of events', () => {
     render(<MobileMonthView {...defaultProps} events={[createMockEvent()]} />)
 
     expect(
-      screen.getByRole('button', { name: 'toolbar.previous_month.string' })
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'toolbar.next_month.string' })
-    ).toBeInTheDocument()
-    expect(
       screen.getByRole('button', {
-        name: 'Monday, January 19, 2026, mobile.weekView.eventsCount.string',
+        name: 'Monday, January 19, 2026, weekView.eventsCount.string',
         pressed: true,
       })
     ).toBeInTheDocument()

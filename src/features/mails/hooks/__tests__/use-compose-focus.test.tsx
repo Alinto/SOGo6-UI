@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { markDraftRestored, useComposeFocus } from '../use-compose-focus'
 
 type WindowProps = {
@@ -7,6 +7,7 @@ type WindowProps = {
   hasSubject?: boolean
   isMinimized?: boolean
   isModal?: boolean
+  isLoading?: boolean
 }
 
 function ComposeWindow({
@@ -15,6 +16,7 @@ function ComposeWindow({
   hasSubject = false,
   isMinimized = false,
   isModal = false,
+  isLoading = false,
 }: WindowProps) {
   const ref = useComposeFocus({
     draftId,
@@ -32,7 +34,7 @@ function ComposeWindow({
         <>
           <input data-field="to" aria-label="To" />
           <input name="subject" aria-label="Subject" />
-          <textarea aria-label="Body" />
+          {!isLoading && <textarea aria-label="Body" />}
         </>
       )}
     </div>
@@ -68,6 +70,17 @@ describe('useComposeFocus', () => {
     expect(screen.getByText('Reply')).toHaveFocus()
   })
 
+  it('stays on the title on a touch screen, whose keyboard would open', () => {
+    const { rerender } = render(<Page isOpen={false} />)
+    const touch = new MouseEvent('pointerdown', { bubbles: true })
+    Object.defineProperty(touch, 'pointerType', { value: 'touch' })
+    document.body.dispatchEvent(touch)
+    rerender(<Page isOpen />)
+    settle()
+    expect(screen.getByText('Title')).toHaveFocus()
+    fireEvent.keyDown(document.body, { key: 'Shift' })
+  })
+
   it('goes to the first field left to fill in', () => {
     const { unmount } = render(<Page isOpen hasRecipient />)
     settle()
@@ -77,6 +90,35 @@ describe('useComposeFocus', () => {
     render(<Page isOpen hasRecipient hasSubject />)
     settle()
     expect(screen.getByLabelText('Body')).toHaveFocus()
+  })
+
+  it('goes to the text once the editor is loaded, unless the user moved on', async () => {
+    // The page draws the editor itself, later.
+    const addEditor = (root: HTMLElement) => {
+      const editor = document.createElement('textarea')
+      editor.setAttribute('aria-label', 'Late body')
+      root.append(editor)
+      return editor
+    }
+    const open = () => {
+      const view = render(<Page isOpen hasRecipient hasSubject isLoading />)
+      settle()
+      return view
+    }
+
+    const { unmount } = open()
+    const title = screen.getByText('Title')
+    expect(title).toHaveFocus()
+    const editor = addEditor(title.parentElement!)
+    await act(async () => {})
+    expect(editor).toHaveFocus()
+    unmount()
+
+    open()
+    screen.getByLabelText('Subject').focus()
+    addEditor(screen.getByText('Title').parentElement!)
+    await act(async () => {})
+    expect(screen.getByLabelText('Subject')).toHaveFocus()
   })
 
   it('leaves the focus alone for a draft the app reopens', () => {

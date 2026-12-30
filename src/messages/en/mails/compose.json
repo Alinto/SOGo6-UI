@@ -189,7 +189,11 @@
         },
         "more_options": {
             "string": "More options",
-            "context": "Accessible name of the compose overflow menus"
+            "context": "Accessible name of the compose menu with priority and read receipt"
+        },
+        "send_options": {
+            "string": "Send options",
+            "context": "Accessible name of the menu next to the send button"
         },
         "editor": {
             "string": "Message body",

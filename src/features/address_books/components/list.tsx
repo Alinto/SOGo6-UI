@@ -39,6 +39,8 @@ import type { ContactSortField } from '../address-books-api-types'
 import { VCard } from '../address-books-types'
 import { useActiveAddressBookWritable } from '../hooks/use-active-address-book'
 import { useAddressBookName } from '../hooks/use-address-book-name'
+import { useContactLabelOptions } from '../hooks/use-contact-label-options'
+import { useRetainContactLabelFilter } from '../hooks/use-retain-contact-label-filter'
 import {
   useDeleteVCardFromAddressBookMutation,
   useGetAddressBooksQuery,
@@ -58,6 +60,7 @@ import {
 } from '../utils/distribution-list'
 import { routeParam } from '../utils/route-param'
 import AddressBookEmptyState from './address-book-empty-state'
+import { ContactLabelsProvider } from './labels/contact-labels-context'
 import AddressBookListPagination, { MIN_PAGE_SIZE } from './list-pagination'
 import ListSection from './list-section'
 
@@ -133,8 +136,10 @@ function AddressBookList({
     target: 'a[href]',
   })
 
-  const { searchQuery, sortOrder, sortBy } =
+  const { searchQuery, sortOrder, sortBy, labelFilter } =
     useAppSelector(selectAddressBooksUi)
+  const { labels: contactLabels } = useContactLabelOptions()
+  useRetainContactLabelFilter()
   const [deleteContact, { isLoading: isDeleting }] =
     useDeleteVCardFromAddressBookMutation()
   const { data: addressBooks } = useGetAddressBooksQuery(undefined, {
@@ -144,9 +149,16 @@ function AddressBookList({
   const [rawSelectedItems, setSelectedItems] = React.useState<VCard[]>([])
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
 
-  // A selection only covers what is shown: another book, page, search or
-  // sort starts a new one, so a bulk action never hits hidden entries.
-  const selectionScope = [book_id, currentPage, searchQuery, sortBy, sortOrder]
+  // A selection only covers what is shown: another book, page, search, label
+  // filter or sort starts a new one, so a bulk action never hits hidden entries.
+  const selectionScope = [
+    book_id,
+    currentPage,
+    searchQuery,
+    sortBy,
+    sortOrder,
+    labelFilter.join('\n'),
+  ]
     .map(String)
     .join('|')
   const [selectedScope, setSelectedScope] = useState(selectionScope)
@@ -193,6 +205,7 @@ function AddressBookList({
 
   const totalDisplayed = distributionLists.length + contacts.length
   const isSearchActive = searchQuery.trim().length > 0
+  const isLabelFilterActive = labelFilter.length > 0
   const isBookEmpty = items.length === 0 && !isSearchActive && !searchTooShort
   const summaryListCount = serverSide
     ? (listTotal ?? distributionLists.length)
@@ -256,10 +269,13 @@ function AddressBookList({
   const canCreateList = canOfferList && selectedIndividuals.length >= 2
   const hasSelections = canSelect && selectedItems.length > 0
   const showCheckboxes = hasSelections
+  // A label filter hides every distribution list (they carry no label): the
+  // book is not without lists, so no "create your first list" hint.
   const showEmptyLists =
     canOfferList &&
     !isSearchActive &&
     !searchTooShort &&
+    !isLabelFilterActive &&
     !isBookEmpty &&
     summaryListCount === 0 &&
     summaryContactCount > 0
@@ -281,7 +297,7 @@ function AddressBookList({
   }
 
   return (
-    <>
+    <ContactLabelsProvider labels={contactLabels}>
       <div className="animate-content-in flex h-full min-h-0 w-full flex-col overflow-hidden rounded p-4">
         <header className="flex min-w-0 shrink-0 items-start justify-between gap-3">
           <div className="min-w-0 space-y-0.5">
@@ -305,7 +321,8 @@ function AddressBookList({
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            {canOfferList && !showEmptyLists && (
+            {/* The label filter hides the lists: no new list from there */}
+            {canOfferList && !showEmptyLists && !isLabelFilterActive && (
               <Button
                 type="button"
                 variant="outline"
@@ -460,19 +477,31 @@ function AddressBookList({
             />
           )}
 
-          {totalDisplayed === 0 && !isSearchActive && isBookEmpty && (
-            <AddressBookEmptyState
-              variant="empty"
-              bookId={book_id}
-              showCreateAction={canCreateFromEmpty}
-            />
-          )}
-
-          {totalDisplayed === 0 && !isSearchActive && !isBookEmpty && (
+          {totalDisplayed === 0 && !isSearchActive && isLabelFilterActive && (
             <p className="text-muted-foreground mt-3 flex h-14 items-center justify-center rounded-full text-center text-sm">
-              {t('no_items.string')}
+              {t('labels_filter_empty.string')}
             </p>
           )}
+
+          {totalDisplayed === 0 &&
+            !isSearchActive &&
+            !isLabelFilterActive &&
+            isBookEmpty && (
+              <AddressBookEmptyState
+                variant="empty"
+                bookId={book_id}
+                showCreateAction={canCreateFromEmpty}
+              />
+            )}
+
+          {totalDisplayed === 0 &&
+            !isSearchActive &&
+            !isLabelFilterActive &&
+            !isBookEmpty && (
+              <p className="text-muted-foreground mt-3 flex h-14 items-center justify-center rounded-full text-center text-sm">
+                {t('no_items.string')}
+              </p>
+            )}
 
           <ListSection
             variant="lists"
@@ -550,7 +579,7 @@ function AddressBookList({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </ContactLabelsProvider>
   )
 }
 

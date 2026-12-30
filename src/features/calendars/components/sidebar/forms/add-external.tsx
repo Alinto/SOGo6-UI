@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { ColorPicker } from '@/components/ui/color-picker'
 import {
   Dialog,
   DialogContent,
@@ -26,9 +27,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { SidebarGroupAction } from '@/components/ui/sidebar'
+import { CALENDAR_COLORS } from '@/features/calendars/calendar-constants'
 import { DEFAULT_CALENDAR_COLOR } from '@/features/calendars/calendars-types'
 import { useCreateExternalCalendarMutation } from '@/features/calendars/store/calendars-api'
-import { cn } from '@/lib/utils'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -119,19 +120,46 @@ const AddExternalCalendar: React.FC = () => {
             onSubmit={form.handleSubmit(handleSubmit)}
             className="space-y-4"
           >
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('external.name_label.string')}</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="flex items-start gap-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem className="min-w-0 flex-1">
+                    <FormLabel className="block">
+                      {t('external.name_label.string')}
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={t('external.name_placeholder.string')}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="color"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="block">
+                      {t('external.color_label.string')}
+                    </FormLabel>
+                    <FormControl>
+                      <ColorPicker
+                        value={field.value || DEFAULT_CALENDAR_COLOR}
+                        onChange={field.onChange}
+                        colors={CALENDAR_COLORS}
+                        aria-label={t('external.color_label.string')}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
             <FormField
               control={form.control}
               name="url"
@@ -139,29 +167,13 @@ const AddExternalCalendar: React.FC = () => {
                 <FormItem>
                   <FormLabel>{t('external.url_label.string')}</FormLabel>
                   <FormControl>
-                    <Input type="url" {...field} />
-                  </FormControl>
-                  <UrlError />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="color"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('external.color_label.string')}</FormLabel>
-                  <FormControl>
-                    <input
-                      type="color"
-                      value={field.value || DEFAULT_CALENDAR_COLOR}
-                      onChange={(e) => field.onChange(e.target.value)}
-                      className={cn(
-                        'border-input bg-background h-9 w-9 cursor-pointer rounded border p-0.5'
-                      )}
+                    <Input
+                      type="url"
+                      placeholder={t('external.url_placeholder.string')}
+                      {...field}
                     />
                   </FormControl>
-                  <FormMessage />
+                  <UrlError />
                 </FormItem>
               )}
             />

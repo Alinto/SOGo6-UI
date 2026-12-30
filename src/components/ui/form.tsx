@@ -14,6 +14,7 @@ import {
 
 import { Label } from '@/components/ui/label'
 import { announce } from '@/lib/a11y/announcer'
+import { hasFocusMovedSinceInput } from '@/lib/a11y/focus-origin'
 import { cn } from '@/lib/utils'
 
 const Form = FormProvider
@@ -126,7 +127,11 @@ function useDescribedBy(descriptionId: string, messageId: string) {
   return describedBy
 }
 
-/** Reads out an error that appears, unless a failed submit focused a field. */
+/**
+ * Reads out an error that appears, unless a failed submit focused a field: the
+ * screen reader then reads it with the field. Not when that field already had
+ * the focus (Enter pressed in it), nothing is read then.
+ */
 function useAnnounceError(hasError: boolean, messageId: string) {
   const { submitCount } = useFormContext().formState
   const previous = React.useRef({ message: '', submitCount })
@@ -140,6 +145,7 @@ function useAnnounceError(hasError: boolean, messageId: string) {
     if (!message || message === lastMessage) return
     const isReadByFocus =
       submitCount !== lastCount &&
+      hasFocusMovedSinceInput() &&
       document.activeElement?.getAttribute('aria-invalid') === 'true'
     if (!isReadByFocus) announce(message)
   })

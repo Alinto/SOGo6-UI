@@ -17,6 +17,7 @@ import { EndpointBuilder } from '@reduxjs/toolkit/query'
 import type {
   ApiDataResponse,
   ApiDistributionList,
+  AutocompleteArg,
   BookEntriesQueryParams,
   BookEntriesResponse,
   ContactSuggestion,
@@ -27,13 +28,9 @@ import type {
   AddressBookShareData,
   AddressBookShareUser,
   AddressBooks,
-  ApiSharedAddressBookUsersResponse,
   ContactKind,
   SharedAddressBook,
   SharedAddressBookSubscriptionArg,
-  SharedAddressBookUser,
-  SharedAddressBookUsersQueryArg,
-  SharedAddressBookUsersResponse,
   SharedAddressBooksResponse,
   VCard,
 } from '../address-books-types'
@@ -69,8 +66,8 @@ import {
   legacyVCardPath,
   mapContactSortToListSort,
   sharedAddressBookPath,
-  sharedAddressBookUsersPath,
   sharedAddressBooksByOwnerPath,
+  withCategories,
 } from '../utils/api-routes'
 import { createContactApiNotificationHandler } from '../utils/contact-api-notification-handler'
 import {
@@ -96,10 +93,7 @@ import {
   normalizeContact,
   normalizeContactsList,
 } from '../utils/normalize-contact'
-import {
-  type ParsedPagination,
-  parseXPaginationFromMeta,
-} from '../utils/parse-x-pagination'
+import { parseXPaginationFromMeta } from '../utils/parse-x-pagination'
 import { resolveListsQueryResult } from '../utils/resolve-lists-query-result'
 import {
   serializeAddressBookCreate,
@@ -253,30 +247,10 @@ const notifyUnsubscribeSharedBook = notifyMutation({
 })
 
 /** Cache entries of the shared address books dialog. */
-const SHARED_ADDRESS_BOOK_USERS_TAG = {
-  type: SHARED_ADDRESS_BOOKS_SLICE,
-  id: 'USERS',
-} as const
 const SHARED_OWNER_ADDRESS_BOOKS_TAG = {
   type: SHARED_ADDRESS_BOOKS_SLICE,
   id: 'OWNER_ADDRESS_BOOKS',
 } as const
-
-export const getSharedAddressBookUsersQuery = ({
-  page,
-  page_size,
-  search,
-}: SharedAddressBookUsersQueryArg) => {
-  const trimmedSearch = search?.trim()
-  return {
-    url: sharedAddressBookUsersPath(),
-    params: {
-      page,
-      page_size,
-      ...(trimmedSearch ? { search: trimmedSearch } : {}),
-    },
-  }
-}
 
 export const getSharedAddressBooksByOwnerQuery = (owner: string) =>
   sharedAddressBooksByOwnerPath(owner)
@@ -289,35 +263,6 @@ export const updateSharedAddressBookSubscriptionQuery = ({
   method: 'PUT' as const,
   body: { subscribe: subscribe ? 1 : 0 },
 })
-
-/**
- * Normalizes GET /shared-addressbooks/users: the email comes as `mail` (or
- * `owner`) and users without one are dropped. The totals come from the
- * `X-Pagination` header, or from the body's `total_count`; they are left out
- * when neither is sent.
- */
-export function normalizeSharedAddressBookUsersResponse(
-  response:
-    | ApiDataResponse<ApiSharedAddressBookUsersResponse>
-    | ApiSharedAddressBookUsersResponse,
-  pagination?: ParsedPagination | null
-): SharedAddressBookUsersResponse {
-  const data = unwrapApiData(response)
-  const users = (data?.users ?? []).flatMap((user): SharedAddressBookUser[] => {
-    const owner = user.mail || user.owner
-    return owner ? [{ owner, username: user.username || owner }] : []
-  })
-  if (pagination) {
-    return {
-      users,
-      total_count: pagination.total,
-      total_pages: pagination.totalPages,
-    }
-  }
-  return typeof data?.total_count === 'number'
-    ? { users, total_count: data.total_count }
-    : { users }
-}
 
 /**
  * Normalizes GET /shared-addressbooks/{owner}; `owner` fills in address books
@@ -476,6 +421,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       async queryFn(arg, api, _extraOptions, baseQuery) {
         const bookId = typeof arg === 'string' ? arg : arg.bookId
         const params = typeof arg === 'string' ? undefined : arg.params
+        const categories = params?.categories
         const queryParams = buildListQueryParams(params, {
           omitShortSearch: !isLegacyAddressBooksApi(),
         })
@@ -483,7 +429,10 @@ const injectedEndpoints = apiSlice.injectEndpoints({
 
         if (isLegacyAddressBooksApi()) {
           const result = await baseQuery({
-            url: legacyAddressBookEntriesPath(bookId),
+            url: withCategories(
+              legacyAddressBookEntriesPath(bookId),
+              categories
+            ),
             params: queryParams,
             signal,
           })
@@ -506,11 +455,12 @@ const injectedEndpoints = apiSlice.injectEndpoints({
 
         const [contactsResult, listsResult] = await Promise.all([
           baseQuery({
-            url: contactsUrl,
+            url: withCategories(contactsUrl, categories),
             params: queryParams,
             signal,
           }),
-          bookId === ALL_CONTACTS_BOOK_ID
+          // Distribution lists carry no label: none matches a label filter.
+          bookId === ALL_CONTACTS_BOOK_ID || categories?.length
             ? Promise.resolve({
                 data: { data: { lists: [] } },
                 meta: undefined,
@@ -989,24 +939,6 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       },
     }),
 
-    getSharedAddressBookUsers: builder.query<
-      SharedAddressBookUsersResponse,
-      SharedAddressBookUsersQueryArg
-    >({
-      query: getSharedAddressBookUsersQuery,
-      transformResponse: (
-        response:
-          | ApiDataResponse<ApiSharedAddressBookUsersResponse>
-          | ApiSharedAddressBookUsersResponse,
-        meta
-      ) =>
-        normalizeSharedAddressBookUsersResponse(
-          response,
-          parseXPaginationFromMeta(meta)
-        ),
-      providesTags: [SHARED_ADDRESS_BOOK_USERS_TAG],
-    }),
-
     getSharedAddressBooksByOwner: builder.query<SharedAddressBook[], string>({
       query: getSharedAddressBooksByOwnerQuery,
       transformResponse: (
@@ -1025,8 +957,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       SharedAddressBookSubscriptionArg
     >({
       query: updateSharedAddressBookSubscriptionQuery,
-      // Only the owners' address book lists show the subscription state; the
-      // paginated list of users does not change.
+      // Only the owners' address book lists show the subscription state.
       invalidatesTags: [ADDRESS_BOOKS_SLICE, SHARED_OWNER_ADDRESS_BOOKS_TAG],
       async onQueryStarted(
         { key, subscribe },
@@ -1048,11 +979,11 @@ const injectedEndpoints = apiSlice.injectEndpoints({
 
     searchContactsAutocomplete: builder.query<
       ContactSuggestion[],
-      { q: string }
+      AutocompleteArg
     >({
-      query: ({ q }) => ({
+      query: ({ q, type }) => ({
         url: contactsAutocompletePath(),
-        params: { q },
+        params: { q, ...(type ? { type } : {}) },
       }),
       transformResponse: (response: unknown) =>
         normalizeAutocompleteResponse(response as never),
@@ -1060,10 +991,10 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       providesTags: [CONTACTS_AUTOCOMPLETE_SLICE],
     }),
 
-    searchGabAutocomplete: builder.query<ContactSuggestion[], { q: string }>({
-      query: ({ q }) => ({
+    searchGabAutocomplete: builder.query<ContactSuggestion[], AutocompleteArg>({
+      query: ({ q, type }) => ({
         url: contactsGabAutocompletePath(),
-        params: { q },
+        params: { q, ...(type ? { type } : {}) },
       }),
       transformResponse: (response: unknown) =>
         normalizeAutocompleteResponse(response as never),
@@ -1113,7 +1044,10 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       ) {
         if (isLegacyAddressBooksApi()) {
           const result = await baseQuery({
-            url: legacyAddressBookEntriesPath('all'),
+            url: withCategories(
+              legacyAddressBookEntriesPath('all'),
+              params?.categories
+            ),
             params: buildListQueryParams(params),
           })
           if (result.error) return { error: result.error }
@@ -1135,7 +1069,7 @@ const injectedEndpoints = apiSlice.injectEndpoints({
           minSearchLength,
         })
         const result = await baseQuery({
-          url: allContactsPath(),
+          url: withCategories(allContactsPath(), params?.categories),
           params: queryParams,
         })
         if (result.error) return { error: result.error }
@@ -1290,7 +1224,6 @@ export const {
   useLazyGetAddressBookShareQuery,
   useSetAddressBookShareMutation,
   useSubscribeAddressBookUserMutation,
-  useGetSharedAddressBookUsersQuery,
   useGetSharedAddressBooksByOwnerQuery,
   useUpdateSharedAddressBookSubscriptionMutation,
   useSearchContactsAutocompleteQuery,

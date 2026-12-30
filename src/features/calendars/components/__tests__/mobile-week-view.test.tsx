@@ -6,27 +6,12 @@ jest.mock('@/lib/i18n/date-locales', () => {
 })
 
 jest.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => {
-    const translations: Record<string, string> = {
-      'CALENDARS.mobile.swipeHint.string': '← Swipe to see all days →',
-    }
-    return translations[key] || key
-  },
+  useTranslations: () => (key: string) => key,
   useLocale: () => 'en',
 }))
 
-jest.mock('framer-motion', () => ({
-  motion: {
-    button: ({ children, onClick, className, ...props }: any) => (
-      <button onClick={onClick} className={className} {...props}>
-        {children}
-      </button>
-    ),
-  },
-}))
-
 import type { CalendarEvent } from '@/features/calendars'
-import { fireEvent, render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MobileWeekView } from '../mobile-week-view'
 
 describe('MobileWeekView', () => {
@@ -51,7 +36,7 @@ describe('MobileWeekView', () => {
   })
 
   const defaultProps = {
-    date: new Date('2026-01-19'),
+    date: new Date(2026, 0, 19),
     events: [],
     calendarColorMap: {},
     defaultColor: '#3b82f6',
@@ -91,9 +76,16 @@ describe('MobileWeekView', () => {
       ...defaultProps,
       events: [createMockEvent()],
     }
-    const { container } = render(<MobileWeekView {...propsWithEvents} />)
+    render(<MobileWeekView {...propsWithEvents} />)
 
-    const indicators = container.querySelectorAll('[style*="width: 6px"]')
-    expect(indicators.length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('day-event-dot')).toHaveLength(1)
+  })
+
+  it("starts on the locale's first day, like the desktop grid", () => {
+    render(<MobileWeekView {...defaultProps} />)
+    // January 18, 2026 is a Sunday.
+    expect(screen.getAllByRole('button')[0]).toHaveAccessibleName(
+      'Sunday, January 18, 2026'
+    )
   })
 })

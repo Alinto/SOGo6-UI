@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { CalendarNamesContext } from '../../hooks/use-spoken-event'
-import GridEvent from '../grid-event'
+import { MonthEventContent, TimeGridEventContent } from '../grid-event'
 
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
@@ -13,72 +13,90 @@ jest.mock('@/lib/redux/hooks', () => ({
     select({ auth: { user: { email: 'me@example.com' } } }),
 }))
 
-type Props = ComponentProps<typeof GridEvent>
+type Props = ComponentProps<typeof TimeGridEventContent>
 
 const renderEvent = (
+  Content: typeof TimeGridEventContent,
   event: Partial<Props['event']> = {},
   props: Partial<Props> = {}
 ) =>
   render(
     <CalendarNamesContext.Provider value={{ 'cal-1': 'Work' }}>
-      <GridEvent
-        {...({
-          title: 'Team meeting',
-          event: {
-            title: 'Team meeting',
-            calendar_id: 'cal-1',
-            allDay: false,
-            start: new Date(2026, 11, 21, 9, 0),
-            end: new Date(2026, 11, 21, 10, 30),
-            ...event,
-          },
-          ...props,
-        } as Props)}
-      />
+      <button type="button">
+        <Content
+          {...({
+            event: {
+              title: 'Team meeting',
+              calendar_id: 'cal-1',
+              allDay: false,
+              start: new Date(2026, 11, 21, 9, 0),
+              end: new Date(2026, 11, 21, 10, 30),
+              ...event,
+            },
+            ...props,
+          } as Props)}
+        />
+      </button>
     </CalendarNamesContext.Provider>
   )
 
-describe('GridEvent', () => {
-  it('tells the date, the times and the calendar', () => {
-    const { container } = renderEvent({ location: 'Room 2' })
-    expect(container).toHaveTextContent(/^Team meeting ?, /)
-    expect(container).toHaveTextContent(/Monday, December 21, 2026/)
-    expect(container).toHaveTextContent(/9:00.*10:30/)
-    expect(container).toHaveTextContent(/Room 2, Work$/)
+/** The library draws the button around an event of the time grid. */
+const spokenName = () => screen.getByRole('button').textContent
+
+describe.each([
+  ['time grid', TimeGridEventContent],
+  ['month', MonthEventContent],
+])('event of the %s', (_, Content) => {
+  it('tells the date, the times, the place and the calendar, once', () => {
+    renderEvent(Content, { location: 'Room 2' })
+    const button = screen.getByRole('button', {
+      name: /^Team meeting ?, Monday, December 21, 2026.*9:00.*10:30.*, Room 2, Work$/,
+    })
+    expect(button).toBeInTheDocument()
   })
 
-  it('tells that an event lasts all day or is cancelled', () => {
-    const { container } = renderEvent({ all_day: true, status: 'cancelled' })
-    expect(container).toHaveTextContent('grid.all_day.string')
-    expect(container).toHaveTextContent('grid.cancelled.string')
+  it('tells that an event lasts all day', () => {
+    renderEvent(Content, { all_day: true, allDay: true })
+    expect(spokenName()).toContain('grid.all_day.string')
   })
 
   it('tells that an event is recurring', () => {
-    const { container } = renderEvent({ recurrence_id: '2026-12-21' })
-    expect(container).toHaveTextContent('grid.recurring.string')
+    renderEvent(Content, { recurrence_id: '2026-12-21' })
+    expect(spokenName()).toContain('grid.recurring.string')
   })
 
   it.each([
-    ['needs-action' as const, true],
-    ['accepted' as const, false],
-  ])('for a %s invitation, tells an answer is expected: %s', (status, told) => {
-    const { container } = renderEvent({
-      attendees: [
-        { email: 'Me@example.com', status },
-        { email: 'other@example.com', status: 'needs-action' },
-      ] as Props['event']['attendees'],
-    })
-    expect(container.textContent?.includes('grid.answer_expected.string')).toBe(
-      told
-    )
+    ['cancelled', { status: 'cancelled' as const }],
+    [
+      'unanswered',
+      {
+        attendees: [
+          { email: 'Me@example.com', status: 'needs-action' },
+          { email: 'other@example.com', status: 'accepted' },
+        ] as Props['event']['attendees'],
+      },
+    ],
+  ])('tells that an event is %s', (state, event) => {
+    renderEvent(Content, event)
+    expect(spokenName()).toContain(`${state}.string`)
   })
+})
 
-  it('is a button only where the grid does not provide one', () => {
-    const { unmount } = renderEvent()
+describe('control of an event', () => {
+  it.each([
+    ['time grid', TimeGridEventContent],
+    ['month', MonthEventContent],
+  ])('is only added where the library has none: %s', (_, Content) => {
+    const event = {
+      title: 'Team meeting',
+      allDay: false,
+      start: new Date(2026, 11, 21, 9, 0),
+      end: new Date(2026, 11, 21, 10, 30),
+    } as Props['event']
+    const { rerender } = render(<Content event={event} />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    unmount()
 
-    renderEvent({}, { slotStart: new Date(2026, 11, 21) })
+    rerender(<Content event={event} slotStart={new Date(2026, 11, 21)} />)
     expect(
       screen.getByRole('button', { name: /^Team meeting ?, / })
     ).toBeInTheDocument()

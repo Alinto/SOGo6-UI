@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 const mockUseTaskState = jest.fn()
 
 jest.mock('../../hooks/use-task-state', () => ({
@@ -71,6 +71,10 @@ jest.mock('next-intl', () => ({
 
 jest.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => true }))
 
+jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
+  useCalendarLabelOptions: () => ({ labels: [], isLoaded: true }),
+}))
+
 jest.mock('../tasks-toolbar', () => ({
   __esModule: true,
   default: ({ title }: { title: string }) => (
@@ -110,11 +114,11 @@ describe('TasksPage', () => {
       emptyVariant: 'all',
       isLoading: false,
       calendars: [],
-      writableCalendars: [],
+      defaultTaskCalendar: null,
       ui: {
         statusFilter: 'all',
         selectedTaskKey: null,
-        selectedCategory: null,
+        labelFilter: [],
         sortBy: 'due',
         groupBy: 'date',
         viewMode: 'list',
@@ -123,7 +127,6 @@ describe('TasksPage', () => {
         searchQuery: '',
         isFormOpen: false,
         editingTaskKey: null,
-        selectedCalendarKey: null,
         selectionMode: false,
         selectedTaskKeys: [],
       },
@@ -144,6 +147,8 @@ describe('TasksPage', () => {
       allSelected: false,
       someSelected: false,
       bulkActionIsReopen: false,
+      modifiableCount: 0,
+      deletableCount: 0,
       handleEnterSelectionMode: jest.fn(),
       handleExitSelectionMode: jest.fn(),
       handleToggleTaskSelection: jest.fn(),
@@ -197,6 +202,60 @@ describe('TasksPage', () => {
       expect(state.openTask).toHaveBeenCalledWith('t9')
     })
   })
+
+  describe('open task no longer in the list', () => {
+    const openMissingTask = (state: Record<string, unknown>) => {
+      const base = mockUseTaskState()
+      mockUseTaskState.mockReturnValue({
+        ...base,
+        ...state,
+        ui: { ...base.ui, selectedTaskKey: 't1' },
+      })
+      render(<TasksPage />)
+      return base.openTask as jest.Mock
+    }
+
+    it('closes its panel', () => {
+      expect(openMissingTask({ isFetching: false })).toHaveBeenCalledWith(null)
+    })
+
+    it.each([['isLoading'], ['isFetching'], ['isError']])(
+      'keeps it open while the list is not known (%s)',
+      (flag) => {
+        expect(openMissingTask({ [flag]: true })).not.toHaveBeenCalled()
+      }
+    )
+  })
+
+  it.each([
+    ['modify', 1],
+    ['view-all', 0],
+  ])(
+    'completes the open task with "x" following its rights (%s)',
+    (level, calls) => {
+      const base = mockUseTaskState()
+      mockUseTaskState.mockReturnValue({
+        ...base,
+        allTasks: [{ key: 't1', id: 't1', title: 'A', calendar_key: 'shared' }],
+        calendars: [
+          {
+            key: 'shared',
+            name: 'Shared',
+            source_type: 'shared',
+            rights: {
+              public: level,
+              can_create_objects: false,
+              can_erase_objects: false,
+            },
+          },
+        ],
+        ui: { ...base.ui, selectedTaskKey: 't1' },
+      })
+      render(<TasksPage />)
+      fireEvent.keyDown(document.body, { key: 'x' })
+      expect(base.handleToggleComplete).toHaveBeenCalledTimes(calls)
+    }
+  )
 
   it('passes the load error and retry to the task list', () => {
     const refetch = jest.fn()

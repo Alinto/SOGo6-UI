@@ -1,8 +1,5 @@
 import { createApiNotificationHandler } from '@/features/notifications/api-notification-handler'
-import {
-  apiSlice,
-  TASKS_SLICE,
-} from '@/lib/redux/api/api-slice'
+import { apiSlice, TASKS_SLICE } from '@/lib/redux/api/api-slice'
 import type { BaseQueryFn } from '@reduxjs/toolkit/query'
 import { EndpointBuilder } from '@reduxjs/toolkit/query'
 import type {
@@ -58,9 +55,7 @@ const notifyDeleteTask = createTaskNotifyMutation({
   errorMessage: 'task_delete.error.message.string',
 })
 
-function unwrapTaskResponse(
-  response: ApiTaskResponse | Task
-): Task {
+function unwrapTaskResponse(response: ApiTaskResponse | Task): Task {
   const raw = 'data' in response ? response.data : response
   return normalizeTask(raw)
 }
@@ -75,22 +70,6 @@ const injectedEndpoints = apiSlice.injectEndpoints({
       transformResponse: (response: ApiTaskListResponse | Task[]) =>
         normalizeTasksList(response),
       providesTags: [TASKS_SLICE],
-    }),
-
-    getCalendarTasks: builder.query<
-      Task[],
-      { calendarKey: string; params?: TaskQueryParams }
-    >({
-      query: ({ calendarKey, params }) => ({
-        url: calendarTasksUrl(calendarKey),
-        params: params ?? {},
-      }),
-      transformResponse: (response: ApiTaskListResponse | Task[]) =>
-        normalizeTasksList(response),
-      providesTags: (result, error, arg) => [
-        TASKS_SLICE,
-        { type: TASKS_SLICE, id: arg.calendarKey },
-      ],
     }),
 
     getTaskById: builder.query<Task, string>({
@@ -164,7 +143,6 @@ const injectedEndpoints = apiSlice.injectEndpoints({
 
 export const {
   useGetTasksQuery,
-  useGetCalendarTasksQuery,
   useGetTaskByIdQuery,
   useCreateTaskMutation,
   useUpdateTaskMutation,

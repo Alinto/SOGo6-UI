@@ -1,5 +1,6 @@
 'use client'
 
+import { markDraftRestored } from '@/features/mails/hooks/use-compose-focus'
 import {
   createDraft,
   type MailComposeAttachment,
@@ -70,6 +71,7 @@ export function useOfflineDraftHydration() {
       }
       for (const d of drafts) {
         if (openDraftIds.includes(d.id)) continue
+        markDraftRestored(d.id)
         dispatch(
           createDraft({
             draftId: d.id,

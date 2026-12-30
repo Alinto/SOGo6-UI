@@ -3,8 +3,10 @@
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import Spinner from '@/components/ui/spinner'
+import { DEFAULT_CONTACT_SEARCH_MIN_LENGTH } from '@/features/address_books/address-books-constants'
 import { useRecipientSuggestions } from '@/features/address_books/hooks/use-recipient-suggestions'
 import { useAnnounceRemoved } from '@/hooks/use-announce-removed'
+import { useAnnounceSuggestions } from '@/hooks/use-announce-suggestions'
 import { useListFocus } from '@/hooks/use-list-focus'
 import { cn, tagDismissButtonClassName } from '@/lib/utils'
 import { Search, UserPlus, X } from 'lucide-react'
@@ -98,7 +100,12 @@ export default function AttendeeInput({
     return () => clearTimeout(timer)
   }, [inputValue])
 
-  const { suggestions = [], isFetching } = useRecipientSuggestions(debouncedQ)
+  const { suggestions = [], isFetching } = useRecipientSuggestions(
+    debouncedQ,
+    false,
+    DEFAULT_CONTACT_SEARCH_MIN_LENGTH,
+    'user'
+  )
 
   const filteredSuggestions = useMemo(
     () =>
@@ -148,6 +155,12 @@ export default function AttendeeInput({
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
+  const announceAdded = useAnnounceSuggestions({
+    query: debouncedQ.length >= 2 ? debouncedQ : '',
+    count: filteredSuggestions.length + (showDirectAdd ? 1 : 0),
+    isReady: !panelDismissed && !isFetching,
+  })
+
   const addAttendee = useCallback(
     (item: AttendeeInputItem) => {
       if (maxAttendees && value.length >= maxAttendees) {
@@ -163,13 +176,14 @@ export default function AttendeeInput({
         return
       }
       onChange([...value, item])
+      announceAdded(item.name || item.email)
       setInputValue('')
       setDebouncedQ('')
       setPanelDismissed(true)
       setError(null)
       inputRef.current?.focus()
     },
-    [value, onChange, maxAttendees, t]
+    [value, onChange, maxAttendees, t, announceAdded]
   )
 
   const handleAddRaw = useCallback(() => {
@@ -344,8 +358,10 @@ export default function AttendeeInput({
                   role="option"
                   aria-selected={idx === effectiveHighlight}
                   onMouseEnter={() => setHighlighted(idx)}
-                  onMouseDown={(e) => {
-                    e.preventDefault()
+                  tabIndex={-1}
+                  // Keeps the focus in the field.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
                     addAttendee({ email: user.email, name: user.name })
                   }}
                   className={cn(
@@ -397,8 +413,10 @@ export default function AttendeeInput({
                   role="option"
                   aria-selected={effectiveHighlight === suggestionCount}
                   onMouseEnter={() => setHighlighted(suggestionCount)}
-                  onMouseDown={(e) => {
-                    e.preventDefault()
+                  tabIndex={-1}
+                  // Keeps the focus in the field.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
                     handleAddRaw()
                   }}
                   className={cn(
