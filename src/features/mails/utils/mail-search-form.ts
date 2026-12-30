@@ -5,6 +5,10 @@ import type {
   MailSearchParams,
   MailSearchSize,
 } from '../mails-types'
+import {
+  RAW_LABEL_QUERY_NAMES,
+  type LabelQueryNames,
+} from './label-query-names'
 
 export const dateRangePresets = [
   'anytime',
@@ -260,21 +264,24 @@ export function mailSearchParamsToFormValues(
 }
 
 /** Recognized `key:value` operators in the advanced search query bar. */
-type QueryTokenKey =
-  | 'from'
-  | 'to'
-  | 'bcc'
-  | 'subject'
-  | 'has'
-  | 'type'
-  | 'after'
-  | 'before'
-  | 'size'
-  | 'is'
-  | 'in'
-  | 'label'
-  | 'subfolders'
-  | 'match'
+export const QUERY_TOKEN_KEYS = [
+  'from',
+  'to',
+  'bcc',
+  'subject',
+  'has',
+  'type',
+  'after',
+  'before',
+  'size',
+  'is',
+  'in',
+  'label',
+  'subfolders',
+  'match',
+] as const
+
+export type QueryTokenKey = (typeof QUERY_TOKEN_KEYS)[number]
 
 /** Matches any recognized `key:value` operator anywhere in a string, e.g. "to:jane". */
 export const ADVANCED_QUERY_TOKEN_RE =
@@ -284,7 +291,7 @@ export const ADVANCED_QUERY_TOKEN_RE =
 // token (e.g. a free-text search for literal "to:5") must also be quoted,
 // not just multi-word values — otherwise it renders unquoted and gets
 // silently reinterpreted as that operator the next time the bar is parsed.
-function quoteIfNeeded(value: string): string {
+export function quoteIfNeeded(value: string): string {
   return /\s/.test(value) || ADVANCED_QUERY_TOKEN_RE.test(value)
     ? `"${value}"`
     : value
@@ -294,17 +301,18 @@ function quoteIfNeeded(value: string): string {
  * Renders active search params as a advanced-style query string (e.g.
  * `to:jane subject:invoice`) for display/editing in the advanced search bar.
  *
- * The `operator` only ever governs how the match *criteria* (subject/from/
- * to/bcc/free text) combine — scoping filters (has:, type:, after:/before:,
- * is:, in:, subfolders:, label:) are always plain AND constraints on top,
- * regardless of `operator`. When it's OR, that's rendered as a leading
+ * The server combines every criterion by the `operator`, filters included
+ * (label:, is:, after:…); only in:, subfolders: and type: always narrow
+ * the search. When the operator is OR, that's rendered as a leading
  * `match:any` token (consistent with the rest of the key:value syntax,
  * rather than an inline "OR" keyword — see `applyQueryToken`/parsing below)
- * rather than folded into the criteria themselves, so filters never end up
- * looking like an alternative match (e.g. `from:test OR in:INBOX`, where the
- * folder isn't really an alternative to `from:test`).
+ * rather than folded into the criteria themselves, so the folder never ends
+ * up looking like an alternative match (e.g. `from:test OR in:INBOX`).
  */
-export function mailSearchParamsToQueryText(params: MailSearchParams): string {
+export function mailSearchParamsToQueryText(
+  params: MailSearchParams,
+  labelNames: LabelQueryNames = RAW_LABEL_QUERY_NAMES
+): string {
   const criteria: string[] = []
   const filters: string[] = []
   const push = (key: QueryTokenKey, value: string) => {
@@ -334,7 +342,8 @@ export function mailSearchParamsToQueryText(params: MailSearchParams): string {
     params.folders.forEach((folder) => push('in', folder))
   }
   if (params.include_subfolders) filters.push('subfolders:true')
-  params.labels?.forEach((label) => push('label', label))
+  // Shown by the name the user sees (`label:Work`, not `label:$label2`).
+  params.labels?.forEach((label) => push('label', labelNames.toText(label)))
 
   // Always render an explicit "match:any" when the operator is OR, even with
   // zero or one criterion (where AND/OR are currently equivalent): dropping
@@ -348,7 +357,7 @@ export function mailSearchParamsToQueryText(params: MailSearchParams): string {
 
 // Matches, in order of priority: a `key:"quoted value"` token, a `key:value`
 // token, a free-standing `"quoted phrase"`, or a free-standing word.
-const QUERY_TOKEN_RE =
+export const QUERY_TOKEN_RE =
   /([A-Za-z]+):"([^"]*)"|([A-Za-z]+):(\S+)|"([^"]*)"|(\S+)/g
 
 /**
@@ -366,7 +375,8 @@ export function splitQueryTokens(text: string): string[] {
 function applyQueryToken(
   values: SearchFormValues,
   key: string,
-  value: string
+  value: string,
+  labelNames: LabelQueryNames
 ): boolean {
   switch (key) {
     case 'from':
@@ -426,11 +436,39 @@ function applyQueryToken(
       return false
     case 'label':
       if (!value) return false
-      values.labels = [...values.labels, value]
+      values.labels = [...values.labels, labelNames.fromText(value)]
       return true
     default:
       return false
   }
+}
+
+// A date of `after:` / `before:` as the server reads it: an ISO 8601 day,
+// optionally with a time.
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/
+
+/**
+ * Whether `value` is a value of `key` in the search bar, so the key menu of
+ * a chip only offers the keys that fit its value (no date key for a word).
+ * Same rules as the parser, plus a real date for `after:` / `before:` (the
+ * server rejects any other). An empty value fits every key.
+ */
+export function queryTokenAcceptsValue(
+  key: QueryTokenKey,
+  value: string
+): boolean {
+  const trimmed = value.trim()
+  if (!trimmed) return true
+  if (key === 'match') return trimmed === 'any' || trimmed === 'all'
+  if (key === 'after' || key === 'before') {
+    return ISO_DATE_RE.test(trimmed) && !Number.isNaN(Date.parse(trimmed))
+  }
+  return applyQueryToken(
+    { ...defaultSearchFormValues },
+    key,
+    trimmed,
+    RAW_LABEL_QUERY_NAMES
+  )
 }
 
 /**
@@ -445,7 +483,8 @@ function applyQueryToken(
  */
 export function queryTextToSearchFormValues(
   text: string,
-  base: SearchFormValues
+  base: SearchFormValues,
+  labelNames: LabelQueryNames = RAW_LABEL_QUERY_NAMES
 ): SearchFormValues {
   const values: SearchFormValues = {
     ...base,
@@ -485,7 +524,7 @@ export function queryTextToSearchFormValues(
         (tokenValue === 'any' || tokenValue === 'all')
       ) {
         matchOperator = tokenValue === 'any' ? 'OR' : 'AND'
-      } else if (!applyQueryToken(values, tokenKey, tokenValue)) {
+      } else if (!applyQueryToken(values, tokenKey, tokenValue, labelNames)) {
         freeWords.push(raw)
       }
     } else if (quotedFree !== undefined) {

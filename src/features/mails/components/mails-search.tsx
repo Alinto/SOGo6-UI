@@ -20,6 +20,13 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePathname, useRouter } from '@/lib/i18n/navigation'
 import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -28,6 +35,7 @@ import { useTranslations } from 'next-intl'
 import { useParams, useSearchParams } from 'next/navigation'
 import {
   memo,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -36,7 +44,9 @@ import {
   type MouseEvent,
 } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { useMailLabelQueryNames } from '../hooks/use-mail-label-query-names'
 import { useMailListLabels } from '../hooks/use-mail-list-labels'
+import { useQueryTokenKeyNames } from '../hooks/use-query-token-key-names'
 import type { MailSearchFieldScope, MailSearchParams } from '../mails-types'
 import { clearMailSearch, setMailSearch } from '../store/mail-search-slice'
 import {
@@ -65,16 +75,22 @@ import {
   searchParamsToQuickFilter,
   type MailListQuickFilter,
 } from '../utils/quick-filter-search'
+import { takeTypedKey } from '../utils/search-query-chips'
 import SearchFolders, { ALL_FOLDERS } from './search-folders'
 import SearchMoreOptions from './search-more-options'
 import SearchQueryPreview, {
   countSearchCriteria,
   useSearchQueryTokens,
 } from './search-query-preview'
+import SearchTokenBar from './search-token-bar'
 
 // Key focusing the search field from anywhere in the mail module, as in
 // most mail clients. Shown in the field while it is empty.
 const SEARCH_SHORTCUT_KEY = '/'
+// The shortcut is only shown where a keyboard is likely: not on phones and
+// tablets, which have no mouse or trackpad whatever their width.
+const SEARCH_SHORTCUT_MEDIA =
+  '(min-width: 768px) and (hover: hover) and (pointer: fine)'
 
 /** Whether a key press happens while the user is typing somewhere. */
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -163,12 +179,21 @@ export function MailsSearch() {
     currentFolderPath === ADVANCED_SEARCH_ROUTE_SEGMENT
   const quickFilter = toMailListApiFilter(searchParams.get('filter'))
   const quickFilterLabels = useMailListLabels()
+  // Labels are written in the bar by their shown name (`label:Work`, not
+  // `label:$label2`) and read back to their keyword on submit.
+  const labelNames = useMailLabelQueryNames()
+  const keyNames = useQueryTokenKeyNames()
+  const toQueryText = useCallback(
+    (params: MailSearchParams) =>
+      mailSearchParamsToQueryText(params, labelNames),
+    [labelNames]
+  )
   const quickFilterKey = toQuickFilterKey(quickFilter, quickFilterLabels)
   const quickFilterText = useMemo(() => {
     if (isOnAdvancedSearchRoute) return ''
     const params = quickFilterToSearchParams(quickFilter, quickFilterLabels)
-    return params ? mailSearchParamsToQueryText(params) : ''
-  }, [isOnAdvancedSearchRoute, quickFilter, quickFilterLabels])
+    return params ? toQueryText(params) : ''
+  }, [isOnAdvancedSearchRoute, quickFilter, quickFilterLabels, toQueryText])
   const showsQuickFilter = !isSearchActiveForAccount && quickFilterText !== ''
   const quickFilteredSearch = useMemo(
     () =>
@@ -203,8 +228,22 @@ export function MailsSearch() {
   // "to:") directly into the simple bar.
   const [barMode, setBarMode] = useState<'simple' | 'advanced'>('simple')
   const [advancedQueryText, setAdvancedQueryText] = useState('')
+  // Set when typing a criterion switches the bar to advanced: the chip bar
+  // then mounts with the focus in that criterion. Cleared once back to the
+  // simple bar, so a later switch (a new search…) does not take the focus.
+  const [focusLastChip, setFocusLastChip] = useState(false)
+  if (barMode === 'simple' && focusLastChip) setFocusLastChip(false)
   const simplePrefilledRef = useRef(false)
   const queryInputRef = useRef<HTMLInputElement>(null)
+  const mayHaveKeyboard = useMediaQuery(SEARCH_SHORTCUT_MEDIA)
+  const [shortcutTooltipOpen, setShortcutTooltipOpen] = useState(false)
+  const queryFieldRef = useRef<HTMLDivElement>(null)
+  // Not once in the field: the shortcut is useless there, and Radix would
+  // open the tooltip on focus too.
+  const handleShortcutTooltipChange = (open: boolean) =>
+    setShortcutTooltipOpen(
+      open && !queryFieldRef.current?.contains(document.activeElement)
+    )
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -228,6 +267,11 @@ export function MailsSearch() {
   // Quick filters the bar was last prefilled with during a search: the bar
   // is prefilled again when they change.
   const prefilledQuickKeyRef = useRef<string | null>(null)
+  // Search the bar was last prefilled with (as query text, so the key order
+  // of the params does not matter): the bar is prefilled again when the
+  // search changes from outside it, e.g. labels checked one after the other
+  // in the sidebar, or back/forward on the advanced search route.
+  const prefilledSearchKeyRef = useRef<string | null>(null)
 
   // The simple search bar and the advanced search modal are deliberately
   // decoupled: each owns its own form and can set the active mail search on
@@ -243,29 +287,31 @@ export function MailsSearch() {
 
   useEffect(() => {
     if (!isSearchActiveForAccount) return
+    const params = mailSearch.params ?? {}
+    const searchKey = toQueryText(params)
     if (
       simplePrefilledRef.current &&
-      prefilledQuickKeyRef.current === quickFilterKey
+      prefilledQuickKeyRef.current === quickFilterKey &&
+      prefilledSearchKeyRef.current === searchKey
     ) {
       return
     }
-    const params = mailSearch.params ?? {}
     if (!quickFilteredSearch.applied && isSimpleBarCompatible(params)) {
       setBarMode('simple')
       simpleForm.reset(mailSearchParamsToFormValues(params))
     } else {
       setBarMode('advanced')
-      setAdvancedQueryText(
-        mailSearchParamsToQueryText(quickFilteredSearch.params)
-      )
+      setAdvancedQueryText(toQueryText(quickFilteredSearch.params))
     }
     simplePrefilledRef.current = true
     prefilledQuickKeyRef.current = quickFilterKey
+    prefilledSearchKeyRef.current = searchKey
   }, [
     isSearchActiveForAccount,
     mailSearch.params,
     quickFilteredSearch,
     quickFilterKey,
+    toQueryText,
     simpleForm,
   ])
 
@@ -334,6 +380,7 @@ export function MailsSearch() {
       simplePrefilledRef.current = false
       advancedPrefilledRef.current = false
       prefilledQuickKeyRef.current = null
+      prefilledSearchKeyRef.current = null
       // Re-run on each quick filter change, so the bar follows the buttons.
       setBarMode(quickFilterText ? 'advanced' : 'simple')
       setAdvancedQueryText(quickFilterText)
@@ -406,9 +453,12 @@ export function MailsSearch() {
       setAdvancedQueryText(value)
       return
     }
-    if (ADVANCED_QUERY_TOKEN_RE.test(value)) {
+    // `to:j`, or a key and its colon as shown (`Label:`): on to the chips.
+    if (ADVANCED_QUERY_TOKEN_RE.test(value) || takeTypedKey(value, keyNames)) {
       setBarMode('advanced')
       setAdvancedQueryText(value)
+      // The advanced bar replaces the input: keep typing in the criterion.
+      setFocusLastChip(true)
       return
     }
     handleActiveValueChange(value)
@@ -461,6 +511,8 @@ export function MailsSearch() {
       operator: 'OR',
       folder: folderScope,
     })
+    // The bar already shows this search: no prefill over what was typed.
+    prefilledSearchKeyRef.current = toQueryText(params)
     dispatch(
       setMailSearch({
         accountId,
@@ -482,10 +534,11 @@ export function MailsSearch() {
   const submitAdvancedQueryText = () => {
     const baseFolder =
       mailSearch.params?.folders?.[0] ?? (currentFolderPath || 'all')
-    const values = queryTextToSearchFormValues(advancedQueryText, {
-      ...defaultSearchFormValues,
-      folder: baseFolder,
-    })
+    const values = queryTextToSearchFormValues(
+      advancedQueryText,
+      { ...defaultSearchFormValues, folder: baseFolder },
+      labelNames
+    )
     const params = buildMailSearchParams(values)
 
     // Outside a search, a query the quick filters can express (e.g. the
@@ -501,7 +554,7 @@ export function MailsSearch() {
         currentFolderPath
       )
       if (nextQuickFilter) {
-        const nextText = mailSearchParamsToQueryText(
+        const nextText = toQueryText(
           quickFilterToSearchParams(
             nextQuickFilter.filter,
             nextQuickFilter.labels
@@ -522,7 +575,8 @@ export function MailsSearch() {
     prefilledQuickKeyRef.current = dropQuickFilters
       ? toQuickFilterKey(undefined, keptQuickLabels)
       : quickFilterKey
-    setAdvancedQueryText(mailSearchParamsToQueryText(params))
+    prefilledSearchKeyRef.current = toQueryText(params)
+    setAdvancedQueryText(prefilledSearchKeyRef.current)
     dispatch(
       setMailSearch({
         accountId,
@@ -568,8 +622,9 @@ export function MailsSearch() {
     // The modal was prefilled with the quick filters (see above): the new
     // URL only keeps the labels the search could not express.
     prefilledQuickKeyRef.current = toQuickFilterKey(undefined, keptQuickLabels)
+    prefilledSearchKeyRef.current = toQueryText(params)
     setBarMode('advanced')
-    setAdvancedQueryText(mailSearchParamsToQueryText(params))
+    setAdvancedQueryText(prefilledSearchKeyRef.current)
     dispatch(
       setMailSearch({
         accountId,
@@ -588,6 +643,7 @@ export function MailsSearch() {
     simplePrefilledRef.current = false
     advancedPrefilledRef.current = false
     prefilledQuickKeyRef.current = null
+    prefilledSearchKeyRef.current = null
     setBarMode('simple')
     setAdvancedQueryText('')
     // Clearing from the advanced-search route has nowhere else to fall back
@@ -610,6 +666,10 @@ export function MailsSearch() {
     clearSearch()
   }
 
+  // The clear button takes the place of the shortcut hint.
+  const showsClearButton = isSearchActiveForAccount || showsQuickFilter
+  const showsShortcut = mayHaveKeyboard && !showsClearButton
+
   return (
     <>
       <Form {...simpleForm}>
@@ -624,79 +684,116 @@ export function MailsSearch() {
           )}
           {/* One field: query, scope and advanced search, so that the three
               read as a single search control. */}
-          <div className="border-input bg-background focus-within:ring-ring flex h-9 min-w-0 flex-1 items-center rounded-md border shadow-xs focus-within:ring-1">
-            <div className="relative min-w-0 flex-1">
-              <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-              <Input
-                ref={queryInputRef}
-                className="h-8 border-0 bg-transparent pr-9 pl-9 shadow-none focus-visible:ring-0"
-                placeholder={
-                  barMode === 'advanced'
-                    ? t('search.advanced_placeholder.string')
-                    : t('search.placeholder.string')
-                }
-                aria-keyshortcuts="/"
-                value={barMode === 'advanced' ? advancedQueryText : activeValue}
-                onChange={(e) => handleQueryInputChange(e.target.value)}
-                onKeyDown={handleInputKeyDown}
-              />
-              {isSearchActiveForAccount || showsQuickFilter ? (
-                <button
-                  type="button"
-                  onClick={handleClearButtonClick}
-                  className="hover:bg-accent text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1"
-                  aria-label={t('search.clear.string')}
+          {/* The field keeps one line of room in the header and floats: the
+              advanced bar in use grows down over the page, on as many lines
+              as its criteria need (icons stay on the first line). */}
+          <div className="relative h-9 min-w-0 flex-1">
+            <div className="border-input bg-background focus-within:ring-ring absolute inset-x-0 top-0 z-30 flex min-h-9 items-center rounded-md border shadow-xs focus-within:ring-1 has-[[data-expanded]]:items-start has-[[data-expanded]]:shadow-md">
+              <TooltipProvider>
+                <Tooltip
+                  open={shortcutTooltipOpen && showsShortcut}
+                  onOpenChange={handleShortcutTooltipChange}
                 >
-                  <X className="size-4" />
-                </button>
-              ) : (
-                <kbd
-                  aria-hidden
-                  className="text-muted-foreground border-border pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border px-1.5 font-mono text-xs leading-4 md:block"
-                >
-                  {SEARCH_SHORTCUT_KEY}
-                </kbd>
-              )}
-            </div>
+                  <TooltipTrigger asChild>
+                    <div
+                      ref={queryFieldRef}
+                      className="group/search relative min-w-0 flex-1"
+                      onFocus={() => setShortcutTooltipOpen(false)}
+                    >
+                      <SearchIcon className="text-muted-foreground pointer-events-none absolute top-[17px] left-3 size-4 -translate-y-1/2" />
+                      {barMode === 'advanced' ? (
+                        // Recognized criteria as "Key : value" chips, free text after.
+                        <SearchTokenBar
+                          className="pr-9 pl-9"
+                          value={advancedQueryText}
+                          onChange={setAdvancedQueryText}
+                          onSubmit={submitAdvancedQueryText}
+                          placeholder={t('search.advanced_placeholder.string')}
+                          inputRef={queryInputRef}
+                          autoFocusLastChip={focusLastChip}
+                          labelColor={labelNames.colorOf}
+                          labelTexts={labelNames.texts}
+                        />
+                      ) : (
+                        <Input
+                          ref={queryInputRef}
+                          className="h-8 border-0 bg-transparent pr-9 pl-9 shadow-none focus-visible:ring-0"
+                          placeholder={t('search.placeholder.string')}
+                          aria-keyshortcuts="/"
+                          value={activeValue}
+                          onChange={(e) =>
+                            handleQueryInputChange(e.target.value)
+                          }
+                          onKeyDown={handleInputKeyDown}
+                        />
+                      )}
+                      {showsClearButton && (
+                        <button
+                          type="button"
+                          onClick={handleClearButtonClick}
+                          className="hover:bg-accent text-muted-foreground hover:text-foreground absolute top-[17px] right-2 -translate-y-1/2 rounded-full p-1"
+                          aria-label={t('search.clear.string')}
+                        >
+                          <X className="size-4" />
+                        </button>
+                      )}
+                      {showsShortcut && (
+                        <kbd
+                          aria-hidden
+                          className="text-muted-foreground border-border pointer-events-none absolute top-[17px] right-2 -translate-y-1/2 rounded border px-1.5 font-mono text-xs leading-4 group-focus-within/search:hidden"
+                        >
+                          {SEARCH_SHORTCUT_KEY}
+                        </kbd>
+                      )}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    {t('search.shortcut.string', { key: SEARCH_SHORTCUT_KEY })}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
 
-            {/* No room for the scope on phones: the query keeps the width,
+              {/* No room for the scope on phones: the query keeps the width,
                 the advanced search still sets the fields. */}
-            {barMode === 'simple' && (
-              <>
-                <Separator
-                  orientation="vertical"
-                  className="hidden h-5 md:block"
-                />
-                <FormField
-                  control={simpleForm.control}
-                  name="fieldScope"
-                  render={({ field }) => (
-                    <FormItem className="hidden max-w-48 min-w-0 shrink-0 md:block">
-                      <MultiSelect
-                        ariaLabel={t('search.scope.label.string')}
-                        className="h-8 border-0 bg-transparent font-normal shadow-none"
-                        options={fieldScopeOptions}
-                        selected={field.value}
-                        onChange={handleFieldScopeChange}
-                      />
-                    </FormItem>
-                  )}
-                />
-              </>
-            )}
+              {barMode === 'simple' && (
+                <>
+                  <Separator
+                    orientation="vertical"
+                    className="hidden h-5 md:block"
+                  />
+                  <FormField
+                    control={simpleForm.control}
+                    name="fieldScope"
+                    render={({ field }) => (
+                      <FormItem className="hidden max-w-48 min-w-0 shrink-0 md:block">
+                        <MultiSelect
+                          ariaLabel={t('search.scope.label.string')}
+                          className="h-8 border-0 bg-transparent font-normal shadow-none"
+                          options={fieldScopeOptions}
+                          selected={field.value}
+                          onChange={handleFieldScopeChange}
+                        />
+                      </FormItem>
+                    )}
+                  />
+                </>
+              )}
 
-            <Separator orientation="vertical" className="h-5" />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="mx-0.5 size-8 shrink-0"
-              onClick={() => closeAdvancedModal(true)}
-              aria-label={t('search.advanced.string')}
-              title={t('search.advanced.string')}
-            >
-              <SlidersHorizontal className="size-4" />
-            </Button>
+              <div className="flex h-[34px] shrink-0 items-center">
+                <Separator orientation="vertical" className="h-5" />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="mx-0.5 size-8 shrink-0"
+                  onClick={() => closeAdvancedModal(true)}
+                  aria-label={t('search.advanced.string')}
+                  title={t('search.advanced.string')}
+                >
+                  <SlidersHorizontal className="size-4" />
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       </Form>

@@ -52,6 +52,18 @@ jest.mock('../../hooks/use-mail-category-picker', () => ({
   useMailCategoryPicker: () => ({ allCategories: [] }),
 }))
 
+// The built-in label `$label2` is shown by its translation.
+jest.mock('../../hooks/use-mail-label-query-names', () => {
+  const { buildLabelQueryNames } = jest.requireActual(
+    '../../utils/label-query-names'
+  )
+  const names = buildLabelQueryNames(
+    [{ name: '$label2', is_default: true }],
+    () => 'Travail'
+  )
+  return { useMailLabelQueryNames: () => names }
+})
+
 jest.mock('../search-folders', () => ({
   __esModule: true,
   default: ({ value }: { value: string }) => (
@@ -98,6 +110,21 @@ jest.mock('@/components/ui/combomultiple', () => ({
     </div>
   ),
 }))
+
+// The advanced bar shows chips: its whole query is in `data-query`, its free
+// text in the input after the chips.
+const advancedQuery = () =>
+  screen.getByTestId('search-token-bar').getAttribute('data-query')
+const advancedText = () =>
+  screen.getByRole('textbox', { name: 'search.token.text.string' })
+const clearAdvancedBar = async (user: ReturnType<typeof userEvent.setup>) => {
+  for (const button of screen.queryAllByRole('button', {
+    name: 'search.token.remove.string',
+  })) {
+    await user.click(button)
+  }
+  await user.clear(advancedText())
+}
 
 describe('MailsSearch', () => {
   beforeEach(() => {
@@ -341,9 +368,11 @@ describe('MailsSearch', () => {
     const queryInput = screen.getByPlaceholderText('search.placeholder.string')
     await user.type(queryInput, 'to:jane')
 
+    // The criterion became a chip, still being typed in its value.
+    expect(advancedQuery()).toBe('to:jane')
     expect(
-      screen.getByPlaceholderText('search.advanced_placeholder.string')
-    ).toHaveValue('to:jane')
+      screen.getByRole('textbox', { name: 'search.token.value.string' })
+    ).toHaveFocus()
     expect(
       screen.queryByTestId('field-scope-multiselect')
     ).not.toBeInTheDocument()
@@ -351,7 +380,7 @@ describe('MailsSearch', () => {
       screen.getByText('search.advanced_bar_label.string')
     ).toBeInTheDocument()
 
-    await user.type(queryInput, '{Enter}')
+    await user.keyboard('{Enter}')
 
     expect(mockDispatch).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -362,6 +391,22 @@ describe('MailsSearch', () => {
         }),
       })
     )
+  })
+
+  it('switches to the advanced query bar on a key typed as shown, a space after its colon', async () => {
+    const user = userEvent.setup()
+    render(<MailsSearch />)
+
+    const queryInput = screen.getByPlaceholderText('search.placeholder.string')
+    await user.type(queryInput, 'search.token.label.string: tutu')
+
+    expect(screen.getByTestId('search-token-chip')).toHaveTextContent(
+      'search.token.label.string'
+    )
+    expect(
+      screen.getByRole('textbox', { name: 'search.token.value.string' })
+    ).toHaveValue('tutu')
+    expect(advancedQuery()).toBe('label:tutu')
   })
 
   it('switches the top bar to the advanced query bar after submitting the advanced search modal', async () => {
@@ -381,9 +426,7 @@ describe('MailsSearch', () => {
     expect(
       screen.queryByTestId('field-scope-multiselect')
     ).not.toBeInTheDocument()
-    expect(
-      screen.getByPlaceholderText('search.advanced_placeholder.string')
-    ).toBeInTheDocument()
+    expect(screen.getByTestId('search-token-bar')).toBeInTheDocument()
     expect(
       screen.getByText('search.advanced_bar_label.string')
     ).toBeInTheDocument()
@@ -399,9 +442,7 @@ describe('MailsSearch', () => {
 
     render(<MailsSearch />)
 
-    expect(
-      screen.getByPlaceholderText('search.advanced_placeholder.string')
-    ).toHaveValue('subject:invoice bcc:jane@example.com')
+    expect(advancedQuery()).toBe('subject:invoice bcc:jane@example.com')
     expect(
       screen.queryByTestId('field-scope-multiselect')
     ).not.toBeInTheDocument()
@@ -433,6 +474,59 @@ describe('MailsSearch', () => {
     // The advanced modal's own "folder" field should stay at its default
     // (inbox), not the simple bar's current-folder scope.
     expect(screen.getByTestId('search-folders')).toHaveTextContent('INBOX')
+  })
+
+  describe('keyboard shortcut hint', () => {
+    const originalMatchMedia = window.matchMedia
+    const mockPointer = (hasMouse: boolean) => {
+      window.matchMedia = ((query: string) => ({
+        matches: hasMouse && query.includes('pointer: fine'),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })) as unknown as typeof window.matchMedia
+    }
+    const input = () => screen.getByPlaceholderText('search.placeholder.string')
+
+    afterEach(() => {
+      window.matchMedia = originalMatchMedia
+    })
+
+    it('explains the shortcut on hover, until the field has the focus', async () => {
+      mockPointer(true)
+      const user = userEvent.setup()
+      render(<MailsSearch />)
+      expect(screen.getByText('/')).toBeInTheDocument()
+
+      await user.hover(input())
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(
+        'search.shortcut.string'
+      )
+
+      await user.keyboard('/')
+      expect(input()).toHaveFocus()
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    })
+
+    it('does not open the tooltip when the field takes the focus', async () => {
+      mockPointer(true)
+      const user = userEvent.setup()
+      render(<MailsSearch />)
+      await user.tab()
+      expect(input()).toHaveFocus()
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    })
+
+    it('shows neither the key nor the tooltip without a mouse (phone, tablet)', async () => {
+      mockPointer(false)
+      const user = userEvent.setup()
+      render(<MailsSearch />)
+      expect(screen.queryByText('/')).not.toBeInTheDocument()
+
+      await user.hover(input())
+      await new Promise((resolve) => setTimeout(resolve, 900))
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    })
   })
 
   describe('advanced search route', () => {
@@ -559,12 +653,53 @@ describe('MailsSearch', () => {
         expect.stringContaining('advanced-search')
       )
     })
+
+    it('follows the labels checked one after the other in the sidebar', () => {
+      // Each sidebar click pushes a new advanced-search URL, synced into the
+      // active search while it stays active: the bar must show every label.
+      mockUseParams.mockReturnValue({ account: '0', folder: 'advanced-search' })
+      mockMailSearchState.isActive = true
+      mockMailSearchState.accountId = '0'
+      mockMailSearchState.params = { labels: ['Work'] }
+      const { rerender } = render(<MailsSearch />)
+      expect(advancedQuery()).toBe('label:Work')
+
+      mockMailSearchState.params = {
+        labels: ['Work', 'Perso'],
+      }
+      rerender(<MailsSearch />)
+      expect(advancedQuery()).toBe('label:Work label:Perso')
+      expect(screen.getAllByTestId('search-token-chip')).toHaveLength(2)
+
+      mockMailSearchState.params = { labels: ['Perso'] }
+      rerender(<MailsSearch />)
+      expect(advancedQuery()).toBe('label:Perso')
+    })
+
+    it('shows a built-in label by its translation and searches its keyword', async () => {
+      mockUseParams.mockReturnValue({ account: '0', folder: 'advanced-search' })
+      mockMailSearchState.isActive = true
+      mockMailSearchState.accountId = '0'
+      mockMailSearchState.params = { labels: ['$label2'] }
+      const user = userEvent.setup()
+      render(<MailsSearch />)
+      expect(advancedQuery()).toBe('label:Travail')
+      expect(
+        screen.getByRole('textbox', { name: 'search.token.value.string' })
+      ).toHaveValue('Travail')
+
+      // Typed by its shown name (any case) or by its keyword: same label.
+      await clearAdvancedBar(user)
+      await user.type(
+        advancedText(),
+        'label:travail label:$label2 label:Perso{Enter}'
+      )
+      const [{ payload }] = mockDispatch.mock.calls.at(-1)!
+      expect(payload.params.labels).toEqual(['$label2', '$label2', 'Perso'])
+    })
   })
 
   describe('quick filters', () => {
-    const advancedInput = () =>
-      screen.getByPlaceholderText('search.advanced_placeholder.string')
-
     it.each([
       ['read', 'is:read'],
       ['unread', 'is:unread'],
@@ -575,7 +710,7 @@ describe('MailsSearch', () => {
         new URLSearchParams(`filter=${filter}`)
       )
       render(<MailsSearch />)
-      expect(advancedInput()).toHaveValue(text)
+      expect(advancedQuery()).toBe(text)
       expect(
         screen.getByRole('button', { name: 'search.clear.string' })
       ).toBeInTheDocument()
@@ -586,13 +721,13 @@ describe('MailsSearch', () => {
         new URLSearchParams('filter=unread&label=Work&label=To do')
       )
       render(<MailsSearch />)
-      expect(advancedInput()).toHaveValue('is:unread label:Work label:"To do"')
+      expect(advancedQuery()).toBe('is:unread label:Work label:"To do"')
     })
 
     it('follows the quick filter buttons', () => {
       mockUseSearchParams.mockReturnValue(new URLSearchParams('filter=read'))
       const { rerender } = render(<MailsSearch />)
-      expect(advancedInput()).toHaveValue('is:read')
+      expect(advancedQuery()).toBe('is:read')
 
       mockUseSearchParams.mockReturnValue(new URLSearchParams())
       rerender(<MailsSearch />)
@@ -617,7 +752,7 @@ describe('MailsSearch', () => {
         )
         activateSearch({ subject: 'invoice', bcc: ['jane'] })
         render(<MailsSearch />)
-        expect(advancedInput()).toHaveValue(
+        expect(advancedQuery()).toBe(
           'subject:invoice bcc:jane is:read label:Work'
         )
       })
@@ -625,17 +760,15 @@ describe('MailsSearch', () => {
       it('follows the quick filter buttons', () => {
         activateSearch({ subject: 'invoice', bcc: ['jane'] })
         const { rerender } = render(<MailsSearch />)
-        expect(advancedInput()).toHaveValue('subject:invoice bcc:jane')
+        expect(advancedQuery()).toBe('subject:invoice bcc:jane')
 
         mockUseSearchParams.mockReturnValue(new URLSearchParams('label=Work'))
         rerender(<MailsSearch />)
-        expect(advancedInput()).toHaveValue(
-          'subject:invoice bcc:jane label:Work'
-        )
+        expect(advancedQuery()).toBe('subject:invoice bcc:jane label:Work')
 
         mockUseSearchParams.mockReturnValue(new URLSearchParams())
         rerender(<MailsSearch />)
-        expect(advancedInput()).toHaveValue('subject:invoice bcc:jane')
+        expect(advancedQuery()).toBe('subject:invoice bcc:jane')
       })
 
       it('switches an OR simple-bar search to a match:all advanced one for a status filter', () => {
@@ -644,14 +777,14 @@ describe('MailsSearch', () => {
           new URLSearchParams('filter=unread')
         )
         render(<MailsSearch />)
-        expect(advancedInput()).toHaveValue('subject:tutu from:tutu is:unread')
+        expect(advancedQuery()).toBe('subject:tutu from:tutu is:unread')
       })
 
       it('switches an OR simple-bar search to a match:all advanced one for a label', () => {
         activateSearch({ subject: 'tutu', from: ['tutu'], operator: 'OR' })
         mockUseSearchParams.mockReturnValue(new URLSearchParams('label=Work'))
         render(<MailsSearch />)
-        expect(advancedInput()).toHaveValue('subject:tutu from:tutu label:Work')
+        expect(advancedQuery()).toBe('subject:tutu from:tutu label:Work')
       })
 
       it('submits the shown search and removes the quick filters from the URL', async () => {
@@ -662,7 +795,7 @@ describe('MailsSearch', () => {
         const user = userEvent.setup()
         render(<MailsSearch />)
 
-        await user.type(advancedInput(), '{Enter}')
+        await user.type(advancedText(), '{Enter}')
 
         expect(mockDispatch).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -690,10 +823,8 @@ describe('MailsSearch', () => {
         const user = userEvent.setup()
         render(<MailsSearch />)
 
-        expect(advancedInput()).toHaveValue(
-          'subject:invoice in:INBOX label:Work'
-        )
-        await user.type(advancedInput(), '{Enter}')
+        expect(advancedQuery()).toBe('subject:invoice in:INBOX label:Work')
+        await user.type(advancedText(), '{Enter}')
 
         expect(mockPush).toHaveBeenCalledWith(
           '/u/0/advanced-search?subject=invoice&folder=INBOX&labels=Work'
@@ -736,8 +867,8 @@ describe('MailsSearch', () => {
       const user = userEvent.setup()
       render(<MailsSearch />)
 
-      await user.clear(advancedInput())
-      await user.type(advancedInput(), 'is:unread label:Work{Enter}')
+      await clearAdvancedBar(user)
+      await user.type(advancedText(), 'is:unread label:Work{Enter}')
 
       expect(mockPush).toHaveBeenCalledWith(
         '/en/u/0/INBOX?filter=unread&label=Work'
@@ -752,7 +883,7 @@ describe('MailsSearch', () => {
       const user = userEvent.setup()
       render(<MailsSearch />)
 
-      await user.type(advancedInput(), ' from:jane{Enter}')
+      await user.type(advancedText(), ' from:jane{Enter}')
 
       expect(mockDispatch).toHaveBeenCalledWith(
         expect.objectContaining({

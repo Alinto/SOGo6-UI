@@ -346,6 +346,75 @@ describe('SearchMoreOptions — label options', () => {
   })
 })
 
+describe('SearchMoreOptions — selected labels', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockAllCategories.mockReturnValue([])
+    mockUseRecipientSuggestions.mockReturnValue({
+      suggestions: [],
+      isFetching: false,
+    })
+  })
+
+  const selectLabels = (labels: string[]) => {
+    const calls = mockMultiSelect.mock.calls
+    act(() => {
+      calls[calls.length - 1][0].onChange(labels)
+    })
+  }
+
+  it('removes every selected label at once', () => {
+    let latestValues: SearchFormValues | undefined
+    render(<TestHost onValuesChange={(values) => (latestValues = values)} />)
+    const clearButton = () =>
+      screen.queryByRole('button', { name: 'search.labels.clear.string' })
+    expect(clearButton()).not.toBeInTheDocument()
+
+    selectLabels(['Work', 'Perso'])
+    expect(latestValues?.labels).toEqual(['Work', 'Perso'])
+    fireEvent.click(clearButton()!)
+
+    expect(latestValues?.labels).toEqual([])
+    expect(clearButton()).not.toBeInTheDocument()
+  })
+
+  it('selects the option of a label written in another case', () => {
+    mockAllCategories.mockReturnValue([
+      { name: 'Perso', color: '#eab308', is_default: false },
+    ])
+    render(<TestHost />)
+    selectLabels(['perso', 'Perso', 'deleted'])
+    expect(mockMultiSelect.mock.lastCall?.[0].selected).toEqual([
+      'Perso',
+      'deleted',
+    ])
+  })
+
+  it('tells how the labels combine, by the operator of the search', () => {
+    render(<TestHost />)
+    expect(
+      screen.getByText('search.labels.hint_all.string')
+    ).toBeInTheDocument()
+
+    fireEvent.change(
+      screen.getByPlaceholderText('search.subject_placeholder.string'),
+      {
+        target: { value: 'invoice' },
+      }
+    )
+    fireEvent.change(
+      screen.getByPlaceholderText('search.full_text_placeholder.string'),
+      {
+        target: { value: 'march' },
+      }
+    )
+    fireEvent.click(screen.getByText('search.operator.or.string'))
+    expect(
+      screen.getByText('search.labels.hint_any.string')
+    ).toBeInTheDocument()
+  })
+})
+
 describe('SearchMoreOptions — sections', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -411,7 +480,9 @@ describe('SearchMoreOptions — sections', () => {
 
   it('shows the size criterion under "More criteria"', () => {
     render(<TestHost />)
-    expect(screen.queryByText('search.size.label.string')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('search.size.label.string')
+    ).not.toBeInTheDocument()
     fireEvent.click(
       screen.getByRole('button', { name: 'search.more_criteria.string' })
     )

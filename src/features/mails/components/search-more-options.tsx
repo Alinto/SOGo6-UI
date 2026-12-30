@@ -13,7 +13,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import RecipientAutocompleteField from '@/features/address_books/components/recipient-autocomplete-field'
 import { useMailTagDisplayName } from '@/features/mails/hooks/use-mail-tag-display-name'
 import { cn } from '@/lib/utils'
-import { ChevronDown, Paperclip, Plus, Star } from 'lucide-react'
+import { ChevronDown, Paperclip, Plus, Star, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import React, { useMemo, useState, type ReactNode } from 'react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
@@ -122,6 +122,23 @@ function Section({ title, action, children }: {
   )
 }
 
+/**
+ * Labels as the options write them: the case of a label typed in the search
+ * bar (`label:perso`) may differ. A label out of the options stays as is.
+ */
+function toOptionValues(
+  labels: string[],
+  options: { value: string }[]
+): string[] {
+  const values = labels.map(
+    (label) =>
+      options.find(
+        (option) => option.value.toLowerCase() === label.toLowerCase()
+      )?.value ?? label
+  )
+  return [...new Set(values)]
+}
+
 interface SearchMoreOptionsProps {
   form: UseFormReturn<SearchFormValues>
   open: boolean
@@ -172,6 +189,7 @@ const SearchMoreOptions: React.FC<SearchMoreOptionsProps> = ({
     bcc,
     subject,
     text,
+    operator,
   ] = useWatch({
     control: form.control,
     name: [
@@ -183,6 +201,7 @@ const SearchMoreOptions: React.FC<SearchMoreOptionsProps> = ({
       'bcc',
       'subject',
       'text',
+      'operator',
     ],
   })
 
@@ -192,8 +211,8 @@ const SearchMoreOptions: React.FC<SearchMoreOptionsProps> = ({
   const [moreRequested, setMoreRequested] = useState(false)
   const showMore = moreRequested || sizeOperator !== 'any'
 
-  // AND/OR only combines these text criteria (filters are always ANDed), so
-  // the choice is offered once there are two of them.
+  // The all/any choice is offered once there are two text criteria; the
+  // server then applies it to the filters below too.
   const criteriaCount =
     from.length +
     to.length +
@@ -475,24 +494,53 @@ const SearchMoreOptions: React.FC<SearchMoreOptionsProps> = ({
               </Toggle>
             )}
           />
-          <FormField
-            control={form.control}
-            name="labels"
-            render={({ field }) => (
-              <div className="max-w-48 min-w-32 flex-1">
-                <MultiSelect
-                  ariaLabel={t('search.labels.string')}
-                  className="h-8 rounded-full font-normal"
-                  options={labelOptions}
-                  selected={field.value}
-                  onChange={field.onChange}
-                  placeholder={t('search.labels.placeholder.string')}
-                  emptyText={t('search.labels.empty.string')}
-                />
-              </div>
-            )}
-          />
         </div>
+        <FormField
+          control={form.control}
+          name="labels"
+          render={({ field }) => (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-medium">
+                  {t('search.labels.string')}
+                </span>
+                {/* With OR, the server also returns mails without any of the
+                    labels that match another criterion. */}
+                <span className="text-muted-foreground text-xs">
+                  {operator === 'OR'
+                    ? t('search.labels.hint_any.string')
+                    : t('search.labels.hint_all.string')}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1">
+                  <MultiSelect
+                    ariaLabel={t('search.labels.string')}
+                    className="h-auto min-h-8 rounded-2xl px-3 py-1 font-normal"
+                    options={labelOptions}
+                    selected={toOptionValues(field.value, labelOptions)}
+                    onChange={field.onChange}
+                    placeholder={t('search.labels.placeholder.string')}
+                    emptyText={t('search.labels.empty.string')}
+                  />
+                </div>
+                {field.value.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 shrink-0 rounded-full"
+                    aria-label={t('search.labels.clear.string')}
+                    title={t('search.labels.clear.string')}
+                    onClick={() => field.onChange([])}
+                  >
+                    <X className="size-4" aria-hidden />
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        />
         {hasAttachment && (
           <FormField
             control={form.control}

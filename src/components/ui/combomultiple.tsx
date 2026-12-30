@@ -71,12 +71,19 @@ export function MultiSelect({
 
   const selectedOptions = React.useMemo(
     () =>
-      selected
-        .map((value) => options.find((option) => option.value === value))
-        .filter((option): option is Option => Boolean(option)),
+      // A value missing from the options (deleted, or not loaded yet) is
+      // shown as is: it is still selected.
+      selected.map(
+        (value): Option =>
+          options.find((option) => option.value === value) ?? {
+            value,
+            label: value,
+          }
+      ),
     [selected, options]
   )
   const hasColors = selectedOptions.some((option) => option.color)
+  const selectedText = selectedOptions.map((option) => option.label).join(', ')
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -91,20 +98,32 @@ export function MultiSelect({
           {selected.length === 0 ? (
             <span className="truncate">{placeholder}</span>
           ) : hasColors ? (
-            <span className="flex min-w-0 items-center gap-2 overflow-hidden">
+            // One chip per option, in its color: they wrap, so give the
+            // trigger an automatic height (`h-auto`) to show them all.
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5">
               {selectedOptions.map((option) => (
                 <span
                   key={option.value}
-                  className="flex shrink-0 items-center gap-1"
+                  data-testid="multi-select-chip"
+                  title={option.label}
+                  className="bg-primary/10 text-foreground inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2 text-xs font-medium"
+                  style={
+                    option.color
+                      ? {
+                          borderColor: option.color,
+                          backgroundColor: `color-mix(in srgb, ${option.color} 25%, hsl(var(--card)))`,
+                        }
+                      : undefined
+                  }
                 >
                   {option.color && <ColorDot color={option.color} />}
-                  {option.label}
+                  <span className="truncate">{option.label}</span>
                 </span>
               ))}
             </span>
           ) : (
-            <span className="truncate">
-              {selectedOptions.map((option) => option.label).join(', ')}
+            <span className="truncate" title={selectedText}>
+              {selectedText}
             </span>
           )}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />

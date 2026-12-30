@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { memo, useMemo } from 'react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
+import { useMailLabelQueryNames } from '../hooks/use-mail-label-query-names'
 import {
   buildMailSearchParams,
   defaultSearchFormValues,
@@ -23,14 +24,16 @@ export function useSearchQueryTokens(
   form: UseFormReturn<SearchFormValues>
 ): string[] {
   const values = useWatch({ control: form.control }) as SearchFormValues
+  const labelNames = useMailLabelQueryNames()
   return useMemo(
     () =>
       splitQueryTokens(
         mailSearchParamsToQueryText(
-          buildMailSearchParams({ ...defaultSearchFormValues, ...values })
+          buildMailSearchParams({ ...defaultSearchFormValues, ...values }),
+          labelNames
         )
       ),
-    [values]
+    [values, labelNames]
   )
 }
 
@@ -51,16 +54,18 @@ interface SearchQueryPreviewProps {
 function SearchQueryPreview({ form }: SearchQueryPreviewProps) {
   const t = useTranslations('MAILS_COMMONS')
   const tokens = useSearchQueryTokens(form)
+  const labelNames = useMailLabelQueryNames()
 
   // Removing a token re-reads the remaining query into the form: the same
   // parser as the search bar, so both always agree. Without an `in:` token
   // the search covers every folder.
   const removeToken = (index: number) => {
     const text = tokens.filter((_, i) => i !== index).join(' ')
-    const next = queryTextToSearchFormValues(text, {
-      ...form.getValues(),
-      folder: 'all',
-    })
+    const next = queryTextToSearchFormValues(
+      text,
+      { ...form.getValues(), folder: 'all' },
+      labelNames
+    )
     form.reset(next, { keepDefaultValues: true })
   }
 

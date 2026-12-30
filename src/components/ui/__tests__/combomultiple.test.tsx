@@ -43,6 +43,42 @@ describe('MultiSelect', () => {
     expect(dots[0]).toHaveStyle({ backgroundColor: '#8b5cf6' })
   })
 
+  it('shows every selected label as a chip in its color', () => {
+    render(
+      <MultiSelect
+        options={coloredOptions}
+        selected={['Work', 'toto']}
+        onChange={jest.fn()}
+      />
+    )
+    const chips = screen.getAllByTestId('multi-select-chip')
+    expect(chips.map((chip) => chip.textContent)).toEqual(['Travail', 'toto'])
+    expect(chips[0]).toHaveStyle({ borderColor: '#8b5cf6' })
+    // The whole name on hover, as a long one is cut inside its chip.
+    expect(chips[0]).toHaveAttribute('title', 'Travail')
+  })
+
+  it('shows a selected value missing from the options as is', () => {
+    render(
+      <MultiSelect
+        options={coloredOptions}
+        selected={['Work', 'deleted']}
+        onChange={jest.fn()}
+        placeholder="Pick"
+      />
+    )
+    expect(
+      screen.getAllByTestId('multi-select-chip').map((c) => c.textContent)
+    ).toEqual(['Travail', 'deleted'])
+  })
+
+  it('shows the only selected value even without any option', () => {
+    render(
+      <MultiSelect options={[]} selected={['deleted']} onChange={jest.fn()} />
+    )
+    expect(screen.getByRole('combobox')).toHaveTextContent('deleted')
+  })
+
   it('shows the placeholder when nothing is selected', () => {
     render(
       <MultiSelect

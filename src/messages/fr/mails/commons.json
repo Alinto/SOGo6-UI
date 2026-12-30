@@ -305,9 +305,87 @@
             "description": "Generic error title used when mails fail to load"
         },
         "search": {
+            "token": {
+                "from": {
+                    "string": "Expéditeur",
+                    "description": "Search bar chip key: sender (from:)"
+                },
+                "to": {
+                    "string": "Destinataire",
+                    "description": "Search bar chip key: recipient, To or Cc (to:)"
+                },
+                "bcc": {
+                    "string": "Cci",
+                    "description": "Search bar chip key: Bcc recipient (bcc:)"
+                },
+                "subject": {
+                    "string": "Sujet",
+                    "description": "Search bar chip key: subject (subject:)"
+                },
+                "has": {
+                    "string": "Contient",
+                    "description": "Search bar chip key: has (has:attachment)"
+                },
+                "type": {
+                    "string": "Type de pièce jointe",
+                    "description": "Search bar chip key: attachment type (type:)"
+                },
+                "after": {
+                    "string": "Après",
+                    "description": "Search bar chip key: received after a date (after:)"
+                },
+                "before": {
+                    "string": "Avant",
+                    "description": "Search bar chip key: received before a date (before:)"
+                },
+                "size": {
+                    "string": "Taille",
+                    "description": "Search bar chip key: mail size (size:)"
+                },
+                "is": {
+                    "string": "État",
+                    "description": "Search bar chip key: read, unread or flagged status (is:)"
+                },
+                "in": {
+                    "string": "Dossier",
+                    "description": "Search bar chip key: folder (in:)"
+                },
+                "label": {
+                    "string": "Libellé",
+                    "description": "Search bar chip key: one mail label (label:)"
+                },
+                "subfolders": {
+                    "string": "Sous-dossiers",
+                    "description": "Search bar chip key: include the subfolders (subfolders:)"
+                },
+                "match": {
+                    "string": "Correspondance",
+                    "description": "Search bar chip key: how the criteria combine, any or all (match:)"
+                },
+                "change_key": {
+                    "string": "Changer le critère « {key} »",
+                    "description": "Accessible name of the key of a search bar chip, opening the list of the other keys"
+                },
+                "value": {
+                    "string": "Valeur de « {key} »",
+                    "description": "Accessible name of the editable value of a search bar chip"
+                },
+                "remove": {
+                    "string": "Retirer « {key} : {value} »",
+                    "description": "Accessible name of the button removing a search bar chip"
+                },
+                "text": {
+                    "string": "Mots recherchés",
+                    "description": "Accessible name of the free text input after the chips of the advanced search bar"
+                }
+            },
             "placeholder": {
                 "string": "Rechercher des emails",
                 "description": "Placeholder text for the email search input field"
+            },
+            "shortcut": {
+                "string": "Appuyez sur {key} pour rechercher",
+                "description": "Tooltip of the mail search field: {key} is the keyboard key that moves the focus to it"
             },
             "more_options": {
                 "string": "Plus d'options",
@@ -352,6 +430,30 @@
             "others": {
                 "string": "Autres",
                 "description": "Label for the 'Others' section in email search options"
+            },
+            "labels": {
+                "string": "Libellés",
+                "description": "Label for the mail label/category filter in email search options",
+                "hint_all": {
+                    "string": "Mails ayant tous les libellés sélectionnés",
+                    "description": "Hint under the labels filter of the advanced search, when the criteria are combined with AND"
+                },
+                "hint_any": {
+                    "string": "Mails ayant au moins un des libellés sélectionnés, ou répondant à un autre critère",
+                    "description": "Hint under the labels filter of the advanced search, when the criteria are combined with OR"
+                },
+                "clear": {
+                    "string": "Retirer tous les libellés",
+                    "description": "Button removing every selected label from the advanced search"
+                },
+                "placeholder": {
+                    "string": "Choisir des libellés",
+                    "description": "Placeholder for the labels multi-select"
+                },
+                "empty": {
+                    "string": "Aucun libellé trouvé",
+                    "description": "Shown when there are no labels matching the search in the labels multi-select"
+                }
             },
             "search_in": {
                 "string": "Rechercher dans",
@@ -441,7 +543,7 @@
             },
             "operator": {
                 "hint": {
-                    "string": "S’applique à De, À, Cci, Sujet et mots",
+                    "string": "S’applique à tous les critères, sauf le dossier et le type de pièce jointe",
                     "description": "Hint next to the match selector: which criteria the all/any choice combines"
                 }
             },

@@ -17,6 +17,18 @@ jest.mock('next-intl', () => ({
     params?.token ? `${key}:${params.token}` : key,
 }))
 
+// The built-in label `$label2` is shown by its translation.
+jest.mock('../../hooks/use-mail-label-query-names', () => {
+  const { buildLabelQueryNames } = jest.requireActual(
+    '../../utils/label-query-names'
+  )
+  const names = buildLabelQueryNames(
+    [{ name: '$label2', is_default: true }],
+    () => 'To do'
+  )
+  return { useMailLabelQueryNames: () => names }
+})
+
 function TestHost({
   values,
   onValuesChange,
@@ -79,6 +91,26 @@ describe('SearchQueryPreview', () => {
     expect(latest?.hasAttachment).toBe(false)
     expect(latest?.from).toEqual(['alice'])
     expect(latest?.folder).toBe('INBOX')
+  })
+
+  it('shows a built-in label by its translation and keeps its keyword', () => {
+    let latest: SearchFormValues | undefined
+    render(
+      <TestHost
+        values={{ folder: 'all', labels: ['$label2', 'Perso'] }}
+        onValuesChange={(values) => (latest = values)}
+      />
+    )
+    expect(tokens()).toEqual(['label:"To do"', 'label:Perso'])
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'search.preview.remove.string:label:Perso',
+      })
+    )
+
+    expect(tokens()).toEqual(['label:"To do"'])
+    expect(latest?.labels).toEqual(['$label2'])
   })
 
   it('searches every folder once the folder token is removed', () => {
