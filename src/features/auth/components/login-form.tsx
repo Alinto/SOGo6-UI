@@ -20,6 +20,7 @@ import {
   useSsoErrorMessage,
 } from '@/features/auth/sso-error-message'
 import {
+  announceFieldError,
   buildSsoRedirectUrl,
   isAbsoluteHttpUrl,
   redirectToExternalLogin,
@@ -250,7 +251,9 @@ export function LoginForm({
     <form
       className={cn('mx-auto flex w-full max-w-xs flex-col', className)}
       {...props}
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, ({ email }) =>
+        announceFieldError('email', email?.message)
+      )}
     >
       <h1 className="sr-only">{t('login.string')}</h1>
       {isOffline && <LoginOfflineBanner />}

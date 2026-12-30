@@ -18,12 +18,13 @@ import {
   type CalendarViewMode,
 } from '@/features/calendars/utils/calendar-view-mode'
 import { useIsMobile, useMediaQuery } from '@/hooks/useMediaQuery'
+import { announce } from '@/lib/a11y/announcer'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
 import { addDays, isSameMonth, startOfWeek } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Views } from 'react-big-calendar'
 
 import { CalendarDayDatePicker } from './calendar-day-date-picker'
@@ -154,6 +155,16 @@ export function CalendarToolbar({
     [date, isMobile, locale, view]
   )
 
+  // Announced rather than a live heading: some screen readers miss the change
+  // while the whole grid is replaced.
+  const spokenLabel = spokenPeriodLabel(view, date, locale)
+  const lastSpokenLabel = useRef(spokenLabel)
+  useEffect(() => {
+    if (lastSpokenLabel.current === spokenLabel) return
+    lastSpokenLabel.current = spokenLabel
+    announce(spokenLabel)
+  }, [spokenLabel])
+
   const views: { value: CalendarViewMode; label: string }[] = [
     { value: Views.DAY, label: t('views.day.string') },
     { value: DAY_BY_CALENDAR_VIEW, label: t('views.dayByCalendar.string') },
@@ -247,13 +258,8 @@ export function CalendarToolbar({
       )}
     >
       <h1 className="sr-only">{t('title.string')}</h1>
-      <h2
-        id={CALENDAR_PERIOD_ID}
-        tabIndex={-1}
-        className="sr-only"
-        aria-live="polite"
-      >
-        {spokenPeriodLabel(view, date, locale)}
+      <h2 id={CALENDAR_PERIOD_ID} tabIndex={-1} className="sr-only">
+        {spokenLabel}
       </h2>
       {!isMobile && navigation}
       <div className="min-w-0 flex-1">{title}</div>

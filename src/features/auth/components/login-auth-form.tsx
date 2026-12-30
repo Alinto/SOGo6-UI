@@ -11,6 +11,7 @@ import {
   isSsoErrorCode,
   useSsoErrorMessage,
 } from '@/features/auth/sso-error-message'
+import { announceFieldError } from '@/features/auth/utils'
 import LoginOfflineBanner from '@/features/offline/components/login-offline-banner'
 import { focusIfLost } from '@/lib/a11y/focus'
 import { useEnvVars } from '@/lib/env-service'
@@ -177,7 +178,9 @@ export function LoginAuthForm({
     <form
       className={cn('mx-auto flex w-full max-w-xs flex-col', className)}
       {...props}
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, ({ password }) =>
+        announceFieldError('password', password?.message)
+      )}
     >
       <h1 className="sr-only">{t('login.string')}</h1>
       {isOffline && <LoginOfflineBanner />}

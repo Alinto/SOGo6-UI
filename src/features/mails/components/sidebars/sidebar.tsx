@@ -7,7 +7,6 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuSub,
-  SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar'
 import OutboxSidebarItem from '@/features/offline/components/outbox-sidebar-item'
@@ -216,15 +215,14 @@ function RecursiveFolderItem({ folder }: FolderItemProps) {
   }
 
   return (
-    <Collapsible open={effectiveOpen} onOpenChange={setOpen}>
+    // One `li` right under the list's `ul`, at every level.
+    <Collapsible asChild open={effectiveOpen} onOpenChange={setOpen}>
       <SidebarMenuItem data-focus-item={folder.path}>
         {sidebarItem}
         <CollapsibleContent className="w-full">
           <SidebarMenuSub className="mr-0 pr-0">
             {folder.subfolders?.map((sub) => (
-              <SidebarMenuSubItem key={sub.path}>
-                <RecursiveFolderItem folder={sub} />
-              </SidebarMenuSubItem>
+              <RecursiveFolderItem key={sub.path} folder={sub} />
             ))}
           </SidebarMenuSub>
         </CollapsibleContent>

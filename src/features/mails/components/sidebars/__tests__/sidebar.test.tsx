@@ -5,11 +5,9 @@ import MailSidebar from '../sidebar'
 
 // Mock all UI components
 jest.mock('@/components/ui/collapsible', () => ({
-  Collapsible: ({ children, ...props }: any) => (
-    <div data-testid="collapsible" {...props}>
-      {children}
-    </div>
-  ),
+  // As the real one: `asChild` adds no element of its own.
+  Collapsible: ({ children, asChild }: any) =>
+    asChild ? children : <div>{children}</div>,
   CollapsibleTrigger: ({ children, ...props }: any) => (
     <div data-testid="collapsible-trigger" {...props}>
       {children}
@@ -40,11 +38,6 @@ jest.mock('@/components/ui/sidebar', () => ({
   ),
   SidebarMenuSub: ({ children, ...props }: any) => (
     <div data-testid="sidebar-menu-sub" {...props}>
-      {children}
-    </div>
-  ),
-  SidebarMenuSubItem: ({ children, ...props }: any) => (
-    <div data-testid="sidebar-menu-sub-item" {...props}>
       {children}
     </div>
   ),
@@ -626,7 +619,7 @@ describe('MailSidebar Component', () => {
 
       render(<MailSidebar />)
 
-      const collapsibles = screen.getAllByTestId('collapsible')
+      const collapsibles = screen.getAllByTestId('collapsible-content')
       expect(collapsibles.length).toBeGreaterThan(0)
     })
 
@@ -717,7 +710,7 @@ describe('MailSidebar Component', () => {
 
       render(<MailSidebar />)
 
-      const collapsibles = screen.getAllByTestId('collapsible')
+      const collapsibles = screen.getAllByTestId('collapsible-content')
       expect(collapsibles.length).toBeGreaterThan(0)
     })
   })
@@ -1043,7 +1036,7 @@ describe('MailSidebar Component', () => {
 
       render(<MailSidebar />)
 
-      expect(screen.getByTestId('collapsible')).toBeInTheDocument()
+      expect(screen.getByTestId('collapsible-content')).toBeInTheDocument()
       expect(screen.getByTestId('collapsible-content')).toBeInTheDocument()
     })
   })
@@ -1094,7 +1087,9 @@ describe('MailSidebar Component', () => {
       expect(
         screen.getByTestId('sidebar-item-INBOX/Clients/Junk')
       ).toBeInTheDocument()
-      expect(screen.queryByTestId('collapsible')).not.toBeInTheDocument()
+      expect(
+        screen.queryByTestId('collapsible-content')
+      ).not.toBeInTheDocument()
       expect(screen.queryByTestId('sidebar-menu-sub')).not.toBeInTheDocument()
     })
 
@@ -1166,7 +1161,9 @@ describe('MailSidebar Component', () => {
 
       render(<MailSidebar />)
 
-      expect(screen.getAllByTestId('collapsible').length).toBeGreaterThan(0)
+      expect(
+        screen.getAllByTestId('collapsible-content').length
+      ).toBeGreaterThan(0)
       expect(screen.getByTestId('sidebar-item-Work')).toBeInTheDocument()
       expect(screen.getByTestId('outbox-sidebar-item')).toBeInTheDocument()
     })
@@ -1230,7 +1227,7 @@ describe('MailSidebar Component', () => {
       expect(screen.getByTestId('sidebar-menu-sub')).toBeInTheDocument()
     })
 
-    it('should wrap subfolders in SidebarMenuSubItem', () => {
+    it('puts each folder right under its list, at every level', () => {
       const foldersWithSubfolders: ImapFolder[] = [
         {
           name: 'Parent',
@@ -1265,7 +1262,14 @@ describe('MailSidebar Component', () => {
 
       render(<MailSidebar />)
 
-      expect(screen.getByTestId('sidebar-menu-sub-item')).toBeInTheDocument()
+      for (const id of ['sidebar-menu', 'sidebar-menu-sub']) {
+        for (const list of screen.getAllByTestId(id)) {
+          for (const child of Array.from(list.children)) {
+            if (child.matches('[data-testid="outbox-sidebar-item"]')) continue
+            expect(child).toHaveAttribute('data-testid', 'sidebar-menu-item')
+          }
+        }
+      }
     })
   })
 })

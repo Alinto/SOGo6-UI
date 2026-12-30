@@ -4,7 +4,10 @@ import MailLabelBadge from '@/features/mails/components/mail/mail-label-badge'
 import { useMailTagDisplayName } from '@/features/mails/hooks/use-mail-tag-display-name'
 import { matchMailLabels } from '@/features/mails/utils/match-mail-labels'
 import { useGetUserPreferencesQuery } from '@/features/user-settings/store/user-preferences-api'
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
+
+/** Read between two names, which a screen reader would run together. */
+const SPOKEN_SEPARATOR = ', '
 
 export type MailListLabelsProps = {
   flags?: string[]
@@ -28,14 +31,16 @@ export default function MailListLabels({ flags = [] }: MailListLabelsProps) {
 
   return (
     <span className="flex shrink-0 items-center gap-1">
-      {labels.map((label) => (
-        <MailLabelBadge
-          key={label.name}
-          name={label.name}
-          color={label.color}
-          displayName={tagDisplayName(label)}
-          size="sm"
-        />
+      {labels.map((label, index) => (
+        <Fragment key={label.name}>
+          {index > 0 && <span className="sr-only">{SPOKEN_SEPARATOR}</span>}
+          <MailLabelBadge
+            name={label.name}
+            color={label.color}
+            displayName={tagDisplayName(label)}
+            size="sm"
+          />
+        </Fragment>
       ))}
     </span>
   )
