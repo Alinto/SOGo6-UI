@@ -1,5 +1,9 @@
 import '@testing-library/jest-dom'
-import { act, renderHook, waitFor } from '@testing-library/react'
+import {
+  act,
+  renderHook as renderHookBase,
+  waitFor,
+} from '@testing-library/react'
 import { Views } from 'react-big-calendar'
 
 const mockUpdateCalendarEvent = jest.fn(() => ({
@@ -16,16 +20,10 @@ jest.mock('@/features/calendars', () => ({
 
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
+  useTranslations: () => (key: string) => key,
 }))
 
-let mockLabelFilter: string[] = []
-const mockDispatch = jest.fn()
-jest.mock('@/lib/redux/hooks', () => ({
-  useAppDispatch: () => mockDispatch,
-  useAppSelector: (
-    selector: (state: { calendarUi: { labelFilter: string[] } }) => unknown
-  ) => selector({ calendarUi: { labelFilter: mockLabelFilter } }),
-}))
+jest.mock('sonner', () => ({ toast: { success: jest.fn() } }))
 
 const mockPreferenceLabels = [
   { name: 'CAL_MEETING', color: '#7367f0', is_default: true },
@@ -40,8 +38,30 @@ jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
 }))
 
 import { useGetCalendarsQuery, useGetEventsQuery } from '@/features/calendars'
-import { retainLabelFilter } from '@/features/calendars/store/calendar-ui-slice'
+import calendarUiReducer, {
+  toggleLabelFilter,
+} from '@/features/calendars/store/calendar-ui-slice'
+import { configureStore } from '@reduxjs/toolkit'
+import { createElement, type ReactNode } from 'react'
+import { Provider } from 'react-redux'
+import { toast } from 'sonner'
 import { useCalendarState } from '../useCalendarState'
+
+/** The view, the shown day and the label filter live in the store. */
+function renderHook<T>(callback: () => T, labelFilter: string[] = []) {
+  const store = configureStore({
+    reducer: {
+      calendarUi: calendarUiReducer,
+      auth: () => ({ user: { email: 'me@example.com' } }),
+    },
+  })
+  labelFilter.forEach((name) => store.dispatch(toggleLabelFilter(name)))
+  const rendered = renderHookBase(callback, {
+    wrapper: ({ children }: { children: ReactNode }) =>
+      createElement(Provider, { store, children }),
+  })
+  return { ...rendered, store }
+}
 
 const mockUseGetCalendarsQuery = useGetCalendarsQuery as jest.Mock
 const mockUseGetEventsQuery = useGetEventsQuery as jest.Mock
@@ -49,7 +69,7 @@ const mockUseGetEventsQuery = useGetEventsQuery as jest.Mock
 describe('useCalendarState', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockLabelFilter = []
+    window.localStorage.clear()
     mockLabelsLoaded = true
     mockUseGetCalendarsQuery.mockReturnValue({
       data: [{ id: 'k1', key: 'k1', name: 'A', description: null }],
@@ -85,23 +105,75 @@ describe('useCalendarState', () => {
     })
 
     it('sends the filtered labels', () => {
-      mockLabelFilter = ['CAL_MEETING', 'Perso']
-      renderHook(() => useCalendarState())
+      renderHook(() => useCalendarState(), ['CAL_MEETING', 'Perso'])
       const args = mockUseGetEventsQuery.mock.calls[0][0]
       expect(args.categories).toEqual(['CAL_MEETING', 'Perso'])
     })
 
     it('keeps in the filter only the labels of the preferences', () => {
-      renderHook(() => useCalendarState())
-      expect(mockDispatch).toHaveBeenCalledWith(
-        retainLabelFilter(['CAL_MEETING'])
+      const { store } = renderHook(
+        () => useCalendarState(),
+        ['CAL_MEETING', 'Perso']
       )
+      expect(store.getState().calendarUi.labelFilter).toEqual(['CAL_MEETING'])
     })
 
     it('leaves the filter alone until the preferences are loaded', () => {
       mockLabelsLoaded = false
-      renderHook(() => useCalendarState())
-      expect(mockDispatch).not.toHaveBeenCalled()
+      const { store } = renderHook(() => useCalendarState(), ['Perso'])
+      expect(store.getState().calendarUi.labelFilter).toEqual(['Perso'])
+    })
+  })
+
+  it('opens on the last view used on this device', () => {
+    const first = renderHook(() => useCalendarState())
+    act(() => first.result.current.handleViewChange(Views.MONTH))
+    first.unmount()
+
+    const { result } = renderHook(() => useCalendarState())
+    expect(result.current.view).toBe(Views.MONTH)
+  })
+
+  it('puts a moved event back with "Undo"', async () => {
+    const event = {
+      id: 'e1',
+      key: 'e1',
+      calendar_id: 'k1',
+      title: 'E',
+      all_day: false,
+      date_start: '2020-01-10T10:00:00.000Z',
+      date_end: '2020-01-10T11:00:00.000Z',
+    }
+    mockUseGetEventsQuery.mockReturnValue({
+      currentData: [event],
+      isLoading: false,
+    })
+    const { result } = renderHook(() => useCalendarState())
+    await waitFor(() => expect(result.current.events).toHaveLength(1))
+    act(() => {
+      result.current.handleEventDrop({
+        event: result.current.events[0],
+        start: new Date('2020-01-11T10:00:00.000Z'),
+        end: new Date('2020-01-11T11:00:00.000Z'),
+        isAllDay: false,
+      } as Parameters<typeof result.current.handleEventDrop>[0])
+    })
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+
+    const options = jest.mocked(toast.success).mock.calls[0][1] as unknown as {
+      action: { onClick: () => void }
+    }
+    act(() => options.action.onClick())
+
+    expect(result.current.events[0].date_start).toBe(event.date_start)
+    expect(mockUpdateCalendarEvent).toHaveBeenLastCalledWith({
+      eventKey: 'e1',
+      body: {
+        date_start: event.date_start,
+        date_end: event.date_end,
+        all_day: false,
+      },
+      silentSuccess: true,
     })
   })
 
@@ -205,6 +277,37 @@ describe('useCalendarState', () => {
         }),
         silentSuccess: true,
       })
+    })
+
+    it('saves nothing when the event is dropped where it was', async () => {
+      mockUseGetEventsQuery.mockReturnValue({
+        currentData: [
+          {
+            id: 'e1',
+            key: 'e1',
+            calendar_id: 'k1',
+            title: 'E',
+            all_day: false,
+            date_start: '2020-01-10T10:00:00.000Z',
+            date_end: '2020-01-10T11:00:00.000Z',
+          },
+        ],
+        isLoading: false,
+      })
+      const { result } = renderHook(() => useCalendarState())
+      await waitFor(() => expect(result.current.events).toHaveLength(1))
+      mockUpdateCalendarEvent.mockClear()
+
+      const [event] = result.current.events
+      act(() => {
+        result.current.handleEventDrop({
+          event,
+          start: event.start,
+          end: event.end,
+          isAllDay: false,
+        } as Parameters<typeof result.current.handleEventDrop>[0])
+      })
+      expect(mockUpdateCalendarEvent).not.toHaveBeenCalled()
     })
 
     it('rolls the event back when the server refuses the move', async () => {

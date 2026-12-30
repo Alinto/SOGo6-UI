@@ -45,11 +45,6 @@
     padding: 0.375rem 0.625rem; /* 6px 10px */
   }
 
-  /* Time gutter (left column with hours) */
-  .rbc-time-gutter {
-    width: 3.75rem; /* 60px */
-  }
-
   /* Month view rows */
   .rbc-month-row {
     min-height: 5rem; /* 80px */

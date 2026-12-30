@@ -1,13 +1,20 @@
+import type { CalendarViewMode } from '@/features/calendars/utils/calendar-view-mode'
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
 interface CalendarUiState {
   createEventRequested: boolean
+  /** Day shown by the calendar page (ms), null when it is today. */
+  shownDate: number | null
+  /** View picked in this session, null: the one remembered on the device. */
+  view: CalendarViewMode | null
   /** Labels the events are filtered on (OR); empty: no filter. */
   labelFilter: string[]
 }
 
 const initialState: CalendarUiState = {
   createEventRequested: false,
+  shownDate: null,
+  view: null,
   labelFilter: [],
 }
 
@@ -20,6 +27,15 @@ const calendarUiSlice = createSlice({
     },
     clearCreateEventRequest: (state) => {
       state.createEventRequested = false
+    },
+    setShownDate: (state, action: PayloadAction<number>) => {
+      state.shownDate = action.payload
+    },
+    resetShownDate: (state) => {
+      state.shownDate = null
+    },
+    setCalendarView: (state, action: PayloadAction<CalendarViewMode>) => {
+      state.view = action.payload
     },
     toggleLabelFilter: (state, action: PayloadAction<string>) => {
       const name = action.payload
@@ -47,6 +63,9 @@ const calendarUiSlice = createSlice({
 export const {
   requestCreateEvent,
   clearCreateEventRequest,
+  setShownDate,
+  resetShownDate,
+  setCalendarView,
   toggleLabelFilter,
   clearLabelFilter,
   retainLabelFilter,

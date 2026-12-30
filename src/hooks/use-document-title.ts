@@ -6,6 +6,8 @@ type TitleEntry = { id: number; title: string; priority: number }
 
 let nextId = 0
 let baseTitle: string | null = null
+/** Last title written here: anything else comes from the new page. */
+let appliedTitle: string | null = null
 const entries: TitleEntry[] = []
 
 function winningTitle(): string | null {
@@ -25,14 +27,18 @@ function winningTitle(): string | null {
 function applyTitle() {
   const next = winningTitle()
   if (!next) {
-    if (baseTitle != null) {
+    // On a navigation the next page may have set its own title already:
+    // only take back the one written here.
+    if (baseTitle != null && document.title === appliedTitle) {
       document.title = baseTitle
-      baseTitle = null
     }
+    baseTitle = null
+    appliedTitle = null
     return
   }
   if (baseTitle == null) baseTitle = document.title
   document.title = next
+  appliedTitle = next
 }
 
 function removeEntry(id: number) {

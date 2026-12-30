@@ -276,6 +276,21 @@ describe('LoginForm auth mode', () => {
       screen.queryByText('SSO Redirect Url Not Allowed')
     ).not.toBeInTheDocument()
   })
+
+  it('never shows the raw browser error when the server is unreachable', async () => {
+    mockGetAuthMode.mockReturnValue({
+      unwrap: () =>
+        Promise.reject({
+          status: 'FETCH_ERROR',
+          error: 'TypeError: Failed to fetch',
+        }),
+    })
+
+    await submit()
+
+    expect(screen.getByText('error.system_timeout.string')).toBeInTheDocument()
+    expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument()
+  })
 })
 
 describe('pickedLoginDomain', () => {

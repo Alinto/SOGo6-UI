@@ -16,7 +16,14 @@ import {
 } from '@/components/ui/select'
 import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
-import { addDays, format, isValid, nextMonday, parse, startOfDay } from 'date-fns'
+import {
+  addDays,
+  format,
+  isValid,
+  nextMonday,
+  parse,
+  startOfDay,
+} from 'date-fns'
 import { CalendarIcon, Clock, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { forwardRef, memo, useMemo, useState } from 'react'
@@ -128,7 +135,7 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
     const timeOptions = buildTimeOptions(time)
 
     const label = date
-      ? format(date, mode === 'date' ? 'PPP' : 'PPP p', {
+      ? format(date, mode === 'date' ? 'PPP' : 'PP, p', {
           locale: dateLocale,
         })
       : (placeholder ?? t('date-time-picker.placeholder'))
@@ -188,7 +195,10 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
                 ariaInvalid && 'border-destructive'
               )}
             >
-              <CalendarIcon className="h-4 w-4 shrink-0 opacity-70" aria-hidden />
+              <CalendarIcon
+                className="h-4 w-4 shrink-0 opacity-70"
+                aria-hidden
+              />
               <span className="truncate">{label}</span>
             </Button>
           </PopoverTrigger>
@@ -280,11 +290,9 @@ const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>(
                       <SelectContent className="max-h-64">
                         {timeOptions.map((option) => (
                           <SelectItem key={option} value={option}>
-                            {format(
-                              parse(option, 'HH:mm', new Date()),
-                              'p',
-                              { locale: dateLocale }
-                            )}
+                            {format(parse(option, 'HH:mm', new Date()), 'p', {
+                              locale: dateLocale,
+                            })}
                           </SelectItem>
                         ))}
                       </SelectContent>

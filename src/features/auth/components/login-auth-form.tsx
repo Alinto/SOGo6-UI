@@ -18,6 +18,7 @@ import {
   getErrorCode,
   getErrorMessage,
   getErrorStatus,
+  isNetworkError,
 } from '@/lib/redux/api/error-handlers'
 import { useAppDispatch } from '@/lib/redux/hooks'
 import { cn } from '@/lib/utils'
@@ -142,6 +143,9 @@ export function LoginAuthForm({
       if (isSsoErrorCode(code)) {
         // The domain uses a SSO now (S000216): the password step does not apply anymore
         setServerError(ssoErrorMessage(code))
+      } else if (isNetworkError(error)) {
+        // No answer from the server: never show the browser's own error text.
+        setServerError(t('error.system_timeout.string'))
       } else if (status === 401) {
         setServerError(t('error.invalid_credentials.string'))
       } else if (status === 429) {

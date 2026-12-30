@@ -10,8 +10,10 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { getDateFnsLocale } from '@/lib/i18n/date-locales'
 import { cn } from '@/lib/utils'
-import { useTranslations } from 'next-intl'
+import { startOfWeek } from 'date-fns'
+import { useLocale, useTranslations } from 'next-intl'
 
 export type RecurrenceRuleValue = {
   frequency: 'daily' | 'weekly' | 'monthly' | 'yearly'
@@ -58,11 +60,12 @@ export function RecurrenceSelector({
   eventStart,
 }: RecurrenceSelectorProps) {
   const t = useTranslations('CALENDARS.eventForm.recurrence')
+  const locale = useLocale()
   const defaultDay = eventStart
     ? ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][eventStart.getDay()]
     : 'MO'
 
-  const days = [
+  const mondayFirstDays = [
     { key: 'MO', label: t('days.mo.string') },
     { key: 'TU', label: t('days.tu.string') },
     { key: 'WE', label: t('days.we.string') },
@@ -70,6 +73,15 @@ export function RecurrenceSelector({
     { key: 'FR', label: t('days.fr.string') },
     { key: 'SA', label: t('days.sa.string') },
     { key: 'SU', label: t('days.su.string') },
+  ]
+  // Same first day as the calendar grid (Sunday in en, Monday in fr).
+  const firstDay = startOfWeek(new Date(), {
+    locale: getDateFnsLocale(locale),
+  }).getDay()
+  const offset = (firstDay + 6) % 7
+  const days = [
+    ...mondayFirstDays.slice(offset),
+    ...mondayFirstDays.slice(0, offset),
   ]
 
   // Derived from the value, so turning "Repeat" off and on resets it too.

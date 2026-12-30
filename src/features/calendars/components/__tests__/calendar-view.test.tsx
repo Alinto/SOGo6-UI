@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { addHours } from 'date-fns'
 import { Views } from 'react-big-calendar'
 
@@ -19,6 +19,7 @@ jest.mock('@/components/calendar', () => {
       resizableAccessor,
       onSelectSlot,
       onSelectEvent,
+      onKeyPressEvent,
       onEventDrop,
       onEventResize,
       onView,
@@ -37,6 +38,11 @@ jest.mock('@/components/calendar', () => {
       resourceTitleAccessor,
       resourceAccessor,
       slotPropGetter,
+      popup,
+      messages,
+      dayLayoutAlgorithm,
+      selected,
+      scrollToTime,
       // Keep only valid DOM props
       ...domProps
     } = props
@@ -49,50 +55,29 @@ jest.mock('@/components/calendar', () => {
   }
 })
 
-jest.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: any) => (
-    <div data-testid="dialog" data-open={open}>
-      {open && children}
-    </div>
-  ),
-  DialogContent: ({ children }: any) => (
-    <div data-testid="dialog-content">{children}</div>
-  ),
-  DialogHeader: ({ children }: any) => (
-    <div data-testid="dialog-header">{children}</div>
-  ),
-  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
-}))
-
 jest.mock('@/features/calendars/components/agenda-view', () => ({
   AgendaView: function MockAgendaView() {
     return <div data-testid="agenda-view">Agenda View</div>
   },
 }))
 
-jest.mock('@/features/calendars/components/event-form-lazy', () => ({
-  LazyEventForm: function MockEventForm({
-    onCancel,
-    calendarKey,
-  }: {
-    onCancel: () => void
-    calendarKey: string
-  }) {
+// The creation flow has its own tests: only what the view gives it matters here.
+let lastSlotCreateProps: any = null
+jest.mock('@/features/calendars/components/slot-create', () => ({
+  __esModule: true,
+  default: function MockSlotCreate(props: any) {
+    lastSlotCreateProps = props
     return (
-      <form
-        data-testid="event-form"
-        data-calendar-key={calendarKey}
-        onSubmit={(e) => {
-          e.preventDefault()
-          onCancel()
-        }}
-      >
-        <button data-testid="event-form-submit" type="submit">
-          Submit
-        </button>
-      </form>
+      <button data-testid="slot-create" onClick={props.onClose}>
+        {props.calendarKey}
+      </button>
     )
   },
+}))
+
+let mockIsRealSelection = true
+jest.mock('@/features/calendars/hooks/use-slot-selection-guard', () => ({
+  useSlotSelectionGuard: () => () => mockIsRealSelection,
 }))
 
 jest.mock('react-big-calendar/lib/addons/dragAndDrop', () => {
@@ -132,6 +117,10 @@ jest.mock('@/features/calendars/hooks/use-calendar-label-options', () => ({
   }),
 }))
 
+jest.mock('@/features/calendars/hooks/use-working-hours', () => ({
+  useWorkdaySpan: () => ({ from: 9 * 60, to: 17 * 60 + 30 }),
+}))
+
 describe('CalendarView Component', () => {
   let CalendarView: any
 
@@ -152,6 +141,7 @@ describe('CalendarView Component', () => {
     calendarColorMap: { 'cal-1': '#FF0000' },
     defaultColor: '#0000FF',
     calendars: [],
+    timeZone: 'UTC',
     onViewChange: jest.fn(),
     onNavigate: jest.fn(),
     onSelectSlot: jest.fn(),
@@ -163,6 +153,8 @@ describe('CalendarView Component', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     lastCalendarProps = null
+    lastSlotCreateProps = null
+    mockIsRealSelection = true
     mockIsMobile.mockReturnValue(false)
     // Clear any styles added to document
     document.head.innerHTML = ''
@@ -175,84 +167,70 @@ describe('CalendarView Component', () => {
     expect(screen.getByTestId('calendar')).toBeInTheDocument()
   })
 
-  it('should render dialog component', () => {
-    render(<CalendarView {...defaultProps} />)
-    expect(screen.getByTestId('dialog')).toBeInTheDocument()
-  })
-
-  it('should show dialog when selectedSlot is not null', () => {
-    const selectedSlot = {
+  describe('creation from a slot', () => {
+    const slot = {
       start: mockDate,
       end: addHours(mockDate, 1),
-      action: 'select',
-      bounds: { x: 0, y: 0, right: 0, bottom: 0 },
-      box: { x: 0, y: 0, right: 0, bottom: 0 },
-    }
-
-    render(<CalendarView {...defaultProps} selectedSlot={selectedSlot} />)
-
-    const dialog = screen.getByTestId('dialog')
-    expect(dialog).toHaveAttribute('data-open', 'true')
-    expect(screen.getByTestId('event-form')).toBeInTheDocument()
-  })
-
-  it('should hide dialog when selectedSlot is null', () => {
-    render(<CalendarView {...defaultProps} selectedSlot={null} />)
-    const dialog = screen.getByTestId('dialog')
-    expect(dialog).toHaveAttribute('data-open', 'false')
-  })
-
-  it('should render dialog header with create event title', () => {
-    const selectedSlot = {
-      start: mockDate,
-      end: addHours(mockDate, 1),
-      action: 'select',
-      bounds: { x: 0, y: 0, right: 0, bottom: 0 },
-      box: { x: 0, y: 0, right: 0, bottom: 0 },
-    }
-
-    render(<CalendarView {...defaultProps} selectedSlot={selectedSlot} />)
-
-    expect(screen.getByText('Create Event')).toBeInTheDocument()
-  })
-
-  it('should render event form when slot is selected', () => {
-    const selectedSlot = {
-      start: mockDate,
-      end: addHours(mockDate, 1),
-      action: 'select',
-      bounds: { x: 0, y: 0, right: 0, bottom: 0 },
-      box: { x: 0, y: 0, right: 0, bottom: 0 },
-    }
-
-    render(<CalendarView {...defaultProps} selectedSlot={selectedSlot} />)
-
-    expect(screen.getByTestId('event-form')).toBeInTheDocument()
-  })
-
-  it('should call onSelectedSlotClose when mock event form is submitted', async () => {
-    const onSelectedSlotClose = jest.fn()
-    const selectedSlot = {
-      start: mockDate,
-      end: addHours(mockDate, 1),
+      slots: [mockDate],
       action: 'select' as const,
-      bounds: { x: 0, y: 0, right: 0, bottom: 0 },
-      box: { x: 0, y: 0, right: 0, bottom: 0 },
     }
 
-    render(
-      <CalendarView
-        {...defaultProps}
-        selectedSlot={selectedSlot}
-        onSelectedSlotClose={onSelectedSlotClose}
-      />
-    )
+    it('gives the selected slot to the creation card and draws it', () => {
+      const onSelectedSlotClose = jest.fn()
+      render(
+        <CalendarView
+          {...defaultProps}
+          selectedSlot={slot}
+          onSelectedSlotClose={onSelectedSlotClose}
+        />
+      )
 
-    const submitButton = screen.getByTestId('event-form-submit')
-    fireEvent.click(submitButton)
+      expect(lastSlotCreateProps.selectedSlot).toBe(slot)
+      expect(lastSlotCreateProps.timeZone).toBe('UTC')
+      const draft = lastCalendarProps.events.at(-1)
+      expect(draft).toMatchObject({ start: slot.start, end: slot.end })
+      expect(lastCalendarProps.eventPropGetter(draft).className).toContain(
+        'sogo-event-draft'
+      )
+      expect(lastCalendarProps.draggableAccessor(draft)).toBe(false)
 
-    await waitFor(() => {
+      fireEvent.click(screen.getByTestId('slot-create'))
       expect(onSelectedSlotClose).toHaveBeenCalled()
+    })
+
+    it('ignores a selection replayed by the keyboard', () => {
+      mockIsRealSelection = false
+      render(<CalendarView {...defaultProps} />)
+      lastCalendarProps.onSelectSlot(slot)
+      expect(defaultProps.onSelectSlot).not.toHaveBeenCalled()
+    })
+
+    it("uses the calendar's event duration for a plain click only", () => {
+      render(
+        <CalendarView
+          {...defaultProps}
+          defaultCalendarId="p"
+          calendars={[
+            {
+              key: 'p',
+              name: 'P',
+              description: null,
+              default_event_duration_min: 45,
+            },
+          ]}
+        />
+      )
+      const start = new Date(2025, 0, 1, 10)
+      const end = new Date(2025, 0, 1, 10, 30)
+      lastCalendarProps.onSelectSlot({ ...slot, start, end, action: 'click' })
+      expect(defaultProps.onSelectSlot).toHaveBeenLastCalledWith(
+        expect.objectContaining({ start, end: new Date(2025, 0, 1, 10, 45) })
+      )
+
+      lastCalendarProps.onSelectSlot({ ...slot, start, end })
+      expect(defaultProps.onSelectSlot).toHaveBeenLastCalledWith(
+        expect.objectContaining({ start, end })
+      )
     })
   })
 
@@ -269,49 +247,26 @@ describe('CalendarView Component', () => {
     expect(screen.queryByTestId('agenda-view')).not.toBeInTheDocument()
   })
 
-  it('should inject CSS styles for event colors', () => {
+  it('styles an event with its calendar color and state', () => {
     render(<CalendarView {...defaultProps} />)
 
-    const styles = document.querySelectorAll('style')
-    expect(styles.length).toBeGreaterThan(0)
-
-    const styleContent = Array.from(styles)
-      .map((s) => s.innerHTML)
-      .join('')
-
-    expect(styleContent).toContain('rbc-slot-selection')
-    expect(styleContent).toContain('#0000FF')
+    expect(lastCalendarProps.eventPropGetter(mockEvent)).toEqual({
+      className: 'sogo-event sogo-event-confirmed',
+      style: { '--sogo-event-color': '#FF0000' },
+    })
+    expect(
+      lastCalendarProps.eventPropGetter({ ...mockEvent, status: 'cancelled' })
+        .className
+    ).toContain('sogo-event-cancelled')
   })
 
-  it('should inject calendar-specific color styles', () => {
-    const calendarColorMap = {
-      'cal-1': '#FF0000',
-      'cal-2': '#00FF00',
-    }
+  it('falls back to the default color', () => {
+    render(<CalendarView {...defaultProps} />)
 
-    render(
-      <CalendarView {...defaultProps} calendarColorMap={calendarColorMap} />
-    )
-
-    const styles = document.querySelectorAll('style')
-    const styleContent = Array.from(styles)
-      .map((s) => s.innerHTML)
-      .join('')
-
-    expect(styleContent).toContain('cal-1')
-    expect(styleContent).toContain('cal-2')
-    expect(styleContent).toContain('#FF0000')
-    expect(styleContent).toContain('#00FF00')
-  })
-
-  it('should remove injected styles on unmount', () => {
-    const { unmount } = render(<CalendarView {...defaultProps} />)
-    const stylesBefore = document.querySelectorAll('style').length
-
-    unmount()
-
-    const stylesAfter = document.querySelectorAll('style').length
-    expect(stylesAfter).toBeLessThan(stylesBefore)
+    expect(
+      lastCalendarProps.eventPropGetter({ ...mockEvent, calendar_id: 'x' })
+        .style
+    ).toEqual({ '--sogo-event-color': '#0000FF' })
   })
 
   it('should render with empty events array', () => {
@@ -473,10 +428,13 @@ describe('CalendarView Component', () => {
     it('hatches the slots of read-only columns', () => {
       render(<CalendarView {...byCalendarProps} />)
 
-      expect(lastCalendarProps.slotPropGetter(mockDate, 'team')).toEqual({
+      const atNoon = new Date(2025, 0, 1, 12)
+      expect(lastCalendarProps.slotPropGetter(atNoon, 'team')).toEqual({
         className: 'sogo-read-only-slot',
       })
-      expect(lastCalendarProps.slotPropGetter(mockDate, 'personal')).toEqual({})
+      expect(lastCalendarProps.slotPropGetter(atNoon, 'personal')).toEqual({
+        className: '',
+      })
     })
 
     it('does not group by calendar in the regular day view', () => {
@@ -484,7 +442,6 @@ describe('CalendarView Component', () => {
 
       expect(lastCalendarProps.view).toBe(Views.DAY)
       expect(lastCalendarProps.resources).toBeUndefined()
-      expect(lastCalendarProps.slotPropGetter).toBeUndefined()
     })
 
     it('shows a message instead of the grid when no calendar is displayed', () => {
@@ -499,19 +456,13 @@ describe('CalendarView Component', () => {
         <CalendarView {...byCalendarProps} selectedSlot={slotIn('team')} />
       )
 
-      expect(screen.getByTestId('event-form')).toHaveAttribute(
-        'data-calendar-key',
-        'team'
-      )
+      expect(screen.getByTestId('slot-create')).toHaveTextContent('team')
     })
 
     it('creates the event in the default calendar without a column', () => {
       render(<CalendarView {...byCalendarProps} selectedSlot={slotIn()} />)
 
-      expect(screen.getByTestId('event-form')).toHaveAttribute(
-        'data-calendar-key',
-        'personal'
-      )
+      expect(screen.getByTestId('slot-create')).toHaveTextContent('personal')
     })
 
     it('keeps the time grid on mobile, without drag and drop', () => {
@@ -532,5 +483,36 @@ describe('CalendarView Component', () => {
 
       expect(screen.getByTestId('mobile-calendar-view')).toBeInTheDocument()
     })
+  })
+
+  it.each(['Enter', ' '])('opens the focused event with "%s"', (key) => {
+    const onSelectEvent = jest.fn()
+    render(<CalendarView {...defaultProps} onSelectEvent={onSelectEvent} />)
+    const preventDefault = jest.fn()
+    lastCalendarProps.onKeyPressEvent(mockEvent, {
+      key,
+      currentTarget: document.createElement('div'),
+      preventDefault,
+    })
+    expect(onSelectEvent).toHaveBeenCalledWith(mockEvent, expect.anything())
+    expect(preventDefault).toHaveBeenCalled()
+  })
+
+  it('leaves the other keys alone', () => {
+    const onSelectEvent = jest.fn()
+    render(<CalendarView {...defaultProps} onSelectEvent={onSelectEvent} />)
+    lastCalendarProps.onKeyPressEvent(mockEvent, { key: 'Tab' })
+    expect(onSelectEvent).not.toHaveBeenCalled()
+  })
+
+  it('shades the slots outside the working hours', () => {
+    render(<CalendarView {...defaultProps} view={Views.WEEK} />)
+    const classAt = (hours: number, minutes: number) =>
+      lastCalendarProps.slotPropGetter(new Date(2025, 0, 1, hours, minutes))
+        .className
+    expect(classAt(8, 30)).toBe('sogo-off-hours')
+    expect(classAt(9, 0)).toBe('')
+    expect(classAt(17, 0)).toBe('')
+    expect(classAt(17, 30)).toBe('sogo-off-hours')
   })
 })

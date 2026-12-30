@@ -122,6 +122,13 @@ jest.mock('../skeleton', () => ({
   },
 }))
 
+jest.mock('../mini-calendar', () => ({
+  __esModule: true,
+  default: function MockMiniCalendar() {
+    return <div data-testid="mini-calendar" />
+  },
+}))
+
 jest.mock('../create-event-opener', () => ({
   __esModule: true,
   default: function MockCreateEventOpener() {

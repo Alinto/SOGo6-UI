@@ -37,6 +37,8 @@ interface ColorPickerProps {
   variant?: 'swatch' | 'dot'
   /** Offer a free colour (native picker and hex field) under the palette. */
   allowCustom?: boolean
+  /** Accessible name of the button that opens the palette. */
+  label?: string
 }
 
 export function ColorPicker({
@@ -46,9 +48,12 @@ export function ColorPicker({
   disabled = false,
   variant = 'swatch',
   allowCustom = true,
+  label,
 }: ColorPickerProps) {
   const t = useTranslations('COMPONENTS.color-picker')
   const resolvedValue = value || colors[0]
+  const isCurrent = (color: string) =>
+    color.toLowerCase() === resolvedValue.toLowerCase()
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -56,6 +61,7 @@ export function ColorPicker({
           <button
             type="button"
             disabled={disabled}
+            aria-label={label}
             className="hover:bg-muted focus-visible:ring-ring inline-flex size-8 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2"
           >
             <span
@@ -69,6 +75,7 @@ export function ColorPicker({
             type="button"
             style={{ backgroundColor: resolvedValue }}
             disabled={disabled}
+            aria-label={label}
             className="border-input hover:border-border focus:ring-ring inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none"
           />
         )}
@@ -84,11 +91,11 @@ export function ColorPicker({
               type="button"
               onClick={() => onChange(color)}
               aria-label={color}
-              aria-pressed={resolvedValue === color}
+              aria-pressed={isCurrent(color)}
               style={{ backgroundColor: color }}
               className="border-input hover:border-border focus:ring-ring relative h-8 w-8 rounded-md border-2 transition-all hover:scale-110 focus:ring-2 focus:ring-offset-1 focus:outline-none"
             >
-              {resolvedValue === color && (
+              {isCurrent(color) && (
                 <Check className="absolute inset-0 m-auto h-4 w-4 text-white drop-shadow-md" />
               )}
             </button>

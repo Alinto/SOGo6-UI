@@ -83,6 +83,9 @@
       },
       "cancel": {
         "string": "Cancel"
+      },
+      "deleteDescription": {
+        "string": "Which events do you want to delete?"
       }
     },
     "toolbar": {
@@ -130,7 +133,7 @@
           "string": "Day"
         },
         "dayByCalendar": {
-          "string": "Day by calendar"
+          "string": "By calendar"
         },
         "schedule": {
           "string": "Schedule"
@@ -179,18 +182,6 @@
       },
       "noEvents": {
         "string": "No events"
-      },
-      "swipeHint": {
-        "string": "← Swipe to see all days →"
-      },
-      "swipeToChangeDay": {
-        "string": "Swipe to change day"
-      },
-      "swipeToNavigate": {
-        "string": "← Swipe to navigate →"
-      },
-      "timeSeparator": {
-        "string": "-"
       },
       "month": {
         "today": {
@@ -251,8 +242,14 @@
       "name_label": {
         "string": "Name"
       },
+      "name_placeholder": {
+        "string": "Team holidays"
+      },
       "url_label": {
         "string": "Calendar URL (.ics)"
+      },
+      "url_placeholder": {
+        "string": "https://example.com/calendar.ics"
       },
       "url_error": {
         "string": "Please enter a valid URL"
@@ -438,6 +435,12 @@
         "file": {
           "string": "ICS file"
         },
+        "choose": {
+          "string": "Choose a file"
+        },
+        "noFile": {
+          "string": "No file chosen"
+        },
         "submit": {
           "string": "Start import"
         },
@@ -559,11 +562,8 @@
       "resources": {
         "string": "Resources"
       },
-      "conference": {
-        "string": "Video Conference"
-      },
       "joinMeeting": {
-        "string": "Join Meeting"
+        "string": "Join the video call"
       },
       "reminders": {
         "string": "Reminders"
@@ -589,19 +589,16 @@
         "string": "Every {count}"
       },
       "daysBefore": {
-        "string": "{count} days before"
+        "string": "{count, plural, one {# day} other {# days}} before"
       },
       "hoursBefore": {
-        "string": "{count} hours before"
+        "string": "{count, plural, one {# hour} other {# hours}} before"
       },
       "minutesBefore": {
-        "string": "{count} minutes before"
+        "string": "{count, plural, one {# minute} other {# minutes}} before"
       },
       "organizer": {
         "string": "Organizer"
-      },
-      "organizerRole": {
-        "string": "(organizer)"
       },
       "attendeeStatus": {
         "accepted": {
@@ -672,6 +669,15 @@
             "string": "Cancelled"
           }
         }
+      },
+      "yourAnswer": {
+        "string": "Your answer"
+      },
+      "attendeesCount": {
+        "string": "{count, plural, one {# attendee} other {# attendees}}"
+      },
+      "organizerRole": {
+        "string": "(organizer)"
       }
     },
     "eventForm": {
@@ -745,9 +751,6 @@
       "timezone": {
         "label": {
           "string": "Timezone (event)"
-        },
-        "description": {
-          "string": "Timezone in which this event's dates are interpreted"
         }
       },
       "description": {
@@ -913,35 +916,41 @@
         "no_data": {
           "string": "No availability data"
         },
-        "legend_free": {
-          "string": "Available"
-        },
         "legend_busy": {
           "string": "Busy"
         },
         "legend_tentative": {
           "string": "Tentative"
         },
-        "legend_non_working": {
-          "string": "Non-working hours"
+        "legend_unknown": {
+          "string": "Unknown"
         },
-        "optimal_slot": {
-          "string": "Suggested window"
+        "previous_day": {
+          "string": "Previous day"
         },
-        "timeline_hour": {
-          "string": "{hour}h"
+        "next_day": {
+          "string": "Next day"
         },
-        "scroll_horizontal_hint": {
-          "string": "Scroll horizontally"
+        "back_to_event": {
+          "string": "Back to event"
         },
-        "tooltip_slot_busy": {
-          "string": "Busy"
+        "next_free": {
+          "string": "Move to the next free time: {time}"
         },
-        "tooltip_slot_free": {
-          "string": "{name} · free · {time}"
+        "pick_hint": {
+          "string": "Click a time to move the event"
         },
-        "tooltip_slot_optimal": {
-          "string": "Part of the suggested {duration}-min window · {time}"
+        "tentative_conflict": {
+          "string": "{names} {count, plural, one {has} other {have}} something unconfirmed at this time."
+        },
+        "conflict": {
+          "string": "{names} {count, plural, one {is} other {are}} busy at this time."
+        },
+        "all_free": {
+          "string": "Everyone is available at this time."
+        },
+        "unknown": {
+          "string": "Availability unknown: {names}"
         }
       },
       "reminders": {
@@ -1053,11 +1062,17 @@
       },
       "update": {
         "string": "Update Event"
+      },
+      "options": {
+        "string": "Options"
       }
     },
     "common": {
       "cancel": {
         "string": "Cancel"
+      },
+      "close": {
+        "string": "Close"
       }
     },
     "forms": {
@@ -1159,6 +1174,9 @@
         "nameLabel": {
           "string": "Calendar Name"
         },
+        "namePlaceholder": {
+          "string": "My Calendar"
+        },
         "colorLabel": {
           "string": "Color"
         },
@@ -1214,17 +1232,11 @@
           "string": "at"
         },
         "durationOptions": {
-          "thirtyMinutes": {
-            "string": "30 minutes"
+          "minutes": {
+            "string": "{count} minutes"
           },
-          "oneHour": {
-            "string": "1 hour"
-          },
-          "twoHours": {
-            "string": "2 hours"
-          },
-          "allDay": {
-            "string": "All day"
+          "hours": {
+            "string": "{count, plural, one {# hour} other {# hours}}"
           }
         },
         "submit": {
@@ -1273,6 +1285,78 @@
         "string": "No calendar displayed. Check a calendar in the sidebar to show its column."
       }
     },
+    "discard": {
+      "title": {
+        "string": "Discard your changes?"
+      },
+      "description": {
+        "string": "What you typed has not been saved."
+      },
+      "keep": {
+        "string": "Keep editing"
+      },
+      "confirm": {
+        "string": "Discard"
+      }
+    },
+    "quickCreate": {
+      "titlePlaceholder": {
+        "string": "Add a title"
+      },
+      "moreOptions": {
+        "string": "More options"
+      },
+      "save": {
+        "string": "Save"
+      }
+    },
+    "eventState": {
+      "cancelled": {
+        "string": "Cancelled"
+      },
+      "declined": {
+        "string": "Declined"
+      },
+      "tentative": {
+        "string": "Tentative"
+      },
+      "unanswered": {
+        "string": "Not answered"
+      }
+    },
+    "grid": {
+      "openDay": {
+        "string": "Open {day}"
+      },
+      "newEvent": {
+        "string": "New event"
+      },
+      "more": {
+        "string": "+{count} more"
+      },
+      "eventsBefore": {
+        "string": "{count, plural, one {# earlier event} other {# earlier events}}"
+      },
+      "eventsAfter": {
+        "string": "{count, plural, one {# later event} other {# later events}}"
+      }
+    },
+    "move": {
+      "done": {
+        "string": "\"{title}\" was moved"
+      },
+      "undo": {
+        "string": "Undo"
+      }
+    },
+    "shortcuts": {
+      "title": {
+        "string": "Keyboard shortcuts"
+      },
+      "nextPrevious": {
+        "string": "Next / previous period"
+      }
+    },
     "eventLabels": {
       "list": {
         "string": "Labels: {labels}",
@@ -1285,6 +1369,15 @@
       "unknown": {
         "string": "{label} is not one of your labels",
         "context": "Tooltip of a label of an event that the user's labels do not define"
+      }
+    },
+    "labelFilter": {
+      "active": {
+        "string": "Only showing events labeled",
+        "context": "Reminder over the calendar that a label filter is on; followed by the label names"
+      },
+      "clear": {
+        "string": "Clear filter"
       }
     }
   }

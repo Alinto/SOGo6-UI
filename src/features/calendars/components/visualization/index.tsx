@@ -1,18 +1,22 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { DialogTitle } from '@/components/ui/dialog'
-import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 import {
+  AlignLeft,
   Bell,
-  Calendar,
-  Clock,
+  CalendarDays,
+  Check,
+  CircleHelp,
   DoorOpen,
   ExternalLink,
-  FileText,
+  Eye,
   MapPin,
+  Repeat,
+  Tag,
   Users,
   Video,
+  X,
+  type LucideIcon,
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import React, { memo } from 'react'
@@ -40,26 +44,17 @@ interface VisualizationProps {
   data: CalendarEvent
   /** Calendar color; events inherit color from their calendar, not per-event overrides. */
   accentColor?: string
+  calendarName?: string
   permissions?: EventPermissions
-  /** Timezone the calendar grid is shown in; the dialog uses the same one. */
+  /** Timezone the calendar grid is shown in; the card uses the same one. */
   timeZone?: string
 }
 
+type CalendarsT = ReturnType<typeof useTranslations<'CALENDARS'>>
+
 const BULLET_SEPARATOR = '·'
-const BELL_EMOJI = '\u{1F514}'
 
-const getStatusClassName = (status: NonNullable<CalendarEvent['status']>) =>
-  cn(
-    status === 'confirmed' && 'border-success/30 bg-success/15 text-success',
-    status === 'tentative' && 'border-warning/30 bg-warning/15 text-warning',
-    status === 'cancelled' &&
-      'border-destructive/30 bg-destructive/15 text-destructive'
-  )
-
-function formatReminderTimeBefore(
-  t: ReturnType<typeof useTranslations<'CALENDARS'>>,
-  minutes: number
-): string {
+function formatReminderTimeBefore(t: CalendarsT, minutes: number): string {
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
 
@@ -72,8 +67,11 @@ function formatReminderTimeBefore(
   return t('visualization.minutesBefore.string', { count: minutes })
 }
 
+/** Several facts on one line. */
+const joinFacts = (...facts: string[]) => facts.join(` ${BULLET_SEPARATOR} `)
+
 function getReminderMethodLabel(
-  t: ReturnType<typeof useTranslations<'CALENDARS'>>,
+  t: CalendarsT,
   method: EventReminder['method']
 ): string {
   if (method === 'email') {
@@ -82,50 +80,100 @@ function getReminderMethodLabel(
   return t('eventForm.reminders.methods.popup.string')
 }
 
-function AttendeeParticipationStatus({
+/** Line of the card: icon, then content. The label is for screen readers. */
+function DetailRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex items-start gap-3 text-sm">
+      <Icon
+        aria-hidden="true"
+        className="text-muted-foreground mt-0.5 size-4 shrink-0"
+      />
+      <div className="min-w-0 flex-1 leading-5">
+        <span className="sr-only">{label}</span>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function AttendeeStatus({
   status,
   t,
 }: {
   status: NonNullable<EventAttendee['status']>
-  t: ReturnType<typeof useTranslations<'CALENDARS'>>
+  t: CalendarsT
 }) {
   const config =
     status === 'accepted'
       ? {
-          dotClassName: 'bg-success',
+          icon: Check,
+          className: 'text-success',
           label: t('visualization.attendeeStatus.accepted.string'),
         }
       : status === 'declined'
         ? {
-            dotClassName: 'bg-destructive',
+            icon: X,
+            className: 'text-foreground',
             label: t('visualization.attendeeStatus.declined.string'),
           }
         : status === 'tentative'
           ? {
-              dotClassName: 'bg-warning',
+              icon: CircleHelp,
+              className: 'text-warning',
               label: t('visualization.attendeeStatus.tentative.string'),
             }
           : {
-              dotClassName: 'bg-warning',
+              icon: CircleHelp,
+              className: 'text-muted-foreground',
               label: t('visualization.attendeeStatus.pending.string'),
             }
+  const Icon = config.icon
 
   return (
-    <span
-      className={cn('text-muted-foreground flex items-center gap-1 text-xs')}
-    >
-      <span
-        className={cn('h-2 w-2 rounded-full', config.dotClassName)}
-        aria-hidden="true"
-      />
+    <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
+      <Icon aria-hidden="true" className={cn('size-3.5', config.className)} />
       {config.label}
     </span>
+  )
+}
+
+function Person({
+  name,
+  email,
+  children,
+}: {
+  name?: string | null
+  email: string
+  children?: React.ReactNode
+}) {
+  return (
+    <li className="flex items-center gap-2 py-1">
+      <span
+        aria-hidden="true"
+        className="bg-muted flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold uppercase"
+      >
+        {(name || email).charAt(0)}
+      </span>
+      <span className="min-w-0 flex-1 truncate" title={email}>
+        {name || email}
+      </span>
+      {children}
+    </li>
   )
 }
 
 const Visualization: React.FC<VisualizationProps> = ({
   data,
   accentColor,
+  calendarName,
   permissions = FULL_EVENT_PERMISSIONS,
   timeZone,
 }) => {
@@ -158,19 +206,13 @@ const Visualization: React.FC<VisualizationProps> = ({
           ? t('visualization.showAs.values.outOfOffice.string')
           : t('visualization.showAs.values.busy.string')
 
-  const statusLabel =
-    status === 'tentative'
-      ? t('visualization.status.values.tentative.string')
-      : status === 'cancelled'
-        ? t('visualization.status.values.cancelled.string')
-        : t('visualization.status.values.confirmed.string')
-
-  const recurrenceFrequencyLabel = data.recurrence
-    ? data.recurrence.frequency === 'daily'
+  const recurrence = data.recurrence
+  const recurrenceLabel = recurrence
+    ? recurrence.frequency === 'daily'
       ? t('visualization.frequency.daily.string')
-      : data.recurrence.frequency === 'weekly'
+      : recurrence.frequency === 'weekly'
         ? t('visualization.frequency.weekly.string')
-        : data.recurrence.frequency === 'monthly'
+        : recurrence.frequency === 'monthly'
           ? t('visualization.frequency.monthly.string')
           : t('visualization.frequency.yearly.string')
     : null
@@ -182,11 +224,17 @@ const Visualization: React.FC<VisualizationProps> = ({
   const boundsTimeZone = allDay ? 'UTC' : timeZone
   const hasValidDates =
     !Number.isNaN(startDate.getTime()) && !Number.isNaN(endDate.getTime())
-  const dateStr = hasValidDates
+  const dateLabel = hasValidDates
     ? formatEventDateLabel(startDate, endDate, allDay, locale, boundsTimeZone)
     : ''
-  const timeStr = hasValidDates
-    ? formatEventTimeLabel(startDate, endDate, allDay, locale, boundsTimeZone)
+  const timeLabel = hasValidDates
+    ? (formatEventTimeLabel(
+        startDate,
+        endDate,
+        allDay,
+        locale,
+        boundsTimeZone
+      ) ?? t('eventForm.allDay.label.string'))
     : null
 
   const organizer = data.organizer
@@ -198,277 +246,228 @@ const Visualization: React.FC<VisualizationProps> = ({
   )
   // Booked resources (rooms, equipment...) are listed apart from the people.
   const resources = (data.attendees ?? []).filter(isResourceAttendee)
-  // An event with only its organizer is not a meeting: no attendee list.
-  const showAttendeesSection = otherAttendees.length > 0
-
-  const dateTimeLabel = timeStr
-    ? `${dateStr} ${BULLET_SEPARATOR} ${timeStr}`
-    : dateStr
-
   const { canViewDetails } = permissions
+  const struck = status === 'cancelled' || currentAttendeeStatus === 'declined'
 
-  const sections = [
-    data.location && (
-      <div key="location" className="flex items-start gap-3">
-        <MapPin className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-        <div>
-          <h3 className="font-semibold">
-            {t('visualization.location.string')}
-          </h3>
-          <p className="text-muted-foreground">{data.location}</p>
-        </div>
-      </div>
-    ),
-    data.description && (
-      <div key="description" className="flex items-start gap-3">
-        <FileText className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-        <div className="flex-1">
-          <h3 className="font-semibold">
-            {t('visualization.description.string')}
-          </h3>
-          <p className="text-muted-foreground whitespace-pre-wrap">
-            {data.description}
-          </p>
-        </div>
-      </div>
-    ),
-    showAttendeesSection && (
-      <div key="attendees" className="flex items-start gap-3">
-        <Users className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-        <div className="flex-1">
-          <h3 className="mb-2 font-semibold">
-            {t('visualization.attendees.string')}
-          </h3>
-          <div className="space-y-2">
-            {organizer && (
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">
-                    {organizer.name || organizer.email}
-                  </p>
-                  {organizer.name && (
-                    <p className="text-muted-foreground text-sm">
-                      {organizer.email}
-                    </p>
-                  )}
-                </div>
-                <span className="text-muted-foreground text-xs">
-                  {t('visualization.organizerRole.string')}
-                </span>
-              </div>
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="mt-1.5 size-4 shrink-0 rounded"
+          style={{ backgroundColor: accentColor ?? 'hsl(var(--primary))' }}
+        />
+        <div className="min-w-0 flex-1">
+          <h2
+            className={cn(
+              'text-lg leading-7 font-semibold break-words',
+              struck && 'line-through'
             )}
-            {otherAttendees.map((attendee, index) => (
-              <div key={index} className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">
-                    {attendee.name || attendee.email}
-                  </p>
-                  {attendee.name && (
-                    <p className="text-muted-foreground text-sm">
-                      {attendee.email}
-                    </p>
-                  )}
-                </div>
-                {attendee.status && (
-                  <AttendeeParticipationStatus status={attendee.status} t={t} />
-                )}
-              </div>
-            ))}
-          </div>
+          >
+            {canViewDetails
+              ? data.title
+              : t('visualization.restricted.title.string')}
+          </h2>
+          <p className="text-sm first-letter:uppercase">{dateLabel}</p>
+          <p className="text-muted-foreground text-sm tabular-nums">
+            {timeLabel}
+          </p>
+          {canViewDetails && status !== 'confirmed' && (
+            <Badge variant="outline" className="mt-2">
+              {status === 'cancelled'
+                ? t('visualization.status.values.cancelled.string')
+                : t('visualization.status.values.tentative.string')}
+            </Badge>
+          )}
         </div>
       </div>
-    ),
-    resources.length > 0 && (
-      <div key="resources" className="flex items-start gap-3">
-        <DoorOpen className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-        <div className="flex-1">
-          <h3 className="mb-2 font-semibold">
-            {t('visualization.resources.string')}
-          </h3>
-          <div className="space-y-2">
-            {resources.map((resource) => (
-              <div
-                key={resource.email}
-                className="flex items-center justify-between"
+
+      {isAttendee && status !== 'cancelled' && (
+        <div
+          role="group"
+          aria-label={t('visualization.yourAnswer.string')}
+          className="bg-muted grid grid-cols-3 gap-1 rounded-lg p-1"
+        >
+          {RSVP_STATUSES.map((answer) => {
+            const selected = currentAttendeeStatus === answer
+            return (
+              <Button
+                key={answer}
+                type="button"
+                variant={selected ? 'default' : 'ghost'}
+                size="sm"
+                aria-pressed={selected}
+                disabled={isAttendanceLoading}
+                onClick={() => {
+                  // Errors are notified by RTK Query onQueryStarted.
+                  handleAttendance(answer).catch(() => undefined)
+                }}
               >
-                <div>
-                  <p className="font-medium">
-                    {resource.name || resource.email}
-                  </p>
-                  {resource.name && (
-                    <p className="text-muted-foreground text-sm">
-                      {resource.email}
-                    </p>
-                  )}
-                </div>
-                {resource.status && (
-                  <AttendeeParticipationStatus status={resource.status} t={t} />
-                )}
-              </div>
-            ))}
-          </div>
+                {answer === 'accepted'
+                  ? t('attendance.accepted.string')
+                  : answer === 'tentative'
+                    ? t('attendance.tentative.string')
+                    : t('attendance.declined.string')}
+              </Button>
+            )
+          })}
         </div>
-      </div>
-    ),
-    data.conference_data && (
-      <div key="conference" className="flex items-start gap-3">
-        <Video className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-        <div className="flex-1">
-          <h3 className="font-semibold">
-            {t('visualization.conference.string')}
-          </h3>
+      )}
+
+      {canViewDetails && data.conference_data && (
+        <Button asChild className="w-full">
           <a
             href={data.conference_data.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[hsl(var(--ring))] underline underline-offset-2 hover:opacity-80"
           >
-            {data.conference_data.type} {t('visualization.joinMeeting.string')}
+            <Video aria-hidden="true" className="size-4" />
+            {t('visualization.joinMeeting.string')}
           </a>
-        </div>
-      </div>
-    ),
-    data.reminders && data.reminders.length > 0 && (
-      <div key="reminders" className="flex items-start gap-3 pt-1">
-        <Bell className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-        <div className="flex-1">
-          <h3 className="mb-2 font-semibold">
-            {t('visualization.reminders.string')}
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {data.reminders.map((reminder, index) => {
-              const timeBefore = formatReminderTimeBefore(
-                t,
-                reminder.minutes_before
-              )
-              const methodLabel = getReminderMethodLabel(t, reminder.method)
-
-              return (
-                <span
-                  key={index}
-                  className={cn(
-                    'border-border bg-muted inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs'
-                  )}
-                >
-                  <span aria-hidden="true">{BELL_EMOJI}</span>
-                  {methodLabel} {BULLET_SEPARATOR} {timeBefore}
-                </span>
-              )
-            })}
-          </div>
-        </div>
-      </div>
-    ),
-    data.recurrence && (
-      <div key="recurrence" className="flex items-start gap-3">
-        <Clock className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-        <div>
-          <h3 className="font-semibold">
-            {t('visualization.recurrence.string')}
-          </h3>
-          <p className="text-muted-foreground">
-            {recurrenceFrequencyLabel}
-            {data.recurrence.interval && data.recurrence.interval > 1 && (
-              <>
-                {' '}
-                {t('visualization.every.string', {
-                  count: data.recurrence.interval,
-                })}
-              </>
-            )}
-          </p>
-        </div>
-      </div>
-    ),
-    data.categories && data.categories.length > 0 && (
-      <div key="categories" className="flex items-start gap-3">
-        <FileText className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-        <div className="flex-1">
-          <h3 className="mb-2 font-semibold">
-            {t('visualization.labels.string')}
-          </h3>
-          <EventDetailLabels categories={data.categories} />
-        </div>
-      </div>
-    ),
-    data.url && (
-      <div key="url" className="flex items-start gap-3">
-        <ExternalLink className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-        <div>
-          <h3 className="font-semibold">{t('visualization.url.string')}</h3>
-          <a
-            href={data.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm break-all text-[hsl(var(--ring))] underline underline-offset-2 hover:opacity-80"
-          >
-            {data.url}
-          </a>
-        </div>
-      </div>
-    ),
-    status !== 'confirmed' && (
-      <div key="status" className="flex items-start gap-3">
-        <Calendar className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-        <div>
-          <h3 className="font-semibold">{t('visualization.status.string')}</h3>
-          <Badge variant="outline" className={getStatusClassName(status)}>
-            {statusLabel}
-          </Badge>
-        </div>
-      </div>
-    ),
-  ].filter((section): section is React.ReactElement => Boolean(section))
-  const visibleSections = canViewDetails ? sections : []
-
-  return (
-    <div className="space-y-5">
-      <div
-        className="-mx-6 -mt-6 mb-5 h-1 rounded-t-lg"
-        style={{
-          backgroundColor: accentColor ?? 'hsl(var(--primary))',
-        }}
-      />
-      <div className="space-y-2">
-        <DialogTitle className="text-xl font-semibold">
-          {canViewDetails
-            ? data.title
-            : t('visualization.restricted.title.string')}
-        </DialogTitle>
-        <p className="text-muted-foreground text-sm">{dateTimeLabel}</p>
-      </div>
-
-      {visibleSections.map((section, index) => (
-        <React.Fragment key={section.key ?? index}>
-          {index > 0 && <Separator className="opacity-50" />}
-          {section}
-        </React.Fragment>
-      ))}
-
-      {isAttendee && (
-        <>
-          <Separator className="opacity-50" />
-          <div className="mt-4 flex flex-wrap gap-2">
-            {RSVP_STATUSES.map((s) => (
-              <Button
-                key={s}
-                type="button"
-                variant={currentAttendeeStatus === s ? 'default' : 'outline'}
-                size="sm"
-                disabled={isAttendanceLoading}
-                onClick={() => handleAttendance(s)}
-              >
-                {t(`attendance.${s}.string`)}
-              </Button>
-            ))}
-          </div>
-        </>
+        </Button>
       )}
 
-      <Separator className="opacity-50" />
-      <p className="text-muted-foreground text-xs">
-        {visibilityLabel} {BULLET_SEPARATOR} {showAsLabel}
-      </p>
+      <div className="flex flex-col gap-3">
+        {canViewDetails && (
+          <>
+            {data.location && (
+              <DetailRow
+                icon={MapPin}
+                label={t('visualization.location.string')}
+              >
+                <span>{data.location}</span>
+              </DetailRow>
+            )}
+            {data.url && (
+              <DetailRow
+                icon={ExternalLink}
+                label={t('visualization.url.string')}
+              >
+                <a
+                  href={data.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="break-all underline underline-offset-2 hover:opacity-80"
+                >
+                  {data.url}
+                </a>
+              </DetailRow>
+            )}
+            {recurrence && (
+              <DetailRow
+                icon={Repeat}
+                label={t('visualization.recurrence.string')}
+              >
+                {recurrenceLabel}
+                {recurrence.interval && recurrence.interval > 1
+                  ? ` ${BULLET_SEPARATOR} ${t('visualization.every.string', { count: recurrence.interval })}`
+                  : null}
+              </DetailRow>
+            )}
+            {/* An event with only its organizer is not a meeting. */}
+            {otherAttendees.length > 0 && (
+              <DetailRow
+                icon={Users}
+                label={t('visualization.attendees.string')}
+              >
+                <p>
+                  {t('visualization.attendeesCount.string', {
+                    count: otherAttendees.length,
+                  })}
+                </p>
+                <ul className="mt-1 max-h-48 overflow-y-auto">
+                  {organizer && (
+                    <Person name={organizer.name} email={organizer.email}>
+                      <span className="text-muted-foreground shrink-0 text-xs">
+                        {t('visualization.organizer.string')}
+                      </span>
+                    </Person>
+                  )}
+                  {otherAttendees.map((attendee) => (
+                    <Person
+                      key={attendee.email}
+                      name={attendee.name}
+                      email={attendee.email}
+                    >
+                      {attendee.status && (
+                        <AttendeeStatus status={attendee.status} t={t} />
+                      )}
+                    </Person>
+                  ))}
+                </ul>
+              </DetailRow>
+            )}
+            {resources.length > 0 && (
+              <DetailRow
+                icon={DoorOpen}
+                label={t('visualization.resources.string')}
+              >
+                <ul>
+                  {resources.map((resource) => (
+                    <li
+                      key={resource.email}
+                      className="flex items-center gap-2 py-0.5"
+                    >
+                      <span
+                        className="min-w-0 flex-1 truncate"
+                        title={resource.email}
+                      >
+                        {resource.name || resource.email}
+                      </span>
+                      {resource.status && (
+                        <AttendeeStatus status={resource.status} t={t} />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </DetailRow>
+            )}
+            {data.description && (
+              <DetailRow
+                icon={AlignLeft}
+                label={t('visualization.description.string')}
+              >
+                <p className="break-words whitespace-pre-wrap">
+                  {data.description}
+                </p>
+              </DetailRow>
+            )}
+            {data.reminders && data.reminders.length > 0 && (
+              <DetailRow
+                icon={Bell}
+                label={t('visualization.reminders.string')}
+              >
+                {data.reminders.map((reminder, index) => (
+                  <p key={index}>
+                    {joinFacts(
+                      formatReminderTimeBefore(t, reminder.minutes_before),
+                      getReminderMethodLabel(t, reminder.method)
+                    )}
+                  </p>
+                ))}
+              </DetailRow>
+            )}
+            {data.categories && data.categories.length > 0 && (
+              <DetailRow icon={Tag} label={t('visualization.labels.string')}>
+                <EventDetailLabels categories={data.categories} />
+              </DetailRow>
+            )}
+          </>
+        )}
+        {calendarName && (
+          <DetailRow
+            icon={CalendarDays}
+            label={t('eventForm.calendar.label.string')}
+          >
+            <span>{calendarName}</span>
+          </DetailRow>
+        )}
+        <DetailRow icon={Eye} label={t('visualization.visibility.string')}>
+          <span className="text-muted-foreground">
+            {joinFacts(visibilityLabel, showAsLabel)}
+          </span>
+        </DetailRow>
+      </div>
     </div>
   )
 }

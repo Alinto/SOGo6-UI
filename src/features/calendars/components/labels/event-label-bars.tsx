@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { memo, useMemo } from 'react'
 import { useCalendarLabelDisplayName } from '../../hooks/use-calendar-label-display-name'
 import {
-  MAX_EVENT_LABEL_BARS,
+  MAX_EVENT_LABELS,
   resolveEventLabels,
 } from '../../utils/calendar-labels'
 import { useCalendarPreferenceLabels } from './calendar-labels-context'
@@ -17,7 +17,7 @@ type EventLabelBarsProps = {
 
 /**
  * Labels of an event as thin vertical bars, at the right of the event, in the
- * color of each label (grey when unknown). At most MAX_EVENT_LABEL_BARS are
+ * color of each label (grey when unknown). At most MAX_EVENT_LABELS are
  * drawn, then a `+N` count. The label names are given as tooltip and to
  * screen readers.
  */
@@ -33,13 +33,13 @@ function EventLabelBars({ categories, className }: EventLabelBarsProps) {
   if (labels.length === 0) return null
 
   const names = labels.map((label) => displayName(label)).join(', ')
-  const shown = labels.slice(0, MAX_EVENT_LABEL_BARS)
+  const shown = labels.slice(0, MAX_EVENT_LABELS)
   const hiddenCount = labels.length - shown.length
 
   return (
     <span
       className={cn(
-        'sogo-event-label-bars flex shrink-0 items-stretch self-stretch',
+        'sogo-event-label-bars flex shrink-0 items-stretch gap-0.5 self-stretch',
         className
       )}
       role="img"
@@ -51,7 +51,7 @@ function EventLabelBars({ categories, className }: EventLabelBarsProps) {
         <span
           key={label.name}
           aria-hidden="true"
-          className="min-h-3 w-2 rounded-full"
+          className="my-0.5 min-h-3 w-1 rounded-full"
           style={{ backgroundColor: label.color }}
         />
       ))}

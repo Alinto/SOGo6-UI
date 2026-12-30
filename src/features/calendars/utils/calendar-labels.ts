@@ -19,5 +19,5 @@ export const normalizeCalendarLabels = normalizeLabels
 /** Matches the labels of an event to the user's labels (unknown ones in grey). */
 export const resolveEventLabels = resolveLabels
 
-/** Most label bars drawn on an event; the rest are counted (`+N`). */
-export const MAX_EVENT_LABEL_BARS = 3
+/** Most labels drawn on an event; the rest are counted (`+N`). */
+export const MAX_EVENT_LABELS = 3
